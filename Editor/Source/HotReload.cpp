@@ -384,6 +384,7 @@ namespace BrightBox3D::Editor
             }
             return;
         }
+        m_context.GetRecoveryService().Write();
         Core::Result<void> loaded = m_module.IsLoaded() ? m_module.Reload(module)
                                                         : m_module.Load(module, m_context.GetProjectService().GetProject().GetGameModuleName(), m_context.GetProjectService().GetProject().GetHotReloadCacheDirectory());
         if (!loaded)

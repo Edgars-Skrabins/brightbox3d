@@ -32,6 +32,7 @@ namespace BrightBox3D::Runtime
         std::filesystem::path GetBuildDirectory() const { return m_root / ProjectLayout::BuildFolder; }
         std::filesystem::path GetCompileDirectory() const { return GetCacheDirectory() / ProjectLayout::CompileCacheFolder; }
         std::filesystem::path GetHotReloadCacheDirectory() const { return GetCacheDirectory() / ProjectLayout::HotReloadCacheFolder; }
+        std::filesystem::path GetRecoveryDirectory() const { return GetCacheDirectory() / ProjectLayout::RecoveryFolder; }
         const std::string& GetName() const { return m_settings.name; }
 
         const Core::Guid& GetStartupLevel() const { return m_settings.startupLevel; }

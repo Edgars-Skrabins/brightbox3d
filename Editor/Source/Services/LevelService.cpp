@@ -69,15 +69,21 @@ namespace BrightBox3D::Editor
             Core::Log::Error(Text(EditorText::OpenLevelFailed, level.GetError().GetText()));
             return false;
         }
+        AdoptLevel(std::move(*level));
+        m_context.GetRecoveryService().OnSaved();
+        Core::Log::Info(Text(EditorText::OpenedLevel, m_level->GetName()));
+        return true;
+    }
+
+    void LevelService::AdoptLevel(std::unique_ptr<Level::Level> level)
+    {
         m_context.GetLevelObjectEditService().CloseLevelObjectEditor(EditorChanges::Discard);
         level->SetFixedDeltaTime(m_context.GetProjectService().GetProject().GetFixedTimeStep());
-        m_level = std::move(*level);
+        m_level = std::move(level);
         m_activeCollection = nullptr;
         m_context.GetSelectionService().Reset();
         m_context.GetUndoService().Clear();
         ++m_levelRevision;
-        Core::Log::Info(Text(EditorText::OpenedLevel, m_level->GetName()));
-        return true;
     }
 
     void LevelService::OpenStartupLevel()
@@ -145,6 +151,7 @@ namespace BrightBox3D::Editor
         bool saved = Level::LevelSerializer::SaveLevel(*m_level, Level::SaveScope::All);
         if (saved)
         {
+            m_context.GetRecoveryService().OnSaved();
             Core::Log::Info(Text(EditorText::SavedLevel, m_level->GetName()));
         }
         else

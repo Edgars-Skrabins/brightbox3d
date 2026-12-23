@@ -5,6 +5,7 @@
 #include "EditorContext.h"
 #include "EditorText.h"
 #include "Level/LevelAssets.h"
+#include "Level/LevelFileSchema.h"
 #include "Level/LevelSerializer.h"
 
 namespace BrightBox3D::Editor
@@ -65,6 +66,28 @@ namespace BrightBox3D::Editor
         return true;
     }
 
+    bool LevelObjectEditService::RestoreLevelObjectEditor(const Core::Guid& asset, const Serialization::JsonValue& document)
+    {
+        const Serialization::JsonValue* node = Serialization::FindMember(document, Level::LevelFileSchema::Root);
+        if (!node || !OpenLevelObjectEditor(asset))
+        {
+            return false;
+        }
+        Level::Level& level = *m_context.GetLevelService().GetEditLevel();
+        Level::LevelCollection* collection = level.GetCollections().front().get();
+        level.DestroyObjectImmediate(collection->GetRoots().front());
+        Level::LevelObject* object = Level::LevelSerializer::OpenAssetNode(level, collection, *node);
+        if (!object)
+        {
+            CloseLevelObjectEditor(EditorChanges::Discard);
+            return false;
+        }
+        level.InitializeHierarchy(*object);
+        m_context.GetSelectionService().Select(object->GetId());
+        m_dirty = true;
+        return true;
+    }
+
     bool LevelObjectEditService::SaveLevelObjectEditor()
     {
         Level::Level* level = m_context.GetLevelService().GetEditLevel();
@@ -77,6 +100,7 @@ namespace BrightBox3D::Editor
         if (saved)
         {
             m_dirty = false;
+            m_context.GetRecoveryService().OnSaved();
             Core::Log::Info(Text(EditorText::Saved, level->GetName()));
         }
         return saved;

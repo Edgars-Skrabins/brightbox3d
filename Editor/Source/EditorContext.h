@@ -5,6 +5,7 @@
 #include "Services/LevelService.h"
 #include "Services/ObjectEditService.h"
 #include "Services/ProjectService.h"
+#include "Services/RecoveryService.h"
 #include "Services/ScriptLibrary.h"
 #include "Services/SelectionService.h"
 #include "Services/UndoService.h"
@@ -32,6 +33,7 @@ namespace BrightBox3D::Editor
         AssetCreationService& GetAssetCreationService() { return m_assetCreation; }
         ObjectEditService& GetObjectEditService() { return m_objectEditing; }
         ScriptLibrary& GetScriptLibrary() { return m_scripts; }
+        RecoveryService& GetRecoveryService() { return m_recovery; }
 
     private:
         ProjectService m_project;
@@ -42,5 +44,6 @@ namespace BrightBox3D::Editor
         AssetCreationService m_assetCreation;
         ObjectEditService m_objectEditing;
         ScriptLibrary m_scripts;
+        RecoveryService m_recovery;
     };
 }

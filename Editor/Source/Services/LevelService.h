@@ -21,6 +21,7 @@ namespace BrightBox3D::Editor
         Level::Level* GetActiveLevel() const;
         std::unique_ptr<Level::Level> ExchangeEditLevel(std::unique_ptr<Level::Level> level);
         bool OpenLevel(const Core::Guid& levelAsset);
+        void AdoptLevel(std::unique_ptr<Level::Level> level);
         void OpenStartupLevel();
         bool NewLevel(const std::string& relativePath);
         bool SaveLevel();
