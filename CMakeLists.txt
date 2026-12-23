@@ -29,6 +29,7 @@ endforeach()
 option(BRIGHT_BUILD_TESTS "Build BrightBox3D unit tests" ON)
 
 include(cmake/Dependencies.cmake)
+include(cmake/BrightExecutable.cmake)
 include(cmake/BrightReflection.cmake)
 include(cmake/GenerateIcons.cmake)
 

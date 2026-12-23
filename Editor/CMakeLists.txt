@@ -10,6 +10,7 @@ bright_generate_reflection(BrightEditorCore ${CMAKE_CURRENT_SOURCE_DIR}/Source)
 
 add_executable(BrightEditor ${CMAKE_CURRENT_SOURCE_DIR}/Source/Main.cpp)
 target_link_libraries(BrightEditor PRIVATE BrightEditorCore)
+bright_use_utf8_code_page(BrightEditor)
 set_target_properties(BrightEditor PROPERTIES BUILD_RPATH "${BRIGHT_BIN_DIR}")
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")

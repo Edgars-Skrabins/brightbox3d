@@ -224,6 +224,15 @@ TEST(FileSystemTests, FailedReplaceKeepsTheTargetAndCleansUp)
     std::filesystem::remove_all(root);
 }
 
+TEST(FileSystemTests, PathsConvertToUtf8Text)
+{
+    std::u8string name = u8"Skrabi\u0146\u0161 Andr\u00E9 \u65E5\u672C";
+    std::string utf8(name.begin(), name.end());
+    std::filesystem::path path(name);
+    EXPECT_EQ(path.string(), utf8);
+    EXPECT_EQ(std::filesystem::path(utf8), path);
+}
+
 #if defined(_WIN32)
 namespace
 {
