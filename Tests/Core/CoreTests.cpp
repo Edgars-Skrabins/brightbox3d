@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include <chrono>
+#include <filesystem>
 #include <optional>
 #include <set>
 #include <string>
@@ -205,4 +206,15 @@ TEST(ShellTests, MovingAMissingFileToTheTrashReportsAnError)
     ASSERT_FALSE(trashed);
     EXPECT_EQ(trashed.GetError().GetId(), BrightBox3D::Core::EngineText::TrashFailed);
     EXPECT_EQ(trashed.GetError().GetArguments().front(), missing.string());
+}
+
+TEST(FileSystemTests, FailedReplaceKeepsTheTargetAndCleansUp)
+{
+    std::filesystem::path root = BrightBox3D::Tests::MakeTempDirectory("FailedReplace");
+    std::filesystem::path target = root / "Target";
+    std::filesystem::create_directories(target);
+    EXPECT_FALSE(FileSystem::WriteText(target, "text"));
+    EXPECT_TRUE(std::filesystem::is_directory(target));
+    EXPECT_FALSE(std::filesystem::exists(root / (std::string("Target") + FileSystem::TempExtension)));
+    std::filesystem::remove_all(root);
 }

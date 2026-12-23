@@ -19,6 +19,12 @@ namespace BrightBox3D::Core
     {
         constexpr int MaxContentSearchDepth = 6;
 
+        void RemoveQuietly(const std::filesystem::path& path)
+        {
+            std::error_code error;
+            std::filesystem::remove(path, error);
+        }
+
         std::optional<std::filesystem::path> EngineContentSearch()
         {
             return FileSystem::FindContentDirectory(EngineLayout::ContentFolder, std::filesystem::path(EngineLayout::SourceTreeEngineFolder) / EngineLayout::SourceTreeContentFolder);
@@ -73,8 +79,10 @@ namespace BrightBox3D::Core
                 return false;
             }
             stream.write(static_cast<const char*>(data), static_cast<std::streamsize>(size));
+            stream.close();
             if (!stream)
             {
+                RemoveQuietly(temporary);
                 return false;
             }
         }
@@ -82,10 +90,10 @@ namespace BrightBox3D::Core
         std::filesystem::rename(temporary, path, error);
         if (error)
         {
-            std::filesystem::remove(path, error);
-            std::filesystem::rename(temporary, path, error);
+            RemoveQuietly(temporary);
+            return false;
         }
-        return !error;
+        return true;
     }
 
     bool FileSystem::EnsureDirectory(const std::filesystem::path& path)
