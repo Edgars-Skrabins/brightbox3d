@@ -11,6 +11,7 @@
 #include <Jolt/Physics/PhysicsSystem.h>
 
 #include <cstdint>
+#include <map>
 #include <memory>
 #include <set>
 #include <unordered_map>
@@ -19,6 +20,8 @@
 
 namespace BrightBox3D::Physics
 {
+    using ActiveContacts = std::map<std::pair<uint32_t, uint32_t>, std::set<std::pair<uint32_t, uint32_t>>>;
+
     constexpr Math::Vector3 DefaultGravity{ 0.0f, -9.81f, 0.0f };
 
     struct PhysicsWorld::Implementation
@@ -37,7 +40,7 @@ namespace BrightBox3D::Physics
         std::unordered_map<Core::Guid, BodyRecord> records;
         std::unordered_map<uint32_t, Core::Guid> owners;
         std::unordered_set<Core::Guid> dirty;
-        std::set<std::pair<uint32_t, uint32_t>> activePairs;
+        ActiveContacts activeContacts;
         Math::Vector3 gravity = DefaultGravity;
 
         void DestroyBodies(const BodyRecord& record);

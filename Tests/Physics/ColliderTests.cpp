@@ -137,3 +137,33 @@ TEST(ColliderTests, ScaledMeshGroundStopsAFallingBox)
     EXPECT_NEAR(box->GetTransform().GetPosition().y, 0.5f, 0.05f);
     level.EndPlay();
 }
+
+TEST(ColliderTests, SlidingAcrossMeshTrianglesIsOneContact)
+{
+    Level::Level level;
+    LevelObject* ground = *level.CreateObject(LevelObject::StaticType());
+    auto* groundCollider = *ground->AddComponent<Collider>();
+    groundCollider->SetShape(ColliderShape::Mesh);
+    groundCollider->SetMesh(Assets::AssetReference<Geometry::ModelAsset>(Rendering::BuiltinAssets::Plane()), 0);
+    groundCollider->SetSize({ 4.0f, 1.0f, 4.0f });
+    LevelObject* box = *level.CreateObject(LevelObject::StaticType());
+    box->GetTransform().SetLocalPosition({ -4.0f, 0.5f, 1.0f });
+    EXPECT_TRUE(Tests::Succeeded(box->AddComponent<Collider>()));
+    auto* body = *box->AddComponent<Rigidbody>();
+    auto* recorder = *box->AddComponent<Tests::CollisionRecorder>();
+    level.BeginPlay();
+    for (int frame = 0; frame < 120; ++frame)
+    {
+        level.Update(1.0f / 60.0f);
+        body->SetLinearVelocity({ 4.0f, -0.5f, 0.0f });
+    }
+    EXPECT_GT(box->GetTransform().GetPosition().x, 2.0f);
+    EXPECT_EQ(recorder->collisionEnter, 1);
+    EXPECT_EQ(recorder->collisionExit, 0);
+    box->GetTransform().SetPosition({ 0.0f, 20.0f, 0.0f });
+    level.Update(1.0f / 60.0f);
+    level.Update(1.0f / 60.0f);
+    EXPECT_EQ(recorder->collisionEnter, 1);
+    EXPECT_EQ(recorder->collisionExit, 1);
+    level.EndPlay();
+}

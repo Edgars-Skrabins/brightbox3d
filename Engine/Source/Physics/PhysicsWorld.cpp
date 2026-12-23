@@ -73,7 +73,7 @@ namespace BrightBox3D::Physics
         m_implementation->records.clear();
         m_implementation->owners.clear();
         m_implementation->dirty.clear();
-        m_implementation->activePairs.clear();
+        m_implementation->activeContacts.clear();
         m_implementation->system.reset();
     }
 

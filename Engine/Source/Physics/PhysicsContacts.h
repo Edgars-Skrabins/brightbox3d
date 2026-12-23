@@ -6,6 +6,7 @@
 
 #include <Jolt/Physics/Collision/ContactListener.h>
 
+#include <cstdint>
 #include <mutex>
 #include <vector>
 
@@ -19,6 +20,8 @@ namespace BrightBox3D::Physics
         Math::Vector3 normal;
         Math::Vector3 relativeVelocity;
         bool added = true;
+        uint32_t firstShape = 0;
+        uint32_t secondShape = 0;
     };
 
     class ContactRecorder final : public JPH::ContactListener

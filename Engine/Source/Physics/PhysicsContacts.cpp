@@ -16,6 +16,8 @@ namespace BrightBox3D::Physics
         ContactEvent event;
         event.first = first.GetID();
         event.second = second.GetID();
+        event.firstShape = manifold.mSubShapeID1.GetValue();
+        event.secondShape = manifold.mSubShapeID2.GetValue();
         event.point = FromJoltPosition(manifold.GetWorldSpaceContactPointOn1(0));
         event.normal = FromJolt(manifold.mWorldSpaceNormal);
         event.relativeVelocity = FromJolt(second.GetLinearVelocity() - first.GetLinearVelocity());
@@ -27,6 +29,8 @@ namespace BrightBox3D::Physics
         ContactEvent event;
         event.first = pair.GetBody1ID();
         event.second = pair.GetBody2ID();
+        event.firstShape = pair.GetSubShapeID1().GetValue();
+        event.secondShape = pair.GetSubShapeID2().GetValue();
         event.added = false;
         Record(event);
     }
@@ -47,11 +51,28 @@ namespace BrightBox3D::Physics
 
     namespace
     {
-        std::pair<uint32_t, uint32_t> PairKey(JPH::BodyID first, JPH::BodyID second)
+        bool RecordTouch(ActiveContacts& contacts, const ContactEvent& event)
         {
-            uint32_t a = first.GetIndexAndSequenceNumber();
-            uint32_t b = second.GetIndexAndSequenceNumber();
-            return { std::min(a, b), std::max(a, b) };
+            std::pair<uint32_t, uint32_t> bodies{ event.first.GetIndexAndSequenceNumber(), event.second.GetIndexAndSequenceNumber() };
+            std::pair<uint32_t, uint32_t> shapes{ event.firstShape, event.secondShape };
+            if (bodies.first > bodies.second)
+            {
+                std::swap(bodies.first, bodies.second);
+                std::swap(shapes.first, shapes.second);
+            }
+            if (event.added)
+            {
+                std::set<std::pair<uint32_t, uint32_t>>& touching = contacts[bodies];
+                touching.insert(shapes);
+                return touching.size() == 1;
+            }
+            auto touching = contacts.find(bodies);
+            if (touching == contacts.end() || touching->second.erase(shapes) == 0 || !touching->second.empty())
+            {
+                return false;
+            }
+            contacts.erase(touching);
+            return true;
         }
 
         void Notify(Reflection::EngineObject& receiver, const CollisionInfo& info, bool added)
@@ -99,15 +120,7 @@ namespace BrightBox3D::Physics
             {
                 continue;
             }
-            std::pair<uint32_t, uint32_t> key = PairKey(event.first, event.second);
-            if (event.added)
-            {
-                if (!activePairs.insert(key).second)
-                {
-                    continue;
-                }
-            }
-            else if (activePairs.erase(key) == 0)
+            if (!RecordTouch(activeContacts, event))
             {
                 continue;
             }
