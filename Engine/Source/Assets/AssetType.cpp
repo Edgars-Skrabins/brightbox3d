@@ -23,6 +23,9 @@ namespace BrightBox3D::Assets
         constexpr const char* WidgetExtensions[] = { ".widget.xml" };
         constexpr const char* StyleSheetExtensions[] = { ".css" };
         constexpr const char* FontExtensions[] = { ".ttf", ".otf" };
+        constexpr const char* SpriteSheetExtensions[] = { ".spritesheet" };
+        constexpr const char* SpriteAnimationExtensions[] = { ".spriteanimation" };
+        constexpr const char* TileSetExtensions[] = { ".tileset" };
 
         struct AssetTypeInfo
         {
@@ -45,6 +48,9 @@ namespace BrightBox3D::Assets
             { "Widget", WidgetExtensions, Core::EngineText::NewWidgetName },
             { "StyleSheet", StyleSheetExtensions, Core::EngineText::NewStyleSheetName },
             { "Font", FontExtensions },
+            { "SpriteSheet", SpriteSheetExtensions, Core::EngineText::NewSpriteSheetName },
+            { "SpriteAnimation", SpriteAnimationExtensions, Core::EngineText::NewSpriteAnimationName },
+            { "TileSet", TileSetExtensions, Core::EngineText::NewTileSetName },
         };
 
         static_assert(std::size(TypeInfos) == static_cast<size_t>(AssetType::Count));

@@ -21,7 +21,10 @@ namespace BrightBox3D::Editor
             { Icon::Monitor, EditorColor::AssetUI },
             { Icon::Component, EditorColor::AssetUI },
             { Icon::FileCode, EditorColor::AssetStyleSheet },
-            { Icon::Type, EditorColor::AssetOther }
+            { Icon::Type, EditorColor::AssetOther },
+            { Icon::Images, EditorColor::AssetSprite },
+            { Icon::Film, EditorColor::AssetSprite },
+            { Icon::Grid3x3, EditorColor::AssetSprite }
         };
 
         static_assert(std::size(AssetTypeStyles) == static_cast<size_t>(Assets::AssetType::Count));

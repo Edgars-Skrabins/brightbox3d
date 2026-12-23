@@ -195,6 +195,11 @@ namespace BrightBox3D::Core
         PlayerCrashed,
         PlayerCrashedMessage,
         ModuleKeptAfterFault,
+        DefaultSortingLayer,
+        TileChunksUnreadable,
+        NewSpriteSheetName,
+        NewSpriteAnimationName,
+        NewTileSetName,
         Count
     };
 

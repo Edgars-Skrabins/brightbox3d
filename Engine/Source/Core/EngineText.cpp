@@ -192,6 +192,11 @@ namespace BrightBox3D::Core
             { "PlayerCrashed", "The game crashed and has to close. Details: {}", 1 },
             { "PlayerCrashedMessage", "{} has stopped working and has to close.\n\nDetails were written to:\n{}", 2 },
             { "ModuleKeptAfterFault", "Game code crashed earlier, so its old library stays loaded. Restarting is the safest way to continue", 0 },
+            { "DefaultSortingLayer", "Default", 0 },
+            { "TileChunksUnreadable", "{} tile chunks of '{}' cannot be read; their data is preserved", 2 },
+            { "NewSpriteSheetName", "New Sprite Sheet", 0 },
+            { "NewSpriteAnimationName", "New Sprite Animation", 0 },
+            { "NewTileSetName", "New Tile Set", 0 },
         };
 
         static_assert(std::size(TextInfos) == static_cast<size_t>(EngineText::Count));

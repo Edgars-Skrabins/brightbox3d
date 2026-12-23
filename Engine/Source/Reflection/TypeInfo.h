@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Icon.h"
+#include "Reflection/Metadata.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -87,6 +88,7 @@ namespace BrightBox3D::Reflection
         Assets::AssetType assetType{};
         const TypeInfo& (*baseType)() = nullptr;
         size_t size = 0;
+        PropertyChoices choices = PropertyChoices::None;
     };
 
     struct ArrayAccess

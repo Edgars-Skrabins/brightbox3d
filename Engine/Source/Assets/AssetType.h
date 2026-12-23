@@ -23,6 +23,9 @@ namespace BrightBox3D::Assets
         Widget,
         StyleSheet,
         Font,
+        SpriteSheet,
+        SpriteAnimation,
+        TileSet,
         Count
     };
 

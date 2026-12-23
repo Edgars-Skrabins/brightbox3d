@@ -44,6 +44,12 @@ namespace BrightBox3D::Reflection
         Write
     };
 
+    enum class PropertyChoices : uint8_t
+    {
+        None,
+        SortingLayer
+    };
+
     struct ClassMetadata
     {
         Category category{};
@@ -56,6 +62,7 @@ namespace BrightBox3D::Reflection
         Edit edit = Edit::None;
         Category category{};
         DisplayName displayName{};
+        PropertyChoices choices = PropertyChoices::None;
     };
 
     struct UIPropertyMetadata
@@ -100,6 +107,7 @@ namespace BrightBox3D::Reflection
         using Core::Icon;
         using Reflection::Edit;
         using Reflection::UIAccess;
+        using Choices = Reflection::PropertyChoices;
         namespace Categories = ::BrightBox3D::Reflection::Categories;
         namespace DisplayNames = ::BrightBox3D::Reflection::DisplayNames;
     }

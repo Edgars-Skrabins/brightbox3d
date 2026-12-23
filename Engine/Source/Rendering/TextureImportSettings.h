@@ -5,11 +5,20 @@
 
 namespace BrightBox3D::Rendering
 {
+    enum class TextureProfile
+    {
+        Default,
+        PixelArt
+    };
+
     BrightClass()
     struct TextureImportSettings : public Reflection::EngineObject
     {
         BrightBody()
     public:
+        TextureImportSettings();
+        static void SetProfile(TextureProfile profile);
+
         BrightProperty(.edit = Edit::Anywhere)
         bool srgb = true;
 

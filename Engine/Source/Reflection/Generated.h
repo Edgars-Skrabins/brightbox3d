@@ -54,6 +54,7 @@ namespace BrightBox3D::Reflection
         property.access = access;
         property.constAccess = constAccess;
         DescribeProperty<std::remove_cv_t<T>>(property);
+        property.value.choices = metadata.choices;
         return property;
     }
 
