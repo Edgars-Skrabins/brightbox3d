@@ -209,13 +209,14 @@ namespace BrightBox3D::Editor
             DrawCenteredIcon(style.icon, imageMin, imageMax, iconSize, color);
             return;
         }
+        drawList->AddRectFilled(imageMin, imageMax, EditorColorU32(EditorColor::Control), ThumbnailRounding);
         if (RHI::Texture* thumbnail = m_application.GetThumbnails().Get(record.guid))
         {
-            drawList->AddImage(ImGuiRenderer::ToTextureId(thumbnail), imageMin, imageMax);
+            ThumbnailArea fitted = FitThumbnail(*thumbnail, { imageMin, imageMax });
+            drawList->AddImage(ImGuiRenderer::ToTextureId(thumbnail), fitted.minimum, fitted.maximum);
         }
         else
         {
-            drawList->AddRectFilled(imageMin, imageMax, EditorColorU32(EditorColor::Control), ThumbnailRounding);
             DrawCenteredIcon(style.icon, imageMin, imageMax, iconSize, color);
         }
         drawList->AddRectFilled(ImVec2(imageMin.x, imageMax.y - TypeStripeHeight), ImVec2(imageMax.x, imageMax.y), color);

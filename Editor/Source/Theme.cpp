@@ -39,7 +39,9 @@ namespace BrightBox3D::Editor
             480.0f,
             640.0f,
             420.0f,
-            420.0f
+            420.0f,
+            420.0f,
+            96.0f
         };
 
         static_assert(std::size(EditorMetrics) == static_cast<size_t>(EditorMetric::Count));

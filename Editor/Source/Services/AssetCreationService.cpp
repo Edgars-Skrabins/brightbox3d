@@ -6,6 +6,8 @@
 #include "EditorText.h"
 #include "Level/LevelFileSchema.h"
 #include "Level/LevelSerializer.h"
+#include "Rendering/SpriteSheet.h"
+#include "Serialization/ObjectSerializer.h"
 
 #include <functional>
 
@@ -102,5 +104,21 @@ namespace BrightBox3D::Editor
             Core::Log::Info(Text(EditorText::CreatedVariantFromTemplate, Assets::AssetTypeName(Assets::AssetType::LevelObjectVariant), path, Assets::AssetTypeName(Assets::AssetType::LevelObjectTemplate)));
         }
         return created;
+    }
+
+    Core::Guid AssetCreationService::CreateSpriteSheet(const Core::Guid& texture)
+    {
+        Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
+        const Assets::AssetRecord* record = database.FindRecord(texture);
+        if (!record || record->type != Assets::AssetType::Texture)
+        {
+            return {};
+        }
+        Rendering::SpriteSheet sheet;
+        sheet.m_texture.guid = texture;
+        JsonDocument document;
+        Serialization::SerializeProperties(sheet, document, document.GetAllocator());
+        std::string path = std::filesystem::path(record->path).replace_extension(Assets::AssetTypeExtension(Assets::AssetType::SpriteSheet)).generic_string();
+        return database.CreateJsonAsset(database.MakeUniquePath(path), document);
     }
 }

@@ -41,6 +41,7 @@
 #include "Runtime/FrameClock.h"
 #include "Serialization/Json.h"
 #include "StatusBar.h"
+#include "TexturePreviews.h"
 #include "Theme.h"
 #include "Thumbnails.h"
 
@@ -166,6 +167,7 @@ namespace BrightBox3D::Editor
     void EditorApplication::CreatePanels()
     {
         m_thumbnails = std::make_unique<ThumbnailCache>(GetDevice(), GetRenderer());
+        m_texturePreviews = std::make_unique<TexturePreviews>(GetDevice());
         LoadPanels();
         m_projectSettings = std::make_unique<ProjectSettingsPanel>(*this);
         m_preferences = std::make_unique<PreferencesPanel>();
@@ -420,6 +422,7 @@ namespace BrightBox3D::Editor
         SavePanels();
         m_panels.clear();
         m_thumbnails.reset();
+        m_texturePreviews.reset();
         m_imguiRenderer.reset();
         m_imguiPlatform.reset();
         if (ImGui::GetCurrentContext())
@@ -444,6 +447,7 @@ namespace BrightBox3D::Editor
             m_hotReload->OnProjectClosed();
             m_fileChanges.Stop();
             m_thumbnails->Clear();
+            m_texturePreviews->Clear();
             GetResources().Clear();
             m_context.GetProjectService().CloseProject();
         }

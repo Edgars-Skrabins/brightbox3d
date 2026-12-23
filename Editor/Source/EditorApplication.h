@@ -29,6 +29,8 @@ namespace BrightBox3D::Editor
     class InspectorPanel;
     class AssetsPanel;
     class TerminalPanel;
+    class TexturePreviews;
+    class TilePalettePanel;
     class ProjectSettingsPanel;
     class PreferencesPanel;
     class ThumbnailCache;
@@ -59,6 +61,7 @@ namespace BrightBox3D::Editor
         Rendering::GpuResourceCache& GetResources() { return m_renderContext->GetResources(); }
         Rendering::ShaderLibrary& GetShaders() { return m_renderContext->GetShaders(); }
         ThumbnailCache& GetThumbnails() { return *m_thumbnails; }
+        TexturePreviews& GetTexturePreviews() { return *m_texturePreviews; }
         Platform::Window& GetWindow() { return *m_window; }
         HotReload* GetHotReload() { return m_hotReload.get(); }
         EditorPlaySession* GetPlaySession() { return m_playSession.get(); }
@@ -147,6 +150,7 @@ namespace BrightBox3D::Editor
         std::unique_ptr<ImGuiPlatform> m_imguiPlatform;
         std::unique_ptr<ImGuiRenderer> m_imguiRenderer;
         std::unique_ptr<ThumbnailCache> m_thumbnails;
+        std::unique_ptr<TexturePreviews> m_texturePreviews;
         std::vector<std::unique_ptr<EditorPanel>> m_panels;
         std::array<int, static_cast<size_t>(EditorWindow::Count)> m_activePanels{};
         std::unique_ptr<ProjectSettingsPanel> m_projectSettings;

@@ -7,6 +7,8 @@
 #include "Geometry/ModelAsset.h"
 #include "ImGui/ImGuiRenderer.h"
 #include "Labels.h"
+#include "Panels/Inspector/SpriteInspectors.h"
+#include "Rendering/MaterialAsset.h"
 #include "Rendering/TextureAsset.h"
 #include "Thumbnails.h"
 
@@ -33,7 +35,10 @@ namespace BrightBox3D::Editor
     {
         if (RHI::Texture* thumbnail = m_application.GetThumbnails().Get(record.guid))
         {
-            ImGui::Image(ImGuiRenderer::ToTextureId(thumbnail), ImVec2(ThumbnailSize, ThumbnailSize));
+            ImVec2 position = ImGui::GetCursorScreenPos();
+            ThumbnailArea fitted = FitThumbnail(*thumbnail, { position, ImVec2(position.x + ThumbnailSize, position.y + ThumbnailSize) });
+            ImGui::GetWindowDrawList()->AddImage(ImGuiRenderer::ToTextureId(thumbnail), fitted.minimum, fitted.maximum);
+            ImGui::Dummy(ImVec2(ThumbnailSize, ThumbnailSize));
             ImGui::SameLine();
         }
         ImGui::BeginGroup();
@@ -92,6 +97,14 @@ namespace BrightBox3D::Editor
         }
     }
 
+    void AssetInspector::DrawMaterial(const Core::Guid& guid)
+    {
+        if (std::shared_ptr<Rendering::MaterialAsset> material = m_reflected.Draw<Rendering::MaterialAsset>(guid))
+        {
+            m_reflected.SaveWhenIdle(guid, *material);
+        }
+    }
+
     void AssetInspector::DrawTexture(const Core::Guid& guid)
     {
         if (auto texture = Assets::AssetDatabase::Get().Load<Rendering::TextureAsset>(guid))
@@ -101,6 +114,10 @@ namespace BrightBox3D::Editor
         else
         {
             Assets::ReportLoadFailure(texture.GetError());
+        }
+        if (ImGui::Button(Text(EditorText::CreateSpriteSheetFromTexture)))
+        {
+            m_application.GetContext().GetSelectionService().SelectAsset(m_application.GetContext().GetAssetCreationService().CreateSpriteSheet(guid));
         }
         m_importSettings.Draw(guid);
     }
@@ -168,7 +185,16 @@ namespace BrightBox3D::Editor
             DrawTemplate(guid);
             break;
         case Assets::AssetType::Material:
-            m_material.Draw(guid);
+            DrawMaterial(guid);
+            break;
+        case Assets::AssetType::SpriteSheet:
+            SpriteInspectors::DrawSheet(m_application, m_reflected, guid);
+            break;
+        case Assets::AssetType::SpriteAnimation:
+            SpriteInspectors::DrawAnimation(m_application, m_reflected, guid);
+            break;
+        case Assets::AssetType::TileSet:
+            SpriteInspectors::DrawTileSet(m_application, m_reflected, guid);
             break;
         case Assets::AssetType::Texture:
             DrawTexture(guid);

@@ -4,6 +4,8 @@
 #include "Core/Guid.h"
 #include "RHI/Device.h"
 
+#include <imgui.h>
+
 #include <deque>
 #include <memory>
 #include <unordered_map>
@@ -21,6 +23,14 @@ namespace BrightBox3D::Rendering
 
 namespace BrightBox3D::Editor
 {
+    struct ThumbnailArea
+    {
+        ImVec2 minimum;
+        ImVec2 maximum;
+    };
+
+    ThumbnailArea FitThumbnail(const RHI::Texture& thumbnail, const ThumbnailArea& area);
+
     class ThumbnailCache
     {
     public:
@@ -35,7 +45,7 @@ namespace BrightBox3D::Editor
 
     private:
         bool Generate(RHI::CommandList& commands, const Core::Guid& asset);
-        bool CopyTextureThumbnail(const Core::Guid& asset);
+        bool CopyTextureThumbnail(const Core::Guid& asset, const Core::Guid& source);
         bool RenderPreview(RHI::CommandList& commands, const Assets::AssetRecord& record);
 
         RHI::Device& m_device;

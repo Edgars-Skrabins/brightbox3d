@@ -32,6 +32,8 @@ namespace BrightBox3D::Editor
         FloatingPanelWidth,
         FloatingPanelHeight,
         CreateScriptDialogWidth,
+        SpriteSheetViewMaxHeight,
+        SpritePreviewSize,
         Count
     };
 

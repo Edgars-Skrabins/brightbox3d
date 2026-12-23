@@ -8,6 +8,7 @@
 #include "Math/Vector2.h"
 #include "Math/Vector4.h"
 #include "PropertyDrawer.h"
+#include "Rendering/SortingLayers.h"
 
 #include <imgui.h>
 #include <misc/cpp/imgui_stdlib.h>
@@ -102,8 +103,35 @@ namespace BrightBox3D::Editor::ValueDrawers
             return ImGui::Checkbox(label, static_cast<bool*>(value));
         }
 
-        bool DrawInt32(const char* label, const ValueDescriptor&, void* value, FieldAccess, const Level::Level*)
+        bool DrawSortingLayer(const char* label, int32_t& value)
         {
+            const Rendering::SortingLayers& layers = Rendering::SortingLayers::Get();
+            const Rendering::SortingLayer* current = layers.Find(value);
+            if (!ImGui::BeginCombo(label, current ? current->name.c_str() : Text(EditorText::MissingSortingLayer, value).c_str()))
+            {
+                return false;
+            }
+            bool changed = false;
+            for (const Rendering::SortingLayer& layer : layers.GetLayers())
+            {
+                ImGui::PushID(layer.id);
+                if (ImGui::Selectable(layer.name.c_str(), layer.id == value))
+                {
+                    value = layer.id;
+                    changed = true;
+                }
+                ImGui::PopID();
+            }
+            ImGui::EndCombo();
+            return changed;
+        }
+
+        bool DrawInt32(const char* label, const ValueDescriptor& descriptor, void* value, FieldAccess, const Level::Level*)
+        {
+            if (descriptor.choices == PropertyChoices::SortingLayer)
+            {
+                return DrawSortingLayer(label, *static_cast<int32_t*>(value));
+            }
             return ImGui::DragInt(label, static_cast<int32_t*>(value), IntegerDragSpeed);
         }
 

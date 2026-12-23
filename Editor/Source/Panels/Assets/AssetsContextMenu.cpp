@@ -4,6 +4,7 @@
 #include "Commands/CommandWidgets.h"
 #include "Core/FileSystem.h"
 #include "Core/Log.h"
+#include "Core/StringUtils.h"
 #include "EditorApplication.h"
 #include "EditorContent.h"
 #include "EditorLayout.h"
@@ -12,6 +13,8 @@
 #include "Level/LevelSerializer.h"
 #include "Panels/Assets/AssetActions.h"
 #include "Rendering/MaterialAsset.h"
+#include "Rendering/SpriteAnimation.h"
+#include "Rendering/TileSet.h"
 #include "Serialization/ObjectSerializer.h"
 
 #include <imgui.h>
@@ -56,13 +59,23 @@ namespace BrightBox3D::Editor::AssetsContextMenu
             return database.CreateJsonAsset(database.MakeUniquePath(NewAssetPath(folder, Assets::AssetType::LevelCollection)), document);
         }
 
-        Core::Guid CreateMaterial(const std::string& folder)
+        template <typename T>
+        Core::Guid CreateReflectedAsset(const std::string& folder)
         {
             Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
-            Rendering::MaterialAsset material;
+            T asset;
             Serialization::JsonDocument document;
-            Serialization::SerializeProperties(material, document, document.GetAllocator());
-            return database.CreateJsonAsset(database.MakeUniquePath(NewAssetPath(folder, Assets::AssetType::Material)), document);
+            Serialization::SerializeProperties(asset, document, document.GetAllocator());
+            return database.CreateJsonAsset(database.MakeUniquePath(NewAssetPath(folder, T::Type)), document);
+        }
+
+        template <typename T>
+        void DrawReflectedAssetItem(EditorContext& context, const std::string& folder)
+        {
+            if (ImGui::MenuItem(Core::PrettifyName(Assets::AssetTypeName(T::Type)).c_str()))
+            {
+                context.GetSelectionService().SelectAsset(CreateReflectedAsset<T>(folder));
+            }
         }
     }
 
@@ -93,10 +106,10 @@ namespace BrightBox3D::Editor::AssetsContextMenu
         {
             context.GetSelectionService().SelectAsset(context.GetAssetCreationService().CreateTemplateAsset(nullptr, folder));
         }
-        if (ImGui::MenuItem(Assets::AssetTypeName(Assets::AssetType::Material)))
-        {
-            context.GetSelectionService().SelectAsset(CreateMaterial(folder));
-        }
+        DrawReflectedAssetItem<Rendering::MaterialAsset>(context, folder);
+        DrawReflectedAssetItem<Rendering::SpriteSheet>(context, folder);
+        DrawReflectedAssetItem<Rendering::SpriteAnimation>(context, folder);
+        DrawReflectedAssetItem<Rendering::TileSet>(context, folder);
         ImGui::Separator();
         if (ImGui::MenuItem(Text(EditorText::UITypeLabel, Assets::AssetTypeName(Assets::AssetType::Screen)).c_str()))
         {

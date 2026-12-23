@@ -4,12 +4,14 @@
 #include "Geometry/ModelAsset.h"
 #include "Level/Level.h"
 #include "Level/LevelSerializer.h"
+#include "ObjectBounds.h"
 #include "Rendering/BuiltinAssets.h"
 #include "Rendering/Light.h"
 #include "Rendering/MaterialAsset.h"
 #include "Rendering/MeshRenderer.h"
 #include "Rendering/Renderer.h"
 #include "Rendering/TextureAsset.h"
+#include "Rendering/TileSet.h"
 
 #include <algorithm>
 #include <cmath>
@@ -77,14 +79,13 @@ namespace BrightBox3D::Editor
                 return std::nullopt;
             }
             Math::Bounds bounds;
-            for (Rendering::MeshRenderer* renderer : preview.FindComponentsOfType<Rendering::MeshRenderer>())
+            preview.ForEachObject([&](Level::LevelObject& object)
             {
-                auto model = renderer->GetModel().Load();
-                if (const Geometry::MeshData* mesh = model ? model->GetMesh(renderer->GetMeshIndex()) : nullptr)
+                if (Math::Bounds objectBounds = ObjectBounds::World(object); objectBounds.IsValid())
                 {
-                    bounds.Encapsulate(mesh->bounds.Transformed(renderer->GetTransform().GetWorldMatrix()));
+                    bounds.Encapsulate(objectBounds);
                 }
-            }
+            });
             return bounds.IsValid() ? std::optional<Math::Bounds>(bounds) : std::nullopt;
         }
 
@@ -101,6 +102,29 @@ namespace BrightBox3D::Editor
             default:
                 return std::nullopt;
             }
+        }
+
+        Core::Guid ThumbnailTexture(const Assets::AssetRecord& record)
+        {
+            Assets::AssetReference<Rendering::SpriteSheet> sheet;
+            switch (record.type)
+            {
+            case Assets::AssetType::Texture:
+                return record.guid;
+            case Assets::AssetType::SpriteSheet:
+                sheet.guid = record.guid;
+                break;
+            case Assets::AssetType::TileSet:
+                if (auto tileSet = Assets::AssetDatabase::Get().Load<Rendering::TileSet>(record.guid))
+                {
+                    sheet = (**tileSet).m_sheet;
+                }
+                break;
+            default:
+                break;
+            }
+            auto loaded = sheet.Load();
+            return loaded ? (*loaded)->m_texture.guid : Core::Guid{};
         }
 
         void AddSun(Level::Level& preview)
@@ -122,7 +146,8 @@ namespace BrightBox3D::Editor
             view.width = size;
             view.height = size;
             view.verticalFov = VerticalFov;
-            Math::Quaternion orbit = Math::Quaternion::Euler(OrbitPitch, OrbitYaw, 0.0f);
+            bool isFlat = bounds.Size().z < MinimumRadius;
+            Math::Quaternion orbit = isFlat ? Math::Quaternion() : Math::Quaternion::Euler(OrbitPitch, OrbitYaw, 0.0f);
             float distance = radius / std::sin(view.verticalFov * 0.5f * Math::DegreesToRadians) * FramingMargin;
             view.position = center - orbit * Math::Vector3::Forward() * distance;
             view.nearPlane = std::max(distance - radius * ClipDepthScale, MinimumNearPlane);
@@ -170,6 +195,16 @@ namespace BrightBox3D::Editor
         m_retired.clear();
     }
 
+    ThumbnailArea FitThumbnail(const RHI::Texture& thumbnail, const ThumbnailArea& area)
+    {
+        const RHI::TextureDesc& desc = thumbnail.GetDesc();
+        ImVec2 available(area.maximum.x - area.minimum.x, area.maximum.y - area.minimum.y);
+        float scale = std::min(available.x / static_cast<float>(desc.width), available.y / static_cast<float>(desc.height));
+        ImVec2 size(static_cast<float>(desc.width) * scale, static_cast<float>(desc.height) * scale);
+        ImVec2 minimum(area.minimum.x + (available.x - size.x) * 0.5f, area.minimum.y + (available.y - size.y) * 0.5f);
+        return { minimum, ImVec2(minimum.x + size.x, minimum.y + size.y) };
+    }
+
     RHI::Texture* ThumbnailCache::Get(const Core::Guid& asset)
     {
         auto it = m_thumbnails.find(asset);
@@ -206,9 +241,9 @@ namespace BrightBox3D::Editor
         }
     }
 
-    bool ThumbnailCache::CopyTextureThumbnail(const Core::Guid& asset)
+    bool ThumbnailCache::CopyTextureThumbnail(const Core::Guid& asset, const Core::Guid& source)
     {
-        auto texture = Assets::AssetDatabase::Get().Load<Rendering::TextureAsset>(asset);
+        auto texture = Assets::AssetDatabase::Get().Load<Rendering::TextureAsset>(source);
         if (!texture)
         {
             Assets::ReportLoadFailure(texture.GetError());
@@ -266,9 +301,10 @@ namespace BrightBox3D::Editor
         {
             return false;
         }
-        if (record->type == Assets::AssetType::Texture)
+        Core::Guid source = ThumbnailTexture(*record);
+        if (source.IsValid())
         {
-            return CopyTextureThumbnail(asset);
+            return CopyTextureThumbnail(asset, source);
         }
         return RenderPreview(commands, *record);
     }
