@@ -90,22 +90,13 @@ namespace BrightBox3D::Level
         {
             return;
         }
-        if (m_isPlaying && !m_isEnding)
+        if (m_isPlaying)
         {
             component.m_engineState.isPendingDestroy = true;
             m_pendingComponentDestroy.push_back(&component);
             return;
         }
         LevelObject* owner = component.m_owner;
-        if (m_isPlaying)
-        {
-            if (component.m_engineState.isEnabledState)
-            {
-                component.m_engineState.isEnabledState = false;
-                component.OnDisable();
-            }
-            component.OnDestroy();
-        }
         for (auto& subsystem : m_subsystems)
         {
             subsystem->OnComponentRemoved(component);

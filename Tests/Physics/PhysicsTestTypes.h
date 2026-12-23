@@ -1,7 +1,9 @@
 #pragma once
 
-#include "Level/LevelObjectComponent.h"
+#include "Level/LevelObject.h"
 #include "Physics/CollisionInfo.h"
+
+#include <gtest/gtest.h>
 
 namespace BrightBox3D::Tests
 {
@@ -20,5 +22,21 @@ namespace BrightBox3D::Tests
         int triggerEnter = 0;
         int triggerExit = 0;
         Level::LevelObject* lastOther = nullptr;
+    };
+
+    BrightClass()
+    class AddsComponentsOnCollision : public Level::LevelObjectComponent
+    {
+        BrightBody()
+    public:
+        static constexpr int AddedCount = 16;
+
+        void OnCollisionEnter(const Physics::CollisionInfo& collision) override
+        {
+            for (int i = 0; i < AddedCount; ++i)
+            {
+                EXPECT_TRUE(GetOwner()->AddComponent<CollisionRecorder>());
+            }
+        }
     };
 }

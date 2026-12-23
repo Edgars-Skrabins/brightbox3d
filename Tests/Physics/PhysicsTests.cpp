@@ -135,3 +135,19 @@ TEST(PhysicsTests, VelocityApiAndRuntimeChanges)
     EXPECT_FALSE(PhysicsWorld::Raycast(&level, { 0.0f, 10.0f, 0.0f }, { 0.0f, -1.0f, 0.0f }, 100.0f, hit));
     level.EndPlay();
 }
+
+TEST(PhysicsTests, CollisionCallbacksMayAddComponents)
+{
+    Level::Level level;
+    MakeGround(level);
+    LevelObject* box = MakeBox(level, { 0.0f, 0.6f, 0.0f });
+    ASSERT_TRUE(Tests::Succeeded(box->AddComponent<Tests::AddsComponentsOnCollision>()));
+    auto* recorder = *box->AddComponent<Tests::CollisionRecorder>();
+    size_t initial = box->GetComponents().size();
+    level.BeginPlay();
+    Simulate(level, 0.5f);
+    EXPECT_EQ(recorder->collisionEnter, 1);
+    ASSERT_EQ(box->GetComponents().size(), initial + Tests::AddsComponentsOnCollision::AddedCount);
+    EXPECT_EQ(static_cast<Tests::CollisionRecorder*>(box->GetComponents().back().get())->collisionEnter, 0);
+    level.EndPlay();
+}

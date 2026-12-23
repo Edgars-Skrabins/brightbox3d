@@ -11,6 +11,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <filesystem>
 #include <memory>
 #include <string>
@@ -33,6 +34,14 @@ namespace BrightBox3D::Tests
     {
         static std::vector<std::string> log;
         return log;
+    }
+
+    void CreatesObjectsAtGameEnd::OnGameEnd()
+    {
+        for (int i = 0; i < CreatedCount; ++i)
+        {
+            EXPECT_NE(GetLevel()->CreateEngineObject<TestRules>(), nullptr);
+        }
     }
 }
 
@@ -607,4 +616,56 @@ TEST(LevelTests, UnreadableCollectionsAreNeverOverwritten)
         ASSERT_TRUE(Tests::Succeeded(reopened));
         EXPECT_NE((*reopened)->FindCollection(broken), nullptr);
     }
+}
+
+TEST(LevelTests, ObjectsMayDestroyThemselvesWhilePlayEnds)
+{
+    Tests::LifecycleLog().clear();
+    RuntimeLevel level;
+    LevelObject* parent = *level.CreateObject(LevelObject::StaticType());
+    ASSERT_TRUE(Tests::Succeeded(level.CreateObject(LevelObject::StaticType(), nullptr, parent)));
+    ASSERT_TRUE(Tests::Succeeded(parent->AddComponent<Tests::DestroysOwnerAtGameEnd>()));
+    ASSERT_TRUE(Tests::Succeeded(parent->AddComponent<Tests::RecordingComponent>()));
+    LevelObject* survivor = *level.CreateObject(LevelObject::StaticType());
+    ASSERT_TRUE(Tests::Succeeded(survivor->AddComponent<Tests::RemovesItselfOnDisable>()));
+    ASSERT_TRUE(Tests::Succeeded(survivor->AddComponent<Tests::RecordingComponent>()));
+    level.BeginPlay();
+    level.Update(1.0f / 60.0f);
+    level.EndPlay();
+
+    const std::vector<std::string>& log = Tests::LifecycleLog();
+    EXPECT_EQ(std::count(log.begin(), log.end(), "DestroysOwner:End"), 1);
+    EXPECT_EQ(std::count(log.begin(), log.end(), "DestroysOwner:Destroy"), 1);
+    EXPECT_EQ(std::count(log.begin(), log.end(), "RemovesItself:Disable"), 1);
+    EXPECT_EQ(std::count(log.begin(), log.end(), "component:End"), 2);
+    EXPECT_EQ(std::count(log.begin(), log.end(), "component:Destroy"), 2);
+    ASSERT_EQ(level.GetObjectCount(), 1u);
+    EXPECT_EQ(level.GetObjects().front().get(), survivor);
+    EXPECT_EQ(survivor->GetComponents().size(), 1u);
+}
+
+TEST(LevelTests, ComponentsMayAddComponentsWhileInitializing)
+{
+    Tests::LifecycleLog().clear();
+    auto object = std::make_unique<LevelObject>();
+    ASSERT_TRUE(Tests::Succeeded(object->AddComponent<Tests::AddsComponentsOnInitialize>()));
+    ASSERT_TRUE(Tests::Succeeded(object->AddComponent<Tests::RecordingComponent>()));
+    RuntimeLevel level;
+    LevelObject* adopted = level.AdoptObject(std::move(object), nullptr, nullptr, Level::Initialization::Immediate);
+    const std::vector<std::string>& log = Tests::LifecycleLog();
+    EXPECT_EQ(adopted->GetComponents().size(), static_cast<size_t>(Tests::AddsComponentsOnInitialize::AddedCount + 2));
+    EXPECT_EQ(std::count(log.begin(), log.end(), "component:Initialize"), Tests::AddsComponentsOnInitialize::AddedCount + 1);
+}
+
+TEST(LevelTests, EngineObjectsMayCreateOthersWhileBeingDestroyed)
+{
+    constexpr size_t Created = static_cast<size_t>(Tests::CreatesObjectsAtGameEnd::CreatedCount);
+    RuntimeLevel level;
+    level.BeginPlay();
+    level.DestroyEngineObject(level.CreateEngineObject<Tests::CreatesObjectsAtGameEnd>());
+    level.CreateEngineObject<Tests::CreatesObjectsAtGameEnd>();
+    level.Update(1.0f / 60.0f);
+    EXPECT_EQ(level.GetEngineObjects().size(), Created + 1);
+    level.EndPlay();
+    EXPECT_EQ(level.GetEngineObjects().size(), 2 * Created + 1);
 }

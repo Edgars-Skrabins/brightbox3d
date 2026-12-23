@@ -190,24 +190,24 @@ namespace BrightBox3D::Level
 
     void Level::EndPlay()
     {
-        if (!m_isPlaying)
+        if (!m_isPlaying || m_isEnding)
         {
             return;
         }
-        FlushDestroyed();
         m_isEnding = true;
-        for (auto it = m_engineObjects.rbegin(); it != m_engineObjects.rend(); ++it)
+        FlushDestroyed();
+        for (size_t i = m_engineObjects.size(); i-- > 0;)
         {
-            Reflection::EngineObject& object = **it;
+            Reflection::EngineObject& object = *m_engineObjects[i];
             if (object.m_engineState.hasLoaded)
             {
                 object.m_engineState.isEnabledState = false;
                 object.OnGameEnd();
             }
         }
-        for (auto it = m_engineObjects.rbegin(); it != m_engineObjects.rend(); ++it)
+        for (size_t i = m_engineObjects.size(); i-- > 0;)
         {
-            Reflection::EngineObject& object = **it;
+            Reflection::EngineObject& object = *m_engineObjects[i];
             if (object.m_engineState.hasLoaded)
             {
                 object.OnDestroy();
@@ -216,12 +216,13 @@ namespace BrightBox3D::Level
         for (size_t i = 0; i < m_objects.size(); ++i)
         {
             LevelObject& object = *m_objects[i];
-            for (const auto& component : object.m_components)
+            for (size_t c = 0; c < object.m_components.size(); ++c)
             {
-                if (component->m_engineState.isEnabledState)
+                LevelObjectComponent& component = *object.m_components[c];
+                if (component.m_engineState.isEnabledState)
                 {
-                    component->m_engineState.isEnabledState = false;
-                    component->OnDisable();
+                    component.m_engineState.isEnabledState = false;
+                    component.OnDisable();
                 }
             }
             if (object.m_engineState.isEnabledState)
@@ -238,22 +239,24 @@ namespace BrightBox3D::Level
                 continue;
             }
             object.OnGameEnd();
-            for (const auto& component : object.m_components)
+            for (size_t c = 0; c < object.m_components.size(); ++c)
             {
-                if (component->m_engineState.hasLoaded)
+                LevelObjectComponent& component = *object.m_components[c];
+                if (component.m_engineState.hasLoaded)
                 {
-                    component->OnGameEnd();
+                    component.OnGameEnd();
                 }
             }
         }
         for (size_t i = 0; i < m_objects.size(); ++i)
         {
             LevelObject& object = *m_objects[i];
-            for (const auto& component : object.m_components)
+            for (size_t c = 0; c < object.m_components.size(); ++c)
             {
-                if (component->m_engineState.hasLoaded)
+                LevelObjectComponent& component = *object.m_components[c];
+                if (component.m_engineState.hasLoaded)
                 {
-                    component->OnDestroy();
+                    component.OnDestroy();
                 }
             }
             if (object.m_engineState.hasLoaded)
@@ -265,6 +268,7 @@ namespace BrightBox3D::Level
         {
             subsystem->OnGameEnd();
         }
+        DiscardDestroyed();
         m_isEnding = false;
         m_isPlaying = false;
     }

@@ -3,6 +3,8 @@
 #include "Level/LevelObject.h"
 #include "TestCategories.h"
 
+#include <gtest/gtest.h>
+
 #include <string>
 #include <vector>
 
@@ -58,6 +60,57 @@ namespace BrightBox3D::Tests
 
         BrightProperty(.edit = Edit::Anywhere)
         int m_lives = 3;
+    };
+
+    BrightClass()
+    class DestroysOwnerAtGameEnd : public Level::LevelObjectComponent
+    {
+        BrightBody()
+    public:
+        void OnGameEnd() override
+        {
+            GetOwner()->Destroy();
+            LifecycleLog().push_back("DestroysOwner:End");
+        }
+        void OnDestroy() override { LifecycleLog().push_back("DestroysOwner:Destroy"); }
+    };
+
+    BrightClass()
+    class RemovesItselfOnDisable : public Level::LevelObjectComponent
+    {
+        BrightBody()
+    public:
+        void OnDisable() override
+        {
+            GetOwner()->RemoveComponent(this);
+            LifecycleLog().push_back("RemovesItself:Disable");
+        }
+    };
+
+    BrightClass()
+    class AddsComponentsOnInitialize : public Level::LevelObjectComponent
+    {
+        BrightBody()
+    public:
+        static constexpr int AddedCount = 16;
+
+        void OnInitialize() override
+        {
+            for (int i = 0; i < AddedCount; ++i)
+            {
+                EXPECT_TRUE(GetOwner()->AddComponent<RecordingComponent>());
+            }
+        }
+    };
+
+    BrightClass()
+    class CreatesObjectsAtGameEnd : public Reflection::EngineObject
+    {
+        BrightBody()
+    public:
+        static constexpr int CreatedCount = 16;
+
+        void OnGameEnd() override;
     };
 
     BrightClass()

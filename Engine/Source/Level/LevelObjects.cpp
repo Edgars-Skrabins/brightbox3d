@@ -85,10 +85,11 @@ namespace BrightBox3D::Level
 
     void Level::InitializeObject(LevelObject& object)
     {
+        size_t count = object.m_components.size();
         object.OnInitialize();
-        for (const auto& component : object.m_components)
+        for (size_t i = 0; i < count && i < object.m_components.size(); ++i)
         {
-            component->OnInitialize();
+            object.m_components[i]->OnInitialize();
         }
         if (m_isPlaying)
         {
@@ -120,7 +121,7 @@ namespace BrightBox3D::Level
         {
             return;
         }
-        if (!m_isPlaying || m_isEnding)
+        if (!m_isPlaying)
         {
             DestroyObjectImmediate(object);
             return;
@@ -147,12 +148,13 @@ namespace BrightBox3D::Level
         }
         if (callbacks == DestroyCallbacks::Call)
         {
-            for (const auto& component : object.m_components)
+            for (size_t i = 0; i < object.m_components.size(); ++i)
             {
-                if (component->m_engineState.isEnabledState)
+                LevelObjectComponent& component = *object.m_components[i];
+                if (component.m_engineState.isEnabledState)
                 {
-                    component->m_engineState.isEnabledState = false;
-                    component->OnDisable();
+                    component.m_engineState.isEnabledState = false;
+                    component.OnDisable();
                 }
             }
             if (object.m_engineState.isEnabledState)
@@ -160,9 +162,9 @@ namespace BrightBox3D::Level
                 object.m_engineState.isEnabledState = false;
                 object.OnDisable();
             }
-            for (const auto& component : object.m_components)
+            for (size_t i = 0; i < object.m_components.size(); ++i)
             {
-                component->OnDestroy();
+                object.m_components[i]->OnDestroy();
             }
             object.OnDestroy();
         }
@@ -215,24 +217,68 @@ namespace BrightBox3D::Level
         FinalizeDestroy(order);
     }
 
-    void Level::FlushDestroyed()
+    std::vector<std::unique_ptr<Reflection::EngineObject>> Level::TakeDestroyedEngineObjects()
     {
+        std::vector<std::unique_ptr<Reflection::EngineObject>> doomed;
         for (auto it = m_engineObjects.begin(); it != m_engineObjects.end();)
         {
             if (*it && (*it)->m_engineState.isPendingDestroy)
             {
-                std::unique_ptr<Reflection::EngineObject> doomed = std::move(*it);
+                doomed.push_back(std::move(*it));
                 it = m_engineObjects.erase(it);
-                if (doomed->m_engineState.hasLoaded)
-                {
-                    doomed->OnGameEnd();
-                }
-                doomed->OnDestroy();
             }
             else
             {
                 ++it;
             }
+        }
+        return doomed;
+    }
+
+    void Level::DiscardDestroyed()
+    {
+        TakeDestroyedEngineObjects();
+        std::vector<LevelObjectComponent*> components;
+        components.swap(m_pendingComponentDestroy);
+        for (LevelObjectComponent* component : components)
+        {
+            for (auto& subsystem : m_subsystems)
+            {
+                subsystem->OnComponentRemoved(*component);
+            }
+            component->m_owner->DetachComponent(component);
+        }
+        std::vector<LevelObject*> order;
+        for (LevelObject* root : TopmostPendingDestroy())
+        {
+            DestroyRecursive(*root, DestroyCallbacks::Skip, order);
+        }
+        FinalizeDestroy(order);
+    }
+
+    std::vector<LevelObject*> Level::TopmostPendingDestroy() const
+    {
+        std::vector<LevelObject*> topmost;
+        for (LevelObject* root : m_pendingDestroy)
+        {
+            bool nested = std::any_of(m_pendingDestroy.begin(), m_pendingDestroy.end(), [&](const LevelObject* other) { return other != root && root->IsDescendantOf(other); });
+            if (!nested)
+            {
+                topmost.push_back(root);
+            }
+        }
+        return topmost;
+    }
+
+    void Level::FlushDestroyed()
+    {
+        for (const std::unique_ptr<Reflection::EngineObject>& doomed : TakeDestroyedEngineObjects())
+        {
+            if (doomed->m_engineState.hasLoaded)
+            {
+                doomed->OnGameEnd();
+            }
+            doomed->OnDestroy();
         }
         if (!m_pendingComponentDestroy.empty())
         {
@@ -260,23 +306,10 @@ namespace BrightBox3D::Level
         }
         if (!m_pendingDestroy.empty())
         {
-            std::vector<LevelObject*> roots = m_pendingDestroy;
             std::vector<LevelObject*> order;
-            for (LevelObject* root : roots)
+            for (LevelObject* root : TopmostPendingDestroy())
             {
-                bool nested = false;
-                for (LevelObject* other : roots)
-                {
-                    if (other != root && root->IsDescendantOf(other))
-                    {
-                        nested = true;
-                        break;
-                    }
-                }
-                if (!nested)
-                {
-                    DestroyRecursive(*root, DestroyCallbacks::Call, order);
-                }
+                DestroyRecursive(*root, DestroyCallbacks::Call, order);
             }
             FinalizeDestroy(order);
         }

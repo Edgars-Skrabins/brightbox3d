@@ -75,13 +75,16 @@ namespace BrightBox3D::Physics
             info.relativeVelocity = event.relativeVelocity;
             info.isTrigger = trigger;
             Notify(target, info, event.added);
-            for (const auto& component : target.GetComponents())
+            const auto& components = target.GetComponents();
+            size_t count = components.size();
+            for (size_t i = 0; i < count && i < components.size(); ++i)
             {
-                if (!component->IsEnabled() || component->IsPendingDestroy())
+                Level::LevelObjectComponent& component = *components[i];
+                if (!component.IsEnabled() || component.IsPendingDestroy())
                 {
                     continue;
                 }
-                Notify(*component, info, event.added);
+                Notify(component, info, event.added);
             }
         }
     }

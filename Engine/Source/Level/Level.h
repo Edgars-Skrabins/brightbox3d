@@ -290,6 +290,9 @@ namespace BrightBox3D::Level
         void LoadComponent(LevelObjectComponent& component);
         void RunPendingStarts();
         void FlushDestroyed();
+        void DiscardDestroyed();
+        std::vector<LevelObject*> TopmostPendingDestroy() const;
+        std::vector<std::unique_ptr<Reflection::EngineObject>> TakeDestroyedEngineObjects();
         void DestroyRecursive(LevelObject& object, DestroyCallbacks callbacks, std::vector<LevelObject*>& order);
         void FinalizeDestroy(const std::vector<LevelObject*>& order);
         void Tick(float deltaTime, TickMode mode);
