@@ -126,6 +126,7 @@ namespace BrightBox3D::Core
         LevelWriteFailed,
         CorruptCookedJson,
         DuplicateAssetGuid,
+        AssetMetaDamaged,
         NoImporter,
         CookedWriteFailed,
         AssetLoadFailed,

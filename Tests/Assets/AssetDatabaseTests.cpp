@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -307,4 +308,26 @@ TEST(AssetDatabaseTests, ReferencesResolveFromGuidsAndPaths)
     EXPECT_EQ(database.ResolveReference("Assets/Styles/Main.css"), guid);
     EXPECT_FALSE(database.ResolveReference("Styles/Missing.css").IsValid());
     EXPECT_FALSE(database.ResolveReference("").IsValid());
+}
+
+TEST(AssetDatabaseTests, DamagedMetaIsKeptAndRecoversItsGuid)
+{
+    AssetProject project;
+    ASSERT_TRUE(project.Write("Main.css", "a {}"));
+    ASSERT_TRUE(project.Open());
+    Core::Guid guid = project.GuidOf("Main.css");
+    std::filesystem::path metaPath = project.Assets() / "Main.css.meta";
+    std::optional<std::string> original = Core::FileSystem::ReadText(metaPath);
+    ASSERT_TRUE(original);
+
+    for (const std::string& damaged : { std::string("<<<<<<< HEAD\n") + *original, std::string("{}"), std::string() })
+    {
+        ASSERT_TRUE(Core::FileSystem::WriteText(metaPath, damaged));
+        AssetDatabase::Get().Refresh();
+        EXPECT_FALSE(project.GuidOf("Main.css").IsValid());
+        EXPECT_EQ(Core::FileSystem::ReadText(metaPath), damaged);
+        ASSERT_TRUE(Core::FileSystem::WriteText(metaPath, *original));
+        AssetDatabase::Get().Refresh();
+        EXPECT_EQ(project.GuidOf("Main.css"), guid);
+    }
 }

@@ -103,6 +103,7 @@ namespace BrightBox3D::Assets
         }
         m_records.clear();
         m_pathIndex.clear();
+        m_damagedMetas.clear();
         m_isOpen = false;
         m_projectRoot.clear();
         ++m_revision;

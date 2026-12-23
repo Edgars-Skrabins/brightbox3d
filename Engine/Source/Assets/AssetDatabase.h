@@ -14,6 +14,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <set>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -124,6 +125,7 @@ namespace BrightBox3D::Assets
         AssetDatabase();
 
         std::filesystem::path MetaPathFor(const std::filesystem::path& absolutePath) const;
+        void ReportDamagedMeta(const std::filesystem::path& metaPath);
         bool ReadOrCreateMeta(const std::filesystem::path& absolutePath, AssetType type, Core::Guid& guid);
         std::filesystem::path CookedPathFor(const Core::Guid& guid) const;
         uint64_t ComputeSourceHash(const AssetRecord& record) const;
@@ -148,6 +150,7 @@ namespace BrightBox3D::Assets
         std::filesystem::path m_projectRoot;
         std::unordered_map<Core::Guid, AssetRecord> m_records;
         std::unordered_map<std::string, Core::Guid> m_pathIndex;
+        std::set<std::filesystem::path> m_damagedMetas;
         std::unordered_map<Core::Guid, std::shared_ptr<Asset>> m_loaded;
         std::unordered_map<int, std::shared_ptr<AssetImporter>> m_importers;
         std::unordered_map<Core::Guid, std::pair<AssetRecord, BuiltinFactory>> m_builtins;

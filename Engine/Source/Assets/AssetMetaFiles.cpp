@@ -15,27 +15,41 @@ namespace BrightBox3D::Assets
         return meta;
     }
 
+    void AssetDatabase::ReportDamagedMeta(const std::filesystem::path& metaPath)
+    {
+        if (m_damagedMetas.insert(metaPath).second)
+        {
+            Core::Log::Error(Core::Text(Core::EngineText::AssetMetaDamaged, metaPath.generic_string()));
+        }
+    }
+
     bool AssetDatabase::ReadOrCreateMeta(const std::filesystem::path& absolutePath, AssetType type, Core::Guid& guid)
     {
         std::filesystem::path metaPath = MetaPathFor(absolutePath);
         Serialization::JsonDocument meta;
-        if (std::filesystem::exists(metaPath) && Serialization::LoadJsonFile(metaPath, meta) && meta.IsObject())
+        if (std::filesystem::exists(metaPath))
         {
-            guid = Core::Guid::Parse(Serialization::GetString(meta, AssetFileSchema::Guid));
-            if (guid.IsValid() && !m_records.count(guid))
+            if (Serialization::LoadJsonFile(metaPath, meta) && meta.IsObject())
+            {
+                guid = Core::Guid::Parse(Serialization::GetString(meta, AssetFileSchema::Guid));
+            }
+            if (!guid.IsValid())
+            {
+                ReportDamagedMeta(metaPath);
+                return false;
+            }
+            m_damagedMetas.erase(metaPath);
+            auto existing = m_records.find(guid);
+            if (existing == m_records.end())
             {
                 return true;
             }
-            if (guid.IsValid())
+            std::filesystem::path existingPath = GetAbsolutePath(existing->second);
+            if (existingPath == absolutePath || !std::filesystem::exists(existingPath))
             {
-                auto existing = m_records.find(guid);
-                std::filesystem::path existingPath = existing != m_records.end() ? GetAbsolutePath(existing->second) : std::filesystem::path();
-                if (existingPath == absolutePath || !std::filesystem::exists(existingPath))
-                {
-                    return true;
-                }
-                Core::Log::Warning(Core::Text(Core::EngineText::DuplicateAssetGuid, metaPath.generic_string()));
+                return true;
             }
+            Core::Log::Warning(Core::Text(Core::EngineText::DuplicateAssetGuid, metaPath.generic_string()));
         }
         else
         {
