@@ -520,6 +520,40 @@ public:
     reload.OnProjectClosed();
 }
 
+TEST_F(ProjectFixture, ProjectsInNonAsciiFoldersRecompileAfterHeaderEdits)
+{
+    if (Editor::HotReload::FindCMake().empty())
+    {
+        GTEST_SKIP() << "CMake is not available";
+    }
+    std::filesystem::path root = m_root / std::filesystem::path(u8"Skrabi\u0146\u0161 Andr\u00E9 & \u65E5\u672C");
+    ASSERT_TRUE(Tests::Succeeded(Runtime::Project::Create(root, "NonAscii")));
+    ASSERT_TRUE(Tests::Succeeded(m_context.GetProjectService().OpenProject(root)));
+    std::filesystem::path scripts = m_context.GetProjectService().GetProject().GetScriptsDirectory();
+    auto writeHeader = [&](const std::string& member)
+    {
+        WriteFile(scripts / "Traveller.h", "#pragma once\n\n#include \"Level/LevelObject.h\"\n\nBrightClass()\nclass Traveller : public BrightBox3D::Level::LevelObject\n{\n    BrightBody()\npublic:\n    BrightProperty(.edit = Edit::Anywhere)\n    int " + member + " = 0;\n};\n");
+    };
+    WriteFile(scripts / "Traveller.cpp", "#include \"Traveller.h\"\n");
+    Editor::HotReload reload(m_context);
+    for (const std::string& member : { std::string("m_first"), std::string("m_second") })
+    {
+        writeHeader(member);
+        reload.RequestCompile();
+        do
+        {
+            reload.Update();
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+        while (reload.IsCompiling());
+        ASSERT_EQ(reload.GetState(), Editor::CompileState::Succeeded);
+        const Reflection::TypeInfo* type = Reflection::TypeRegistry::Find("Traveller");
+        ASSERT_NE(type, nullptr);
+        EXPECT_NE(type->FindProperty(member), nullptr);
+    }
+    reload.OnProjectClosed();
+}
+
 TEST_F(ProjectFixture, FailedReloadRestoresThePreviousModuleAndSaysSo)
 {
     std::filesystem::path source = m_context.GetProjectService().GetProject().GetScriptsDirectory();

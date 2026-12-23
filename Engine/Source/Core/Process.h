@@ -20,6 +20,12 @@ namespace BrightBox3D::Core
         bool terminated = false;
     };
 
+    enum class ProcessConsole
+    {
+        Default,
+        Utf8
+    };
+
     class ProcessHandle
     {
     public:
@@ -45,7 +51,7 @@ namespace BrightBox3D::Core
     class Process
     {
     public:
-        static ProcessResult Run(const std::vector<std::string>& arguments, const std::filesystem::path& workingDirectory = {}, ProcessHandle* handle = nullptr);
+        static ProcessResult Run(const std::vector<std::string>& arguments, const std::filesystem::path& workingDirectory = {}, ProcessHandle* handle = nullptr, ProcessConsole console = ProcessConsole::Default);
     };
 
     class AsyncProcess
@@ -57,7 +63,7 @@ namespace BrightBox3D::Core
         AsyncProcess(const AsyncProcess&) = delete;
         AsyncProcess& operator=(const AsyncProcess&) = delete;
 
-        void Start(std::vector<std::vector<std::string>> commands, const std::filesystem::path& workingDirectory = {});
+        void Start(std::vector<std::vector<std::string>> commands, const std::filesystem::path& workingDirectory = {}, ProcessConsole console = ProcessConsole::Default);
         bool IsRunning() const { return m_running.load(); }
         bool HasResult() const { return m_finished.load(); }
         ProcessResult TakeResult();

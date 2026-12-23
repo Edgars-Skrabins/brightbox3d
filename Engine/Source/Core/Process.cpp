@@ -60,10 +60,13 @@ namespace BrightBox3D::Core
             return job;
         }
 
+        constexpr const wchar_t* Utf8ConsolePrefix = L"cmd.exe /d /s /c \"chcp 65001 >nul && ";
+        constexpr const wchar_t* Utf8ConsoleSuffix = L"\"";
+
         std::wstring QuoteArgument(const std::string& argument)
         {
             std::wstring wide = Widen(argument);
-            if (!wide.empty() && wide.find_first_of(L" \t\"") == std::wstring::npos)
+            if (!wide.empty() && wide.find_first_of(L" \t\"&|<>^()") == std::wstring::npos)
             {
                 return wide;
             }
@@ -81,7 +84,7 @@ namespace BrightBox3D::Core
         }
     }
 
-    ProcessResult Process::Run(const std::vector<std::string>& arguments, const std::filesystem::path& workingDirectory, ProcessHandle* handle)
+    ProcessResult Process::Run(const std::vector<std::string>& arguments, const std::filesystem::path& workingDirectory, ProcessHandle* handle, ProcessConsole console)
     {
         ProcessResult result;
         if (arguments.empty() || (handle && handle->IsTerminated()))
@@ -109,6 +112,10 @@ namespace BrightBox3D::Core
                 commandLine += L' ';
             }
             commandLine += QuoteArgument(argument);
+        }
+        if (console == ProcessConsole::Utf8)
+        {
+            commandLine = Utf8ConsolePrefix + commandLine + Utf8ConsoleSuffix;
         }
 
         STARTUPINFOW startup{};
@@ -185,7 +192,7 @@ namespace BrightBox3D::Core
         }
     }
 
-    ProcessResult Process::Run(const std::vector<std::string>& arguments, const std::filesystem::path& workingDirectory, ProcessHandle* handle)
+    ProcessResult Process::Run(const std::vector<std::string>& arguments, const std::filesystem::path& workingDirectory, ProcessHandle* handle, ProcessConsole console)
     {
         ProcessResult result;
         if (arguments.empty() || (handle && handle->IsTerminated()))
@@ -282,7 +289,7 @@ namespace BrightBox3D::Core
         }
     }
 
-    void AsyncProcess::Start(std::vector<std::vector<std::string>> commands, const std::filesystem::path& workingDirectory)
+    void AsyncProcess::Start(std::vector<std::vector<std::string>> commands, const std::filesystem::path& workingDirectory, ProcessConsole console)
     {
         if (m_thread.joinable())
         {
@@ -291,14 +298,14 @@ namespace BrightBox3D::Core
         m_handle = std::make_unique<ProcessHandle>();
         m_running = true;
         m_finished = false;
-        m_thread = std::thread([this, commands = std::move(commands), workingDirectory]
+        m_thread = std::thread([this, commands = std::move(commands), workingDirectory, console]
         {
             ProcessResult combined;
             combined.started = true;
             combined.exitCode = 0;
             for (const std::vector<std::string>& command : commands)
             {
-                ProcessResult result = Process::Run(command, workingDirectory, m_handle.get());
+                ProcessResult result = Process::Run(command, workingDirectory, m_handle.get(), console);
                 combined.output += result.output;
                 combined.terminated = result.terminated;
                 if (result.terminated || !result.started || result.exitCode != 0)

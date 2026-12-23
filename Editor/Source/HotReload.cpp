@@ -309,7 +309,7 @@ namespace BrightBox3D::Editor
         }
         unsigned int jobs = std::max(1u, std::thread::hardware_concurrency());
         commands.push_back({ cmake.string(), "--build", buildDirectory.string(), "--target", project.GetGameModuleName(), "--config", EditorLayout::GameBuildConfiguration, "-j", std::to_string(jobs) });
-        m_process.Start(commands, project.GetRoot());
+        m_process.Start(commands, project.GetRoot(), Core::ProcessConsole::Utf8);
         m_state = CompileState::Compiling;
         m_statusText = Text(EditorText::Compiling);
         m_compileStart = std::chrono::steady_clock::now();
