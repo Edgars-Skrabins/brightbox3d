@@ -1,13 +1,6 @@
-#include "Assets/AssetDatabase.h"
 #include "Common/TestUtilities.h"
-#include "Core/FileSystem.h"
-#include "Core/Process.h"
-#include "EditorContext.h"
 #include "Framework/Camera.h"
-#include "Framework/LevelGameplaySettings.h"
 #include "Framework/PlayerStart.h"
-#include "GameBuilder.h"
-#include "HotReload.h"
 #include "Level/LevelSerializer.h"
 #include "Physics/Collider.h"
 #include "Physics/Rigidbody.h"
@@ -15,40 +8,26 @@
 #include "Rendering/BuiltinAssets.h"
 #include "Rendering/Light.h"
 #include "Rendering/MeshRenderer.h"
+#include "System/SampleProjectTests.h"
 
 #include <gtest/gtest.h>
 
-#include <chrono>
-#include <cstdlib>
-#include <filesystem>
-#include <memory>
-#include <thread>
+#include <cmath>
 
 using namespace BrightBox3D;
+using BrightBox3D::Tests::FindAsset;
 using BrightBox3D::Level::LevelObject;
 
 namespace
 {
-    const std::filesystem::path SampleRoot = std::filesystem::path(BRIGHT_SAMPLES_DIR) / "ArenaDemo";
-    const char* const CopiedFolders[] = { "Scripts", "Assets/UI", "Assets/Materials" };
-    const char* const AuthoredFolders[] = { "Assets/Levels", "Assets/Prefabs" };
-
-    void CopyFolder(const std::filesystem::path& from, const std::filesystem::path& to)
-    {
-        std::filesystem::create_directories(to.parent_path());
-        std::filesystem::copy(from, to, std::filesystem::copy_options::recursive | std::filesystem::copy_options::overwrite_existing);
-        std::filesystem::path meta = from.string() + ".meta";
-        if (std::filesystem::exists(meta))
-        {
-            std::filesystem::copy_file(meta, to.string() + ".meta", std::filesystem::copy_options::overwrite_existing);
-        }
-    }
-
-    Core::Guid FindAsset(const std::string& path)
-    {
-        const Assets::AssetRecord* record = Assets::AssetDatabase::Get().FindRecordByPath(path);
-        return record ? record->guid : Core::Guid{};
-    }
+    const Tests::SampleDescription Arena{
+        .name = "ArenaDemo",
+        .kind = Runtime::ProjectKind::Game3D,
+        .copiedFolders = { "Scripts", "Assets/UI", "Assets/Materials" },
+        .authoredFolders = { "Assets/Levels", "Assets/Prefabs" },
+        .gameplayTypes = { "ArenaPlayer", "ArenaGameMode", "ArenaGameState", "ArenaLevelBehavior" },
+        .logLines = { "Game started with GameMode 'ArenaGameMode'", "Arena ready" }
+    };
 
     LevelObject* AddPrimitive(Level::Level& level, const Core::Guid& model, const std::string& name, const Math::Vector3& position, const Math::Vector3& scale, const Core::Guid& material, LevelObject* parent = nullptr)
     {
@@ -79,18 +58,6 @@ namespace
         Serialization::JsonDocument document;
         Level::LevelSerializer::MakeLevelObjectDocument(*hero, document, Assets::AssetType::LevelObjectVariant);
         return Assets::AssetDatabase::Get().CreateJsonAsset("Prefabs/Player.variant", document);
-    }
-
-    void AuthorGameplaySettings(Level::Level& level, const Core::Guid& player)
-    {
-        using Framework::GameplaySlot;
-        using Framework::LevelGameplaySettings;
-        Serialization::JsonDocument& settings = level.GetSettings();
-        auto& allocator = settings.GetAllocator();
-        Serialization::JsonValue& gameMode = LevelGameplaySettings::GetOrCreateEntry(settings, GameplaySlot::GameMode);
-        LevelGameplaySettings::SetClassName(gameMode, "ArenaGameMode", allocator);
-        Serialization::SetMember(LevelGameplaySettings::GetObjectSettings(gameMode, allocator), "m_defaultPlayable", Serialization::MakeString(player.ToString(), allocator), allocator);
-        LevelGameplaySettings::SetClassName(LevelGameplaySettings::GetOrCreateEntry(settings, GameplaySlot::LevelBehavior), "ArenaLevelBehavior", allocator);
     }
 
     void AuthorArena(Level::Level& level)
@@ -133,128 +100,21 @@ namespace
         start->SetName("PlayerStart");
         start->GetTransform().SetLocalPosition({ 0.0f, 0.0f, -4.0f });
     }
-
-    bool Compile(Editor::HotReload& reload)
-    {
-        reload.RequestCompile();
-        auto start = std::chrono::steady_clock::now();
-        do
-        {
-            reload.Update();
-            std::this_thread::sleep_for(std::chrono::milliseconds(50));
-        } while ((reload.IsCompiling() || reload.GetState() == Editor::CompileState::Idle) && std::chrono::steady_clock::now() - start < std::chrono::minutes(5));
-        return reload.GetState() == Editor::CompileState::Succeeded;
-    }
-
-    constexpr const char* PackagedFrames = "150";
-    constexpr const char* ScreenshotName = "BrightBox3D_ArenaDemo.png";
-    constexpr const char* const GameplayTypes[] = { "ArenaGameMode", "ArenaGameState", "ArenaLevelBehavior" };
-    constexpr const char* const ExpectedLogLines[] = { "Game started with GameMode 'ArenaGameMode'", "Arena ready" };
-
-    void ExportAuthoredAssets(const std::filesystem::path& root, const std::filesystem::path& sample)
-    {
-        for (const char* folder : AuthoredFolders)
-        {
-            std::filesystem::remove_all(sample / folder);
-            CopyFolder(root / folder, sample / folder);
-        }
-        std::filesystem::copy_file(root / Runtime::Project::FileName, sample / Runtime::Project::FileName, std::filesystem::copy_options::overwrite_existing);
-    }
 }
 
-class SystemTests : public ::testing::Test
+class SystemTests : public Tests::SampleProjectTests
 {
 protected:
-    void TearDown() override
-    {
-        m_reload.reset();
-        m_context.reset();
-        std::error_code ignored;
-        std::filesystem::remove_all(m_root, ignored);
-    }
+    SystemTests() : SampleProjectTests(Arena) {}
 
-    void CreateProject()
+    void AuthorLevel(Level::Level& level) override
     {
-        m_root = Tests::MakeTempDirectory("ArenaDemo");
-        ASSERT_TRUE(Tests::Succeeded(Runtime::Project::Create(m_root, "ArenaDemo")));
-        for (const char* folder : CopiedFolders)
-        {
-            CopyFolder(SampleRoot / folder, m_root / folder);
-        }
-        m_context = std::make_unique<Editor::EditorContext>();
-        ASSERT_TRUE(Tests::Succeeded(m_context->GetProjectService().OpenProject(m_root)));
+        AuthorGameplaySettings(level, AuthorPlayer(*Reflection::TypeRegistry::Find("ArenaPlayer")), "ArenaGameMode", "ArenaLevelBehavior");
+        AuthorArena(level);
     }
-
-    void CompileGameCode()
-    {
-        m_reload = std::make_unique<Editor::HotReload>(*m_context);
-        ASSERT_TRUE(Compile(*m_reload)) << m_reload->GetStatusText();
-        ASSERT_NE(Reflection::TypeRegistry::Find("ArenaPlayer"), nullptr);
-        for (const char* type : GameplayTypes)
-        {
-            ASSERT_NE(Reflection::TypeRegistry::Find(type), nullptr) << type;
-        }
-    }
-
-    void AuthorLevel()
-    {
-        Level::Level* level = m_context->GetLevelService().GetEditLevel();
-        AuthorGameplaySettings(*level, AuthorPlayer(*Reflection::TypeRegistry::Find("ArenaPlayer")));
-        AuthorArena(*level);
-        level->GetDefaultCollection()->SetDirty(true);
-        ASSERT_TRUE(m_context->GetLevelService().SaveLevel());
-    }
-
-    void BuildGame()
-    {
-        m_output = Editor::GameBuilder::DefaultOutput(*m_context);
-        ASSERT_TRUE(Tests::Succeeded(Editor::GameBuilder::Build(*m_context, m_output)));
-        EXPECT_TRUE(std::filesystem::exists(m_output / "Game.json"));
-        EXPECT_TRUE(std::filesystem::exists(m_output / "Cooked" / "Manifest.json"));
-        EXPECT_TRUE(std::filesystem::exists(m_output / "EngineContent" / "Shaders" / "GBuffer.hlsl"));
-        EXPECT_TRUE(std::filesystem::exists(m_output / Core::SharedLibrary::PlatformFileName("ArenaDemo")));
-        m_reload->OnProjectClosed();
-        m_context->GetProjectService().CloseProject();
-        if (std::getenv("BRIGHT_EXPORT_SAMPLE"))
-        {
-            ExportAuthoredAssets(m_root, SampleRoot);
-        }
-    }
-
-    Core::ProcessResult RunPackagedGame(const std::filesystem::path& screenshot)
-    {
-        std::error_code ignored;
-        std::filesystem::remove(screenshot, ignored);
-        return Core::Process::Run({ (m_output / "ArenaDemo").string(), "--frames", PackagedFrames, "--screenshot", screenshot.string() }, m_output);
-    }
-
-    void VerifyRun(const Core::ProcessResult& run, const std::filesystem::path& screenshot)
-    {
-        EXPECT_EQ(run.exitCode, 0) << run.output;
-        EXPECT_TRUE(std::filesystem::exists(screenshot)) << run.output;
-        EXPECT_EQ(run.output.find("[Error]"), std::string::npos) << run.output;
-        for (const char* line : ExpectedLogLines)
-        {
-            EXPECT_NE(run.output.find(line), std::string::npos) << run.output;
-        }
-    }
-
-    std::filesystem::path m_root;
-    std::filesystem::path m_output;
-    std::unique_ptr<Editor::EditorContext> m_context;
-    std::unique_ptr<Editor::HotReload> m_reload;
 };
 
 TEST_F(SystemTests, ArenaDemoAuthorsBuildsAndRunsPackagedGame)
 {
-    if (Editor::HotReload::FindCMake().empty())
-    {
-        GTEST_SKIP() << "CMake is not available";
-    }
-    ASSERT_NO_FATAL_FAILURE(CreateProject());
-    ASSERT_NO_FATAL_FAILURE(CompileGameCode());
-    ASSERT_NO_FATAL_FAILURE(AuthorLevel());
-    ASSERT_NO_FATAL_FAILURE(BuildGame());
-    std::filesystem::path screenshot = Tests::TestOutputPath(ScreenshotName);
-    VerifyRun(RunPackagedGame(screenshot), screenshot);
+    AuthorBuildAndRun();
 }

@@ -1,0 +1,129 @@
+{
+    "$asset": "LevelObjectVariant",
+    "version": 1,
+    "root": {
+        "id": "bbb41a575e7cf743d8c11227f8b20f4e",
+        "name": "Hero",
+        "$type": "PlatformerHero",
+        "active": true,
+        "properties": {
+            "m_moveSpeed": 6.0,
+            "m_jumpSpeed": 9.0,
+            "m_idle": "23bc440e1329fc6c44105b8cd4e4ad25",
+            "m_run": "304e54f9b20ed6e05d23120b8c5b7356"
+        },
+        "transform": {
+            "m_localPosition": [0.0, 0.0, 0.0],
+            "m_localRotation": [0.0, 0.0, 0.0, 1.0],
+            "m_localScale": [1.0, 1.0, 1.0]
+        },
+        "components": [{
+                "id": "48ec3b2be7d05cbdf3cceb58667feb62",
+                "$type": "SpriteRenderer",
+                "enabled": true,
+                "properties": {
+                    "m_sheet": "fa0d87d5f13e7638d9dbb83f725d5fea",
+                    "m_frame": 0,
+                    "m_color": [1.0, 1.0, 1.0, 1.0],
+                    "m_flipX": false,
+                    "m_flipY": false,
+                    "m_lit": true,
+                    "m_sortingLayer": 0,
+                    "m_orderInLayer": 5
+                }
+            }, {
+                "id": "f885e5aab23980445ecb0eaf6104c650",
+                "$type": "SpriteAnimator",
+                "enabled": true,
+                "properties": {
+                    "m_animation": null,
+                    "m_speed": 1.0,
+                    "m_playOnStart": true
+                }
+            }, {
+                "id": "e13b449d959b92b4a54cdad7d0664d82",
+                "$type": "Collider",
+                "enabled": true,
+                "properties": {
+                    "m_shape": "Box",
+                    "m_isTrigger": false,
+                    "m_center": [0.0, 0.0, 0.0],
+                    "m_size": [0.6, 1.0, 1.0],
+                    "m_diameter": 1.0,
+                    "m_model": null,
+                    "m_meshIndex": 0,
+                    "m_convex": false,
+                    "m_friction": 0.5,
+                    "m_restitution": 0.0
+                }
+            }, {
+                "id": "a4003872e3b954052212bdf2d8e97026",
+                "$type": "Rigidbody",
+                "enabled": true,
+                "properties": {
+                    "m_motionType": "Dynamic",
+                    "m_mass": 1.0,
+                    "m_gravityScale": 1.0,
+                    "m_linearDamping": 0.05,
+                    "m_angularDamping": 0.05,
+                    "m_motionPlane": "XY",
+                    "m_freezeRotation": true,
+                    "m_continuousCollision": false
+                }
+            }],
+        "children": [{
+                "id": "74279e5b77a24895535469c517b20287",
+                "name": "HeroCamera",
+                "$type": "Camera",
+                "active": true,
+                "properties": {
+                    "m_projection": "Orthographic",
+                    "m_fieldOfView": 60.0,
+                    "m_orthographicSize": 11.0,
+                    "m_nearPlane": 0.1,
+                    "m_farPlane": 1000.0,
+                    "m_priority": 0,
+                    "m_activeScreen": null,
+                    "m_tonemapping": false,
+                    "m_exposure": 1.0,
+                    "m_autoExposure": false,
+                    "m_autoExposureMin": 0.25,
+                    "m_autoExposureMax": 4.0,
+                    "m_bloomIntensity": 0.0,
+                    "m_bloomThreshold": 1.0,
+                    "m_ssao": false,
+                    "m_ssaoRadius": 0.5,
+                    "m_ssaoIntensity": 1.0,
+                    "m_colorGrading": false,
+                    "m_saturation": 1.0,
+                    "m_contrast": 1.0,
+                    "m_tint": [1.0, 1.0, 1.0, 1.0],
+                    "m_lift": [0.0, 0.0, 0.0, 1.0],
+                    "m_gamma": [1.0, 1.0, 1.0, 1.0],
+                    "m_gain": [1.0, 1.0, 1.0, 1.0],
+                    "m_vignetteIntensity": 0.0,
+                    "m_vignetteRadius": 0.8,
+                    "m_vignetteSoftness": 0.45,
+                    "m_antiAliasing": "None",
+                    "m_background": "SolidColor",
+                    "m_backgroundColor": [0.02, 0.03, 0.06, 1.0],
+                    "m_skyTop": [0.32, 0.52, 0.85, 1.0],
+                    "m_skyHorizon": [0.75, 0.82, 0.9, 1.0],
+                    "m_skyGround": [0.28, 0.26, 0.24, 1.0],
+                    "m_skyIntensity": 1.0,
+                    "m_ambientIntensity": 0.6,
+                    "m_shadowDistance": 80.0,
+                    "m_localShadows": true,
+                    "m_localShadowAtlasSize": "Size8192",
+                    "m_localShadowDistance": 40.0
+                },
+                "transform": {
+                    "m_localPosition": [0.0, 2.5, -10.0],
+                    "m_localRotation": [0.0, 0.0, 0.0, 1.0],
+                    "m_localScale": [1.0, 1.0, 1.0]
+                },
+                "components": [],
+                "children": []
+            }]
+    }
+}

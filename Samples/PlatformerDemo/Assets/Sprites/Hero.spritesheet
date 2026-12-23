@@ -1,0 +1,12 @@
+{
+    "m_texture": "6fb5d55a718d9fe2b3672a3e12955831",
+    "m_normalMap": null,
+    "m_pixelsPerUnit": 16.0,
+    "m_pivot": [0.5, 0.5],
+    "m_slicing": "Grid",
+    "m_cellSize": [16.0, 16.0],
+    "m_margin": [0.0, 0.0],
+    "m_spacing": [0.0, 0.0],
+    "m_rectangles": [],
+    "m_frameNames": []
+}
