@@ -9,6 +9,8 @@
 #include "Runtime/ProjectTemplates.h"
 #include "Serialization/ObjectSerializer.h"
 
+#include <algorithm>
+
 namespace BrightBox3D::Runtime
 {
     namespace
@@ -71,7 +73,7 @@ namespace BrightBox3D::Runtime
         return Serialization::SaveJsonFile(path, document);
     }
 
-    Core::Result<void> Project::Create(const std::filesystem::path& directory, const std::string& name)
+    Core::Result<void> Project::Create(const std::filesystem::path& directory, const std::string& name, ProjectKind kind)
     {
         if (std::filesystem::exists(directory / FileName))
         {
@@ -83,6 +85,7 @@ namespace BrightBox3D::Runtime
         }
         ProjectSettings settings;
         settings.name = name;
+        settings.kind = kind;
         settings.gameModule = SanitizeModuleName(name);
         if (!WriteSettings(directory / FileName, settings))
         {
@@ -132,6 +135,33 @@ namespace BrightBox3D::Runtime
             m_legacyGameMode.CopyFrom(*gameMode, m_legacyGameMode.GetAllocator());
         }
         return {};
+    }
+
+    std::vector<Rendering::SortingLayer> Project::GetSortingLayers() const
+    {
+        std::vector<Rendering::SortingLayer> layers;
+        for (size_t index = 0; index < std::min(m_settings.sortingLayerNames.size(), m_settings.sortingLayerIds.size()); ++index)
+        {
+            layers.push_back({ m_settings.sortingLayerIds[index], m_settings.sortingLayerNames[index] });
+        }
+        return layers;
+    }
+
+    void Project::SetSortingLayers(const std::vector<Rendering::SortingLayer>& layers)
+    {
+        m_settings.sortingLayerNames.clear();
+        m_settings.sortingLayerIds.clear();
+        for (const Rendering::SortingLayer& layer : layers)
+        {
+            m_settings.sortingLayerNames.push_back(layer.name);
+            m_settings.sortingLayerIds.push_back(layer.id);
+        }
+        ApplyProfile();
+    }
+
+    void Project::ApplyProfile() const
+    {
+        ProjectProfile::Apply(m_settings.kind, m_settings.sortingLayerNames, m_settings.sortingLayerIds);
     }
 
     bool Project::Save() const

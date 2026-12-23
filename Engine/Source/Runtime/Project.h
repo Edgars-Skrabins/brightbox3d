@@ -7,6 +7,7 @@
 
 #include <filesystem>
 #include <string>
+#include <vector>
 
 namespace BrightBox3D::Runtime
 {
@@ -15,7 +16,7 @@ namespace BrightBox3D::Runtime
     public:
         static constexpr const char* FileName = ProjectLayout::ProjectFileName;
 
-        static Core::Result<void> Create(const std::filesystem::path& directory, const std::string& name);
+        static Core::Result<void> Create(const std::filesystem::path& directory, const std::string& name, ProjectKind kind = ProjectKind::Game3D);
         static bool IsProjectDirectory(const std::filesystem::path& directory);
 
         Core::Result<void> Open(const std::filesystem::path& directory);
@@ -44,6 +45,12 @@ namespace BrightBox3D::Runtime
         bool GetAutoHotReload() const { return m_settings.autoHotReload; }
         void SetAutoHotReload(bool enabled) { m_settings.autoHotReload = enabled; }
         const std::string& GetGameModuleName() const { return m_settings.gameModule; }
+
+        ProjectKind GetKind() const { return m_settings.kind; }
+        bool Is2D() const { return m_settings.kind == ProjectKind::Game2D; }
+        std::vector<Rendering::SortingLayer> GetSortingLayers() const;
+        void SetSortingLayers(const std::vector<Rendering::SortingLayer>& layers);
+        void ApplyProfile() const;
 
         static Project* GetCurrent();
         static void SetCurrent(Project* project);

@@ -108,6 +108,7 @@ namespace BrightBox3D::Player
             return false;
         }
         m_manifest.AssignFromProject(project);
+        m_manifest.ApplyProfile();
         m_root = project.GetRoot();
         m_modulePath = project.GetGameModulePath();
         Runtime::MigrateLegacyLevelObjectAssets(project);
@@ -124,6 +125,7 @@ namespace BrightBox3D::Player
             Core::Log::Error(Core::Text(Core::EngineText::PlayerCannotReadManifest, Runtime::GameManifest::FileName, loaded.GetError().GetText()));
             return false;
         }
+        m_manifest.ApplyProfile();
         m_modulePath = Runtime::BuildLayout::GetGameModulePath(m_root, m_manifest.gameModule);
         Assets::AssetDatabase::Get().Open(m_root, Assets::AssetDatabaseMode::Cooked);
         return true;

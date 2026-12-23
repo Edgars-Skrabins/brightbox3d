@@ -3,6 +3,7 @@
 #include "Core/Guid.h"
 #include "Core/Result.h"
 #include "Reflection/EngineObject.h"
+#include "Runtime/ProjectProfile.h"
 
 #include <filesystem>
 #include <string>
@@ -31,7 +32,17 @@ namespace BrightBox3D::Runtime
         BrightProperty()
         float fixedTimeStep = 1.0f / 60.0f;
 
+        BrightProperty()
+        ProjectKind kind = ProjectKind::Game3D;
+
+        BrightProperty()
+        std::vector<std::string> sortingLayerNames;
+
+        BrightProperty()
+        std::vector<int32_t> sortingLayerIds;
+
         void AssignFromProject(const Project& project);
+        void ApplyProfile() const;
         Core::Result<void> Load(const std::filesystem::path& path);
         bool Save(const std::filesystem::path& path) const;
     };

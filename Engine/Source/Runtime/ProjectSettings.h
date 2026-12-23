@@ -2,6 +2,7 @@
 
 #include "Core/Guid.h"
 #include "Reflection/EngineObject.h"
+#include "Runtime/ProjectProfile.h"
 
 #include <string>
 
@@ -29,5 +30,14 @@ namespace BrightBox3D::Runtime
 
         BrightProperty()
         bool autoHotReload = true;
+
+        BrightProperty()
+        ProjectKind kind = ProjectKind::Game3D;
+
+        BrightProperty()
+        std::vector<std::string> sortingLayerNames;
+
+        BrightProperty()
+        std::vector<int32_t> sortingLayerIds;
     };
 }

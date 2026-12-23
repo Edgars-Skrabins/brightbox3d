@@ -13,6 +13,19 @@ namespace BrightBox3D::Runtime
         gameModule = project.GetGameModuleName();
         startupLevel = project.GetStartupLevel();
         fixedTimeStep = project.GetFixedTimeStep();
+        kind = project.GetKind();
+        sortingLayerNames.clear();
+        sortingLayerIds.clear();
+        for (const Rendering::SortingLayer& layer : project.GetSortingLayers())
+        {
+            sortingLayerNames.push_back(layer.name);
+            sortingLayerIds.push_back(layer.id);
+        }
+    }
+
+    void GameManifest::ApplyProfile() const
+    {
+        ProjectProfile::Apply(kind, sortingLayerNames, sortingLayerIds);
     }
 
     Core::Result<void> GameManifest::Load(const std::filesystem::path& path)
