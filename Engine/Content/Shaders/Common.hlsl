@@ -16,6 +16,7 @@ cbuffer ViewConstants : BRIGHT_B(BRIGHT_SLOT_VIEW_CONSTANTS)
     float4 SkyHorizonColor;
     float4 SkyGroundColor;
     float4 ViewFlags;
+    float4 BackgroundColor;
 };
 
 static const float PI = 3.14159265359;
@@ -46,7 +47,20 @@ float LinearizeDepth(float depth)
 {
     float nearPlane = ClipPlanes.x;
     float farPlane = ClipPlanes.y;
+    if (ClipPlanes.z > 0.5)
+    {
+        return nearPlane + depth * (farPlane - nearPlane);
+    }
     return nearPlane * farPlane / (farPlane - depth * (farPlane - nearPlane));
+}
+
+float3 ViewDirectionAt(float3 worldPosition)
+{
+    if (ClipPlanes.z > 0.5)
+    {
+        return float3(ViewMatrix[0][2], ViewMatrix[1][2], ViewMatrix[2][2]);
+    }
+    return normalize(worldPosition - CameraPosition.xyz);
 }
 
 float3 SampleSky(float3 direction)

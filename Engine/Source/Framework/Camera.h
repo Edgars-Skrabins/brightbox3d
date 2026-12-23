@@ -17,6 +17,14 @@ namespace BrightBox3D::Framework
     public:
         Rendering::RenderView BuildRenderView(uint32_t width, uint32_t height, uint64_t viewId) const;
         static Camera* FindActive(const Level::Level& level);
+        bool IsPropertyVisible(const Reflection::PropertyInfo& property) const override;
+        void ConfigureFor2D();
+        static constexpr float Default2DDepth = -10.0f;
+
+        Rendering::ProjectionMode GetProjection() const { return m_projection; }
+        void SetProjection(Rendering::ProjectionMode projection) { m_projection = projection; }
+        float GetOrthographicSize() const { return m_orthographicSize; }
+        void SetOrthographicSize(float size) { m_orthographicSize = size; }
 
         float GetFieldOfView() const { return m_fieldOfView; }
         void SetFieldOfView(float degrees) { m_fieldOfView = degrees; }
@@ -27,7 +35,13 @@ namespace BrightBox3D::Framework
 
     private:
         BrightProperty(.edit = Edit::Anywhere, .category = Categories::Projection)
+        Rendering::ProjectionMode m_projection = Rendering::ProjectionMode::Perspective;
+
+        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Projection)
         float m_fieldOfView = 60.0f;
+
+        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Projection)
+        float m_orthographicSize = 10.0f;
 
         BrightProperty(.edit = Edit::Anywhere, .category = Categories::Projection)
         float m_nearPlane = 0.1f;
@@ -40,6 +54,9 @@ namespace BrightBox3D::Framework
 
         BrightProperty(.edit = Edit::Anywhere, .category = Categories::UI)
         Assets::AssetReference<UI::ScreenAsset> m_activeScreen;
+
+        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Exposure)
+        bool m_tonemapping = true;
 
         BrightProperty(.edit = Edit::Anywhere, .category = Categories::Exposure)
         float m_exposure = 1.0f;
@@ -100,6 +117,12 @@ namespace BrightBox3D::Framework
 
         BrightProperty(.edit = Edit::Anywhere, .category = Categories::AntiAliasing)
         Rendering::AntiAliasing m_antiAliasing = Rendering::AntiAliasing::TAA;
+
+        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Sky)
+        Rendering::BackgroundMode m_background = Rendering::BackgroundMode::Sky;
+
+        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Sky)
+        Math::Color m_backgroundColor{ 0.02f, 0.03f, 0.06f, 1.0f };
 
         BrightProperty(.edit = Edit::Anywhere, .category = Categories::Sky)
         Math::Color m_skyTop{ 0.32f, 0.52f, 0.85f, 1.0f };

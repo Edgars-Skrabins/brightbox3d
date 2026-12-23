@@ -8,6 +8,7 @@
 #include "Rendering/RenderTargets.h"
 #include "Rendering/RenderView.h"
 #include "Rendering/ShaderLibrary.h"
+#include "Rendering/SpriteCollector.h"
 #include "RHI/Device.h"
 
 #include <memory>
@@ -39,6 +40,7 @@ namespace BrightBox3D::Rendering
         RHI::Device& m_device;
         RenderStatistics m_statistics;
         DrawCollector m_collector;
+        SpriteCollector m_sprites;
         FrameLighting m_lighting;
         std::unordered_map<uint64_t, std::unique_ptr<RenderTargets>> m_views;
         std::vector<std::unique_ptr<RenderPass>> m_passes;

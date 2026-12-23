@@ -13,10 +13,10 @@ float4 DeferredLightingPS(FullscreenOutput input) : SV_Target0
     int3 pixel = int3(input.position.xy, 0);
     float depth = DepthTexture.Load(pixel).r;
     float3 worldPosition = ReconstructWorldPosition(input.uv, depth);
-    float3 viewDirection = normalize(worldPosition - CameraPosition.xyz);
+    float3 viewDirection = ViewDirectionAt(worldPosition);
     if (depth >= 1.0)
     {
-        return float4(SampleSky(viewDirection), 1.0);
+        return float4(BackgroundColor.w > 0.5 ? BackgroundColor.rgb : SampleSky(viewDirection), 1.0);
     }
     float4 albedo = AlbedoTexture.Load(pixel);
     float4 normalRoughness = NormalRoughnessTexture.Load(pixel);

@@ -28,6 +28,7 @@ namespace BrightBox3D::Rendering
         Lines,
         UI,
         ImGui,
+        Sprite,
         Count
     };
 

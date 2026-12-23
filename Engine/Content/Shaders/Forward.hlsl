@@ -4,7 +4,7 @@
 float4 ForwardPS(MeshOutput input, bool frontFace : SV_IsFrontFace) : SV_Target0
 {
     SurfaceData surface = EvaluateSurface(input, frontFace);
-    float3 view = normalize(CameraPosition.xyz - input.worldPosition);
+    float3 view = -ViewDirectionAt(input.worldPosition);
     float viewDepth = dot(input.worldPosition - CameraPosition.xyz, float3(ViewMatrix[0][2], ViewMatrix[1][2], ViewMatrix[2][2]));
     float3 color;
     if (MaterialFlags.y > 0.5)

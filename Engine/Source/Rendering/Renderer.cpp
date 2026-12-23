@@ -10,6 +10,7 @@
 #include "Rendering/PostProcessPass.h"
 #include "Rendering/SSAOPass.h"
 #include "Rendering/ShadowPass.h"
+#include "Rendering/SpritePass.h"
 #include "Rendering/TransparentPass.h"
 
 #include <algorithm>
@@ -43,8 +44,9 @@ namespace BrightBox3D::Rendering
                 uint32_t sample = (frameIndex % TemporalJitterSamples) + 1;
                 float jitterX = Halton(sample, JitterBaseX) - 0.5f;
                 float jitterY = Halton(sample, JitterBaseY) - 0.5f;
-                projection.m[2][0] += jitterX * 2.0f / static_cast<float>(view.width);
-                projection.m[2][1] -= jitterY * 2.0f / static_cast<float>(view.height);
+                int row = view.IsOrthographic() ? 3 : 2;
+                projection.m[row][0] += jitterX * 2.0f / static_cast<float>(view.width);
+                projection.m[row][1] -= jitterY * 2.0f / static_cast<float>(view.height);
             }
             return projection;
         }
@@ -62,11 +64,12 @@ namespace BrightBox3D::Rendering
             viewConstants.previousViewProjection = targets.hasHistory ? targets.previousViewProjection : frame.viewProjection;
             Store(viewConstants.cameraPosition, view.position.x, view.position.y, view.position.z, level ? level->GetTime() : 0.0f);
             Store(viewConstants.screenSize, static_cast<float>(view.width), static_cast<float>(view.height), 1.0f / static_cast<float>(view.width), 1.0f / static_cast<float>(view.height));
-            Store(viewConstants.clipPlanes, view.nearPlane, view.farPlane, 0.0f, 0.0f);
+            Store(viewConstants.clipPlanes, view.nearPlane, view.farPlane, view.IsOrthographic() ? 1.0f : 0.0f, 0.0f);
             StoreColor(viewConstants.skyTop, view.environment.skyTop, view.environment.skyIntensity);
             StoreColor(viewConstants.skyHorizon, view.environment.skyHorizon, 1.0f);
             StoreColor(viewConstants.skyGround, view.environment.skyGround, 1.0f);
             Store(viewConstants.viewFlags, static_cast<float>(view.debugMode), 0.0f, 0.0f, 0.0f);
+            StoreColor(viewConstants.background, view.environment.backgroundColor, view.environment.background == BackgroundMode::SolidColor ? 1.0f : 0.0f);
         }
 
         void SortDrawItems(FrameContext& frame)
@@ -84,7 +87,7 @@ namespace BrightBox3D::Rendering
         }
     }
 
-    Renderer::Renderer(RHI::Device& device, ShaderLibrary& shaders, GpuResourceCache& resources) : m_device(device), m_collector(resources, m_statistics)
+    Renderer::Renderer(RHI::Device& device, ShaderLibrary& shaders, GpuResourceCache& resources) : m_device(device), m_collector(resources, m_statistics), m_sprites(device, resources, m_statistics)
     {
         RenderPassResources passResources{ device, shaders, resources, m_statistics };
         m_passes.push_back(std::make_unique<ShadowPass>(passResources));
@@ -93,6 +96,7 @@ namespace BrightBox3D::Rendering
         m_passes.push_back(std::make_unique<SSAOPass>(passResources));
         m_passes.push_back(std::make_unique<LightingPass>(passResources));
         m_passes.push_back(std::make_unique<TransparentPass>(passResources));
+        m_passes.push_back(std::make_unique<SpritePass>(passResources));
         m_passes.push_back(std::make_unique<PostProcessPass>(passResources));
         m_passes.push_back(std::make_unique<AntiAliasingPass>(passResources));
         m_passes.push_back(std::make_unique<LinePass>(passResources));
@@ -134,6 +138,7 @@ namespace BrightBox3D::Rendering
         m_collector.CollectLights(level, view, m_lighting);
         FillViewConstants(frame, jitteredProjection, level);
         SortDrawItems(frame);
+        m_sprites.Collect(level, view, frustum, frame.sprites);
     }
 
     void Renderer::Render(RHI::CommandList& commands, const Level::Level* level, const RenderView& view, RHI::Texture* output)

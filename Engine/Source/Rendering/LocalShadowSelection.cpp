@@ -15,6 +15,10 @@ namespace BrightBox3D::Rendering::LocalShadowSelection
 
         float ScreenCoverage(const LocalShadowCandidate& candidate, const RenderView& view)
         {
+            if (view.IsOrthographic())
+            {
+                return std::min(candidate.range * 2.0f / view.orthographicSize, FullCoverage);
+            }
             float distanceSquared = (candidate.position - view.position).LengthSquared();
             float rangeSquared = candidate.range * candidate.range;
             if (distanceSquared <= rangeSquared)

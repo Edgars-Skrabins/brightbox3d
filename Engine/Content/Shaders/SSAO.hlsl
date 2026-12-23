@@ -50,7 +50,7 @@ float4 SSAOPS(FullscreenOutput input) : SV_Target0
             continue;
         }
         float sceneDepth = LinearizeDepth(DepthTexture.SampleLevel(PointClamp, uv, 0).r);
-        float sampleDepth = clip.w;
+        float sampleDepth = ClipPlanes.z > 0.5 ? LinearizeDepth(ndc.z) : clip.w;
         float range = smoothstep(0.0, 1.0, radius / max(abs(centerDepth - sceneDepth), 1e-4));
         occlusion += (sceneDepth <= sampleDepth - bias ? 1.0 : 0.0) * range;
     }

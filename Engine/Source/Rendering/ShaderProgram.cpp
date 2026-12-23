@@ -30,6 +30,7 @@ namespace BrightBox3D::Rendering
             { "Lines", "Lines.hlsl", "LineVS", "LinePS" },
             { "UI", "UI.hlsl", "UIVS", "UIPS" },
             { "ImGui", "ImGui.hlsl", "ImGuiVS", "ImGuiPS" },
+            { "Sprite", "Sprite.hlsl", "SpriteVS", "SpritePS" },
         };
 
         static_assert(std::size(Programs) == static_cast<size_t>(ShaderProgram::Count));

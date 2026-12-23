@@ -30,8 +30,13 @@ namespace BrightBox3D::Rendering
             for (uint32_t i = 0; i < CascadeCount; ++i)
             {
                 float fraction = static_cast<float>(i + 1) / static_cast<float>(CascadeCount);
-                float logarithmic = nearPlane * std::pow(farPlane / nearPlane, fraction);
                 float uniform = nearPlane + (farPlane - nearPlane) * fraction;
+                if (view.IsOrthographic())
+                {
+                    splits[i] = uniform;
+                    continue;
+                }
+                float logarithmic = nearPlane * std::pow(farPlane / nearPlane, fraction);
                 splits[i] = Math::Lerp(uniform, logarithmic, view.shadows.splitLambda);
             }
         }
@@ -68,7 +73,7 @@ namespace BrightBox3D::Rendering
         for (int i = 0; i < FrustumCornerCount; ++i)
         {
             float z = (i & 4) ? sliceFar : sliceNear;
-            float halfHeight = z * tanHalf;
+            float halfHeight = view.IsOrthographic() ? view.orthographicSize * 0.5f : z * tanHalf;
             float halfWidth = halfHeight * aspect;
             Math::Vector3 local((i & 1) ? halfWidth : -halfWidth, (i & 2) ? halfHeight : -halfHeight, z);
             corners[i] = inverseView.TransformPoint(local);

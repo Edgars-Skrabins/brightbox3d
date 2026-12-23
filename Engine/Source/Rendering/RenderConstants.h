@@ -27,6 +27,7 @@ namespace BrightBox3D::Rendering
         float skyHorizon[4];
         float skyGround[4];
         float viewFlags[4];
+        float background[4];
     };
 
     struct ObjectConstants
@@ -98,6 +99,13 @@ namespace BrightBox3D::Rendering
 
     struct LineConstants
     {
+        float params[4];
+    };
+
+    struct SpriteConstants
+    {
+        Math::Matrix4 world;
+        float color[4];
         float params[4];
     };
 

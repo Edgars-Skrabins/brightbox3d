@@ -5,6 +5,7 @@
 #include "Rendering/FrameLighting.h"
 #include "Rendering/RenderConstants.h"
 #include "Rendering/RenderTargets.h"
+#include "Rendering/SpriteCollector.h"
 
 #include <vector>
 
@@ -29,6 +30,7 @@ namespace BrightBox3D::Rendering
         Math::Matrix4 viewProjection;
         std::vector<const DrawItem*> opaque;
         std::vector<const DrawItem*> transparent;
+        std::vector<SpriteItem> sprites;
         RHI::Texture* ambientOcclusion = nullptr;
     };
 }

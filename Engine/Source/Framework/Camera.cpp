@@ -4,6 +4,11 @@
 
 namespace BrightBox3D::Framework
 {
+    namespace
+    {
+        constexpr float MinimumOrthographicSize = 0.001f;
+    }
+
     Rendering::RenderView Camera::BuildRenderView(uint32_t width, uint32_t height, uint64_t viewId) const
     {
         Rendering::RenderView view;
@@ -17,9 +22,15 @@ namespace BrightBox3D::Framework
         view.verticalFov = m_fieldOfView;
         view.nearPlane = m_nearPlane;
         view.farPlane = m_farPlane;
-        view.projection = Math::Matrix4::PerspectiveFovLH(m_fieldOfView * Math::DegreesToRadians, static_cast<float>(view.width) / static_cast<float>(view.height), m_nearPlane, m_farPlane);
+        view.projectionMode = m_projection;
+        view.orthographicSize = std::max(m_orthographicSize, MinimumOrthographicSize);
+        float aspect = static_cast<float>(view.width) / static_cast<float>(view.height);
+        view.projection = view.IsOrthographic()
+            ? Math::Matrix4::OrthographicLH(view.orthographicSize * aspect, view.orthographicSize, m_nearPlane, m_farPlane)
+            : Math::Matrix4::PerspectiveFovLH(m_fieldOfView * Math::DegreesToRadians, aspect, m_nearPlane, m_farPlane);
 
         Rendering::PostProcessSettings& post = view.post;
+        post.tonemapping = m_tonemapping;
         post.exposure = m_exposure;
         post.autoExposure = m_autoExposure;
         post.autoExposureMin = m_autoExposureMin;
@@ -41,6 +52,8 @@ namespace BrightBox3D::Framework
         post.vignetteSoftness = m_vignetteSoftness;
         post.antiAliasing = m_antiAliasing;
 
+        view.environment.background = m_background;
+        view.environment.backgroundColor = m_backgroundColor;
         view.environment.skyTop = m_skyTop;
         view.environment.skyHorizon = m_skyHorizon;
         view.environment.skyGround = m_skyGround;
@@ -51,6 +64,35 @@ namespace BrightBox3D::Framework
         view.shadows.localAtlasSize = m_localShadowAtlasSize;
         view.shadows.localDistance = m_localShadowDistance;
         return view;
+    }
+
+    bool Camera::IsPropertyVisible(const Reflection::PropertyInfo& property) const
+    {
+        const void* value = property.GetValuePointer(this);
+        if (value == &m_fieldOfView)
+        {
+            return m_projection == Rendering::ProjectionMode::Perspective;
+        }
+        if (value == &m_orthographicSize)
+        {
+            return m_projection == Rendering::ProjectionMode::Orthographic;
+        }
+        if (value == &m_backgroundColor)
+        {
+            return m_background == Rendering::BackgroundMode::SolidColor;
+        }
+        return LevelObject::IsPropertyVisible(property);
+    }
+
+    void Camera::ConfigureFor2D()
+    {
+        m_projection = Rendering::ProjectionMode::Orthographic;
+        m_background = Rendering::BackgroundMode::SolidColor;
+        m_tonemapping = false;
+        m_autoExposure = false;
+        m_bloomIntensity = 0.0f;
+        m_ssao = false;
+        m_antiAliasing = Rendering::AntiAliasing::None;
     }
 
     Camera* Camera::FindActive(const Level::Level& level)

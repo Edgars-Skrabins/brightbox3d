@@ -17,8 +17,29 @@ namespace BrightBox3D::Rendering
         TAA
     };
 
+    BrightEnum()
+    enum class ProjectionMode
+    {
+        Perspective,
+        Orthographic
+    };
+
+    BrightEnum()
+    enum class BackgroundMode
+    {
+        Sky,
+        SolidColor
+    };
+
+    enum class GridPlane
+    {
+        Ground,
+        Vertical
+    };
+
     struct PostProcessSettings
     {
+        bool tonemapping = true;
         float exposure = 1.0f;
         bool autoExposure = false;
         float autoExposureMin = 0.25f;
@@ -51,6 +72,8 @@ namespace BrightBox3D::Rendering
         float skyIntensity = 1.0f;
         float ambientDiffuse = 0.6f;
         float ambientSpecular = 0.5f;
+        BackgroundMode background = BackgroundMode::Sky;
+        Math::Color backgroundColor = Math::Color::Black();
     };
 
     BrightEnum()
@@ -90,7 +113,9 @@ namespace BrightBox3D::Rendering
         Math::Matrix4 view;
         Math::Matrix4 projection;
         Math::Vector3 position;
+        ProjectionMode projectionMode = ProjectionMode::Perspective;
         float verticalFov = 60.0f;
+        float orthographicSize = 10.0f;
         float nearPlane = 0.1f;
         float farPlane = 1000.0f;
         uint32_t width = 1;
@@ -100,10 +125,14 @@ namespace BrightBox3D::Rendering
         ShadowSettings shadows;
         RenderDebugMode debugMode = RenderDebugMode::Lit;
         bool showGrid = false;
+        GridPlane gridPlane = GridPlane::Ground;
         Math::Color gridColor{ 0.8f, 0.8f, 0.8f, 0.28f };
         Math::Color gridMajorColor{ 0.9f, 0.9f, 0.9f, 0.55f };
         Math::Color gridAxisXColor{ 0.95f, 0.3f, 0.3f, 0.8f };
+        Math::Color gridAxisYColor{ 0.3f, 0.95f, 0.3f, 0.8f };
         Math::Color gridAxisZColor{ 0.3f, 0.3f, 0.95f, 0.8f };
         bool isEditorView = false;
+
+        bool IsOrthographic() const { return projectionMode == ProjectionMode::Orthographic; }
     };
 }

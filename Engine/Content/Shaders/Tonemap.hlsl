@@ -51,7 +51,7 @@ float4 TonemapPS(FullscreenOutput input) : SV_Target0
     }
     float exposure = ExposureParams.y > 0.5 ? ExposureTexture.Load(int3(0, 0, 0)).r : ExposureParams.x;
     color *= exposure;
-    color = AcesFitted(color);
+    color = ExposureParams.z > 0.5 ? AcesFitted(color) : saturate(color);
     if (GradingParams.w > 0.5)
     {
         color = saturate(ApplyGrading(color));

@@ -18,6 +18,7 @@ namespace BrightBox3D::Rendering
         constexpr float GridHeight = 0.01f;
         constexpr float GridFadeDistance = 80.0f;
         constexpr float NoFade = 0.0f;
+        constexpr float MaxVerticalGridLines = 100.0f;
 
         RHI::VertexLayout LineLayout()
         {
@@ -30,12 +31,51 @@ namespace BrightBox3D::Rendering
             return layout;
         }
 
+        std::vector<LineVertex> BuildVerticalGrid(const RenderView& view)
+        {
+            float spacing = GridSpacing;
+            while (view.orthographicSize / spacing > MaxVerticalGridLines)
+            {
+                spacing *= static_cast<float>(GridMajorInterval);
+            }
+            std::vector<LineVertex> grid;
+            float halfHeight = view.orthographicSize * 0.5f;
+            float halfWidth = halfHeight * static_cast<float>(view.width) / static_cast<float>(view.height);
+            float left = view.position.x - halfWidth;
+            float right = view.position.x + halfWidth;
+            float bottom = view.position.y - halfHeight;
+            float top = view.position.y + halfHeight;
+            auto colorOf = [&](int64_t index, const Math::Color& axis)
+            {
+                return (index == 0 ? axis : (index % GridMajorInterval == 0 ? view.gridMajorColor : view.gridColor)).ToRgba8();
+            };
+            for (int64_t i = static_cast<int64_t>(std::ceil(left / spacing)); static_cast<float>(i) * spacing <= right; ++i)
+            {
+                float x = static_cast<float>(i) * spacing;
+                uint32_t color = colorOf(i, view.gridAxisYColor);
+                grid.push_back({ { x, bottom, 0.0f }, color });
+                grid.push_back({ { x, top, 0.0f }, color });
+            }
+            for (int64_t i = static_cast<int64_t>(std::ceil(bottom / spacing)); static_cast<float>(i) * spacing <= top; ++i)
+            {
+                float y = static_cast<float>(i) * spacing;
+                uint32_t color = colorOf(i, view.gridAxisXColor);
+                grid.push_back({ { left, y, 0.0f }, color });
+                grid.push_back({ { right, y, 0.0f }, color });
+            }
+            return grid;
+        }
+
         std::vector<LineVertex> BuildGrid(const RenderView& view)
         {
             std::vector<LineVertex> grid;
             if (!view.showGrid)
             {
                 return grid;
+            }
+            if (view.gridPlane == GridPlane::Vertical)
+            {
+                return BuildVerticalGrid(view);
             }
             Math::Vector3 center(std::round(view.position.x), 0.0f, std::round(view.position.z));
             uint32_t minorColor = view.gridColor.ToRgba8();
@@ -107,7 +147,7 @@ namespace BrightBox3D::Rendering
         pass.debugName = "Lines";
         commands.BeginRenderPass(pass);
         commands.SetConstants(BRIGHT_SLOT_VIEW_CONSTANTS, frame.viewConstants);
-        DrawLines(commands, grid, format, DepthTest::On, GridFadeDistance);
+        DrawLines(commands, grid, format, DepthTest::On, frame.view.gridPlane == GridPlane::Ground ? GridFadeDistance : NoFade);
         DrawLines(commands, depthTested, format, DepthTest::On, NoFade);
         DrawLines(commands, overlay, format, DepthTest::Off, NoFade);
         commands.EndRenderPass();

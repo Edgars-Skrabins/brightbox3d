@@ -157,7 +157,7 @@ namespace BrightBox3D::Rendering
         RHI::Texture* target = UsesPostAntiAliasing(frame.view) ? frame.targets.ldr.get() : frame.output;
         const PostProcessSettings& post = frame.view.post;
         TonemapConstants tonemap{};
-        Store(tonemap.exposure, post.exposure, exposure.automatic ? 1.0f : 0.0f, 0.0f, 0.0f);
+        Store(tonemap.exposure, post.exposure, exposure.automatic ? 1.0f : 0.0f, post.tonemapping ? 1.0f : 0.0f, 0.0f);
         Store(tonemap.bloom, bloom != m_resources.GetBlackTexture() ? post.bloomIntensity : 0.0f, 0.0f, 0.0f, 0.0f);
         Store(tonemap.grading, post.saturation, post.contrast, 0.0f, post.colorGrading ? 1.0f : 0.0f);
         StoreColor(tonemap.tint, post.tint, 1.0f);
