@@ -1,5 +1,6 @@
 #include "Physics/PhysicsWorldImplementation.h"
 
+#include "Geometry/BoxSource.h"
 #include "Level/Level.h"
 #include "Physics/Collider.h"
 #include "Physics/ColliderShapes.h"
@@ -50,6 +51,18 @@ namespace BrightBox3D::Physics
             return JPH::EMotionType::Static;
         }
 
+        uint64_t BoxRevision(Level::LevelObject& object)
+        {
+            for (Collider* collider : object.GetComponents<Collider>())
+            {
+                if (const Geometry::BoxSource* source = collider->ResolveBoxes())
+                {
+                    return source->GetBoxRevision();
+                }
+            }
+            return 0;
+        }
+
         BodyShapes CollectShapes(Level::LevelObject& object, MotionType motion)
         {
             BodyShapes shapes;
@@ -80,6 +93,17 @@ namespace BrightBox3D::Physics
             return shapes;
         }
 
+        JPH::EAllowedDOFs AllowedMotion(const Rigidbody& rigidbody)
+        {
+            constexpr JPH::EAllowedDOFs PlaneTranslation = JPH::EAllowedDOFs::TranslationX | JPH::EAllowedDOFs::TranslationY;
+            bool isPlanar = rigidbody.GetMotionPlane() == MotionPlane::XY;
+            if (rigidbody.GetFreezeRotation())
+            {
+                return isPlanar ? PlaneTranslation : PlaneTranslation | JPH::EAllowedDOFs::TranslationZ;
+            }
+            return isPlanar ? JPH::EAllowedDOFs::Plane2D : JPH::EAllowedDOFs::All;
+        }
+
         void ApplyRigidbodySettings(JPH::BodyCreationSettings& settings, const Rigidbody& rigidbody)
         {
             settings.mOverrideMassProperties = JPH::EOverrideMassProperties::CalculateInertia;
@@ -88,10 +112,7 @@ namespace BrightBox3D::Physics
             settings.mLinearDamping = rigidbody.GetLinearDamping();
             settings.mAngularDamping = rigidbody.GetAngularDamping();
             settings.mMotionQuality = rigidbody.GetContinuousCollision() ? JPH::EMotionQuality::LinearCast : JPH::EMotionQuality::Discrete;
-            if (rigidbody.GetFreezeRotation())
-            {
-                settings.mAllowedDOFs = JPH::EAllowedDOFs::TranslationX | JPH::EAllowedDOFs::TranslationY | JPH::EAllowedDOFs::TranslationZ;
-            }
+            settings.mAllowedDOFs = AllowedMotion(rigidbody);
         }
 
         JPH::BodyID CreateSolidBody(JPH::BodyInterface& bodies, const BodyShapes& shapes, const Level::Transform& transform, const Math::Vector3& scale, MotionType motion, const Rigidbody* rigidbody)
@@ -153,7 +174,7 @@ namespace BrightBox3D::Physics
                 continue;
             }
             Math::Vector3 scale = object->GetTransform().GetLossyScale();
-            if ((scale - record.scale).LengthSquared() > ScaleChangeEpsilon)
+            if ((scale - record.scale).LengthSquared() > ScaleChangeEpsilon || BoxRevision(*object) != record.boxRevision)
             {
                 dirty.insert(id);
             }
@@ -195,6 +216,7 @@ namespace BrightBox3D::Physics
         BodyRecord record;
         record.motion = motion;
         record.scale = transform.GetLossyScale();
+        record.boxRevision = BoxRevision(object);
         if (!shapes.solids.empty())
         {
             record.solid = CreateSolidBody(bodies, shapes, transform, record.scale, motion, rigidbody);

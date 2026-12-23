@@ -1,5 +1,6 @@
 #include "Physics/Collider.h"
 
+#include "Geometry/BoxSource.h"
 #include "Geometry/MeshSource.h"
 #include "Level/LevelObject.h"
 #include "Physics/PhysicsWorld.h"
@@ -37,7 +38,7 @@ namespace BrightBox3D::Physics
         }
         if (value == &m_size)
         {
-            return m_shape != ColliderShape::Sphere;
+            return m_shape != ColliderShape::Sphere && m_shape != ColliderShape::Tilemap;
         }
         if (value == &m_model || value == &m_meshIndex || value == &m_convex)
         {
@@ -78,6 +79,22 @@ namespace BrightBox3D::Physics
         return {};
     }
 
+    const Geometry::BoxSource* Collider::ResolveBoxes() const
+    {
+        if (m_shape != ColliderShape::Tilemap)
+        {
+            return nullptr;
+        }
+        for (const auto& component : GetOwner()->GetComponents())
+        {
+            if (const auto* source = dynamic_cast<const Geometry::BoxSource*>(component.get()))
+            {
+                return source;
+            }
+        }
+        return nullptr;
+    }
+
     void Collider::ConvertSize(ColliderShape from, ColliderShape to)
     {
         switch (to)
@@ -93,6 +110,8 @@ namespace BrightBox3D::Physics
             break;
         case ColliderShape::Mesh:
             m_size = UnitSize;
+            break;
+        case ColliderShape::Tilemap:
             break;
         }
     }

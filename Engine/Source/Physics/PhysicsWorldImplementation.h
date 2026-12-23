@@ -31,6 +31,7 @@ namespace BrightBox3D::Physics
             JPH::BodyID solid;
             JPH::BodyID sensor;
             uint64_t transformVersion = 0;
+            uint64_t boxRevision = 0;
             Math::Vector3 scale{ 1.0f, 1.0f, 1.0f };
             MotionType motion = MotionType::Static;
         };

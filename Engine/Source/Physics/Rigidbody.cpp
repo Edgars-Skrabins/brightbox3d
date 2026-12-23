@@ -5,6 +5,27 @@
 
 namespace BrightBox3D::Physics
 {
+    namespace
+    {
+        MotionPlane s_defaultMotionPlane = MotionPlane::Free;
+    }
+
+    void Rigidbody::SetDefaultMotionPlane(MotionPlane plane)
+    {
+        s_defaultMotionPlane = plane;
+    }
+
+    MotionPlane Rigidbody::GetDefaultMotionPlane()
+    {
+        return s_defaultMotionPlane;
+    }
+
+    void Rigidbody::SetMotionPlane(MotionPlane plane)
+    {
+        m_motionPlane = plane;
+        OnPropertiesChanged();
+    }
+
     void Rigidbody::OnPropertiesChanged()
     {
         if (PhysicsWorld* world = PhysicsWorld::Get(GetLevel()))
@@ -16,6 +37,12 @@ namespace BrightBox3D::Physics
     void Rigidbody::SetMotionType(MotionType type)
     {
         m_motionType = type;
+        OnPropertiesChanged();
+    }
+
+    void Rigidbody::SetFreezeRotation(bool freeze)
+    {
+        m_freezeRotation = freeze;
         OnPropertiesChanged();
     }
 

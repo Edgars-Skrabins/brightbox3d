@@ -16,6 +16,13 @@ namespace BrightBox3D::Physics
         Static
     };
 
+    BrightEnum()
+    enum class MotionPlane
+    {
+        Free,
+        XY
+    };
+
     BrightClass(.category = Categories::Physics, .icon = Icon::Weight)
     class Rigidbody : public Level::LevelObjectComponent
     {
@@ -27,6 +34,10 @@ namespace BrightBox3D::Physics
 
         MotionType GetMotionType() const { return m_motionType; }
         void SetMotionType(MotionType type);
+        MotionPlane GetMotionPlane() const { return m_motionPlane; }
+        void SetMotionPlane(MotionPlane plane);
+        static void SetDefaultMotionPlane(MotionPlane plane);
+        static MotionPlane GetDefaultMotionPlane();
         float GetMass() const { return m_mass; }
         void SetMass(float mass) { m_mass = mass; OnPropertiesChanged(); }
         float GetGravityScale() const { return m_gravityScale; }
@@ -34,6 +45,7 @@ namespace BrightBox3D::Physics
         float GetLinearDamping() const { return m_linearDamping; }
         float GetAngularDamping() const { return m_angularDamping; }
         bool GetFreezeRotation() const { return m_freezeRotation; }
+        void SetFreezeRotation(bool freeze);
         bool GetContinuousCollision() const { return m_continuousCollision; }
 
         Math::Vector3 GetLinearVelocity() const;
@@ -65,6 +77,9 @@ namespace BrightBox3D::Physics
 
         BrightProperty(.edit = Edit::Anywhere, .category = Categories::Body)
         float m_angularDamping = 0.05f;
+
+        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Constraints)
+        MotionPlane m_motionPlane = GetDefaultMotionPlane();
 
         BrightProperty(.edit = Edit::Anywhere, .category = Categories::Constraints)
         bool m_freezeRotation = false;

@@ -273,6 +273,7 @@
                         "m_gravityScale": 1.0,
                         "m_linearDamping": 0.05,
                         "m_angularDamping": 0.05,
+                        "m_motionPlane": "Free",
                         "m_freezeRotation": false,
                         "m_continuousCollision": false
                     }
@@ -325,6 +326,7 @@
                         "m_gravityScale": 1.0,
                         "m_linearDamping": 0.05,
                         "m_angularDamping": 0.05,
+                        "m_motionPlane": "Free",
                         "m_freezeRotation": false,
                         "m_continuousCollision": false
                     }
@@ -377,6 +379,7 @@
                         "m_gravityScale": 1.0,
                         "m_linearDamping": 0.05,
                         "m_angularDamping": 0.05,
+                        "m_motionPlane": "Free",
                         "m_freezeRotation": false,
                         "m_continuousCollision": false
                     }
@@ -429,6 +432,7 @@
                         "m_gravityScale": 1.0,
                         "m_linearDamping": 0.05,
                         "m_angularDamping": 0.05,
+                        "m_motionPlane": "Free",
                         "m_freezeRotation": false,
                         "m_continuousCollision": false
                     }
@@ -481,6 +485,7 @@
                         "m_gravityScale": 1.0,
                         "m_linearDamping": 0.05,
                         "m_angularDamping": 0.05,
+                        "m_motionPlane": "Free",
                         "m_freezeRotation": false,
                         "m_continuousCollision": false
                     }
@@ -533,6 +538,7 @@
                         "m_gravityScale": 1.0,
                         "m_linearDamping": 0.05,
                         "m_angularDamping": 0.05,
+                        "m_motionPlane": "Free",
                         "m_freezeRotation": false,
                         "m_continuousCollision": false
                     }
@@ -585,6 +591,7 @@
                         "m_gravityScale": 1.0,
                         "m_linearDamping": 0.05,
                         "m_angularDamping": 0.05,
+                        "m_motionPlane": "Free",
                         "m_freezeRotation": false,
                         "m_continuousCollision": false
                     }
@@ -637,6 +644,7 @@
                         "m_gravityScale": 1.0,
                         "m_linearDamping": 0.05,
                         "m_angularDamping": 0.05,
+                        "m_motionPlane": "Free",
                         "m_freezeRotation": false,
                         "m_continuousCollision": false
                     }
@@ -689,6 +697,7 @@
                         "m_gravityScale": 1.0,
                         "m_linearDamping": 0.05,
                         "m_angularDamping": 0.05,
+                        "m_motionPlane": "Free",
                         "m_freezeRotation": false,
                         "m_continuousCollision": false
                     }
@@ -741,6 +750,7 @@
                         "m_gravityScale": 1.0,
                         "m_linearDamping": 0.05,
                         "m_angularDamping": 0.05,
+                        "m_motionPlane": "Free",
                         "m_freezeRotation": false,
                         "m_continuousCollision": false
                     }
@@ -793,6 +803,7 @@
                         "m_gravityScale": 1.0,
                         "m_linearDamping": 0.05,
                         "m_angularDamping": 0.05,
+                        "m_motionPlane": "Free",
                         "m_freezeRotation": false,
                         "m_continuousCollision": false
                     }
@@ -845,6 +856,7 @@
                         "m_gravityScale": 1.0,
                         "m_linearDamping": 0.05,
                         "m_angularDamping": 0.05,
+                        "m_motionPlane": "Free",
                         "m_freezeRotation": false,
                         "m_continuousCollision": false
                     }

@@ -2,6 +2,7 @@
 
 #include "Core/EngineText.h"
 #include "Core/Log.h"
+#include "Geometry/BoxSource.h"
 #include "Geometry/ModelAsset.h"
 #include "Level/LevelObject.h"
 #include "Physics/Collider.h"
@@ -101,6 +102,29 @@ namespace BrightBox3D::Physics
             return ApplyScale(shape, mesh.GetSize());
         }
 
+        JPH::RefConst<JPH::Shape> CreateBoxesShape(const Collider& collider)
+        {
+            const Geometry::BoxSource* source = collider.ResolveBoxes();
+            std::vector<Math::Bounds> boxes = source ? source->BuildBoxes() : std::vector<Math::Bounds>();
+            if (boxes.empty())
+            {
+                return nullptr;
+            }
+            JPH::StaticCompoundShapeSettings compound;
+            for (const Math::Bounds& box : boxes)
+            {
+                JPH::Vec3 half = JPH::Vec3::sMax(ToJolt(box.Extents()), JPH::Vec3::sReplicate(MinimumShapeExtent));
+                float radius = std::min(JPH::cDefaultConvexRadius, half.ReduceMin() * 0.5f);
+                compound.AddShape(ToJolt(box.Center()), JPH::Quat::sIdentity(), new JPH::BoxShape(half, radius));
+            }
+            if (boxes.size() == 1)
+            {
+                return new JPH::RotatedTranslatedShape(ToJolt(boxes.front().Center()), JPH::Quat::sIdentity(), compound.mSubShapes.front().mShapePtr);
+            }
+            JPH::ShapeSettings::ShapeResult result = compound.Create();
+            return result.HasError() ? nullptr : result.Get();
+        }
+
         JPH::RefConst<JPH::Shape> CreateLocalShape(const Collider& collider, MotionType motion)
         {
             switch (collider.GetShape())
@@ -111,6 +135,8 @@ namespace BrightBox3D::Physics
                 return CreateSphereShape(collider);
             case ColliderShape::Mesh:
                 return CreateMeshShape(collider, motion);
+            case ColliderShape::Tilemap:
+                return CreateBoxesShape(collider);
             }
             return nullptr;
         }

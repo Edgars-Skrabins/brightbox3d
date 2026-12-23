@@ -9,6 +9,11 @@
 
 #include <cstdint>
 
+namespace BrightBox3D::Geometry
+{
+    class BoxSource;
+}
+
 namespace BrightBox3D::Physics
 {
     BrightEnum()
@@ -16,7 +21,8 @@ namespace BrightBox3D::Physics
     {
         Box,
         Sphere,
-        Mesh
+        Mesh,
+        Tilemap
     };
 
     struct ColliderMesh
@@ -50,6 +56,7 @@ namespace BrightBox3D::Physics
         int32_t GetMeshIndex() const { return m_meshIndex; }
         void SetMesh(const Assets::AssetReference<Geometry::ModelAsset>& model, int32_t meshIndex);
         ColliderMesh ResolveMesh() const;
+        const Geometry::BoxSource* ResolveBoxes() const;
         float GetFriction() const { return m_friction; }
         float GetRestitution() const { return m_restitution; }
 
