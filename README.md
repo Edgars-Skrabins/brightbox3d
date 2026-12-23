@@ -1,6 +1,6 @@
 # BrightBox3D
 
-BrightBox3D is a 3D game engine with its own editor, written in C++20.
+BrightBox3D is a 3D and 2D game engine with its own editor, written in C++20.
 
 This repository contains:
 
@@ -9,7 +9,8 @@ This repository contains:
 - `Player/`: the standalone runtime that packaged games run on.
 - `Tools/`: the reflection code generator used by the build.
 - `Tests/`: unit, rendering, editor and end-to-end tests.
-- `Samples/ArenaDemo/`: a sample game project.
+- `Samples/ArenaDemo/`: a sample 3D game project.
+- `Samples/PlatformerDemo/`: a sample 2D game project.
 
 ## Tech stack
 
@@ -71,4 +72,4 @@ The editor keeps per-user settings in `~/.brightbox3d/`: the dock layout (`Edito
 ./build/bin/BrightTests
 ```
 
-The end-to-end tests compile, package and run the sample game, so they need CMake on your `PATH`.
+The end-to-end tests compile, package and run the sample games, so they need CMake on your `PATH`.

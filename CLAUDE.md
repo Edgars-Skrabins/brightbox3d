@@ -1,6 +1,6 @@
 # BrightBox3D
 
-C++20 3D game engine: an Unreal-style gameplay framework, a Unity-style editor, and C++ hot reload. The authoritative design is `specs/shared/SPEC.md`; §17 there records implementation decisions. Feature specs live next to it in `specs/shared/`; `specs/personal/` is gitignored. The README only describes the engine, its tech stack and how to build and launch it; it never mentions other engines.
+C++20 3D and 2D game engine: an Unreal-style gameplay framework, a Unity-style editor, and C++ hot reload. The authoritative design is `specs/shared/SPEC.md`; §17 there records implementation decisions. Feature specs live next to it in `specs/shared/`; `specs/personal/` is gitignored. The README only describes the engine, its tech stack and how to build and launch it; it never mentions other engines.
 
 ## Repository layout
 
@@ -13,7 +13,7 @@ C++20 3D game engine: an Unreal-style gameplay framework, a Unity-style editor, 
 | `Player/Source` | `BrightPlayer`, the standalone runtime used by packaged games |
 | `Tools/BrightHeaderTool` | Reflection code generator. It writes a `.gen.cpp` per reflected header |
 | `Tests/<Area>` | GoogleTest suite `BrightTests`. `System/` builds and runs a full packaged game |
-| `Samples/ArenaDemo` | Sample game project, used by the system tests |
+| `Samples/ArenaDemo`, `Samples/PlatformerDemo` | Sample 3D and 2D game projects, used by the system tests |
 | `cmake/` | `Dependencies.cmake` (FetchContent), `BrightReflection.cmake`, `BrightGame.cmake` (game module builds), `ModuleDependencies.cmake` (allowed module includes) and `CheckModuleDependencies.cmake` (the build-time check) |
 | `specs/` | `shared/`: the engine design (`SPEC.md`) and numbered feature specs, committed. `personal/`: private notes and reference images, gitignored |
 
@@ -35,9 +35,9 @@ cmake --build build -j
 ./build/bin/BrightEditor Samples/ArenaDemo
 ```
 
-To regenerate the sample's authored assets (Level, Player Variant) after changing the system test: `BRIGHT_EXPORT_SAMPLE=1 ./build/bin/BrightTests --gtest_filter='SystemTests.*'`.
+To regenerate the sample's authored assets (Level, Player Variant) after changing the system test: `BRIGHT_EXPORT_SAMPLE=1 ./build/bin/BrightTests --gtest_filter='*SystemTests.*'`.
 
-Editor automation flags, useful for visual checks: `--select <name>`, `--play`, `--build`, `--frames N`, `--screenshot <png>`, `--play-screenshot <png>`, `--create-project`, `--add-panel <EditorWindow id>` (for example `--add-panel Terminal`). To check UI work, take a screenshot and look at it:
+Editor automation flags, useful for visual checks: `--select <name>`, `--play`, `--build`, `--frames N`, `--screenshot <png>`, `--play-screenshot <png>`, `--create-project` (add `--2d` for a 2D project), `--add-panel <EditorWindow id>` (for example `--add-panel Terminal`). To check UI work, take a screenshot and look at it:
 
 ```bash
 ./build/bin/BrightEditor Samples/ArenaDemo --select Crate --frames 60 --screenshot /tmp/shot.png
@@ -50,6 +50,8 @@ Editor automation flags, useful for visual checks: `--select <name>`, `--play`, 
 - **Assets:** `LevelObjectTemplate` (`.template`) can't be placed; `LevelObjectVariant` (`.variant`) is placed or spawned (`Level::Spawn`) and may be based on a Template.
 - **AssetDatabase threading:** worker threads may only call `LoadAsset` / `Load<T>`, `FindLoaded` and `GetImporter`. Everything else (`Refresh`, file operations, `Open`/`Close`, and the `AssetRecord` pointers `FindRecord` returns) is main-thread only. Importers are registered at startup, before any worker runs. The database uses a plain mutex: public members lock, private helpers never do, so a locked member must call the private helper (`FindRecordUnlocked`, `ImporterFor`), never another public member.
 - **Scripts:** game code lives in `<Project>/Scripts/` (`ProjectLayout::ScriptsFolder`), separate from `Assets/`, and is compiled by `HotReload`. The editor's `ScriptLibrary` (on `EditorContext`) pairs `Name.h`/`Name.cpp` into one script; `Scripts/ScriptFiles` does create, rename (adds a `TypeRedirectRegistration`), move and delete (to the Trash). New scripts come from `ScriptTemplate` entries, each with `.h.in`/`.cpp.in` files in `Editor/Content/ScriptTemplates/` using the `@CLASS@` placeholder.
+- **Game errors:** every call into game code goes through `Reflection::GameCall`, which names the object and the `GameCallback`. An exception disables that object or component and pauses PlayMode; a memory fault, caught by `Core::FaultGuard`, abandons the played level and stops PlayMode. Never call a lifecycle callback directly, and never call game code while holding a lock.
+- **2D games:** `Runtime::ProjectKind` is stored in the project and applied by `ProjectProfile::Apply` (texture import defaults, `MotionPlane`, sorting layers). 2D uses the X/Y plane with the camera looking along +Z. `SpriteCollector` sorts sprites and tilemap chunks, `SpritePass` draws them. Code that reads the projection must handle `RenderView::IsOrthographic()`.
 - **Hot reload:** engine-owned state lives in `EngineObjectState`, `LevelObjectState` and `ComponentState`, moved whole by `ObjectReplacer`. Raw pointers between objects survive a reload only through `CarryReferences`.
 - **Module boundaries:** `cmake/ModuleDependencies.cmake` is the single source of truth; the build fails on a forbidden `#include`. Add a module there before using it.
 - **Renamed classes:** add a `Reflection::TypeRedirectRegistration<NewType> s_redirect("OldName");` so saved files with the old name still load.
@@ -127,6 +129,9 @@ Editor automation flags, useful for visual checks: `--select <name>`, `--play`, 
 | `ScriptLibrary`, `ScriptFiles` | `Editor/Source/Services/ScriptLibrary.h`, `Editor/Source/Scripts/ScriptFiles.h` | Finding scripts in `Scripts/`, and script and script-folder file operations |
 | `Platform::Shell::MoveToTrash` | `Engine/Source/Platform/Shell.h` | Deleting files recoverably |
 | `TypeInfo::GetHeaderPath`, `FileSystem::EngineSourceDirectory` | `Engine/Source/Reflection/TypeInfo.h`, `Engine/Source/Core/FileSystem.h` | Locating a reflected class's header |
+| `ReflectedAssetImporter`, `ReflectedAssetInspector` | `Engine/Source/Rendering/ReflectedAssetImporter.h`, `Editor/Source/Panels/Inspector/ReflectedAssetInspector.h` | Importing and editing assets that are one reflected object (materials, sprite sheets, animations, tile sets) |
+| `SpriteSheetView`, `TileBrush`, `ObjectBounds` | `Editor/Source/Widgets/SpriteSheetView.h`, `Editor/Source/TileBrush.h`, `Editor/Source/ObjectBounds.h` | Drawing a sheet's frames, tile lines, rectangles and fills, and the bounds of any object |
+| `SampleProjectTests` | `Tests/System/SampleProjectTests.h` | Authoring, building and running a sample project end to end |
 | `TestUtilities` | `Tests/Common/TestUtilities.h` | `MakeTempDirectory`, `TestOutputPath` (reads `BRIGHT_TEST_OUTPUT`), `CreateTestRenderContext`, `Succeeded(result)` (asserts a `Core::Result` and prints its error) |
 
 ## Workflow rules

@@ -6,7 +6,7 @@ Status: **implemented (milestones M0-M10)**; see §17 for implementation decisio
 
 ## 1. Vision
 
-BrightBox3D is a 3D-only game engine written entirely in C++: engine, editor and gameplay code. It is opinionated like Unreal Engine — the engine provides a gameplay framework (GameMode, PlayerController, ...) that shapes how games are structured — while the editor UI and workflow are modelled on Unity. Iteration speed is a first-class goal: gameplay C++ is hot-reloaded reliably while the editor runs.
+BrightBox3D is a 3D and 2D game engine written entirely in C++: engine, editor and gameplay code. It is opinionated like Unreal Engine — the engine provides a gameplay framework (GameMode, PlayerController, ...) that shapes how games are structured — while the editor UI and workflow are modelled on Unity. Iteration speed is a first-class goal: gameplay C++ is hot-reloaded reliably while the editor runs.
 
 PrismEngine (`../PrismEngine`) was a prototype (Unity clone, C# runtime, OpenGL 4.1, macOS only). BrightBox3D is a new engine with stricter requirements; Prism code may be referenced but is not assumed to be reused.
 
@@ -15,7 +15,7 @@ PrismEngine (`../PrismEngine`) was a prototype (Unity clone, C# runtime, OpenGL 
 | # | Requirement |
 |---|---|
 | R1 | Engine, editor and gameplay code are C++20. No managed or scripting runtime. |
-| R2 | 3D games only. |
+| R2 | 3D and 2D games, with one object model, gameplay framework and packaging. |
 | R3 | Rendering through an engine RHI with **DirectX 11** (Windows) and **Metal** (macOS) backends. |
 | R4 | Modern rendering: deferred PBR, post-processing, CSM shadows, FXAA/SMAA/TAA. |
 | R5 | Unreal-style opinionated gameplay framework. |
@@ -283,6 +283,7 @@ Each Widget/Screen = **XML markup** + **CSS-subset stylesheet** + optional **C++
 - **Post-processing**: HDR, tonemapping, exposure (manual + auto), bloom, color grading, vignette, SSAO.
 - **Materials**: property-based. A material asset (JSON) = shader + parameter values (albedo, metallic, roughness, normal, emissive, ...), edited in the Inspector.
 - Anti-aliasing: **FXAA**, **SMAA**, **TAA**, selectable.
+- **Sprites and tilemaps**: drawn after transparent objects, sorted by sorting layer, order in layer and depth, lit or unlit (§17.15).
 
 ## 11. Physics
 
@@ -304,6 +305,7 @@ Jolt Physics.
 - Gameplay code builds into a separate **shared library**.
 - Reload: serialize reflected state of gameplay objects → destroy them → unload old library → load new → recreate → restore state via reflection. No binary patching.
 - Trigger: **automatic on source save** (can be disabled) + **manual Toolbar button/shortcut**.
+- Game code that throws or crashes never closes the editor (§17.14).
 - Compile failure: errors go to the Terminal; running PlayMode is **stopped**; the previously loaded library stays loaded.
 
 ## 13. Editor
@@ -471,3 +473,21 @@ Decisions made during implementation that the earlier sections did not pin down.
 - All views render each frame into one `Depth32Float` atlas: spot = one perspective view (2 × outer angle, capped at 170°), point = six 90° faces. Each FOV is widened by the filter radius (`BRIGHT_LOCAL_SHADOW_FILTER_RADIUS`, 1.5 texels, in `ShaderBindings.h`) so filtering stays inside the tile. Near plane 0.05 m, far plane = range.
 - `Lighting.hlsl` samples with a 16-tap Poisson disc, picks the point light face from the major axis, applies normal bias scaled by distance, and fades out over the last 10 % of the local distance. `GpuLight.spotShadow.w` holds the first view index (−1 = none). The Shadows debug view combines directional and local shadows.
 - Not cached: every shadowed light re-renders every frame. Windows/DX11 is untested.
+
+### 17.14 Game error isolation (spec 0013)
+
+- `Reflection::GameCall` wraps every game callback and records a `Reflection::GameErrors` entry with the object, type and `GameCallback`. A thrown exception disables that object or component without calling `OnDisable`; the tick finishes, then PlayMode pauses and selects the object.
+- `Core::FaultGuard` surrounds whole steps (session start, tick, stop, module load and unload, edit-time callbacks): structured exceptions on Windows, signals on macOS. Failed asserts inside a guard end the step. A fault abandons the played level (`Level::Abandon`) and keeps the faulting library loaded.
+- `RecoveryService` writes unsaved levels to `Cache/Recovery` before PlayMode and before game code loads, and offers them on the next start.
+- Packaged games: an exception disables the object and the game continues; a fault writes a crash log and exits with code 3.
+- Not contained: memory corrupted before the fault, endless loops, and faults on threads the game created. The recovery copy covers these.
+
+### 17.15 2D games (spec 0014)
+
+- `ProjectKind` (`Game3D`, `Game2D`) is saved in the project and the game manifest. A 2D project starts with an orthographic camera without tonemapping, sky or post effects; new textures use point filtering and new rigidbodies `MotionPlane::XY` (Jolt `Plane2D`).
+- Assets: `SpriteSheet` (single, grid or custom slicing), `SpriteAnimation` (loop, once, ping-pong), `TileSet` (solid tiles). Components: `SpriteRenderer`, `SpriteAnimator`, `Tilemap`.
+- Sorting layers are stored by id in the project. Draw order: layer, order in layer, depth, object id. `SpritePass` tests depth without writing it and batches sprites that share textures.
+- Lit sprites without a normal map ignore the light's angle. Sprites cast no shadows.
+- Tilemaps store 32 × 32 chunks as run-length text; a chunk that cannot be read is kept and saved back. Only visible chunks draw. `ColliderShape::Tilemap` takes merged boxes from a `Geometry::BoxSource` and rebuilds when tiles change.
+- Editor: 2D toggle per Level View, Tile Palette (paint, erase, rectangle, fill, pick; one stroke is one undo step; at most about a million tiles at once), and sprite picking that ignores transparent pixels.
+- Verified on Windows/DX11. The Metal path has not been built.
