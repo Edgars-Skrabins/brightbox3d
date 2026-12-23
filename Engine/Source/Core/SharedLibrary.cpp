@@ -36,7 +36,9 @@ namespace BrightBox3D::Core
         m_handle = LoadLibraryW(path.wstring().c_str());
         if (!m_handle)
         {
-            return Error(EngineText::LoadLibraryFailed, GetLastError());
+            DWORD code = GetLastError();
+            bool startFailed = code == ERROR_DLL_INIT_FAILED || code == ERROR_NOACCESS;
+            return Error(startFailed ? EngineText::LibraryStartFailed : EngineText::LoadLibraryFailed, code);
         }
 #else
         m_handle = dlopen(path.string().c_str(), RTLD_NOW | RTLD_LOCAL);

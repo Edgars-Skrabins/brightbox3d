@@ -59,6 +59,7 @@ namespace BrightBox3D::Level
         LevelObject(const LevelObject&) = delete;
         LevelObject& operator=(const LevelObject&) = delete;
 
+        Reflection::ObjectIdentity GetIdentity() const override { return { m_state.id, m_state.name }; }
         const std::string& GetName() const { return m_state.name; }
         void SetName(const std::string& name) { m_state.name = name; }
         const Core::Guid& GetId() const { return m_state.id; }

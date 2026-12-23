@@ -1,0 +1,41 @@
+#pragma once
+
+namespace BrightBox3D::Reflection
+{
+    enum class GameCallback
+    {
+        Constructor,
+        Initialize,
+        GameLoad,
+        GameStart,
+        GameUpdate,
+        GameUpdateFixed,
+        GameUpdateLate,
+        Enable,
+        Disable,
+        GameEnd,
+        Destroy,
+        CollisionEnter,
+        CollisionExit,
+        TriggerEnter,
+        TriggerExit,
+        PropertiesChanged,
+        PropertyEdited,
+        PropertyVisible,
+        CarryReferences,
+        Destructor,
+        GameModeSetup,
+        PlayableDestroyed,
+        Possessed,
+        Unpossessed,
+        WidgetCreated,
+        WidgetUpdate,
+        WidgetClicked,
+        WidgetValueChanged,
+        WidgetDestroyed,
+        Count
+    };
+
+    const char* GameCallbackName(GameCallback callback);
+    bool RunsAfterFailure(GameCallback callback);
+}

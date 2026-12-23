@@ -4,6 +4,7 @@
 #include "Level/LevelFileSchema.h"
 #include "Level/LevelSerializer.h"
 #include "Level/MissingComponent.h"
+#include "Reflection/GameCall.h"
 #include "Serialization/ObjectSerializer.h"
 
 #include <iterator>
@@ -153,7 +154,7 @@ namespace BrightBox3D::Level
             if (const Reflection::PropertyInfo* info = target.GetType().FindProperty(property))
             {
                 Serialization::ReadProperty(*info, target, value);
-                target.OnPropertiesChanged();
+                Reflection::GameCall::Run(target, Reflection::GameCallback::PropertiesChanged);
             }
         }
     }

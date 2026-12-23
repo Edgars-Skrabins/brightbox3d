@@ -137,6 +137,30 @@ namespace BrightBox3D::Reflection
         return result;
     }
 
+    RegisteredTypes TypeRegistry::GetRegistered()
+    {
+        RegistryState& state = State();
+        std::lock_guard<std::recursive_mutex> lock(state.mutex);
+        return { state.types, state.enums };
+    }
+
+    void TypeRegistry::SetRegistered(RegisteredTypes registered)
+    {
+        RegistryState& state = State();
+        std::lock_guard<std::recursive_mutex> lock(state.mutex);
+        state.types = std::move(registered.types);
+        state.enums = std::move(registered.enums);
+        state.revision++;
+    }
+
+    void TypeRegistry::UnregisterModule(const std::string& moduleName)
+    {
+        for (const TypeInfo* type : GetFromModule(moduleName))
+        {
+            Unregister(*type);
+        }
+    }
+
     uint64_t TypeRegistry::Revision()
     {
         RegistryState& state = State();

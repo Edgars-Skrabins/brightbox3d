@@ -7,9 +7,13 @@
 #include "Framework/PlayableLevelObject.h"
 #include "Level/Level.h"
 #include "Platform/Input.h"
+#include "Reflection/GameCall.h"
 
 namespace BrightBox3D::Framework
 {
+    using Reflection::GameCall;
+    using Reflection::GameCallback;
+
     namespace
     {
         constexpr float MaxLookPitch = 89.0f;
@@ -71,7 +75,7 @@ namespace BrightBox3D::Framework
         {
             SetViewTarget(camera);
         }
-        playable.OnPossessed(*this);
+        GameCall::Invoke(playable, GameCallback::Possessed, [&] { playable.OnPossessed(*this); });
     }
 
     void PlayerController::UnPossess()
@@ -83,7 +87,7 @@ namespace BrightBox3D::Framework
         }
         m_playable = nullptr;
         playable->m_controller = nullptr;
-        playable->OnUnpossessed();
+        GameCall::Invoke(*playable, GameCallback::Unpossessed, [&] { playable->OnUnpossessed(); });
     }
 
     void PlayerController::SetViewTarget(Camera* camera)
@@ -127,7 +131,7 @@ namespace BrightBox3D::Framework
         {
             if (GameModeBase* gameMode = GameModeBase::Get(*level))
             {
-                gameMode->OnPlayableDestroyed(*this);
+                GameCall::Invoke(*gameMode, GameCallback::PlayableDestroyed, [&] { gameMode->OnPlayableDestroyed(*this); });
             }
         }
     }

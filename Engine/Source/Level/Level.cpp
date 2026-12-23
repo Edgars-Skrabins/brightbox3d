@@ -1,6 +1,7 @@
 #include "Level/Level.h"
 
 #include "Core/EngineText.h"
+#include "Reflection/GameCall.h"
 
 #include <algorithm>
 #include <mutex>
@@ -26,6 +27,12 @@ namespace BrightBox3D::Level
     {
         std::lock_guard<std::mutex> lock(LevelsMutex());
         return LiveLevels();
+    }
+
+    void Level::Abandon(Level& level)
+    {
+        std::lock_guard<std::mutex> lock(LevelsMutex());
+        std::erase(LiveLevels(), &level);
     }
 
     Level::Level(std::string name) : m_name(std::move(name))
@@ -58,7 +65,12 @@ namespace BrightBox3D::Level
             }
         }
         m_index.clear();
-        m_objects.clear();
+        while (!m_objects.empty())
+        {
+            std::unique_ptr<LevelObject> object = std::move(m_objects.back());
+            m_objects.pop_back();
+            Reflection::GameCall::Delete(std::move(object));
+        }
         m_subsystems.clear();
         m_collections.clear();
     }

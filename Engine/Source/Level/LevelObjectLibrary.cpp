@@ -54,6 +54,15 @@ namespace BrightBox3D::Level
         m_entries.erase(asset);
     }
 
+    void LevelObjectLibrary::Abandon()
+    {
+        for (auto& [asset, entry] : m_entries)
+        {
+            Level::Abandon(*entry.level.release());
+        }
+        m_entries.clear();
+    }
+
     void LevelObjectLibrary::Clear()
     {
         m_entries.clear();

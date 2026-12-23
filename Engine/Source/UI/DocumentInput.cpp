@@ -2,6 +2,7 @@
 
 #include "Core/Utf8.h"
 #include "Math/MathUtils.h"
+#include "Reflection/GameCall.h"
 #include "UI/BindingUpdater.h"
 #include "UI/Element.h"
 #include "UI/WidgetController.h"
@@ -40,7 +41,7 @@ namespace BrightBox3D::UI
         {
             if (WidgetController* controller = element.FindController())
             {
-                controller->OnValueChanged(element);
+                Reflection::GameCall::Invoke(*controller, Reflection::GameCallback::WidgetValueChanged, [&] { controller->OnValueChanged(element); });
             }
         }
     }
@@ -134,7 +135,7 @@ namespace BrightBox3D::UI
             bindings.Write(*released, BindingTarget::OnClick);
             if (WidgetController* controller = released->FindController())
             {
-                controller->OnClicked(*released);
+                Reflection::GameCall::Invoke(*controller, Reflection::GameCallback::WidgetClicked, [&] { controller->OnClicked(*released); });
             }
         }
         else if (released->GetElementType() == ElementType::Toggle)

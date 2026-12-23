@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/SharedLibrary.h"
+#include "Reflection/TypeRegistry.h"
 
 #include <filesystem>
 #include <string>
@@ -29,13 +30,17 @@ namespace BrightBox3D::Runtime
 
     private:
         Core::Result<void> LoadCopy(const std::filesystem::path& library);
+        Core::Result<void> LoadLibraryGuarded(const std::filesystem::path& library);
+        void UnloadLibrary();
         void ExtractModuleObjects(Level::ReplacementBatch& batch);
-        void RestorePreviousModule(const std::filesystem::path& previous);
+        void RestorePreviousModule(const std::filesystem::path& previous, const Reflection::RegisteredTypes& registered);
 
         Core::SharedLibrary m_library;
         std::string m_name;
         std::filesystem::path m_shadowDirectory;
         std::filesystem::path m_loadedCopy;
         uint32_t m_generation = 0;
+        size_t m_faultsAtLoad = 0;
+        bool m_isKeptLoaded = false;
     };
 }

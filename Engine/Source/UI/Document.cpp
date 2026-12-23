@@ -3,6 +3,7 @@
 #include "Assets/AssetDatabase.h"
 #include "Core/EngineText.h"
 #include "Core/Log.h"
+#include "Reflection/GameCall.h"
 #include "UI/DocumentBuilder.h"
 #include "UI/DocumentPainter.h"
 #include "UI/LayoutSync.h"
@@ -14,6 +15,9 @@
 
 namespace BrightBox3D::UI
 {
+    using Reflection::GameCall;
+    using Reflection::GameCallback;
+
     namespace
     {
         constexpr const char* DefaultStyleSheet = R"(
@@ -45,7 +49,7 @@ Image { width: 64px; height: 64px; }
     {
         for (const auto& controller : m_controllers)
         {
-            controller->OnDestroyed();
+            GameCall::Invoke(*controller, GameCallback::WidgetDestroyed, [&] { controller->OnDestroyed(); });
         }
         m_controllers.clear();
         m_root.reset();
@@ -96,7 +100,7 @@ Image { width: 64px; height: 64px; }
             m_created = true;
             for (const auto& controller : m_controllers)
             {
-                controller->OnCreated();
+                GameCall::Invoke(*controller, GameCallback::WidgetCreated, [&] { controller->OnCreated(); });
             }
         }
         m_bindings.Update(*m_root);
@@ -105,7 +109,7 @@ Image { width: 64px; height: 64px; }
         m_input.Handle(*m_root, input, m_bindings);
         for (const auto& controller : m_controllers)
         {
-            controller->OnUpdate(deltaTime);
+            GameCall::Invoke(*controller, GameCallback::WidgetUpdate, [&] { controller->OnUpdate(deltaTime); });
         }
     }
 

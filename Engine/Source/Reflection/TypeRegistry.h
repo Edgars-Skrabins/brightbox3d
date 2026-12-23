@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace BrightBox3D::Reflection
@@ -13,6 +14,12 @@ namespace BrightBox3D::Reflection
     {
         Exclude,
         Include
+    };
+
+    struct RegisteredTypes
+    {
+        std::unordered_map<std::string, const TypeInfo*> types;
+        std::unordered_map<std::string, const EnumInfo*> enums;
     };
 
     class TypeRegistry
@@ -28,6 +35,9 @@ namespace BrightBox3D::Reflection
         static std::vector<const TypeInfo*> GetAll();
         static std::vector<const TypeInfo*> GetDerived(const TypeInfo& base, AbstractTypes abstractTypes = AbstractTypes::Exclude);
         static std::vector<const TypeInfo*> GetFromModule(const std::string& moduleName);
+        static RegisteredTypes GetRegistered();
+        static void SetRegistered(RegisteredTypes registered);
+        static void UnregisterModule(const std::string& moduleName);
         static uint64_t Revision();
 
         static Core::Event<const std::string&>& OnModuleUnloading();

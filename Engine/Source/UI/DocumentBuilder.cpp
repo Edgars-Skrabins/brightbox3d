@@ -252,6 +252,10 @@ namespace BrightBox3D::UI
             return;
         }
         std::unique_ptr<WidgetController> controller(static_cast<WidgetController*>(controllerType->CreateInstance()));
+        if (!controller)
+        {
+            return;
+        }
         controller->m_root = &element;
         controller->m_document = &m_document;
         element.SetController(controller.get());

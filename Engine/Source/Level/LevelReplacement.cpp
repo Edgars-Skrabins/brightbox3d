@@ -1,5 +1,7 @@
 #include "Level/Level.h"
 
+#include "Reflection/GameCall.h"
+
 #include <algorithm>
 
 namespace BrightBox3D::Level
@@ -180,7 +182,7 @@ namespace BrightBox3D::Level
             if (!skip.count(&object))
             {
                 Reflection::ReferenceCarrier carrier(Reflection::ReferenceCarrier::Mode::Remap, unused, remap);
-                object.CarryReferences(carrier);
+                Reflection::GameCall::Invoke(object, Reflection::GameCallback::CarryReferences, [&] { object.CarryReferences(carrier); });
             }
         };
         for (const auto& object : m_engineObjects)

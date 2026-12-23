@@ -63,6 +63,15 @@ namespace BrightBox3D::UI
         m_entries.clear();
     }
 
+    void ScreenRenderer::AbandonDocuments()
+    {
+        for (auto& [camera, entry] : m_entries)
+        {
+            static_cast<void>(entry.document.release());
+        }
+        m_entries.clear();
+    }
+
     Document* ScreenRenderer::GetDocument(const Core::Guid& camera) const
     {
         auto it = m_entries.find(camera);

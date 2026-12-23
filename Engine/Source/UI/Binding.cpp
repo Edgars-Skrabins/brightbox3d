@@ -3,6 +3,7 @@
 #include "Core/EngineText.h"
 #include "Core/StringUtils.h"
 #include "Level/Level.h"
+#include "Reflection/GameCall.h"
 #include "Serialization/ObjectSerializer.h"
 
 #include <cstdio>
@@ -158,7 +159,7 @@ namespace BrightBox3D::UI
         default:
             return false;
         }
-        object->OnPropertiesChanged();
+        Reflection::GameCall::Run(*object, Reflection::GameCallback::PropertiesChanged);
         return true;
     }
 
@@ -172,7 +173,7 @@ namespace BrightBox3D::UI
         if (property->value.kind == PropertyKind::String)
         {
             *static_cast<std::string*>(property->GetValuePointer(object)) = text;
-            object->OnPropertiesChanged();
+            Reflection::GameCall::Run(*object, Reflection::GameCallback::PropertiesChanged);
             return true;
         }
         return WriteNumber(static_cast<float>(std::atof(text.c_str())));

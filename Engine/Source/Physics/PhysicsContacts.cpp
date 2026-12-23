@@ -4,6 +4,7 @@
 #include "Physics/CollisionInfo.h"
 #include "Physics/JoltConversions.h"
 #include "Physics/PhysicsWorldImplementation.h"
+#include "Reflection/GameCall.h"
 
 #include <Jolt/Physics/Body/Body.h>
 
@@ -11,6 +12,9 @@
 
 namespace BrightBox3D::Physics
 {
+    using Reflection::GameCall;
+    using Reflection::GameCallback;
+
     void ContactRecorder::OnContactAdded(const JPH::Body& first, const JPH::Body& second, const JPH::ContactManifold& manifold, JPH::ContactSettings& settings)
     {
         ContactEvent event;
@@ -79,11 +83,11 @@ namespace BrightBox3D::Physics
         {
             if (info.isTrigger)
             {
-                added ? receiver.OnTriggerEnter(info) : receiver.OnTriggerExit(info);
+                GameCall::RunContact(receiver, added ? GameCallback::TriggerEnter : GameCallback::TriggerExit, info);
             }
             else
             {
-                added ? receiver.OnCollisionEnter(info) : receiver.OnCollisionExit(info);
+                GameCall::RunContact(receiver, added ? GameCallback::CollisionEnter : GameCallback::CollisionExit, info);
             }
         }
 

@@ -37,6 +37,7 @@ namespace BrightBox3D::UI
         void RenderDocument(RHI::CommandList& commands, Document& document, RHI::Texture* target, float scale);
         Document* GetDocument(const Core::Guid& camera) const;
         void ClearDocuments();
+        void AbandonDocuments();
         bool IsPointerOverUI() const { return m_pointerOverUI; }
 
     private:

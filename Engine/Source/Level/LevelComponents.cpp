@@ -1,7 +1,12 @@
 #include "Level/Level.h"
 
+#include "Reflection/GameCall.h"
+
 namespace BrightBox3D::Level
 {
+    using Reflection::GameCall;
+    using Reflection::GameCallback;
+
     void Level::LoadComponent(LevelObjectComponent& component)
     {
         if (component.m_engineState.hasLoaded || component.m_engineState.isPendingDestroy)
@@ -9,7 +14,7 @@ namespace BrightBox3D::Level
             return;
         }
         component.m_engineState.hasLoaded = true;
-        component.OnGameLoad();
+        GameCall::Run(component, GameCallback::GameLoad);
     }
 
     void Level::ApplyEnabledState(LevelObject& object, EnabledNotification notification)
@@ -18,7 +23,7 @@ namespace BrightBox3D::Level
         if (objectEnabled && !object.m_engineState.hasLoaded && m_isPlaying)
         {
             object.m_engineState.hasLoaded = true;
-            object.OnGameLoad();
+            GameCall::Run(object, GameCallback::GameLoad);
         }
         if (objectEnabled != object.m_engineState.isEnabledState)
         {
@@ -27,11 +32,11 @@ namespace BrightBox3D::Level
             {
                 if (objectEnabled)
                 {
-                    object.OnEnable();
+                    GameCall::Run(object, GameCallback::Enable);
                 }
                 else
                 {
-                    object.OnDisable();
+                    GameCall::Run(object, GameCallback::Disable);
                 }
             }
         }
@@ -50,11 +55,11 @@ namespace BrightBox3D::Level
                 {
                     if (componentEnabled)
                     {
-                        component.OnEnable();
+                        GameCall::Run(component, GameCallback::Enable);
                     }
                     else
                     {
-                        component.OnDisable();
+                        GameCall::Run(component, GameCallback::Disable);
                     }
                 }
             }
@@ -77,7 +82,7 @@ namespace BrightBox3D::Level
         {
             subsystem->OnComponentAdded(component);
         }
-        component.OnInitialize();
+        GameCall::Run(component, GameCallback::Initialize);
         if (m_isPlaying && component.m_owner)
         {
             ApplyEnabledState(*component.m_owner, EnabledNotification::Notify);
@@ -101,7 +106,7 @@ namespace BrightBox3D::Level
         {
             subsystem->OnComponentRemoved(component);
         }
-        owner->DetachComponent(&component);
+        GameCall::Delete(owner->DetachComponent(&component));
     }
 
     void Level::AttachComponent(LevelObject& object, std::unique_ptr<LevelObjectComponent> component, std::optional<size_t> position)

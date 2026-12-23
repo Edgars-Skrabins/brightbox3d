@@ -5,6 +5,8 @@
 #include "Level/Level.h"
 #include "Level/LevelSerializer.h"
 #include "Level/ObjectReplacer.h"
+#include "Level/LevelSubsystem.h"
+#include "Reflection/GameCall.h"
 #include "Reflection/TypeRegistry.h"
 
 namespace BrightBox3D::Runtime
@@ -13,7 +15,48 @@ namespace BrightBox3D::Runtime
     {
         if (m_library.IsLoaded())
         {
-            m_library.Unload();
+            UnloadLibrary();
+        }
+    }
+
+    Core::Result<void> GameModule::LoadLibraryGuarded(const std::filesystem::path& library)
+    {
+        Reflection::RegisteredTypes registered = Reflection::TypeRegistry::GetRegistered();
+        Core::Result<void> loaded;
+        std::optional<Core::Fault> fault = Core::FaultGuard::Run([&] { loaded = m_library.Load(library); });
+        if (fault)
+        {
+            Reflection::GameCall::ReportStepFault(*fault);
+            loaded = Core::Error(Core::EngineText::LibraryStartFailed, Core::DescribeFault(*fault));
+        }
+        if (!loaded)
+        {
+            Reflection::TypeRegistry::SetRegistered(std::move(registered));
+        }
+        m_faultsAtLoad = Reflection::GameErrors::GetFaultCount();
+        return loaded;
+    }
+
+    void GameModule::UnloadLibrary()
+    {
+        m_isKeptLoaded = Reflection::GameErrors::GetFaultCount() != m_faultsAtLoad;
+        if (!m_isKeptLoaded)
+        {
+            if (std::optional<Core::Fault> fault = Core::FaultGuard::Run([&] { m_library.Unload(); }))
+            {
+                Reflection::GameCall::ReportStepFault(*fault);
+                m_isKeptLoaded = true;
+            }
+        }
+        if (m_isKeptLoaded)
+        {
+            Core::Log::Warning(Core::Text(Core::EngineText::ModuleKeptAfterFault));
+            for (const Reflection::TypeInfo* type : Reflection::TypeRegistry::GetFromModule(m_name))
+            {
+                Level::LevelSubsystemRegistry::Unregister(*type);
+            }
+            Reflection::TypeRegistry::UnregisterModule(m_name);
+            m_library.KeepLoaded();
         }
     }
 
@@ -28,7 +71,7 @@ namespace BrightBox3D::Runtime
         {
             return Core::Error(Core::EngineText::ModuleCopyFailed, ec.message());
         }
-        if (Core::Result<void> loaded = m_library.Load(copy); !loaded)
+        if (Core::Result<void> loaded = LoadLibraryGuarded(copy); !loaded)
         {
             std::filesystem::remove(copy, ec);
             return loaded;
@@ -71,11 +114,15 @@ namespace BrightBox3D::Runtime
         Level::ObjectReplacer::DestroyExtracted(batch);
     }
 
-    void GameModule::RestorePreviousModule(const std::filesystem::path& previous)
+    void GameModule::RestorePreviousModule(const std::filesystem::path& previous, const Reflection::RegisteredTypes& registered)
     {
-        Core::Result<void> restored = m_library.Load(previous);
+        Core::Result<void> restored = LoadLibraryGuarded(previous);
         if (restored)
         {
+            if (m_isKeptLoaded)
+            {
+                Reflection::TypeRegistry::SetRegistered(registered);
+            }
             m_loadedCopy = previous;
             Core::Log::Error(Core::Text(Core::EngineText::ModuleRestored));
             return;
@@ -94,7 +141,7 @@ namespace BrightBox3D::Runtime
         }
         Level::ReplacementBatch batch;
         ExtractModuleObjects(batch);
-        m_library.Unload();
+        UnloadLibrary();
         Level::ObjectReplacer::Restore(batch);
     }
 
@@ -107,12 +154,14 @@ namespace BrightBox3D::Runtime
         Level::ReplacementBatch batch;
         ExtractModuleObjects(batch);
         std::filesystem::path previous = m_loadedCopy;
-        m_library.Unload();
+        Reflection::RegisteredTypes registered = Reflection::TypeRegistry::GetRegistered();
+        UnloadLibrary();
         Core::Result<void> loaded = LoadCopy(library);
         if (!loaded && !previous.empty())
         {
-            RestorePreviousModule(previous);
+            RestorePreviousModule(previous, registered);
         }
+        Reflection::GameErrors::ForgetReported();
         size_t restored = batch.Count();
         Level::ObjectReplacer::Restore(batch);
         if (loaded)

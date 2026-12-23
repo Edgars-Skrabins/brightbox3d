@@ -3,6 +3,7 @@
 #include "Core/EngineText.h"
 #include "Core/Log.h"
 #include "Level/MissingComponent.h"
+#include "Reflection/GameCall.h"
 #include "Reflection/TypeRegistry.h"
 #include "Serialization/ObjectSerializer.h"
 
@@ -19,7 +20,7 @@ namespace BrightBox3D::Level
         {
             Reflection::ReferenceList references;
             Reflection::ReferenceCarrier carrier(Reflection::ReferenceCarrier::Mode::Save, references, NoRemap);
-            object.CarryReferences(carrier);
+            Reflection::GameCall::Invoke(object, Reflection::GameCallback::CarryReferences, [&] { object.CarryReferences(carrier); });
             return references;
         }
 
@@ -62,6 +63,9 @@ namespace BrightBox3D::Level
             if (type && type->IsA(LevelObjectComponent::StaticType()) && !type->IsAbstract())
             {
                 component.reset(static_cast<LevelObjectComponent*>(type->CreateInstance()));
+            }
+            if (component)
+            {
                 Deserialize(*component, entry.data);
             }
             else
@@ -79,8 +83,12 @@ namespace BrightBox3D::Level
         {
             const Reflection::TypeInfo* type = Reflection::TypeRegistry::Find(record.typeName);
             bool missing = !type || !type->IsA(LevelObject::StaticType()) || type->IsAbstract();
-            std::unique_ptr<Reflection::EngineObject> created((missing ? &LevelObject::StaticType() : type)->CreateInstance());
-            std::unique_ptr<LevelObject> object(static_cast<LevelObject*>(created.release()));
+            std::unique_ptr<LevelObject> object(missing ? nullptr : static_cast<LevelObject*>(type->CreateInstance()));
+            if (!object)
+            {
+                missing = true;
+                object = std::make_unique<LevelObject>();
+            }
             Level::SetRuntimeState(*object, record.state);
             Serialization::CopyProperties(record.transform, object->GetTransform());
             Level::SetRuntimeState(object->GetTransform(), record.transformState);
@@ -106,6 +114,10 @@ namespace BrightBox3D::Level
                     continue;
                 }
                 std::unique_ptr<Reflection::EngineObject> object(type->CreateInstance());
+                if (!object)
+                {
+                    continue;
+                }
                 if (typeName == record.typeNames.front())
                 {
                     Deserialize(*object, record.data);
@@ -141,6 +153,7 @@ namespace BrightBox3D::Level
                 record.data = SerializeToString(object);
                 record.references = SaveReferences(object);
                 record.state = Level::GetRuntimeState(object);
+                record.state.hasFailed = false;
                 record.oldAddress = &object;
                 record.old = level.ReleaseEngineObjectForReplacement(index);
                 batch.engineObjects.push_back(std::move(record));
@@ -203,6 +216,7 @@ namespace BrightBox3D::Level
                 entry.oldAddress = &component;
                 if (replaced)
                 {
+                    entry.state.engine.hasFailed = false;
                     entry.data = SerializeToString(component);
                     entry.references = SaveReferences(component);
                 }
@@ -215,6 +229,7 @@ namespace BrightBox3D::Level
                 record.brainData = SerializeToString(*object);
                 record.references = SaveReferences(*object);
                 record.state = Level::GetRuntimeState(*object);
+                record.state.engine.hasFailed = false;
                 Serialization::CopyProperties(object->GetTransform(), record.transform);
                 record.transformState = Level::GetRuntimeState(object->GetTransform());
                 std::vector<std::unique_ptr<LevelObjectComponent>> released;
@@ -241,13 +256,13 @@ namespace BrightBox3D::Level
         {
             for (ReplacedComponent& entry : record.components)
             {
-                entry.doomed.reset();
+                Reflection::GameCall::Delete(std::move(entry.doomed));
             }
-            record.oldBrain.reset();
+            Reflection::GameCall::Delete(std::move(record.oldBrain));
         }
         for (ReplacedEngineObject& record : batch.engineObjects)
         {
-            record.old.reset();
+            Reflection::GameCall::Delete(std::move(record.old));
         }
     }
 
@@ -329,7 +344,7 @@ namespace BrightBox3D::Level
             if (entry.object)
             {
                 Reflection::ReferenceCarrier carrier(Reflection::ReferenceCarrier::Mode::Restore, *entry.references, remap);
-                entry.object->CarryReferences(carrier);
+                Reflection::GameCall::Invoke(*entry.object, Reflection::GameCallback::CarryReferences, [&] { entry.object->CarryReferences(carrier); });
                 restored.insert(entry.object);
             }
         }

@@ -9,6 +9,7 @@
 #include "Level/LevelSubsystem.h"
 #include "Math/Quaternion.h"
 #include "Math/Vector3.h"
+#include "Reflection/GameCallback.h"
 #include "Serialization/Json.h"
 
 #include <functional>
@@ -60,6 +61,7 @@ namespace BrightBox3D::Level
         Level& operator=(const Level&) = delete;
 
         static std::vector<Level*> GetAllLevels();
+        static void Abandon(Level& level);
 
         LevelCollection* GetRuntimeCollection();
         Core::Result<LevelObject*> Spawn(const Assets::AssetReference<LevelObjectVariantAsset>& variant, const Math::Vector3& position, const Math::Quaternion& rotation, LevelObject* parent = nullptr);
@@ -296,7 +298,8 @@ namespace BrightBox3D::Level
         void DestroyRecursive(LevelObject& object, DestroyCallbacks callbacks, std::vector<LevelObject*>& order);
         void FinalizeDestroy(const std::vector<LevelObject*>& order);
         void Tick(float deltaTime, TickMode mode);
-        void DispatchUpdate(void (Reflection::EngineObject::*callback)(float), float deltaTime);
+        void DispatchUpdate(Reflection::GameCallback callback, float deltaTime);
+        void StartObject(Reflection::EngineObject& object);
         void LoadEngineObject(Reflection::EngineObject& object);
         static bool IsUpdatable(const Reflection::EngineObject& object);
 

@@ -6,6 +6,7 @@
 #include "Math/Quaternion.h"
 #include "Math/Vector2.h"
 #include "Math/Vector4.h"
+#include "Reflection/GameCall.h"
 #include "Reflection/TypeRegistry.h"
 
 #include <cstring>
@@ -336,7 +337,7 @@ namespace BrightBox3D::Serialization
                 ReadProperty(*property, object, *value);
             }
         }
-        object.OnPropertiesChanged();
+        Reflection::GameCall::Run(object, Reflection::GameCallback::PropertiesChanged);
     }
 
     void SerializeObject(const EngineObject& object, JsonValue& out, JsonAllocator& allocator)
@@ -379,7 +380,7 @@ namespace BrightBox3D::Serialization
         JsonValue value;
         WriteProperty(property, source, value, document.GetAllocator());
         ReadProperty(property, destination, value);
-        destination.OnPropertiesChanged();
+        Reflection::GameCall::Run(destination, Reflection::GameCallback::PropertiesChanged);
     }
 
     void CopyProperties(const EngineObject& source, EngineObject& destination)

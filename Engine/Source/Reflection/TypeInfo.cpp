@@ -1,6 +1,7 @@
 #include "Reflection/TypeInfo.h"
 
 #include "Reflection/EngineObject.h"
+#include "Reflection/GameCall.h"
 
 namespace BrightBox3D::Reflection
 {
@@ -55,7 +56,7 @@ namespace BrightBox3D::Reflection
         {
             return nullptr;
         }
-        return m_factory();
+        return GameCall::Create(*this, m_factory);
     }
 
     std::vector<const PropertyInfo*> TypeInfo::GetAllProperties() const

@@ -18,6 +18,7 @@ namespace BrightBox3D::Core
 
         Result<void> Load(const std::filesystem::path& path);
         void Unload();
+        void KeepLoaded() { m_handle = nullptr; }
         bool IsLoaded() const { return m_handle != nullptr; }
         void* FindSymbol(const std::string& name) const;
 

@@ -29,11 +29,14 @@ namespace BrightBox3D::Level
             if (type && type->IsA(LevelObjectComponent::StaticType()) && !type->IsA(Transform::StaticType()) && !type->IsAbstract())
             {
                 std::unique_ptr<LevelObjectComponent> component(static_cast<LevelObjectComponent*>(type->CreateInstance()));
-                if (properties)
+                if (component && properties)
                 {
                     Serialization::DeserializeProperties(*component, *properties);
                 }
-                return component;
+                if (component)
+                {
+                    return component;
+                }
             }
             if (type && !type->IsA(LevelObjectComponent::StaticType()))
             {
@@ -137,8 +140,13 @@ namespace BrightBox3D::Level
         {
             const Reflection::TypeInfo* type = Reflection::TypeRegistry::Find(typeName);
             missing = !type || !type->IsA(LevelObject::StaticType()) || type->IsAbstract();
-            std::unique_ptr<Reflection::EngineObject> created((missing ? &LevelObject::StaticType() : type)->CreateInstance());
-            return std::unique_ptr<LevelObject>(static_cast<LevelObject*>(created.release()));
+            std::unique_ptr<LevelObject> object(missing ? nullptr : static_cast<LevelObject*>(type->CreateInstance()));
+            if (!object)
+            {
+                missing = true;
+                object = std::make_unique<LevelObject>();
+            }
+            return object;
         }
 
         Core::Guid AssignIdentity(LevelObject& object, const Core::Guid& sourceId, const LevelReader::ReadContext& context, bool isAssetRoot)

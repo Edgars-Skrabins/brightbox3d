@@ -1,9 +1,14 @@
 #include "Level/Level.h"
 
+#include "Reflection/GameCall.h"
+
 #include <algorithm>
 
 namespace BrightBox3D::Level
 {
+    using Reflection::GameCall;
+    using Reflection::GameCallback;
+
     namespace
     {
         constexpr int MaxFixedStepsPerFrame = 8;
@@ -23,7 +28,7 @@ namespace BrightBox3D::Level
         m_frameCount = 0;
         for (auto& subsystem : m_subsystems)
         {
-            subsystem->OnGameStart();
+            GameCall::Run(*subsystem, GameCallback::GameStart);
         }
         size_t count = m_objects.size();
         for (size_t i = 0; i < count && i < m_objects.size(); ++i)
@@ -46,7 +51,16 @@ namespace BrightBox3D::Level
         }
         state.hasLoaded = true;
         state.isEnabledState = true;
-        object.OnGameLoad();
+        GameCall::Run(object, GameCallback::GameLoad);
+    }
+
+    void Level::StartObject(Reflection::EngineObject& object)
+    {
+        object.m_engineState.hasStarted = true;
+        if (!GameCall::Run(object, GameCallback::GameStart))
+        {
+            object.m_engineState.hasStarted = false;
+        }
     }
 
     void Level::RunPendingStarts()
@@ -61,16 +75,14 @@ namespace BrightBox3D::Level
             }
             if (!object.m_engineState.hasStarted)
             {
-                object.m_engineState.hasStarted = true;
-                object.OnGameStart();
+                StartObject(object);
             }
             for (size_t c = 0; c < object.m_components.size(); ++c)
             {
                 LevelObjectComponent& component = *object.m_components[c];
                 if (component.m_engineState.isEnabledState && !component.m_engineState.hasStarted && !component.m_engineState.isPendingDestroy)
                 {
-                    component.m_engineState.hasStarted = true;
-                    component.OnGameStart();
+                    StartObject(component);
                 }
             }
         }
@@ -80,8 +92,7 @@ namespace BrightBox3D::Level
             Reflection::EngineObject* object = m_engineObjects[i].get();
             if (object && object->m_engineState.isEnabledState && !object->m_engineState.hasStarted && !object->m_engineState.isPendingDestroy)
             {
-                object->m_engineState.hasStarted = true;
-                object->OnGameStart();
+                StartObject(*object);
             }
         }
     }
@@ -133,7 +144,7 @@ namespace BrightBox3D::Level
             {
                 subsystem->OnPreFixedUpdate(m_fixedDeltaTime);
             }
-            DispatchUpdate(&Reflection::EngineObject::OnGameUpdateFixed, m_fixedDeltaTime);
+            DispatchUpdate(GameCallback::GameUpdateFixed, m_fixedDeltaTime);
             m_fixedAccumulator -= m_fixedDeltaTime;
             ++steps;
         }
@@ -142,12 +153,12 @@ namespace BrightBox3D::Level
             m_fixedAccumulator = std::min(m_fixedAccumulator, m_fixedDeltaTime);
         }
 
-        DispatchUpdate(&Reflection::EngineObject::OnGameUpdate, m_deltaTime);
-        DispatchUpdate(&Reflection::EngineObject::OnGameUpdateLate, m_deltaTime);
+        DispatchUpdate(GameCallback::GameUpdate, m_deltaTime);
+        DispatchUpdate(GameCallback::GameUpdateLate, m_deltaTime);
         FlushDestroyed();
     }
 
-    void Level::DispatchUpdate(void (Reflection::EngineObject::*callback)(float), float deltaTime)
+    void Level::DispatchUpdate(GameCallback callback, float deltaTime)
     {
         size_t count = m_objects.size();
         for (size_t i = 0; i < count && i < m_objects.size(); ++i)
@@ -157,13 +168,13 @@ namespace BrightBox3D::Level
             {
                 continue;
             }
-            (object.*callback)(deltaTime);
+            GameCall::RunUpdate(object, callback, deltaTime);
             for (size_t c = 0; c < object.m_components.size(); ++c)
             {
                 LevelObjectComponent& component = *object.m_components[c];
                 if (IsUpdatable(component))
                 {
-                    (component.*callback)(deltaTime);
+                    GameCall::RunUpdate(component, callback, deltaTime);
                 }
             }
         }
@@ -173,12 +184,12 @@ namespace BrightBox3D::Level
             Reflection::EngineObject* object = m_engineObjects[i].get();
             if (object && IsUpdatable(*object))
             {
-                (object->*callback)(deltaTime);
+                GameCall::RunUpdate(*object, callback, deltaTime);
             }
         }
         for (auto& subsystem : m_subsystems)
         {
-            (subsystem.get()->*callback)(deltaTime);
+            GameCall::RunUpdate(*subsystem, callback, deltaTime);
         }
     }
 
@@ -202,7 +213,7 @@ namespace BrightBox3D::Level
             if (object.m_engineState.hasLoaded)
             {
                 object.m_engineState.isEnabledState = false;
-                object.OnGameEnd();
+                GameCall::Run(object, GameCallback::GameEnd);
             }
         }
         for (size_t i = m_engineObjects.size(); i-- > 0;)
@@ -210,7 +221,7 @@ namespace BrightBox3D::Level
             Reflection::EngineObject& object = *m_engineObjects[i];
             if (object.m_engineState.hasLoaded)
             {
-                object.OnDestroy();
+                GameCall::Run(object, GameCallback::Destroy);
             }
         }
         for (size_t i = 0; i < m_objects.size(); ++i)
@@ -222,13 +233,13 @@ namespace BrightBox3D::Level
                 if (component.m_engineState.isEnabledState)
                 {
                     component.m_engineState.isEnabledState = false;
-                    component.OnDisable();
+                    GameCall::Run(component, GameCallback::Disable);
                 }
             }
             if (object.m_engineState.isEnabledState)
             {
                 object.m_engineState.isEnabledState = false;
-                object.OnDisable();
+                GameCall::Run(object, GameCallback::Disable);
             }
         }
         for (size_t i = 0; i < m_objects.size(); ++i)
@@ -238,13 +249,13 @@ namespace BrightBox3D::Level
             {
                 continue;
             }
-            object.OnGameEnd();
+            GameCall::Run(object, GameCallback::GameEnd);
             for (size_t c = 0; c < object.m_components.size(); ++c)
             {
                 LevelObjectComponent& component = *object.m_components[c];
                 if (component.m_engineState.hasLoaded)
                 {
-                    component.OnGameEnd();
+                    GameCall::Run(component, GameCallback::GameEnd);
                 }
             }
         }
@@ -256,17 +267,17 @@ namespace BrightBox3D::Level
                 LevelObjectComponent& component = *object.m_components[c];
                 if (component.m_engineState.hasLoaded)
                 {
-                    component.OnDestroy();
+                    GameCall::Run(component, GameCallback::Destroy);
                 }
             }
             if (object.m_engineState.hasLoaded)
             {
-                object.OnDestroy();
+                GameCall::Run(object, GameCallback::Destroy);
             }
         }
         for (auto& subsystem : m_subsystems)
         {
-            subsystem->OnGameEnd();
+            GameCall::Run(*subsystem, GameCallback::GameEnd);
         }
         DiscardDestroyed();
         m_isEnding = false;

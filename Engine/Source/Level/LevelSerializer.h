@@ -39,6 +39,7 @@ namespace BrightBox3D::Level
 
         static Core::Result<LevelObject*> Instantiate(Level& level, const Core::Guid& variant, LevelCollection* collection, LevelObject* parent, const Core::Guid& instanceId = {}, Initialization initialization = Initialization::Immediate);
         static Core::Result<LevelObject*> OpenAsset(Level& level, LevelCollection* collection, const Core::Guid& asset);
+        static LevelObject* OpenAssetNode(Level& level, LevelCollection* collection, const Serialization::JsonValue& node);
         static bool SaveAsset(const LevelObject& root, const Core::Guid& asset);
         static LevelObject* InstantiateNode(Level& level, const Serialization::JsonValue& root, LevelCollection* collection, LevelObject* parent, Initialization initialization = Initialization::Immediate);
 
@@ -67,6 +68,7 @@ namespace BrightBox3D::Level
         LevelObject* FindPrototypeNode(const Core::Guid& asset, const Core::Guid& sourceId);
         void Invalidate(const Core::Guid& asset);
         void Clear();
+        void Abandon();
 
     private:
         LevelObjectLibrary();

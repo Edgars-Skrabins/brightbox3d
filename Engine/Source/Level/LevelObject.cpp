@@ -206,7 +206,7 @@ namespace BrightBox3D::Level
         std::unique_ptr<Reflection::EngineObject> object(type.CreateInstance());
         if (!object)
         {
-            return Core::Error(Core::EngineText::ComponentAbstract, type.GetName());
+            return Core::Error(type.IsAbstract() ? Core::EngineText::ComponentAbstract : Core::EngineText::ConstructorFailed, type.GetName());
         }
         std::unique_ptr<LevelObjectComponent> component(static_cast<LevelObjectComponent*>(object.release()));
         component->m_state.localId = Core::Guid::Generate();

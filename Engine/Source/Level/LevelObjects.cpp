@@ -3,11 +3,15 @@
 #include "Core/EngineText.h"
 #include "Core/Log.h"
 #include "Level/LevelSerializer.h"
+#include "Reflection/GameCall.h"
 
 #include <algorithm>
 
 namespace BrightBox3D::Level
 {
+    using Reflection::GameCall;
+    using Reflection::GameCallback;
+
     Core::Result<LevelObject*> Level::CreateObject(const Reflection::TypeInfo& type, LevelCollection* collection, LevelObject* parent, const Core::Guid& id, Initialization initialization)
     {
         if (!type.IsA(LevelObject::StaticType()))
@@ -17,7 +21,7 @@ namespace BrightBox3D::Level
         std::unique_ptr<Reflection::EngineObject> created(type.CreateInstance());
         if (!created)
         {
-            return Core::Error(Core::EngineText::TypeAbstract, type.GetName());
+            return Core::Error(type.IsAbstract() ? Core::EngineText::TypeAbstract : Core::EngineText::ConstructorFailed, type.GetName());
         }
         std::unique_ptr<LevelObject> object(static_cast<LevelObject*>(created.release()));
         if (id.IsValid())
@@ -86,10 +90,10 @@ namespace BrightBox3D::Level
     void Level::InitializeObject(LevelObject& object)
     {
         size_t count = object.m_components.size();
-        object.OnInitialize();
+        GameCall::Run(object, GameCallback::Initialize);
         for (size_t i = 0; i < count && i < object.m_components.size(); ++i)
         {
-            object.m_components[i]->OnInitialize();
+            GameCall::Run(*object.m_components[i], GameCallback::Initialize);
         }
         if (m_isPlaying)
         {
@@ -106,7 +110,7 @@ namespace BrightBox3D::Level
         if (!object.m_engineState.hasLoaded)
         {
             object.m_engineState.hasLoaded = true;
-            object.OnGameLoad();
+            GameCall::Run(object, GameCallback::GameLoad);
         }
         for (size_t i = 0; i < object.m_components.size(); ++i)
         {
@@ -154,19 +158,19 @@ namespace BrightBox3D::Level
                 if (component.m_engineState.isEnabledState)
                 {
                     component.m_engineState.isEnabledState = false;
-                    component.OnDisable();
+                    GameCall::Run(component, GameCallback::Disable);
                 }
             }
             if (object.m_engineState.isEnabledState)
             {
                 object.m_engineState.isEnabledState = false;
-                object.OnDisable();
+                GameCall::Run(object, GameCallback::Disable);
             }
             for (size_t i = 0; i < object.m_components.size(); ++i)
             {
-                object.m_components[i]->OnDestroy();
+                GameCall::Run(*object.m_components[i], GameCallback::Destroy);
             }
-            object.OnDestroy();
+            GameCall::Run(object, GameCallback::Destroy);
         }
         order.push_back(&object);
     }
@@ -202,8 +206,14 @@ namespace BrightBox3D::Level
         }
         m_pendingDestroy.erase(std::remove_if(m_pendingDestroy.begin(), m_pendingDestroy.end(), [&](LevelObject* object) { return doomed.count(object) > 0; }), m_pendingDestroy.end());
         m_pendingComponentDestroy.erase(std::remove_if(m_pendingComponentDestroy.begin(), m_pendingComponentDestroy.end(), [&](LevelObjectComponent* component) { return doomed.count(component->GetOwner()) > 0; }), m_pendingComponentDestroy.end());
-        m_objects.erase(std::remove_if(m_objects.begin(), m_objects.end(), [&](const auto& entry) { return doomed.count(entry.get()) > 0; }), m_objects.end());
+        auto firstDoomed = std::stable_partition(m_objects.begin(), m_objects.end(), [&](const auto& entry) { return doomed.count(entry.get()) == 0; });
+        std::vector<std::unique_ptr<LevelObject>> removed(std::make_move_iterator(firstDoomed), std::make_move_iterator(m_objects.end()));
+        m_objects.erase(firstDoomed, m_objects.end());
         MarkHierarchyChanged();
+        for (std::unique_ptr<LevelObject>& object : removed)
+        {
+            GameCall::Delete(std::move(object));
+        }
     }
 
     void Level::DestroyObjectImmediate(LevelObject* object)
@@ -237,7 +247,10 @@ namespace BrightBox3D::Level
 
     void Level::DiscardDestroyed()
     {
-        TakeDestroyedEngineObjects();
+        for (std::unique_ptr<Reflection::EngineObject>& doomed : TakeDestroyedEngineObjects())
+        {
+            GameCall::Delete(std::move(doomed));
+        }
         std::vector<LevelObjectComponent*> components;
         components.swap(m_pendingComponentDestroy);
         for (LevelObjectComponent* component : components)
@@ -246,7 +259,7 @@ namespace BrightBox3D::Level
             {
                 subsystem->OnComponentRemoved(*component);
             }
-            component->m_owner->DetachComponent(component);
+            GameCall::Delete(component->m_owner->DetachComponent(component));
         }
         std::vector<LevelObject*> order;
         for (LevelObject* root : TopmostPendingDestroy())
@@ -272,13 +285,14 @@ namespace BrightBox3D::Level
 
     void Level::FlushDestroyed()
     {
-        for (const std::unique_ptr<Reflection::EngineObject>& doomed : TakeDestroyedEngineObjects())
+        for (std::unique_ptr<Reflection::EngineObject>& doomed : TakeDestroyedEngineObjects())
         {
             if (doomed->m_engineState.hasLoaded)
             {
-                doomed->OnGameEnd();
+                GameCall::Run(*doomed, GameCallback::GameEnd);
             }
-            doomed->OnDestroy();
+            GameCall::Run(*doomed, GameCallback::Destroy);
+            GameCall::Delete(std::move(doomed));
         }
         if (!m_pendingComponentDestroy.empty())
         {
@@ -294,14 +308,14 @@ namespace BrightBox3D::Level
                 if (component->m_engineState.isEnabledState)
                 {
                     component->m_engineState.isEnabledState = false;
-                    component->OnDisable();
+                    GameCall::Run(*component, GameCallback::Disable);
                 }
-                component->OnDestroy();
+                GameCall::Run(*component, GameCallback::Destroy);
                 for (auto& subsystem : m_subsystems)
                 {
                     subsystem->OnComponentRemoved(*component);
                 }
-                owner->DetachComponent(component);
+                GameCall::Delete(owner->DetachComponent(component));
             }
         }
         if (!m_pendingDestroy.empty())
@@ -325,7 +339,7 @@ namespace BrightBox3D::Level
         std::unique_ptr<Reflection::EngineObject> object(type.CreateInstance());
         if (!object)
         {
-            Core::Log::Error(Core::Text(Core::EngineText::TypeAbstract, type.GetName()));
+            Core::Log::Error(Core::Text(type.IsAbstract() ? Core::EngineText::TypeAbstract : Core::EngineText::ConstructorFailed, type.GetName()));
             return nullptr;
         }
         Reflection::EngineObject* raw = object.get();
@@ -350,7 +364,8 @@ namespace BrightBox3D::Level
         {
             std::unique_ptr<Reflection::EngineObject> doomed = std::move(*it);
             m_engineObjects.erase(it);
-            doomed->OnDestroy();
+            GameCall::Run(*doomed, GameCallback::Destroy);
+            GameCall::Delete(std::move(doomed));
         }
     }
 

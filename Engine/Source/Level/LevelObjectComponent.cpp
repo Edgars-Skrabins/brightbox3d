@@ -15,6 +15,11 @@ namespace BrightBox3D::Level
         return m_owner ? m_owner->GetLevel() : nullptr;
     }
 
+    Reflection::ObjectIdentity LevelObjectComponent::GetIdentity() const
+    {
+        return m_owner ? m_owner->GetIdentity() : Reflection::ObjectIdentity();
+    }
+
     void LevelObjectComponent::SetEnabled(bool enabled)
     {
         if (m_state.isEnabled == enabled)

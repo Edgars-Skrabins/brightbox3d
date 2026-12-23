@@ -46,12 +46,18 @@ namespace BrightBox3D::Level
         {
             return root.GetError();
         }
-        LevelObject* object = ReadObject(level, collection, nullptr, **root, Initialization::Deferred);
+        LevelObject* object = OpenAssetNode(level, collection, **root);
         if (!object)
         {
             return Core::Error(Core::EngineText::LevelObjectAssetUnreadable, Assets::AssetTypeName(holder->GetAssetType()), asset.ToString());
         }
-        if (!(object->GetLink().isRoot && object->GetLink().asset.IsValid()))
+        return object;
+    }
+
+    LevelObject* LevelSerializer::OpenAssetNode(Level& level, LevelCollection* collection, const JsonValue& node)
+    {
+        LevelObject* object = ReadObject(level, collection, nullptr, node, Initialization::Deferred);
+        if (object && !(object->GetLink().isRoot && object->GetLink().asset.IsValid()))
         {
             LevelReader::TagForEditing(*object);
         }

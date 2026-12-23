@@ -23,6 +23,7 @@ namespace BrightBox3D::Level
         LevelObject* GetOwner() const { return m_owner; }
         Transform& GetTransform() const;
         Level* GetLevel() const override;
+        Reflection::ObjectIdentity GetIdentity() const override;
         bool IsEnabled() const { return m_state.isEnabled; }
         void SetEnabled(bool enabled);
         bool IsActiveAndEnabled() const;

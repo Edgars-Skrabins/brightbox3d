@@ -5,11 +5,15 @@
 #include "Framework/GameModeBase.h"
 #include "Framework/PlayableLevelObject.h"
 #include "Level/Level.h"
+#include "Reflection/GameCall.h"
 #include "Reflection/TypeRegistry.h"
 #include "Serialization/ObjectSerializer.h"
 
 namespace BrightBox3D::Framework
 {
+    using Reflection::GameCall;
+    using Reflection::GameCallback;
+
     Reflection::EngineObject* GameSession::CreateFromSettings(Level::Level& level, GameplaySlot slot)
     {
         const Reflection::TypeInfo& base = LevelGameplaySettings::GetBaseType(slot);
@@ -47,12 +51,19 @@ namespace BrightBox3D::Framework
         level.GetRuntimeCollection();
         CreateFromSettings(level, GameplaySlot::LevelBehavior);
         auto* gameMode = Reflection::Cast<GameModeBase>(CreateFromSettings(level, GameplaySlot::GameMode));
-        gameMode->CreateGameState();
-        gameMode->CreatePlayerControllers();
-        for (PlayerController* controller : gameMode->GetPlayerControllers())
+        if (!gameMode)
         {
-            gameMode->SpawnPlayer(*controller);
+            gameMode = level.CreateEngineObject<GameModeBase>();
         }
+        GameCall::Invoke(*gameMode, GameCallback::GameModeSetup, [&]
+        {
+            gameMode->CreateGameState();
+            gameMode->CreatePlayerControllers();
+            for (PlayerController* controller : gameMode->GetPlayerControllers())
+            {
+                gameMode->SpawnPlayer(*controller);
+            }
+        });
         level.OnObjectDestroyed.Subscribe([](Level::LevelObject& object)
         {
             auto* playable = Reflection::Cast<PlayableLevelObject>(&object);

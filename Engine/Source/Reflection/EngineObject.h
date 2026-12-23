@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Reflection/Macros.h"
+#include "Reflection/ObjectIdentity.h"
 #include "Reflection/TypeInfo.h"
 
 #include <unordered_map>
@@ -24,6 +25,7 @@ namespace BrightBox3D::Reflection
         bool hasStarted = false;
         bool isEnabledState = false;
         bool isPendingDestroy = false;
+        bool hasFailed = false;
     };
 
     class EngineObject;
@@ -125,6 +127,8 @@ namespace BrightBox3D::Reflection
         virtual void OnTriggerEnter(const CollisionInfo& collision) {}
         virtual void OnTriggerExit(const CollisionInfo& collision) {}
 
+        virtual ObjectIdentity GetIdentity() const { return {}; }
+
         bool IsA(const TypeInfo& type) const { return GetType().IsA(type); }
 
         template <typename T>
@@ -134,11 +138,13 @@ namespace BrightBox3D::Reflection
         }
 
         bool HasStarted() const { return m_engineState.hasStarted; }
+        bool HasFailed() const { return m_engineState.hasFailed; }
         bool IsPendingDestroy() const { return m_engineState.isPendingDestroy; }
         virtual Level::Level* GetLevel() const { return m_level; }
 
     private:
         friend class BrightBox3D::Level::Level;
+        friend class GameCall;
 
         EngineObjectState m_engineState;
         Level::Level* m_level = nullptr;
