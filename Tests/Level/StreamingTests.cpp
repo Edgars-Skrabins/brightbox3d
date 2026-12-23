@@ -69,3 +69,49 @@ TEST(StreamingTests, LoadsAndUnloadsCollectionsDuringPlay)
     std::error_code error;
     std::filesystem::remove_all(root, error);
 }
+
+TEST(StreamingTests, ReloadingAnUnloadedCollectionInTheSameFrameKeepsIt)
+{
+    std::filesystem::path root = Tests::MakeTempDirectory("StreamingReload");
+    Assets::AssetDatabase::Get().Open(root);
+    Level::Level authoring;
+    Level::LevelCollection* source = authoring.AddCollection("Cave");
+    ASSERT_TRUE(Tests::Succeeded(authoring.CreateObject(LevelObject::StaticType(), source)));
+    Serialization::JsonDocument document;
+    Level::LevelSerializer::WriteCollection(*source, document, document.GetAllocator());
+    Core::Guid cave = Assets::AssetDatabase::Get().CreateJsonAsset("Cave.collection", document);
+
+    Level::Level level;
+    level.BeginPlay();
+    Level::LevelStreaming* streaming = Level::LevelStreaming::Get(&level);
+    streaming->LoadCollectionAsync(cave);
+    streaming->FlushPending();
+    ASSERT_TRUE(streaming->IsLoaded(cave));
+
+    int callbacks = 0;
+    EXPECT_TRUE(streaming->UnloadCollection(cave));
+    EXPECT_FALSE(streaming->IsLoaded(cave));
+    EXPECT_FALSE(streaming->UnloadCollection(cave));
+    streaming->LoadCollectionAsync(cave, [&](Level::LevelCollection*) { ++callbacks; });
+    auto start = std::chrono::steady_clock::now();
+    while (callbacks == 0 && std::chrono::steady_clock::now() - start < std::chrono::seconds(10))
+    {
+        level.Update(1.0f / 60.0f);
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    }
+    level.Update(1.0f / 60.0f);
+    level.Update(1.0f / 60.0f);
+    EXPECT_EQ(callbacks, 1);
+    ASSERT_TRUE(streaming->IsLoaded(cave));
+    EXPECT_EQ(level.FindCollection(cave)->GetRoots().size(), 1u);
+
+    EXPECT_TRUE(streaming->UnloadCollection(cave));
+    streaming->LoadCollectionAsync(cave);
+    streaming->FlushPending();
+    level.Update(1.0f / 60.0f);
+    ASSERT_TRUE(streaming->IsLoaded(cave));
+    EXPECT_EQ(level.FindCollection(cave)->GetRoots().size(), 1u);
+    level.EndPlay();
+    Assets::AssetDatabase::Get().Close();
+    std::filesystem::remove_all(root);
+}

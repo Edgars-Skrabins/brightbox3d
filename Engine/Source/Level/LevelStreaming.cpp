@@ -8,6 +8,7 @@
 #include "Level/LevelFileSchema.h"
 #include "Level/LevelSerializer.h"
 
+#include <algorithm>
 #include <chrono>
 
 namespace BrightBox3D::Level
@@ -48,7 +49,12 @@ namespace BrightBox3D::Level
 
     bool LevelStreaming::IsLoaded(const Core::Guid& collection) const
     {
-        return GetLevel()->FindCollection(collection) != nullptr;
+        return GetLevel()->FindCollection(collection) != nullptr && !IsUnloading(collection);
+    }
+
+    bool LevelStreaming::IsUnloading(const Core::Guid& collection) const
+    {
+        return std::find(m_pendingRemovals.begin(), m_pendingRemovals.end(), collection) != m_pendingRemovals.end();
     }
 
     bool LevelStreaming::IsLoading(const Core::Guid& collection) const
@@ -65,11 +71,11 @@ namespace BrightBox3D::Level
 
     void LevelStreaming::LoadCollectionAsync(const Core::Guid& collection, Callback callback)
     {
-        if (LevelCollection* loaded = GetLevel()->FindCollection(collection))
+        if (IsLoaded(collection))
         {
             if (callback)
             {
-                callback(loaded);
+                callback(GetLevel()->FindCollection(collection));
             }
             return;
         }
@@ -116,7 +122,7 @@ namespace BrightBox3D::Level
         }
     }
 
-    void LevelStreaming::OnGameUpdate(float deltaTime)
+    void LevelStreaming::RemoveUnloaded()
     {
         std::vector<Core::Guid> removals;
         removals.swap(m_pendingRemovals);
@@ -127,10 +133,15 @@ namespace BrightBox3D::Level
                 GetLevel()->RemoveCollection(collection);
             }
         }
+    }
+
+    void LevelStreaming::OnGameUpdate(float deltaTime)
+    {
+        RemoveUnloaded();
         for (size_t i = 0; i < m_requests.size();)
         {
             Request& request = *m_requests[i];
-            if (request.asset.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
+            if (IsUnloading(request.collection) || request.asset.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
             {
                 ++i;
                 continue;
@@ -145,6 +156,7 @@ namespace BrightBox3D::Level
     {
         while (!m_requests.empty())
         {
+            RemoveUnloaded();
             std::unique_ptr<Request> request = std::move(m_requests.front());
             m_requests.erase(m_requests.begin());
             Complete(*request, request->asset.get());
@@ -166,7 +178,7 @@ namespace BrightBox3D::Level
     bool LevelStreaming::UnloadCollection(const Core::Guid& collection)
     {
         LevelCollection* loaded = GetLevel()->FindCollection(collection);
-        if (!loaded)
+        if (!loaded || IsUnloading(collection))
         {
             return false;
         }
