@@ -12,6 +12,8 @@ namespace BrightBox3D::Editor
         void Open() { m_open = true; }
 
     private:
+        bool DrawSortingLayers();
+
         EditorApplication& m_application;
         bool m_open = false;
     };

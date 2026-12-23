@@ -76,6 +76,15 @@ namespace BrightBox3D::Editor
         ImGui::SeparatorText(Text(EditorText::NewProject));
         ImGui::InputText(Text(EditorText::Name), &m_name);
         ImGui::InputText(Text(EditorText::Location), &m_location);
+        for (const auto& [kind, label] : { std::pair(Runtime::ProjectKind::Game3D, EditorText::ProjectKind3D), std::pair(Runtime::ProjectKind::Game2D, EditorText::ProjectKind2D) })
+        {
+            if (ImGui::RadioButton(Text(label), m_kind == kind))
+            {
+                m_kind = kind;
+            }
+            ImGui::SameLine();
+        }
+        ImGui::NewLine();
         std::filesystem::path target = std::filesystem::path(m_location) / m_name;
         ImGui::TextDisabled("%s", target.generic_string().c_str());
         if (!ImGui::Button(Text(EditorText::CreateProject), ImVec2(ScaledMetric(EditorMetric::LauncherButtonWidth), 0)))
@@ -87,7 +96,7 @@ namespace BrightBox3D::Editor
             m_error = Text(EditorText::EnterProjectName);
             return;
         }
-        if (Core::Result<void> created = Runtime::Project::Create(target, m_name); !created)
+        if (Core::Result<void> created = Runtime::Project::Create(target, m_name, m_kind); !created)
         {
             m_error = created.GetError().GetText();
             return;

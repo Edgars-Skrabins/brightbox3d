@@ -8,8 +8,11 @@
 #include "Labels.h"
 #include "Level/LevelFileSchema.h"
 #include "Level/LevelSerializer.h"
+#include "Physics/Collider.h"
 #include "Rendering/Light.h"
 #include "Rendering/MeshRenderer.h"
+#include "Rendering/SpriteRenderer.h"
+#include "Rendering/Tilemap.h"
 
 #include <algorithm>
 
@@ -90,6 +93,52 @@ namespace BrightBox3D::Editor
         object->SetName(name);
         m_context.GetUndoService().RecordCreation({ object }, Text(EditorText::UndoCreate, name));
         m_context.GetSelectionService().Select(object->GetId());
+        return object;
+    }
+
+    LevelObject* ObjectEditService::CreateEmpty(const std::string& name, const Math::Vector3& position, LevelObject* parent)
+    {
+        Level::Level* level = m_context.GetLevelService().GetActiveLevel();
+        if (!level)
+        {
+            return nullptr;
+        }
+        LevelObject* object = *level->CreateObject(LevelObject::StaticType(), parent ? parent->GetCollection() : m_context.GetLevelService().GetActiveCollection(), parent);
+        object->SetName(name);
+        object->GetTransform().SetPosition(position);
+        return object;
+    }
+
+    void ObjectEditService::FinishCreation(LevelObject& object)
+    {
+        m_context.GetUndoService().RecordCreation({ &object }, Text(EditorText::UndoCreate, object.GetName()));
+        m_context.GetSelectionService().Select(object.GetId());
+    }
+
+    LevelObject* ObjectEditService::CreateSpriteObject(const Core::Guid& sheet, const std::string& name, const Math::Vector3& position, LevelObject* parent)
+    {
+        LevelObject* object = CreateEmpty(name, position, parent);
+        if (object)
+        {
+            object->AddComponent<Rendering::SpriteRenderer>()->SetSheet(Assets::AssetReference<Rendering::SpriteSheet>(sheet));
+            FinishCreation(*object);
+        }
+        return object;
+    }
+
+    LevelObject* ObjectEditService::CreateTilemapObject(const std::string& name, const Math::Vector3& position, LevelObject* parent)
+    {
+        LevelObject* object = CreateEmpty(name, position, parent);
+        if (object)
+        {
+            Core::Result<Rendering::Tilemap*> tilemap = object->AddComponent<Rendering::Tilemap>();
+            if (!tilemap)
+            {
+                Core::Log::Error(tilemap.GetError().GetText());
+            }
+            object->AddComponent<Physics::Collider>()->SetShape(Physics::ColliderShape::Tilemap);
+            FinishCreation(*object);
+        }
         return object;
     }
 

@@ -22,6 +22,7 @@ namespace BrightBox3D::Editor
             { "LevelView", EditorText::LevelViewTitle, "Level View", Icon::Box },
             { "ProjectSettings", EditorText::ProjectSettingsTitle, "Project Settings", Icon::SlidersHorizontal },
             { "Preferences", EditorText::PreferencesTitle, "Preferences", Icon::Settings },
+            { "TilePalette", EditorText::TilePaletteTitle, "Tile Palette", Icon::Grid3x3 },
         };
 
         static_assert(std::size(WindowInfos) == static_cast<size_t>(EditorWindow::Count));

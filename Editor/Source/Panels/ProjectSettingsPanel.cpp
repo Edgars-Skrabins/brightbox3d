@@ -8,11 +8,66 @@
 #include "Theme.h"
 
 #include <imgui.h>
+#include <misc/cpp/imgui_stdlib.h>
+
+#include <optional>
+#include <vector>
 
 namespace BrightBox3D::Editor
 {
     ProjectSettingsPanel::ProjectSettingsPanel(EditorApplication& application) : m_application(application)
     {
+    }
+
+    bool ProjectSettingsPanel::DrawSortingLayers()
+    {
+        Runtime::Project& project = m_application.GetContext().GetProjectService().GetProject();
+        std::vector<Rendering::SortingLayer> layers = Rendering::SortingLayers::Get().GetLayers();
+        ImGui::TextWrapped("%s", Text(EditorText::SortingLayersHint));
+        bool changed = false;
+        std::optional<size_t> removed;
+        std::optional<size_t> raised;
+        for (size_t index = 0; index < layers.size(); ++index)
+        {
+            ImGui::PushID(layers[index].id);
+            ImGui::BeginDisabled(index == 0);
+            if (IconButton(Icon::ArrowUp, EditorText::MoveLayerUp))
+            {
+                raised = index;
+            }
+            ImGui::EndDisabled();
+            ImGui::SameLine();
+            ImGui::BeginDisabled(layers[index].id == Rendering::SortingLayers::DefaultId);
+            if (IconButton(Icon::Trash2, EditorText::RemoveLayer))
+            {
+                removed = index;
+            }
+            ImGui::EndDisabled();
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(-FLT_MIN);
+            changed |= ImGui::InputText("##name", &layers[index].name);
+            ImGui::PopID();
+        }
+        if (raised)
+        {
+            std::swap(layers[*raised], layers[*raised - 1]);
+            changed = true;
+        }
+        if (removed)
+        {
+            layers.erase(layers.begin() + static_cast<std::ptrdiff_t>(*removed));
+            changed = true;
+        }
+        if (ImGui::Button(Text(EditorText::AddLayer)))
+        {
+            layers.push_back({ Rendering::SortingLayers::Get().GetUnusedId(), Text(EditorText::NewLayerName) });
+            changed = true;
+        }
+        if (changed)
+        {
+            project.SetSortingLayers(layers);
+        }
+        return changed;
     }
 
     void ProjectSettingsPanel::Draw()
@@ -66,6 +121,9 @@ namespace BrightBox3D::Editor
             changed = true;
         }
         PropertyDrawer::EndRow();
+
+        ImGui::SeparatorText(Text(EditorText::SortingLayers));
+        changed |= DrawSortingLayers();
 
         if (changed)
         {

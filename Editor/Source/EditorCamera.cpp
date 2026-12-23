@@ -1,12 +1,34 @@
 #include "EditorCamera.h"
 
-#include <imgui.h>
+#include <algorithm>
+#include <cmath>
 
 namespace BrightBox3D::Editor
 {
+    namespace
+    {
+        constexpr float FlatDistance = 1000.0f;
+        constexpr float MinimumOrthographicSize = 0.1f;
+        constexpr float MaximumOrthographicSize = 5000.0f;
+        constexpr float ZoomPerNotch = 1.15f;
+        constexpr float FlatFocusMargin = 2.5f;
+        constexpr float MinimumFocusRadius = 0.5f;
+    }
+
+    Math::Vector3 EditorCamera::GetPosition() const
+    {
+        return IsFlat() ? Math::Vector3(m_flatCenter.x, m_flatCenter.y, -FlatDistance) : m_position;
+    }
+
+    void EditorCamera::SetFlatView(const Math::Vector2& center, float orthographicSize)
+    {
+        m_flatCenter = center;
+        m_orthographicSize = Math::Clamp(orthographicSize, MinimumOrthographicSize, MaximumOrthographicSize);
+    }
+
     Math::Quaternion EditorCamera::GetRotation() const
     {
-        return Math::Quaternion::Euler(m_pitch, m_yaw, 0.0f);
+        return IsFlat() ? Math::Quaternion() : Math::Quaternion::Euler(m_pitch, m_yaw, 0.0f);
     }
 
     Math::Vector3 EditorCamera::GetForward() const
@@ -17,16 +39,25 @@ namespace BrightBox3D::Editor
     Math::Matrix4 EditorCamera::GetViewMatrix() const
     {
         Math::Quaternion rotation = GetRotation();
-        return Math::Matrix4::LookAtLH(m_position, m_position + rotation * Math::Vector3::Forward(), rotation * Math::Vector3::Up());
+        return Math::Matrix4::LookAtLH(GetPosition(), GetPosition() + rotation * Math::Vector3::Forward(), rotation * Math::Vector3::Up());
     }
 
     Math::Matrix4 EditorCamera::GetProjectionMatrix(float aspect) const
     {
+        if (IsFlat())
+        {
+            return Math::Matrix4::OrthographicLH(m_orthographicSize * aspect, m_orthographicSize, m_nearPlane, m_farPlane);
+        }
         return Math::Matrix4::PerspectiveFovLH(m_verticalFov * Math::DegreesToRadians, aspect, m_nearPlane, m_farPlane);
     }
 
     void EditorCamera::Focus(const Math::Vector3& target, float radius)
     {
+        if (IsFlat())
+        {
+            SetFlatView({ target.x, target.y }, std::max(radius, MinimumFocusRadius) * FlatFocusMargin);
+            return;
+        }
         float distance = std::max(radius, 0.5f) * 2.5f / std::tan(m_verticalFov * Math::DegreesToRadians * 0.5f) * 0.5f;
         m_focusFrom = m_position;
         m_focusTo = target - GetForward() * distance;
@@ -34,7 +65,43 @@ namespace BrightBox3D::Editor
         m_focusTimer = 0.25f;
     }
 
-    void EditorCamera::Update(float deltaTime, bool hovered, bool focused)
+    void EditorCamera::Update(float deltaTime, bool hovered, const EditorCameraViewport& viewport)
+    {
+        if (IsFlat())
+        {
+            UpdateFlat(hovered, viewport);
+            return;
+        }
+        UpdateFree(deltaTime, hovered);
+    }
+
+    void EditorCamera::UpdateFlat(bool hovered, const EditorCameraViewport& viewport)
+    {
+        ImGuiIO& io = ImGui::GetIO();
+        m_isFlying = false;
+        if (hovered && (ImGui::IsMouseClicked(ImGuiMouseButton_Right) || ImGui::IsMouseClicked(ImGuiMouseButton_Middle)))
+        {
+            m_isPanning = true;
+        }
+        if (!ImGui::IsMouseDown(ImGuiMouseButton_Right) && !ImGui::IsMouseDown(ImGuiMouseButton_Middle))
+        {
+            m_isPanning = false;
+        }
+        float unitsPerPixel = m_orthographicSize / viewport.size.y;
+        if (m_isPanning)
+        {
+            m_flatCenter += Math::Vector2(-io.MouseDelta.x, io.MouseDelta.y) * unitsPerPixel;
+        }
+        else if (hovered && io.MouseWheel != 0.0f)
+        {
+            Math::Vector2 fromCenter(io.MousePos.x - viewport.origin.x - viewport.size.x * 0.5f, viewport.origin.y + viewport.size.y * 0.5f - io.MousePos.y);
+            Math::Vector2 anchor = m_flatCenter + fromCenter * unitsPerPixel;
+            float size = Math::Clamp(m_orthographicSize * std::pow(ZoomPerNotch, -io.MouseWheel), MinimumOrthographicSize, MaximumOrthographicSize);
+            SetFlatView(anchor - fromCenter * (size / viewport.size.y), size);
+        }
+    }
+
+    void EditorCamera::UpdateFree(float deltaTime, bool hovered)
     {
         ImGuiIO& io = ImGui::GetIO();
         if (m_focusTimer > 0.0f)

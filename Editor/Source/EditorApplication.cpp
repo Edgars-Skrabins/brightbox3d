@@ -33,6 +33,7 @@
 #include "Panels/PreferencesPanel.h"
 #include "Panels/ProjectSettingsPanel.h"
 #include "Panels/TerminalPanel.h"
+#include "Panels/TilePalettePanel.h"
 #include "Platform/Input.h"
 #include "Platform/Shell.h"
 #include "Reflection/GameErrors.h"
@@ -64,7 +65,7 @@ namespace BrightBox3D::Editor
         const ToolbarItem FileMenu[] = { CommandId::NewLevel, CommandId::NewScript, CommandId::Save, CommandId::BuildGame, ToolbarSeparator, CommandId::ProjectSettings, CommandId::OpenOtherProject, ToolbarSeparator, CommandId::Exit };
         const ToolbarItem EditMenu[] = { CommandId::Undo, CommandId::Redo, ToolbarSeparator, CommandId::Duplicate, CommandId::Delete, ToolbarSeparator, CommandId::Preferences };
         const ToolbarItem GameMenu[] = { CommandId::Play, CommandId::Compile };
-        const ToolbarItem WindowMenu[] = { CommandId::NewLevelView, CommandId::NewLevelContents, CommandId::NewInspector, CommandId::NewAssets, CommandId::NewTerminal, ToolbarSeparator, CommandId::ResetLayout };
+        const ToolbarItem WindowMenu[] = { CommandId::NewLevelView, CommandId::NewLevelContents, CommandId::NewInspector, CommandId::NewAssets, CommandId::NewTerminal, CommandId::NewTilePalette, ToolbarSeparator, CommandId::ResetLayout };
         constexpr EditorWindow DefaultPanels[] = { EditorWindow::LevelView, EditorWindow::LevelContents, EditorWindow::Inspector, EditorWindow::Assets, EditorWindow::Terminal };
 
         void DrawMenuItems(std::span<const ToolbarItem> items)
@@ -212,6 +213,11 @@ namespace BrightBox3D::Editor
         return FindActivePanel<AssetsPanel>(EditorWindow::Assets);
     }
 
+    TilePalettePanel* EditorApplication::GetTilePalette()
+    {
+        return FindActivePanel<TilePalettePanel>(EditorWindow::TilePalette);
+    }
+
     Math::Vector3 EditorApplication::GetSpawnPoint()
     {
         LevelViewPanel* view = GetActiveLevelView();
@@ -290,6 +296,9 @@ namespace BrightBox3D::Editor
         default:
             m_panels.push_back(std::make_unique<TerminalPanel>(*this, index));
             break;
+        case EditorWindow::TilePalette:
+            m_panels.push_back(std::make_unique<TilePalettePanel>(*this, index));
+            break;
         }
         return *m_panels.back();
     }
@@ -314,14 +323,17 @@ namespace BrightBox3D::Editor
             m_options.addPanel.clear();
             return;
         }
-        EditorPanel* first = FindPanel<EditorPanel>(*type);
-        ImGuiWindow* window = first ? ImGui::FindWindowByName(first->GetWindowName().c_str()) : nullptr;
-        if (!window || window->DockId == 0)
+        for (EditorWindow neighbor : { *type, EditorWindow::Terminal, EditorWindow::Inspector })
         {
-            return;
+            EditorPanel* first = FindPanel<EditorPanel>(neighbor);
+            ImGuiWindow* window = first ? ImGui::FindWindowByName(first->GetWindowName().c_str()) : nullptr;
+            if (window && window->DockId != 0)
+            {
+                AddPanelToDock(*type, window->DockId);
+                m_options.addPanel.clear();
+                return;
+            }
         }
-        AddPanelToDock(*type, window->DockId);
-        m_options.addPanel.clear();
     }
 
     void EditorApplication::SubscribeWindowEvents()
@@ -349,7 +361,7 @@ namespace BrightBox3D::Editor
         {
             if (!Runtime::Project::IsProjectDirectory(m_options.createProject))
             {
-                if (Core::Result<void> created = Runtime::Project::Create(m_options.createProject, m_options.createProject.filename().string()); !created)
+                if (Core::Result<void> created = Runtime::Project::Create(m_options.createProject, m_options.createProject.filename().string(), m_options.create2D ? Runtime::ProjectKind::Game2D : Runtime::ProjectKind::Game3D); !created)
                 {
                     Core::Log::Error(Text(EditorText::CreateProjectFailed, created.GetError().GetText()));
                 }
@@ -440,6 +452,17 @@ namespace BrightBox3D::Editor
         m_recentProjects.Save(GetUserDirectory() / RecentProjects::FileName);
     }
 
+    void EditorApplication::ApplyProjectKind()
+    {
+        for (const std::unique_ptr<EditorPanel>& panel : m_panels)
+        {
+            if (panel->GetWindowType() == EditorWindow::LevelView)
+            {
+                static_cast<LevelViewPanel*>(panel.get())->Set2D(m_context.GetProjectService().GetProject().Is2D());
+            }
+        }
+    }
+
     bool EditorApplication::OpenProject(const std::filesystem::path& path)
     {
         if (m_context.GetProjectService().HasProject())
@@ -458,6 +481,7 @@ namespace BrightBox3D::Editor
             return false;
         }
         AddRecentProject(m_context.GetProjectService().GetProject().GetRoot());
+        ApplyProjectKind();
         m_fileChanges.Watch(m_context.GetProjectService().GetProject().GetRoot());
         m_hotReload->OnProjectOpened();
         m_launcher.ClearError();

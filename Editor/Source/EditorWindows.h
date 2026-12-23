@@ -19,6 +19,7 @@ namespace BrightBox3D::Editor
         LevelView,
         ProjectSettings,
         Preferences,
+        TilePalette,
         Count
     };
 

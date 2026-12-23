@@ -10,17 +10,16 @@
 #include "EditorWindows.h"
 #include "Framework/Camera.h"
 #include "Framework/PlayerStart.h"
-#include "Geometry/ModelAsset.h"
 #include "IconGlyphs.h"
 #include "ImGui/ImGuiRenderer.h"
 #include "Level/LevelSerializer.h"
+#include "ObjectBounds.h"
 #include "Panels/LevelView/LevelViewDropTarget.h"
 #include "Panels/LevelView/PlayModeOverlay.h"
 #include "Panels/LevelView/SelectionOverlay.h"
 #include "Picking.h"
 #include "Reflection/PropertyTraits.h"
 #include "Rendering/Light.h"
-#include "Rendering/MeshRenderer.h"
 
 #include <ImGuizmo.h>
 
@@ -46,6 +45,10 @@ namespace BrightBox3D::Editor
         constexpr const char* CameraSpeedKey = "cameraSpeed";
         constexpr const char* DebugModeKey = "debugMode";
         constexpr const char* GridKey = "grid";
+        constexpr const char* FlatViewKey = "view2D";
+        constexpr const char* FlatCenterXKey = "view2DX";
+        constexpr const char* FlatCenterYKey = "view2DY";
+        constexpr const char* FlatSizeKey = "view2DSize";
 
         std::vector<const char*> LabelPointers(const std::vector<std::string>& labels)
         {
@@ -78,35 +81,20 @@ namespace BrightBox3D::Editor
         struct GizmoMode
         {
             ImGuizmo::OPERATION operation;
+            ImGuizmo::OPERATION flatOperation;
             float snap;
         };
 
-        constexpr GizmoMode GizmoModes[] = {
-            { ImGuizmo::TRANSLATE, 0.5f },
-            { ImGuizmo::ROTATE, 15.0f },
-            { ImGuizmo::SCALE, 0.1f }
+        const GizmoMode GizmoModes[] = {
+            { ImGuizmo::TRANSLATE, ImGuizmo::TRANSLATE_X | ImGuizmo::TRANSLATE_Y, 0.5f },
+            { ImGuizmo::ROTATE, ImGuizmo::ROTATE_Z, 15.0f },
+            { ImGuizmo::SCALE, ImGuizmo::SCALE_X | ImGuizmo::SCALE_Y, 0.1f }
         };
 
         const ToolbarItem LevelViewToolbar[] = {
             CommandId::GizmoMove, CommandId::GizmoRotate, CommandId::GizmoScale, ToolbarSeparator,
-            CommandId::GizmoSpace, CommandId::Snap, CommandId::Grid,
+            CommandId::GizmoSpace, CommandId::Snap, CommandId::Grid, CommandId::View2D,
         };
-
-        void GatherMeshBounds(Level::LevelObject& node, Math::Bounds& bounds)
-        {
-            if (auto* renderer = node.GetComponent<Rendering::MeshRenderer>())
-            {
-                auto model = renderer->GetModel().Load();
-                if (const Geometry::MeshData* mesh = model ? model->GetMesh(renderer->GetMeshIndex()) : nullptr)
-                {
-                    bounds.Encapsulate(mesh->bounds.Transformed(node.GetTransform().GetWorldMatrix()));
-                }
-            }
-            for (Level::LevelObject* child : node.GetChildren())
-            {
-                GatherMeshBounds(*child, bounds);
-            }
-        }
 
         struct ObjectIcon
         {
@@ -132,7 +120,7 @@ namespace BrightBox3D::Editor
         }
     }
 
-    LevelViewPanel::LevelViewPanel(EditorApplication& application, int instanceIndex) : EditorPanel(EditorWindow::LevelView, instanceIndex), m_application(application)
+    LevelViewPanel::LevelViewPanel(EditorApplication& application, int instanceIndex) : EditorPanel(EditorWindow::LevelView, instanceIndex), m_application(application), m_tilePainter(application)
     {
     }
 
@@ -144,6 +132,10 @@ namespace BrightBox3D::Editor
 
     Math::Vector3 LevelViewPanel::GetSpawnPoint() const
     {
+        if (m_camera.IsFlat())
+        {
+            return { m_camera.GetFlatCenter().x, m_camera.GetFlatCenter().y, 0.0f };
+        }
         return m_camera.GetPosition() + m_camera.GetForward() * SpawnDistance;
     }
 
@@ -154,8 +146,7 @@ namespace BrightBox3D::Editor
         {
             return;
         }
-        Math::Bounds bounds;
-        GatherMeshBounds(*object, bounds);
+        Math::Bounds bounds = ObjectBounds::WorldTree(*object);
         if (bounds.IsValid())
         {
             m_camera.Focus(bounds.Center(), bounds.Extents().Length());
@@ -270,7 +261,7 @@ namespace BrightBox3D::Editor
     {
         EditorContext& context = m_application.GetContext();
         Level::LevelObject* object = context.GetSelectionService().GetPrimarySelection();
-        ImGuizmo::SetOrthographic(false);
+        ImGuizmo::SetOrthographic(m_camera.IsFlat());
         ImGuizmo::SetDrawlist();
         ImGuizmo::SetRect(origin.x, origin.y, size.x, size.y);
         if (!object)
@@ -284,8 +275,8 @@ namespace BrightBox3D::Editor
             return;
         }
         const GizmoMode& gizmo = GizmoModes[static_cast<size_t>(m_gizmoOperation)];
-        ImGuizmo::OPERATION operation = gizmo.operation;
-        ImGuizmo::MODE mode = m_gizmoLocal || operation == ImGuizmo::SCALE ? ImGuizmo::LOCAL : ImGuizmo::WORLD;
+        ImGuizmo::OPERATION operation = m_camera.IsFlat() ? gizmo.flatOperation : gizmo.operation;
+        ImGuizmo::MODE mode = m_gizmoLocal || m_gizmoOperation == GizmoOperation::Scale ? ImGuizmo::LOCAL : ImGuizmo::WORLD;
         Math::Matrix4 world = object->GetTransform().GetWorldMatrix();
         float snapValues[3] = { gizmo.snap, gizmo.snap, gizmo.snap };
         bool snap = m_snapping != ImGui::GetIO().KeyCtrl;
@@ -369,9 +360,9 @@ namespace BrightBox3D::Editor
         m_target = m_application.GetDevice().CreateTexture(desc);
     }
 
-    void LevelViewPanel::UpdateCamera(float deltaTime, bool hovered)
+    void LevelViewPanel::UpdateCamera(float deltaTime, bool hovered, const EditorCameraViewport& viewport)
     {
-        m_camera.Update(deltaTime, hovered && !ImGuizmo::IsUsing(), ImGui::IsWindowFocused());
+        m_camera.Update(deltaTime, hovered && !ImGuizmo::IsUsing(), viewport);
         if ((hovered || m_camera.IsFlying()) && (ImGui::IsMouseClicked(ImGuiMouseButton_Right) || ImGui::IsMouseClicked(ImGuiMouseButton_Middle)))
         {
             ImGui::SetWindowFocus();
@@ -402,6 +393,20 @@ namespace BrightBox3D::Editor
         request.view.debugMode = m_debugMode;
         request.view.post.antiAliasing = Rendering::AntiAliasing::FXAA;
         request.view.post.autoExposure = false;
+        if (m_camera.IsFlat())
+        {
+            request.view.projectionMode = Rendering::ProjectionMode::Orthographic;
+            request.view.orthographicSize = m_camera.GetOrthographicSize();
+            request.view.gridPlane = Rendering::GridPlane::Vertical;
+            request.view.gridAxisYColor = preferences.GetColor(EditorColor::AxisY);
+            request.view.shadows.enabled = false;
+            request.view.post.tonemapping = false;
+            request.view.post.bloomIntensity = 0.0f;
+            request.view.post.ssao = false;
+            request.view.post.antiAliasing = Rendering::AntiAliasing::None;
+            request.view.environment.background = Rendering::BackgroundMode::SolidColor;
+            request.view.environment.backgroundColor = preferences.GetColor(EditorColor::LevelView2DBackground).ToLinear();
+        }
         m_application.RequestRender(request);
     }
 
@@ -412,7 +417,7 @@ namespace BrightBox3D::Editor
 
     void LevelViewPanel::SaveState(Serialization::JsonValue& state, Serialization::JsonAllocator& allocator) const
     {
-        const Math::Vector3& position = m_camera.GetPosition();
+        const Math::Vector3& position = m_camera.GetFreePosition();
         Serialization::JsonValue positionValue(rapidjson::kArrayType);
         positionValue.PushBack(Serialization::FloatToJsonNumber(position.x), allocator);
         positionValue.PushBack(Serialization::FloatToJsonNumber(position.y), allocator);
@@ -423,6 +428,10 @@ namespace BrightBox3D::Editor
         Serialization::SetMember(state, CameraSpeedKey, Serialization::JsonValue(Serialization::FloatToJsonNumber(m_camera.GetSpeed())), allocator);
         Serialization::SetMember(state, DebugModeKey, Serialization::JsonValue(static_cast<int>(m_debugMode)), allocator);
         Serialization::SetMember(state, GridKey, Serialization::JsonValue(m_showGrid), allocator);
+        Serialization::SetMember(state, FlatViewKey, Serialization::JsonValue(m_camera.IsFlat()), allocator);
+        Serialization::SetMember(state, FlatCenterXKey, Serialization::JsonValue(Serialization::FloatToJsonNumber(m_camera.GetFlatCenter().x)), allocator);
+        Serialization::SetMember(state, FlatCenterYKey, Serialization::JsonValue(Serialization::FloatToJsonNumber(m_camera.GetFlatCenter().y)), allocator);
+        Serialization::SetMember(state, FlatSizeKey, Serialization::JsonValue(Serialization::FloatToJsonNumber(m_camera.GetOrthographicSize())), allocator);
     }
 
     void LevelViewPanel::LoadState(const Serialization::JsonValue& state)
@@ -440,6 +449,23 @@ namespace BrightBox3D::Editor
             m_debugMode = static_cast<Rendering::RenderDebugMode>(debugMode);
         }
         m_showGrid = Serialization::GetBool(state, GridKey, m_showGrid);
+        Set2D(Serialization::GetBool(state, FlatViewKey, m_camera.IsFlat()));
+        const Math::Vector2 center = m_camera.GetFlatCenter();
+        m_camera.SetFlatView({ static_cast<float>(Serialization::GetNumber(state, FlatCenterXKey, center.x)), static_cast<float>(Serialization::GetNumber(state, FlatCenterYKey, center.y)) }, static_cast<float>(Serialization::GetNumber(state, FlatSizeKey, m_camera.GetOrthographicSize())));
+    }
+
+    void LevelViewPanel::DrawTools(const Math::Matrix4& view, const Math::Matrix4& projection, const ImVec2& origin, const ImVec2& size, bool hovered)
+    {
+        if (m_tilePainter.IsActive())
+        {
+            ImVec2 mouse = ImGui::GetIO().MousePos;
+            bool inside = mouse.x >= origin.x && mouse.y >= origin.y && mouse.x < origin.x + size.x && mouse.y < origin.y + size.y;
+            m_tilePainter.Update(ScreenRay(view, projection, origin, size, mouse), hovered && inside);
+            return;
+        }
+        DrawIcons(view * projection, origin, size);
+        DrawGizmo(view, projection, origin, size);
+        HandlePicking(view, projection, origin, size);
     }
 
     void LevelViewPanel::Draw()
@@ -469,7 +495,7 @@ namespace BrightBox3D::Editor
         EnsureTarget(width, height);
 
         bool hovered = ImGui::IsWindowHovered();
-        UpdateCamera(ImGui::GetIO().DeltaTime, hovered);
+        UpdateCamera(ImGui::GetIO().DeltaTime, hovered, { origin, size });
         Math::Matrix4 view = m_camera.GetViewMatrix();
         Math::Matrix4 projection = m_camera.GetProjectionMatrix(size.x / size.y);
 
@@ -480,9 +506,7 @@ namespace BrightBox3D::Editor
         LevelViewDropTarget::Handle(m_application, ScreenRay(view, projection, origin, size, ImGui::GetIO().MousePos));
 
         ImGui::SetCursorScreenPos(origin);
-        DrawIcons(view * projection, origin, size);
-        DrawGizmo(view, projection, origin, size);
-        HandlePicking(view, projection, origin, size);
+        DrawTools(view, projection, origin, size, hovered);
         if (context.GetLevelService().IsPlaying())
         {
             PlayModeOverlay::Draw(origin, size);

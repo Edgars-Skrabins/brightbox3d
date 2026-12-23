@@ -17,6 +17,7 @@ namespace BrightBox3D::Editor
             return opened;
         }
         Runtime::Project::SetCurrent(&m_project);
+        m_project.ApplyProfile();
         Runtime::MigrateLegacyLevelObjectAssets(m_project);
         Assets::AssetDatabase::Get().Open(m_project.GetRoot());
         m_context.GetScriptLibrary().SetRoot(m_project.GetScriptsDirectory());
@@ -39,5 +40,6 @@ namespace BrightBox3D::Editor
         m_context.GetScriptLibrary().SetRoot({});
         Runtime::Project::SetCurrent(nullptr);
         m_project = Runtime::Project();
+        m_project.ApplyProfile();
     }
 }

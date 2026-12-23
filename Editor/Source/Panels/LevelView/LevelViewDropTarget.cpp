@@ -18,8 +18,19 @@ namespace BrightBox3D::Editor::LevelViewDropTarget
         constexpr float MaxGroundDistance = 500.0f;
         constexpr float FallbackPlacementDistance = 8.0f;
 
+        std::string StemOf(const std::string& name)
+        {
+            return name.substr(0, name.find('.'));
+        }
+
         Math::Vector3 PlacementPoint(EditorContext& context, const Math::Ray& ray)
         {
+            if (context.GetProjectService().GetProject().Is2D())
+            {
+                float planeDistance = 0.0f;
+                Math::Plane plane{ { 0.0f, 0.0f, 1.0f }, 0.0f };
+                return plane.Raycast(ray, planeDistance) ? ray.GetPoint(planeDistance) : ray.GetPoint(FallbackPlacementDistance);
+            }
             if (Level::Level* level = context.GetLevelService().GetActiveLevel())
             {
                 PickResult hit = PickObject(*level, ray);
@@ -61,7 +72,10 @@ namespace BrightBox3D::Editor::LevelViewDropTarget
             switch (record.type)
             {
             case Assets::AssetType::Model:
-                context.GetObjectEditService().CreateModelObject(record.guid, record.name.substr(0, record.name.find('.')), point);
+                context.GetObjectEditService().CreateModelObject(record.guid, StemOf(record.name), point);
+                break;
+            case Assets::AssetType::SpriteSheet:
+                context.GetObjectEditService().CreateSpriteObject(record.guid, StemOf(record.name), point);
                 break;
             case Assets::AssetType::LevelObjectVariant:
                 context.GetObjectEditService().InstantiateLevelObject(record.guid, point);

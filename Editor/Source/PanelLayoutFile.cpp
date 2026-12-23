@@ -9,7 +9,7 @@ namespace BrightBox3D::Editor::PanelLayoutFile
         constexpr const char* TypeKey = "type";
         constexpr const char* IndexKey = "index";
         constexpr const char* StateKey = "state";
-        constexpr EditorWindow DockablePanels[] = { EditorWindow::LevelView, EditorWindow::LevelContents, EditorWindow::Inspector, EditorWindow::Assets, EditorWindow::Terminal };
+        constexpr EditorWindow DockablePanels[] = { EditorWindow::LevelView, EditorWindow::LevelContents, EditorWindow::Inspector, EditorWindow::Assets, EditorWindow::Terminal, EditorWindow::TilePalette };
 
         std::optional<PanelEntry> ReadEntry(const Serialization::JsonValue& value)
         {

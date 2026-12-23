@@ -278,6 +278,25 @@ namespace BrightBox3D::Editor
                     view->SetGridVisible(!view->IsGridVisible());
                 },
             });
+            registry.Register(CommandId::View2D, {
+                .key = "View2D",
+                .icon = Icon::Square,
+                .label = EditorText::View2D,
+                .tooltip = EditorText::View2DTooltip,
+                .scope = CommandScope::LevelView,
+                .defaultShortcut = Chord(ImGuiKey_2),
+                .isEnabled = hasView,
+                .isChecked = [&application]
+                {
+                    LevelViewPanel* view = application.GetActiveLevelView();
+                    return view && view->Is2D();
+                },
+                .execute = [&application]
+                {
+                    LevelViewPanel* view = application.GetActiveLevelView();
+                    view->Set2D(!view->Is2D());
+                },
+            });
             registry.Register(CommandId::FocusSelection, {
                 .key = "FocusSelection",
                 .icon = Icon::Focus,
@@ -322,6 +341,7 @@ namespace BrightBox3D::Editor
             RegisterNewPanel(registry, application, CommandId::NewInspector, "NewInspector", EditorText::NewInspectorPanel, EditorWindow::Inspector);
             RegisterNewPanel(registry, application, CommandId::NewAssets, "NewAssets", EditorText::NewAssetsPanel, EditorWindow::Assets);
             RegisterNewPanel(registry, application, CommandId::NewTerminal, "NewTerminal", EditorText::NewTerminalPanel, EditorWindow::Terminal);
+            RegisterNewPanel(registry, application, CommandId::NewTilePalette, "NewTilePalette", EditorText::NewTilePalettePanel, EditorWindow::TilePalette);
         }
 
         void RegisterAssetsLayout(CommandRegistry& registry, CommandId id, const char* key, Icon icon, EditorText label, AssetsLayout layout)

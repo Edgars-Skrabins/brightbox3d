@@ -4,15 +4,13 @@
 #include "Geometry/ModelAsset.h"
 #include "Level/Level.h"
 #include "Rendering/MeshRenderer.h"
-
-#include <limits>
+#include "SpritePicking.h"
 
 namespace BrightBox3D::Editor
 {
     PickResult PickObject(const Level::Level& level, const Math::Ray& ray)
     {
-        PickResult result;
-        result.distance = std::numeric_limits<float>::max();
+        PickResult result = PickSprite(level, ray);
         for (Rendering::MeshRenderer* renderer : level.FindComponentsOfType<Rendering::MeshRenderer>())
         {
             auto model = renderer->GetModel().Load();

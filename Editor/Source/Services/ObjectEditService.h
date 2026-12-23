@@ -20,6 +20,8 @@ namespace BrightBox3D::Editor
 
         Level::LevelObject* CreateObject(const Reflection::TypeInfo& type, const std::string& name, Level::LevelObject* parent = nullptr);
         Level::LevelObject* CreateModelObject(const Core::Guid& model, const std::string& name, const Math::Vector3& position, Level::LevelObject* parent = nullptr);
+        Level::LevelObject* CreateSpriteObject(const Core::Guid& sheet, const std::string& name, const Math::Vector3& position, Level::LevelObject* parent = nullptr);
+        Level::LevelObject* CreateTilemapObject(const std::string& name, const Math::Vector3& position, Level::LevelObject* parent = nullptr);
         Level::LevelObject* InstantiateLevelObject(const Core::Guid& asset, const Math::Vector3& position, Level::LevelObject* parent = nullptr);
         Level::LevelObject* CreateLight(Rendering::LightType type);
         Core::Result<Level::LevelObjectComponent*> AddComponent(Level::LevelObject& object, const Reflection::TypeInfo& type);
@@ -31,6 +33,9 @@ namespace BrightBox3D::Editor
         Level::LevelObject* RestoreSnapshot(const Serialization::JsonValue& snapshot, const Core::Guid& parentId, std::optional<size_t> collectionIndex, size_t siblingIndex);
 
     private:
+        Level::LevelObject* CreateEmpty(const std::string& name, const Math::Vector3& position, Level::LevelObject* parent);
+        void FinishCreation(Level::LevelObject& object);
+
         EditorContext& m_context;
     };
 }

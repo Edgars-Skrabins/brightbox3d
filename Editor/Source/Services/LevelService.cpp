@@ -5,6 +5,7 @@
 #include "Core/Log.h"
 #include "EditorContext.h"
 #include "EditorText.h"
+#include "Framework/Camera.h"
 #include "Level/LevelSerializer.h"
 #include "PlaySession.h"
 #include "Rendering/BuiltinAssets.h"
@@ -118,7 +119,25 @@ namespace BrightBox3D::Editor
         {
             return false;
         }
+        AddStartingObjects();
+        m_context.GetUndoService().Clear();
+        m_context.GetSelectionService().ClearSelection();
+        SaveLevel();
+        return true;
+    }
+
+    void LevelService::AddStartingObjects()
+    {
         ObjectEditService& objects = m_context.GetObjectEditService();
+        if (m_context.GetProjectService().GetProject().Is2D())
+        {
+            if (auto* camera = Reflection::Cast<Framework::Camera>(objects.CreateObject(Framework::Camera::StaticType(), Framework::Camera::StaticType().GetName())))
+            {
+                camera->ConfigureFor2D();
+                camera->GetTransform().SetLocalPosition({ 0.0f, 0.0f, Framework::Camera::Default2DDepth });
+            }
+            return;
+        }
         if (Level::LevelObject* sun = objects.CreateLight(Rendering::LightType::Directional))
         {
             sun->SetName(Text(EditorText::DirectionalLight));
@@ -126,10 +145,6 @@ namespace BrightBox3D::Editor
             sun->GetTransform().SetLocalPosition({ 0.0f, 5.0f, 0.0f });
         }
         objects.CreateModelObject(Rendering::BuiltinAssets::Plane(), Text(EditorText::GroundName), Math::Vector3::Zero());
-        m_context.GetUndoService().Clear();
-        m_context.GetSelectionService().ClearSelection();
-        SaveLevel();
-        return true;
     }
 
     bool LevelService::SaveLevel()

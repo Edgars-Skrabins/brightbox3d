@@ -45,6 +45,8 @@ namespace BrightBox3D::Editor
         void BumpLevelRevision() { ++m_levelRevision; }
 
     private:
+        void AddStartingObjects();
+
         EditorContext& m_context;
         std::unique_ptr<Level::Level> m_level;
         Level::LevelCollection* m_activeCollection = nullptr;

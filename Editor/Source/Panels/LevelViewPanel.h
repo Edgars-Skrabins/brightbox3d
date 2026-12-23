@@ -4,6 +4,7 @@
 #include "EditorCamera.h"
 #include "Math/Geometry.h"
 #include "Panels/EditorPanel.h"
+#include "Panels/LevelView/TilePainter.h"
 #include "Rendering/RenderView.h"
 #include "RHI/Resources.h"
 #include "Serialization/Json.h"
@@ -44,13 +45,16 @@ namespace BrightBox3D::Editor
         void SetSnapping(bool snapping) { m_snapping = snapping; }
         bool IsGridVisible() const { return m_showGrid; }
         void SetGridVisible(bool visible) { m_showGrid = visible; }
+        bool Is2D() const { return m_camera.IsFlat(); }
+        void Set2D(bool flat) { m_camera.SetMode(flat ? EditorCameraMode::Flat : EditorCameraMode::Free); }
 
     private:
         uint64_t ViewId() const;
         void DrawToolbar();
         void DrawLevelObjectEditorBar();
         void EnsureTarget(uint32_t width, uint32_t height);
-        void UpdateCamera(float deltaTime, bool hovered);
+        void UpdateCamera(float deltaTime, bool hovered, const EditorCameraViewport& viewport);
+        void DrawTools(const Math::Matrix4& view, const Math::Matrix4& projection, const ImVec2& origin, const ImVec2& size, bool hovered);
         void SubmitRender(const Math::Matrix4& view, const Math::Matrix4& projection, uint32_t width, uint32_t height);
         void DrawGizmo(const Math::Matrix4& view, const Math::Matrix4& projection, const ImVec2& origin, const ImVec2& size);
         void DrawIcons(const Math::Matrix4& viewProjection, const ImVec2& origin, const ImVec2& size);
@@ -59,6 +63,7 @@ namespace BrightBox3D::Editor
 
         EditorApplication& m_application;
         EditorCamera m_camera;
+        TilePainter m_tilePainter;
         std::unique_ptr<RHI::Texture> m_target;
         Rendering::RenderDebugMode m_debugMode = Rendering::RenderDebugMode::Lit;
         bool m_showGrid = true;

@@ -48,6 +48,7 @@ namespace BrightBox3D::Editor
         GizmoSpace,
         Snap,
         Grid,
+        View2D,
         FocusSelection,
         Rename,
         AssetShowInFileBrowser,
@@ -68,6 +69,7 @@ namespace BrightBox3D::Editor
         NewInspector,
         NewAssets,
         NewTerminal,
+        NewTilePalette,
         Count
     };
 

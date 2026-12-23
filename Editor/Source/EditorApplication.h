@@ -68,6 +68,7 @@ namespace BrightBox3D::Editor
         LevelViewPanel* GetActiveLevelView();
         LevelContentsPanel* GetLevelContents();
         AssetsPanel* GetAssets();
+        TilePalettePanel* GetTilePalette();
         Math::Vector3 GetSpawnPoint();
         void SetActivePanel(const EditorPanel& panel);
         EditorPanel& CreatePanel(EditorWindow type);
@@ -140,6 +141,7 @@ namespace BrightBox3D::Editor
         void RenderFrame();
         void CloseProject();
         bool OpenProject(const std::filesystem::path& path);
+        void ApplyProjectKind();
         void AddRecentProject(const std::filesystem::path& path);
         void UpdateTitle();
         void SaveScreenshot(RHI::CommandList& commands);

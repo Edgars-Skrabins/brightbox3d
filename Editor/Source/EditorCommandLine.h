@@ -17,6 +17,7 @@ namespace BrightBox3D::Editor
         bool build = false;
         bool play = false;
         std::filesystem::path createProject;
+        bool create2D = false;
         std::string addPanel;
     };
 
@@ -29,6 +30,7 @@ namespace BrightBox3D::Editor
         { "--build", &EditorOptions::build },
         { "--play", &EditorOptions::play },
         { "--create-project", &EditorOptions::createProject },
+        { "--2d", &EditorOptions::create2D },
         { "--add-panel", &EditorOptions::addPanel },
     };
 }

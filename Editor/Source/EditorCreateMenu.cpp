@@ -10,6 +10,8 @@
 #include "Rendering/BuiltinAssets.h"
 #include "Rendering/Light.h"
 #include "Rendering/MeshRenderer.h"
+#include "Rendering/SpriteRenderer.h"
+#include "Rendering/Tilemap.h"
 
 #include <iterator>
 
@@ -44,6 +46,11 @@ namespace BrightBox3D::Editor
             Rendering::LightType type;
         };
 
+        bool Is2D(const CreateMenuContext& context)
+        {
+            return context.editor.GetProjectService().GetProject().Is2D();
+        }
+
         void RegisterEmptyObject(CreateMenuRegistry& registry)
         {
             registry.Register({
@@ -72,6 +79,28 @@ namespace BrightBox3D::Editor
                     },
                 });
             }
+        }
+
+        void RegisterSprites(CreateMenuRegistry& registry)
+        {
+            registry.Register({
+                .submenu = EditorText::CreateMenu2DObject,
+                .label = EditorText::SpriteName,
+                .icon = ObjectIcons::TypeIcon(Rendering::SpriteRenderer::StaticType()),
+                .create = [](const CreateMenuContext& context)
+                {
+                    context.editor.GetObjectEditService().CreateSpriteObject({}, Text(EditorText::SpriteName), context.spawn, context.parent);
+                },
+            });
+            registry.Register({
+                .submenu = EditorText::CreateMenu2DObject,
+                .label = EditorText::TilemapName,
+                .icon = ObjectIcons::TypeIcon(Rendering::Tilemap::StaticType()),
+                .create = [](const CreateMenuContext& context)
+                {
+                    context.editor.GetObjectEditService().CreateTilemapObject(Text(EditorText::TilemapName), context.parent ? context.parent->GetTransform().GetPosition() : Math::Vector3(), context.parent);
+                },
+            });
         }
 
         void RegisterLights(CreateMenuRegistry& registry)
@@ -108,10 +137,21 @@ namespace BrightBox3D::Editor
         {
             registry.RegisterPlacement(Framework::PlayerStart::StaticType(), [](Level::LevelObject& object, const CreateMenuContext& context)
             {
+                if (Is2D(context))
+                {
+                    object.GetTransform().SetPosition({ context.spawn.x, context.spawn.y, 0.0f });
+                    return;
+                }
                 object.GetTransform().SetPosition({ context.spawn.x, 0.0f, context.spawn.z });
             });
             registry.RegisterPlacement(Framework::Camera::StaticType(), [](Level::LevelObject& object, const CreateMenuContext& context)
             {
+                if (Is2D(context))
+                {
+                    static_cast<Framework::Camera&>(object).ConfigureFor2D();
+                    object.GetTransform().SetPosition({ context.spawn.x, context.spawn.y, Framework::Camera::Default2DDepth });
+                    return;
+                }
                 object.GetTransform().SetPosition(context.spawn + Math::Vector3(0.0f, CameraSpawnHeight, 0.0f));
             });
         }
@@ -123,6 +163,7 @@ namespace BrightBox3D::Editor
         registry.Clear();
         RegisterEmptyObject(registry);
         RegisterPrimitives(registry);
+        RegisterSprites(registry);
         RegisterLights(registry);
         RegisterScript(registry);
         RegisterPlacements(registry);

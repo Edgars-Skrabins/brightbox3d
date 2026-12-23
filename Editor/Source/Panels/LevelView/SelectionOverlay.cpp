@@ -2,11 +2,12 @@
 
 #include "EditorPreferences.h"
 #include "Framework/Camera.h"
+#include "Geometry/BoxSource.h"
 #include "Geometry/ModelAsset.h"
+#include "ObjectBounds.h"
 #include "Physics/Collider.h"
 #include "Rendering/DebugDraw.h"
 #include "Rendering/Light.h"
-#include "Rendering/MeshRenderer.h"
 #include "Services/SelectionService.h"
 
 #include <algorithm>
@@ -34,18 +35,13 @@ namespace BrightBox3D::Editor::SelectionOverlay
             }
         }
 
-        void DrawMeshBounds(Level::LevelObject& node)
+        void DrawObjectBounds(Level::LevelObject& node)
         {
-            auto* renderer = node.GetComponent<Rendering::MeshRenderer>();
-            if (!renderer)
+            Math::Bounds bounds = ObjectBounds::Local(node);
+            if (bounds.IsValid())
             {
-                return;
-            }
-            auto model = renderer->GetModel().Load();
-            if (const Geometry::MeshData* mesh = model ? model->GetMesh(renderer->GetMeshIndex()) : nullptr)
-            {
-                Math::Matrix4 box = Math::Matrix4::Translation(mesh->bounds.Center()) * node.GetTransform().GetWorldMatrix();
-                Rendering::DebugDraw::WireBox(box, mesh->bounds.Extents(), EditorPreferences::Get().GetColor(EditorColor::Accent), 0.0f, DepthTested);
+                Math::Matrix4 box = Math::Matrix4::Translation(bounds.Center()) * node.GetTransform().GetWorldMatrix();
+                Rendering::DebugDraw::WireBox(box, bounds.Extents(), EditorPreferences::Get().GetColor(EditorColor::Accent), 0.0f, DepthTested);
             }
         }
 
@@ -100,6 +96,15 @@ namespace BrightBox3D::Editor::SelectionOverlay
             }
         }
 
+        void DrawTileBoxes(const Physics::Collider& collider, const Math::Matrix4& world, const Math::Color& color)
+        {
+            const Geometry::BoxSource* source = collider.ResolveBoxes();
+            for (const Math::Bounds& box : source ? source->BuildBoxes() : std::vector<Math::Bounds>())
+            {
+                Rendering::DebugDraw::WireBox(Math::Matrix4::Translation(collider.GetCenter() + box.Center()) * world, box.Extents(), color, 0.0f, DepthTested);
+            }
+        }
+
         void DrawColliderShape(Level::LevelObject& node, Physics::Collider& collider)
         {
             Math::Color color = EditorPreferences::Get().GetColor(collider.IsTrigger() ? EditorColor::Trigger : EditorColor::Collider);
@@ -118,6 +123,9 @@ namespace BrightBox3D::Editor::SelectionOverlay
             case Physics::ColliderShape::Mesh:
                 DrawMeshWireframe(collider, world, color);
                 break;
+            case Physics::ColliderShape::Tilemap:
+                DrawTileBoxes(collider, world, color);
+                break;
             }
         }
 
@@ -130,13 +138,16 @@ namespace BrightBox3D::Editor::SelectionOverlay
             }
             Rendering::RenderView view = camera->BuildRenderView(PreviewAspectWidth, PreviewAspectHeight, 0);
             float aspect = static_cast<float>(PreviewAspectWidth) / static_cast<float>(PreviewAspectHeight);
-            Math::Matrix4 limited = Math::Matrix4::PerspectiveFovLH(view.verticalFov * Math::DegreesToRadians, aspect, view.nearPlane, std::min(view.farPlane, PreviewFarPlane));
+            float farPlane = std::min(view.farPlane, PreviewFarPlane);
+            Math::Matrix4 limited = view.IsOrthographic()
+                ? Math::Matrix4::OrthographicLH(view.orthographicSize * aspect, view.orthographicSize, view.nearPlane, farPlane)
+                : Math::Matrix4::PerspectiveFovLH(view.verticalFov * Math::DegreesToRadians, aspect, view.nearPlane, farPlane);
             Rendering::DebugDraw::Frustum((view.view * limited).Inverse(), EditorPreferences::Get().GetColor(EditorColor::CameraGizmo), DepthTested);
         }
 
         void DrawNode(Level::LevelObject& node)
         {
-            DrawMeshBounds(node);
+            DrawObjectBounds(node);
             DrawLightShape(node);
             for (Physics::Collider* collider : node.GetComponents<Physics::Collider>())
             {
