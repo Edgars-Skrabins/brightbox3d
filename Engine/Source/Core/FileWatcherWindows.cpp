@@ -62,6 +62,7 @@ namespace BrightBox3D::Core
                 DWORD bytes = 0;
                 if (!GetOverlappedResult(m_implementation->directory, &overlapped, &bytes, FALSE) || bytes == 0)
                 {
+                    Push({ m_implementation->root, FileChangeType::Rescan });
                     continue;
                 }
                 size_t offset = 0;

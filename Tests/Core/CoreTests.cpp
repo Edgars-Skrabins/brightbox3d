@@ -1,5 +1,6 @@
 #include "Common/TestUtilities.h"
 #include "Core/FileSystem.h"
+#include "Core/FileWatcher.h"
 #include "Core/Guid.h"
 #include "Core/Hash.h"
 #include "Core/Process.h"
@@ -11,6 +12,7 @@
 
 #include <chrono>
 #include <filesystem>
+#include <fstream>
 #include <optional>
 #include <set>
 #include <string>
@@ -18,7 +20,10 @@
 #include <unordered_set>
 #include <vector>
 
-#if !defined(_WIN32)
+#if defined(_WIN32)
+#include <windows.h>
+#include <tlhelp32.h>
+#else
 #include <csignal>
 #endif
 
@@ -218,3 +223,67 @@ TEST(FileSystemTests, FailedReplaceKeepsTheTargetAndCleansUp)
     EXPECT_FALSE(std::filesystem::exists(root / (std::string("Target") + FileSystem::TempExtension)));
     std::filesystem::remove_all(root);
 }
+
+#if defined(_WIN32)
+namespace
+{
+    std::set<DWORD> CurrentThreads()
+    {
+        std::set<DWORD> threads;
+        HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
+        THREADENTRY32 entry{};
+        entry.dwSize = sizeof(entry);
+        for (BOOL found = Thread32First(snapshot, &entry); found; found = Thread32Next(snapshot, &entry))
+        {
+            if (entry.th32OwnerProcessID == GetCurrentProcessId())
+            {
+                threads.insert(entry.th32ThreadID);
+            }
+        }
+        CloseHandle(snapshot);
+        return threads;
+    }
+}
+
+TEST(FileWatcherTests, DroppedChangesRequestARescan)
+{
+    constexpr int FileCount = 600;
+    constexpr size_t NameLength = 120;
+    std::filesystem::path root = std::filesystem::canonical(BrightBox3D::Tests::MakeTempDirectory("Flood"));
+    std::set<DWORD> before = CurrentThreads();
+    FileWatcher watcher;
+    ASSERT_TRUE(watcher.Watch(root));
+    std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    std::vector<HANDLE> suspended;
+    for (DWORD id : CurrentThreads())
+    {
+        if (!before.count(id))
+        {
+            suspended.push_back(OpenThread(THREAD_SUSPEND_RESUME, FALSE, id));
+            SuspendThread(suspended.back());
+        }
+    }
+    for (int file = 0; file < FileCount; ++file)
+    {
+        std::ofstream(root / (std::to_string(file) + std::string(NameLength, 'x'))) << file;
+    }
+    for (HANDLE thread : suspended)
+    {
+        ResumeThread(thread);
+        CloseHandle(thread);
+    }
+    bool rescan = false;
+    auto start = std::chrono::steady_clock::now();
+    while (!rescan && std::chrono::steady_clock::now() - start < std::chrono::seconds(5))
+    {
+        for (const FileChange& change : watcher.Poll())
+        {
+            rescan = rescan || (change.type == FileChangeType::Rescan && change.path == root);
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    EXPECT_TRUE(rescan);
+    watcher.Stop();
+    std::filesystem::remove_all(root);
+}
+#endif

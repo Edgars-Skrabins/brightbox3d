@@ -35,6 +35,7 @@ namespace BrightBox3D::Editor
         void RequestCompile();
         void Cancel();
         void NotifySourceChanged(const std::filesystem::path& path);
+        void NotifySourcesChanged();
 
         CompileState GetState() const { return m_state; }
         bool IsCompiling() const { return m_state == CompileState::Compiling; }

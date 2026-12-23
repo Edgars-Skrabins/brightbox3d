@@ -12,7 +12,8 @@ namespace BrightBox3D::Core
         Modified,
         Created,
         Removed,
-        Renamed
+        Renamed,
+        Rescan
     };
 
     struct FileChange

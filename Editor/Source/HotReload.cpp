@@ -209,6 +209,11 @@ namespace BrightBox3D::Editor
         {
             return;
         }
+        NotifySourcesChanged();
+    }
+
+    void HotReload::NotifySourcesChanged()
+    {
         m_pendingChange = true;
         m_changeTime = std::chrono::steady_clock::now();
     }

@@ -54,6 +54,13 @@ namespace BrightBox3D::Editor
         bool assetsChanged = false;
         for (const Core::FileChange& change : changes)
         {
+            if (change.type == Core::FileChangeType::Rescan)
+            {
+                hotReload.NotifySourcesChanged();
+                scripts.MarkDirty();
+                assetsChanged = true;
+                continue;
+            }
             std::string path = change.path.generic_string();
             if (scriptsRoot.Contains(path))
             {
