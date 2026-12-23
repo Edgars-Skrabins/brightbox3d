@@ -337,13 +337,6 @@ namespace BrightBox3D::Editor
                 }
             }
         });
-        m_window->OnCloseRequested.Subscribe([this]
-        {
-            if (m_context.GetLevelService().IsPlaying())
-            {
-                m_playSession->Stop();
-            }
-        });
     }
 
     void EditorApplication::ApplyCommandLine()
@@ -504,10 +497,6 @@ namespace BrightBox3D::Editor
 
     void EditorApplication::CloseProject()
     {
-        if (m_context.GetLevelService().IsPlaying())
-        {
-            m_playSession->Stop();
-        }
         m_hotReload->OnProjectClosed();
         m_fileChanges.Stop();
         m_thumbnails->Clear();
@@ -515,9 +504,24 @@ namespace BrightBox3D::Editor
         m_context.GetProjectService().CloseProject();
     }
 
+    void EditorApplication::RequestOpenLevel(const Core::Guid& level)
+    {
+        m_unsavedChangesDialog.Request([this, level] { m_context.GetLevelService().OpenLevel(level); });
+    }
+
+    void EditorApplication::RequestNewLevel(const std::string& relativePath)
+    {
+        m_unsavedChangesDialog.Request([this, relativePath] { m_context.GetLevelService().NewLevel(relativePath); });
+    }
+
+    void EditorApplication::RequestCloseProject()
+    {
+        m_unsavedChangesDialog.Request([this] { CloseProject(); });
+    }
+
     void EditorApplication::RequestExit()
     {
-        m_running = false;
+        m_unsavedChangesDialog.Request([this] { m_running = false; });
     }
 
     void EditorApplication::ResetLayout()
@@ -654,6 +658,7 @@ namespace BrightBox3D::Editor
     {
         m_fileChanges.Process(m_context.GetProjectService(), *m_hotReload, m_context.GetScriptLibrary());
         m_hotReload->Update();
+        m_unsavedChangesDialog.Update(m_context);
         UpdatePlayMode(deltaTime);
         Rendering::DebugDraw::Advance(deltaTime);
 
@@ -725,8 +730,9 @@ namespace BrightBox3D::Editor
         }
         m_projectSettings->Draw();
         m_preferences->Draw();
-        m_newLevelDialog.Draw(m_context.GetLevelService());
+        m_newLevelDialog.Draw(*this);
         m_createScriptDialog.Draw(*this);
+        m_unsavedChangesDialog.Draw();
         if (m_context.GetProjectService().HasProject())
         {
             CommandRegistry::Get().DispatchShortcuts(CommandScope::Global);
@@ -801,9 +807,15 @@ namespace BrightBox3D::Editor
     void EditorApplication::Run()
     {
         Runtime::FrameClock clock;
-        while (m_running && !m_window->ShouldClose())
+        while (m_running)
         {
             Platform::Window::PollEvents();
+            if (m_window->ShouldClose())
+            {
+                m_window->SetShouldClose(false);
+                m_window->Restore();
+                RequestExit();
+            }
             float deltaTime = clock.Tick();
             if (m_window->IsMinimized() && !m_context.GetLevelService().IsPlaying())
             {
@@ -811,11 +823,6 @@ namespace BrightBox3D::Editor
                 continue;
             }
             Frame(deltaTime);
-        }
-        if (m_context.GetProjectService().HasProject() && m_context.GetLevelService().IsDirty() && !m_context.GetLevelService().IsPlaying())
-        {
-            Core::Log::Info(Text(EditorText::SavingBeforeExit));
-            m_context.GetLevelService().SaveLevel();
         }
     }
 }

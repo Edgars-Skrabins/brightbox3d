@@ -3,7 +3,7 @@
 #include "Assets/AssetDatabase.h"
 #include "Core/Log.h"
 #include "DragDrop.h"
-#include "EditorContext.h"
+#include "EditorApplication.h"
 #include "EditorText.h"
 #include "Picking.h"
 #include "Rendering/MaterialAsset.h"
@@ -54,8 +54,9 @@ namespace BrightBox3D::Editor::LevelViewDropTarget
             }
         }
 
-        void DropAsset(EditorContext& context, const Assets::AssetRecord& record, const Math::Ray& ray)
+        void DropAsset(EditorApplication& application, const Assets::AssetRecord& record, const Math::Ray& ray)
         {
+            EditorContext& context = application.GetContext();
             Math::Vector3 point = PlacementPoint(context, ray);
             switch (record.type)
             {
@@ -72,7 +73,7 @@ namespace BrightBox3D::Editor::LevelViewDropTarget
                 AssignMaterial(context, record.guid, ray);
                 break;
             case Assets::AssetType::Level:
-                context.GetLevelService().OpenLevel(record.guid);
+                application.RequestOpenLevel(record.guid);
                 break;
             default:
                 break;
@@ -80,7 +81,7 @@ namespace BrightBox3D::Editor::LevelViewDropTarget
         }
     }
 
-    void Handle(EditorContext& context, const Math::Ray& mouseRay)
+    void Handle(EditorApplication& application, const Math::Ray& mouseRay)
     {
         if (!ImGui::BeginDragDropTarget())
         {
@@ -91,7 +92,7 @@ namespace BrightBox3D::Editor::LevelViewDropTarget
             if (const Assets::AssetRecord* record = Assets::AssetDatabase::Get().FindRecord(*dropped))
             {
                 Assets::AssetRecord copy = *record;
-                DropAsset(context, copy, mouseRay);
+                DropAsset(application, copy, mouseRay);
             }
         }
         ImGui::EndDragDropTarget();

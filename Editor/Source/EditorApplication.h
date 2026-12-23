@@ -11,6 +11,7 @@
 #include "ProjectLauncher.h"
 #include "RecentProjects.h"
 #include "Runtime/RenderContext.h"
+#include "UnsavedChangesDialog.h"
 
 #include <array>
 #include <memory>
@@ -77,7 +78,9 @@ namespace BrightBox3D::Editor
         CreateScriptRequest DefaultScriptRequest();
         PendingScriptComponent& GetPendingScriptComponent() { return m_pendingScriptComponent; }
         void BuildGame();
-        void CloseProject();
+        void RequestOpenLevel(const Core::Guid& level);
+        void RequestNewLevel(const std::string& relativePath);
+        void RequestCloseProject();
         void RequestExit();
         void ResetLayout();
         void OpenFileInEditor(const std::string& path, int line);
@@ -128,6 +131,7 @@ namespace BrightBox3D::Editor
         void DrawEditor();
         void UpdatePlayMode(float deltaTime);
         void RenderFrame();
+        void CloseProject();
         bool OpenProject(const std::filesystem::path& path);
         void AddRecentProject(const std::filesystem::path& path);
         void UpdateTitle();
@@ -152,6 +156,7 @@ namespace BrightBox3D::Editor
         ProjectLauncher m_launcher{ m_recentProjects };
         NewLevelDialog m_newLevelDialog;
         CreateScriptDialog m_createScriptDialog;
+        UnsavedChangesDialog m_unsavedChangesDialog;
         PendingScriptComponent m_pendingScriptComponent;
         std::string m_lastTitle;
         bool m_resetLayout = false;

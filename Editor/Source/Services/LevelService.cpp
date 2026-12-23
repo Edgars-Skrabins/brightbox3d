@@ -10,10 +10,17 @@
 #include "Rendering/BuiltinAssets.h"
 #include "Runtime/ProjectLayout.h"
 
+#include <algorithm>
+
 namespace BrightBox3D::Editor
 {
     namespace
     {
+        bool HasDirtyCollection(const Level::Level* level)
+        {
+            return level && std::any_of(level->GetCollections().begin(), level->GetCollections().end(), [](const auto& collection) { return collection->IsDirty(); });
+        }
+
         void ReportProtectedCollections(const Level::Level& level)
         {
             for (const auto& collection : level.GetCollections())
@@ -56,17 +63,13 @@ namespace BrightBox3D::Editor
 
     bool LevelService::OpenLevel(const Core::Guid& levelAsset)
     {
-        LevelObjectEditService& editing = m_context.GetLevelObjectEditService();
-        if (editing.IsEditingLevelObject())
-        {
-            editing.CloseLevelObjectEditor(EditorChanges::Save);
-        }
         Core::Result<std::unique_ptr<Level::Level>> level = Level::LevelSerializer::LoadLevel(levelAsset);
         if (!level)
         {
             Core::Log::Error(Text(EditorText::OpenLevelFailed, level.GetError().GetText()));
             return false;
         }
+        m_context.GetLevelObjectEditService().CloseLevelObjectEditor(EditorChanges::Discard);
         level->SetFixedDeltaTime(m_context.GetProjectService().GetProject().GetFixedTimeStep());
         m_level = std::move(*level);
         m_activeCollection = nullptr;
@@ -159,18 +162,27 @@ namespace BrightBox3D::Editor
         {
             return editing.IsDirty();
         }
-        if (!m_level)
+        return HasDirtyCollection(m_level.get());
+    }
+
+    bool LevelService::HasUnsavedChanges() const
+    {
+        return IsDirty() || HasDirtyCollection(m_context.GetLevelObjectEditService().GetStashedLevel());
+    }
+
+    bool LevelService::SaveUnsavedChanges()
+    {
+        LevelObjectEditService& editing = m_context.GetLevelObjectEditService();
+        if (editing.IsEditingLevelObject())
         {
-            return false;
-        }
-        for (const auto& collection : m_level->GetCollections())
-        {
-            if (collection->IsDirty())
+            if (editing.IsDirty() && !editing.SaveLevelObjectEditor())
             {
-                return true;
+                Core::Log::Error(Text(EditorText::SaveLevelObjectFailed, m_level->GetName()));
+                return false;
             }
+            editing.CloseLevelObjectEditor(EditorChanges::Discard);
         }
-        return false;
+        return !IsDirty() || SaveLevel();
     }
 
     void LevelService::MarkDirty(Level::LevelCollection* collection)

@@ -59,7 +59,7 @@ namespace BrightBox3D::Editor::AssetActions
             state.folder = record->path;
             break;
         case Assets::AssetType::Level:
-            context.GetLevelService().OpenLevel(guid);
+            application.RequestOpenLevel(guid);
             break;
         case Assets::AssetType::LevelObjectVariant:
         case Assets::AssetType::LevelObjectTemplate:

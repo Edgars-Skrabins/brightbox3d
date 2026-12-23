@@ -25,6 +25,8 @@ namespace BrightBox3D::Editor
         bool NewLevel(const std::string& relativePath);
         bool SaveLevel();
         bool IsDirty() const;
+        bool HasUnsavedChanges() const;
+        bool SaveUnsavedChanges();
         void MarkDirty(Level::LevelCollection* collection);
         void MarkDirty(const Level::LevelObject& object);
         void Reset();

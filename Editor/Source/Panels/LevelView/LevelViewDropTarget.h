@@ -4,10 +4,10 @@
 
 namespace BrightBox3D::Editor
 {
-    class EditorContext;
+    class EditorApplication;
 }
 
 namespace BrightBox3D::Editor::LevelViewDropTarget
 {
-    void Handle(EditorContext& context, const Math::Ray& mouseRay);
+    void Handle(EditorApplication& application, const Math::Ray& mouseRay);
 }

@@ -76,7 +76,7 @@ namespace BrightBox3D::Editor
                 .key = "OpenOtherProject",
                 .icon = Icon::FolderOpen,
                 .label = EditorText::OpenOtherProject,
-                .execute = [&application] { application.CloseProject(); },
+                .execute = [&application] { application.RequestCloseProject(); },
             });
             registry.Register(CommandId::Exit, {
                 .key = "Exit",

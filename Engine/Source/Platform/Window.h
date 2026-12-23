@@ -76,6 +76,7 @@ namespace BrightBox3D::Platform
         void Show();
         void Hide();
         void Focus();
+        void Restore();
         bool IsFocused() const;
         bool IsMinimized() const;
         bool IsVisible() const;

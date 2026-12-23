@@ -222,6 +222,14 @@ namespace BrightBox3D::Platform
         glfwShowWindow(m_window);
     }
 
+    void Window::Restore()
+    {
+        if (IsMinimized())
+        {
+            glfwRestoreWindow(m_window);
+        }
+    }
+
     void Window::Hide()
     {
         glfwHideWindow(m_window);

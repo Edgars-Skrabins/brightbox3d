@@ -49,7 +49,7 @@ namespace BrightBox3D::Editor
         EditorContext& context = m_application.GetContext();
         if (ImGui::Button(Text(EditorText::OpenLevel)))
         {
-            context.GetLevelService().OpenLevel(guid);
+            m_application.RequestOpenLevel(guid);
         }
         ImGui::SameLine();
         if (ImGui::Button(Text(EditorText::SetStartupLevel)))

@@ -477,7 +477,7 @@ namespace BrightBox3D::Editor
         SubmitRender(view, projection, width, height);
 
         ImGui::Image(ImGuiRenderer::ToTextureId(m_target.get()), size);
-        LevelViewDropTarget::Handle(context, ScreenRay(view, projection, origin, size, ImGui::GetIO().MousePos));
+        LevelViewDropTarget::Handle(m_application, ScreenRay(view, projection, origin, size, ImGui::GetIO().MousePos));
 
         ImGui::SetCursorScreenPos(origin);
         DrawIcons(view * projection, origin, size);

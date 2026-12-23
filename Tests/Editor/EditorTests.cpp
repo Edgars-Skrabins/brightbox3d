@@ -12,6 +12,7 @@
 #include "Scripts/PendingScriptComponent.h"
 #include "Scripts/ScriptFiles.h"
 #include "Serialization/ObjectSerializer.h"
+#include "UnsavedChangesDialog.h"
 
 #include <gtest/gtest.h>
 
@@ -593,4 +594,100 @@ TEST_F(ProjectFixture, LegacyProjectGameModeMovesIntoLevels)
     Serialization::JsonDocument saved;
     ASSERT_TRUE(Serialization::LoadJsonFile(projectFile, saved));
     EXPECT_FALSE(saved.HasMember("gameMode"));
+}
+
+TEST_F(ProjectFixture, LeavingWithUnsavedChangesAsksFirst)
+{
+    Editor::LevelService& levels = m_context.GetLevelService();
+    Core::Guid asset = levels.GetEditLevel()->GetAsset();
+    Editor::UnsavedChangesDialog dialog;
+    int runs = 0;
+    auto request = [&]
+    {
+        dialog.Request([&] { ++runs; levels.OpenLevel(asset); });
+        dialog.Update(m_context);
+    };
+
+    request();
+    EXPECT_EQ(runs, 1);
+    EXPECT_FALSE(dialog.IsAsking());
+
+    Core::Guid kept = m_context.GetObjectEditService().CreateObject(LevelObject::StaticType(), "Kept")->GetId();
+    request();
+    EXPECT_TRUE(dialog.IsAsking());
+    EXPECT_EQ(runs, 1);
+    dialog.Choose(Editor::UnsavedChangesChoice::Cancel);
+    dialog.Update(m_context);
+    EXPECT_EQ(runs, 1);
+    EXPECT_TRUE(levels.IsDirty());
+    EXPECT_NE(levels.GetEditLevel()->FindObject(kept), nullptr);
+
+    request();
+    dialog.Choose(Editor::UnsavedChangesChoice::Save);
+    dialog.Update(m_context);
+    EXPECT_EQ(runs, 2);
+    EXPECT_FALSE(levels.IsDirty());
+    EXPECT_NE(levels.GetEditLevel()->FindObject(kept), nullptr);
+
+    Core::Guid dropped = m_context.GetObjectEditService().CreateObject(LevelObject::StaticType(), "Dropped")->GetId();
+    request();
+    dialog.Choose(Editor::UnsavedChangesChoice::Discard);
+    dialog.Update(m_context);
+    EXPECT_EQ(runs, 3);
+    EXPECT_EQ(levels.GetEditLevel()->FindObject(dropped), nullptr);
+    EXPECT_NE(levels.GetEditLevel()->FindObject(kept), nullptr);
+}
+
+TEST_F(ProjectFixture, LeavingStopsPlayModeAndStillAsks)
+{
+    Editor::PlaySession session(m_context);
+    m_context.GetLevelService().SetPlaySession(&session);
+    m_context.GetObjectEditService().CreateObject(LevelObject::StaticType(), "Edited");
+    ASSERT_TRUE(session.Start());
+    Editor::UnsavedChangesDialog dialog;
+    int runs = 0;
+    dialog.Request([&] { ++runs; });
+    dialog.Update(m_context);
+    EXPECT_FALSE(session.IsActive());
+    EXPECT_TRUE(dialog.IsAsking());
+    dialog.Choose(Editor::UnsavedChangesChoice::Save);
+    dialog.Update(m_context);
+    EXPECT_EQ(runs, 1);
+    EXPECT_FALSE(m_context.GetLevelService().IsDirty());
+    m_context.GetLevelService().SetPlaySession(nullptr);
+}
+
+TEST_F(ProjectFixture, FailedSaveCancelsLeaving)
+{
+    Editor::LevelService& levels = m_context.GetLevelService();
+    Level::LevelCollection* collection = levels.GetEditLevel()->GetDefaultCollection();
+    collection->SetDirty(true);
+    collection->SetContent(Level::CollectionContent::Unreadable);
+    Editor::UnsavedChangesDialog dialog;
+    int runs = 0;
+    dialog.Request([&] { ++runs; });
+    dialog.Update(m_context);
+    dialog.Choose(Editor::UnsavedChangesChoice::Save);
+    dialog.Update(m_context);
+    EXPECT_EQ(runs, 0);
+    EXPECT_FALSE(dialog.IsAsking());
+    EXPECT_TRUE(levels.IsDirty());
+}
+
+TEST_F(ProjectFixture, UnsavedLevelBehindTheObjectEditorIsNoticedAndSaved)
+{
+    Editor::LevelService& levels = m_context.GetLevelService();
+    Core::Guid levelAsset = levels.GetEditLevel()->GetAsset();
+    LevelObject* object = m_context.GetObjectEditService().CreateObject(LevelObject::StaticType(), "Source");
+    Core::Guid id = object->GetId();
+    Core::Guid variant = m_context.GetAssetCreationService().CreateVariantAsset(*object, "");
+    ASSERT_TRUE(variant.IsValid());
+    ASSERT_TRUE(m_context.GetLevelObjectEditService().OpenLevelObjectEditor(variant));
+    EXPECT_FALSE(levels.IsDirty());
+    EXPECT_TRUE(levels.HasUnsavedChanges());
+    EXPECT_TRUE(levels.SaveUnsavedChanges());
+    EXPECT_FALSE(m_context.GetLevelObjectEditService().IsEditingLevelObject());
+    EXPECT_FALSE(levels.HasUnsavedChanges());
+    ASSERT_TRUE(levels.OpenLevel(levelAsset));
+    EXPECT_NE(levels.GetEditLevel()->FindObject(id), nullptr);
 }

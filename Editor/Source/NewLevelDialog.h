@@ -4,13 +4,13 @@
 
 namespace BrightBox3D::Editor
 {
-    class LevelService;
+    class EditorApplication;
 
     class NewLevelDialog
     {
     public:
         void Open();
-        void Draw(LevelService& levels);
+        void Draw(EditorApplication& application);
 
     private:
         std::string m_name;

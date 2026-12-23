@@ -1,9 +1,9 @@
 #include "NewLevelDialog.h"
 
+#include "EditorApplication.h"
 #include "EditorText.h"
 #include "Labels.h"
 #include "Runtime/ProjectLayout.h"
-#include "Services/LevelService.h"
 #include "Theme.h"
 
 #include <imgui.h>
@@ -22,7 +22,7 @@ namespace BrightBox3D::Editor
         m_name = Assets::NewAssetName(Assets::AssetType::Level);
     }
 
-    void NewLevelDialog::Draw(LevelService& levels)
+    void NewLevelDialog::Draw(EditorApplication& application)
     {
         std::string title = LabelWithId(EditorText::NewLevelTitle, PopupId);
         if (m_openRequested)
@@ -37,11 +37,7 @@ namespace BrightBox3D::Editor
         ImGui::InputText(Text(EditorText::Name), &m_name);
         if (ImGui::Button(Text(EditorText::Create), ImVec2(ScaledMetric(EditorMetric::DialogButtonWidth), 0)) && !m_name.empty())
         {
-            if (levels.IsDirty())
-            {
-                levels.SaveLevel();
-            }
-            levels.NewLevel(Runtime::ProjectLayout::LevelAssetPath(m_name));
+            application.RequestNewLevel(Runtime::ProjectLayout::LevelAssetPath(m_name));
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
