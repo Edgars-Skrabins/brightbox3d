@@ -168,10 +168,12 @@ namespace BrightBox3D::Editor::LevelInspector
         {
             return;
         }
+        ImGui::BeginDisabled(collection->IsUnreadable());
         if (ImGui::Button(Text(EditorText::SetActive)))
         {
             context.GetLevelService().SetActiveCollection(collection);
         }
+        ImGui::EndDisabled();
         ImGui::SameLine();
         ImGui::BeginDisabled(level->GetCollections().size() <= 1);
         if (ImGui::Button(Text(EditorText::RemoveFromLevel)))

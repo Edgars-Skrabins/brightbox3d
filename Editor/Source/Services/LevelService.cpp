@@ -14,6 +14,16 @@ namespace BrightBox3D::Editor
 {
     namespace
     {
+        void ReportProtectedCollections(const Level::Level& level)
+        {
+            for (const auto& collection : level.GetCollections())
+            {
+                if (collection->IsUnreadable() && !collection->GetRoots().empty())
+                {
+                    Core::Log::Error(Text(EditorText::CollectionProtected, collection->GetName()));
+                }
+            }
+        }
     }
 
     Level::Level* LevelService::GetActiveLevel() const
@@ -136,6 +146,7 @@ namespace BrightBox3D::Editor
         }
         else
         {
+            ReportProtectedCollections(*m_level);
             Core::Log::Error(Text(EditorText::SaveLevelFailed, m_level->GetName()));
         }
         return saved;
@@ -190,7 +201,7 @@ namespace BrightBox3D::Editor
         {
             return nullptr;
         }
-        if (m_activeCollection && GetCollectionIndex(m_activeCollection))
+        if (m_activeCollection && GetCollectionIndex(m_activeCollection) && !m_activeCollection->IsUnreadable())
         {
             return m_activeCollection;
         }

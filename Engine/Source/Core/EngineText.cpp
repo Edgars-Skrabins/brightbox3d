@@ -120,6 +120,7 @@ namespace BrightBox3D::Core
             { "NotLevelObjectAsset", "'{}' is not a {} or {}", 3 },
             { "LevelObjectAssetUnreadable", "{} asset {} could not be read", 2 },
             { "CollectionLoadFailed", "{} {} could not be loaded: {}", 3 },
+            { "CollectionNotObject", "the file does not contain a JSON object", 0 },
             { "LevelWriteFailed", "could not write level asset", 0 },
             { "CorruptCookedJson", "corrupt cooked JSON data", 0 },
             { "DuplicateAssetGuid", "Duplicate asset guid in '{}'; assigning a new guid", 1 },

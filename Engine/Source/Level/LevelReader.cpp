@@ -357,6 +357,11 @@ namespace BrightBox3D::Level
             Core::Log::Error(Core::Text(Core::EngineText::CollectionLoadFailed, Assets::AssetTypeName(Assets::AssetType::LevelCollection), collectionAsset.ToString(), asset.GetError().GetText()));
             return false;
         }
+        if (!asset->GetDocument().IsObject())
+        {
+            Core::Log::Error(Core::Text(Core::EngineText::CollectionLoadFailed, Assets::AssetTypeName(Assets::AssetType::LevelCollection), collectionAsset.ToString(), Core::Text(Core::EngineText::CollectionNotObject)));
+            return false;
+        }
         LevelCollection* collection = level.AddCollection(GetString(asset->GetDocument(), LevelFileSchema::Name, asset->GetName()), collectionAsset);
         bool result = ReadCollection(level, *collection, asset->GetDocument());
         collection->SetDirty(false);
@@ -389,7 +394,7 @@ namespace BrightBox3D::Level
                 if (!LoadCollectionInto(*level, guid))
                 {
                     LevelCollection* missing = level->AddCollection(GetString(entry, LevelFileSchema::Name, Core::Text(Core::EngineText::MissingNamed, Assets::AssetTypeName(Assets::AssetType::LevelCollection))), guid);
-                    missing->SetDirty(false);
+                    missing->SetContent(CollectionContent::Unreadable);
                 }
             }
         }

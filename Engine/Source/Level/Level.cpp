@@ -123,11 +123,14 @@ namespace BrightBox3D::Level
 
     LevelCollection* Level::GetDefaultCollection()
     {
-        if (m_collections.empty())
+        for (const auto& collection : m_collections)
         {
-            AddCollection(Core::Text(Core::EngineText::MainCollectionName));
+            if (!collection->IsUnreadable())
+            {
+                return collection.get();
+            }
         }
-        return m_collections.front().get();
+        return AddCollection(Core::Text(Core::EngineText::MainCollectionName));
     }
 
     void Level::MoveToCollection(LevelObject& object, LevelCollection* collection)

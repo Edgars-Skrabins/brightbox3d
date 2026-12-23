@@ -1,5 +1,6 @@
 #include "Assets/AssetDatabase.h"
 #include "Common/TestUtilities.h"
+#include "Core/FileSystem.h"
 #include "Level/Level.h"
 #include "Level/LevelAssets.h"
 #include "Level/LevelSerializer.h"
@@ -11,6 +12,8 @@
 #include <gtest/gtest.h>
 
 #include <filesystem>
+#include <memory>
+#include <string>
 #include <type_traits>
 
 using namespace BrightBox3D;
@@ -567,4 +570,41 @@ TEST(LevelObjectLinkTests, TemplatesCannotBeInstantiated)
     Core::Result<LevelObject*> placed = LevelSerializer::Instantiate(level, templateAsset, nullptr, nullptr);
     ASSERT_FALSE(placed);
     EXPECT_EQ(placed.GetError().GetId(), Core::EngineText::TemplateNotPlaceable);
+}
+
+TEST(LevelTests, UnreadableCollectionsAreNeverOverwritten)
+{
+    for (const std::string& damaged : { std::string("<<<<<<< HEAD\n{}"), std::string("[]") })
+    {
+        TempProject project;
+        Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
+        Core::Result<Core::Guid> asset = LevelSerializer::CreateLevelAsset("Map.level");
+        ASSERT_TRUE(Tests::Succeeded(asset));
+        Core::Guid broken = database.GetRecords(Assets::AssetType::LevelCollection).front().guid;
+        std::filesystem::path file = database.GetAbsolutePath(*database.FindRecord(broken));
+        ASSERT_TRUE(Core::FileSystem::WriteText(file, damaged));
+        database.Refresh();
+
+        Core::Result<std::unique_ptr<RuntimeLevel>> loaded = LevelSerializer::LoadLevel(*asset);
+        ASSERT_TRUE(Tests::Succeeded(loaded));
+        RuntimeLevel& level = **loaded;
+        ASSERT_EQ(level.GetCollections().size(), 1u);
+        LevelCollection* unreadable = level.FindCollection(broken);
+        ASSERT_NE(unreadable, nullptr);
+        EXPECT_TRUE(unreadable->IsUnreadable());
+        EXPECT_NE(level.GetDefaultCollection(), unreadable);
+        EXPECT_TRUE(LevelSerializer::SaveLevel(level));
+        EXPECT_EQ(Core::FileSystem::ReadText(file), damaged);
+
+        ASSERT_TRUE(Tests::Succeeded(level.CreateObject(LevelObject::StaticType(), unreadable)));
+        unreadable->SetDirty(true);
+        EXPECT_FALSE(LevelSerializer::SaveLevel(level));
+        EXPECT_TRUE(unreadable->IsDirty());
+        EXPECT_EQ(Core::FileSystem::ReadText(file), damaged);
+        EXPECT_TRUE(LevelSerializer::CloneLevel(level)->FindCollection(broken)->IsUnreadable());
+
+        Core::Result<std::unique_ptr<RuntimeLevel>> reopened = LevelSerializer::LoadLevel(*asset);
+        ASSERT_TRUE(Tests::Succeeded(reopened));
+        EXPECT_NE((*reopened)->FindCollection(broken), nullptr);
+    }
 }

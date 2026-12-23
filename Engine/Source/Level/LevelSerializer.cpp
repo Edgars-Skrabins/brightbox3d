@@ -72,6 +72,10 @@ namespace BrightBox3D::Level
 
     bool LevelSerializer::SaveCollection(LevelCollection& collection)
     {
+        if (collection.IsUnreadable())
+        {
+            return false;
+        }
         Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
         JsonDocument document;
         WriteCollection(collection, document, document.GetAllocator());
@@ -104,6 +108,11 @@ namespace BrightBox3D::Level
         bool success = true;
         for (const auto& collection : level.GetCollections())
         {
+            if (collection->IsUnreadable() && collection->GetRoots().empty())
+            {
+                collection->SetDirty(false);
+                continue;
+            }
             if (scope == SaveScope::All || collection->IsDirty() || !collection->GetAsset().IsValid())
             {
                 success = SaveCollection(*collection) && success;
@@ -159,6 +168,7 @@ namespace BrightBox3D::Level
             JsonDocument document;
             WriteCollection(*collection, document, document.GetAllocator());
             LevelCollection* copy = clone->AddCollection(collection->GetName(), collection->GetAsset());
+            copy->SetContent(collection->GetContent());
             ReadCollection(*clone, *copy, document);
         }
         return clone;

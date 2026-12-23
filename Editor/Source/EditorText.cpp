@@ -102,6 +102,7 @@ namespace BrightBox3D::Editor
             { "Create", "Create", 0 },
             { "SavedScreenshot", "Saved screenshot '{}'", 1 },
             { "SavingBeforeExit", "Saving unsaved changes before exit", 0 },
+            { "CollectionProtected", "'{}' could not be read, so it is never overwritten; move its objects to another collection to save them", 1 },
             { "BuildFailed", "Build failed: {}", 1 },
             { "LevelContentsTitle", "Level Contents", 0 },
             { "InspectorTitle", "Inspector", 0 },

@@ -123,6 +123,7 @@ namespace BrightBox3D::Core
         NotLevelObjectAsset,
         LevelObjectAssetUnreadable,
         CollectionLoadFailed,
+        CollectionNotObject,
         LevelWriteFailed,
         CorruptCookedJson,
         DuplicateAssetGuid,

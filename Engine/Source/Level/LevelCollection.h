@@ -11,6 +11,12 @@ namespace BrightBox3D::Level
     class Level;
     class LevelObject;
 
+    enum class CollectionContent
+    {
+        Loaded,
+        Unreadable
+    };
+
     class LevelCollection
     {
     public:
@@ -24,6 +30,9 @@ namespace BrightBox3D::Level
         const std::vector<LevelObject*>& GetRoots() const { return m_roots; }
         bool IsDirty() const { return m_isDirty; }
         void SetDirty(bool dirty) { m_isDirty = dirty; }
+        CollectionContent GetContent() const { return m_content; }
+        void SetContent(CollectionContent content) { m_content = content; }
+        bool IsUnreadable() const { return m_content == CollectionContent::Unreadable; }
 
         void AddRoot(LevelObject* object, std::optional<size_t> position = std::nullopt);
         void RemoveRoot(LevelObject* object);
@@ -34,5 +43,6 @@ namespace BrightBox3D::Level
         Core::Guid m_asset;
         std::vector<LevelObject*> m_roots;
         bool m_isDirty = false;
+        CollectionContent m_content = CollectionContent::Loaded;
     };
 }

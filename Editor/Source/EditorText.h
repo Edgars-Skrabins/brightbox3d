@@ -105,6 +105,7 @@ namespace BrightBox3D::Editor
         Create,
         SavedScreenshot,
         SavingBeforeExit,
+        CollectionProtected,
         BuildFailed,
         LevelContentsTitle,
         InspectorTitle,
