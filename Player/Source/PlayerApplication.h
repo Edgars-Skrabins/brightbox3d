@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/FaultGuard.h"
 #include "Level/Level.h"
 #include "Platform/Window.h"
 #include "PlayerCommandLine.h"
@@ -15,11 +16,13 @@ namespace BrightBox3D::Player
     class PlayerApplication
     {
     public:
+        int Execute(const PlayerOptions& options);
+
+    private:
         bool Initialize(const PlayerOptions& options);
         void Run();
         void Shutdown();
-
-    private:
+        [[noreturn]] void CloseAfterFault(const Core::Fault& fault);
         bool OpenProject();
         bool OpenPackagedGame();
         bool CreateWindowAndDevice();

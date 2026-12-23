@@ -2,6 +2,8 @@
 
 #include "Platform/ShellLaunch.h"
 
+#include <CoreFoundation/CoreFoundation.h>
+
 #include <algorithm>
 #include <cstdlib>
 #include <string>
@@ -29,6 +31,15 @@ namespace BrightBox3D::Platform::Shell
     void RevealInFileBrowser(const std::filesystem::path& path)
     {
         Launch({ "open", "-R", path.string() });
+    }
+
+    void ShowError(const std::string& title, const std::string& message)
+    {
+        CFStringRef header = CFStringCreateWithCString(nullptr, title.c_str(), kCFStringEncodingUTF8);
+        CFStringRef body = CFStringCreateWithCString(nullptr, message.c_str(), kCFStringEncodingUTF8);
+        CFUserNotificationDisplayAlert(0, kCFUserNotificationStopAlertLevel, nullptr, nullptr, nullptr, header, body, nullptr, nullptr, nullptr, nullptr);
+        CFRelease(header);
+        CFRelease(body);
     }
 
     std::filesystem::path UserDirectory()

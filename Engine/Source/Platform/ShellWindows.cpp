@@ -1,6 +1,7 @@
 #include "Platform/Shell.h"
 
 #include "Core/EngineText.h"
+#include "Core/StringUtils.h"
 #include "Platform/ShellLaunch.h"
 
 #include <windows.h>
@@ -35,6 +36,11 @@ namespace BrightBox3D::Platform::Shell
             return Core::Error(Core::EngineText::TrashFailed, path.string(), std::to_string(result));
         }
         return {};
+    }
+
+    void ShowError(const std::string& title, const std::string& message)
+    {
+        MessageBoxW(nullptr, Core::Widen(message).c_str(), Core::Widen(title).c_str(), MB_OK | MB_ICONERROR | MB_SETFOREGROUND);
     }
 
     std::filesystem::path UserDirectory()

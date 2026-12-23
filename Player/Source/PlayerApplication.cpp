@@ -10,6 +10,8 @@
 #include "Framework/GameSession.h"
 #include "Level/LevelSerializer.h"
 #include "Platform/Input.h"
+#include "Platform/Shell.h"
+#include "Reflection/GameCall.h"
 #include "Rendering/DebugDraw.h"
 #include "Rendering/TextureCapture.h"
 #include "Runtime/BuildLayout.h"
@@ -18,6 +20,9 @@
 #include "Runtime/LevelObjectAssetMigration.h"
 #include "Runtime/Project.h"
 
+#include <cstdio>
+#include <cstdlib>
+#include <optional>
 #include <string>
 
 namespace BrightBox3D::Player
@@ -28,6 +33,52 @@ namespace BrightBox3D::Player
         constexpr const char* ShadowModulePrefix = "Player_";
         constexpr int DefaultWindowWidth = 1280;
         constexpr int DefaultWindowHeight = 720;
+        constexpr int CrashExitCode = 3;
+        constexpr const char* CrashLogFileName = "CrashLog.txt";
+
+        std::string CollectLog()
+        {
+            std::string text;
+            Core::Log::ForEach([&](const Core::LogEntry& entry) { text += entry.timestamp + " " + entry.message + (entry.file.empty() ? "" : " (" + entry.file + ":" + std::to_string(entry.line) + ")") + "\n"; });
+            return text;
+        }
+    }
+
+    int PlayerApplication::Execute(const PlayerOptions& options)
+    {
+        bool initialized = false;
+        std::optional<Core::Fault> fault = Core::FaultGuard::Run([&]
+        {
+            initialized = Initialize(options);
+            if (initialized)
+            {
+                Run();
+                Shutdown();
+            }
+        });
+        if (fault)
+        {
+            CloseAfterFault(*fault);
+        }
+        return initialized ? 0 : 1;
+    }
+
+    void PlayerApplication::CloseAfterFault(const Core::Fault& fault)
+    {
+        Reflection::GameCall::ReportStepFault(fault);
+        std::filesystem::path log = m_root / CrashLogFileName;
+        if (!Core::FileSystem::WriteText(log, CollectLog()))
+        {
+            log = std::filesystem::temp_directory_path() / CrashLogFileName;
+            static_cast<void>(Core::FileSystem::WriteText(log, CollectLog()));
+        }
+        Core::Log::Error(Core::Text(Core::EngineText::PlayerCrashed, log.string()));
+        if (m_options.frames < 0)
+        {
+            Platform::Shell::ShowError(m_manifest.name, Core::Text(Core::EngineText::PlayerCrashedMessage, m_manifest.name, log.string()));
+        }
+        std::fflush(nullptr);
+        std::_Exit(CrashExitCode);
     }
 
     bool PlayerApplication::Initialize(const PlayerOptions& options)
