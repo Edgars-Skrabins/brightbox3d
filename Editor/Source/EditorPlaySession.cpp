@@ -73,16 +73,30 @@ namespace BrightBox3D::Editor
             return;
         }
         m_application.GetDevice().WaitIdle();
+        PlaySession::Stop();
+    }
+
+    void EditorPlaySession::ReleaseView()
+    {
+        m_application.GetDevice().WaitIdle();
         if (m_window)
         {
             m_window->SetCursorMode(Platform::CursorMode::Normal);
         }
-        PlaySession::Stop();
         Platform::Input::SetWindow(nullptr);
         m_application.GetRenderer().ReleaseView(PlayViewId);
         m_swapchain.reset();
         m_window.reset();
         m_wantsStop = false;
+        m_hasRenderFault = false;
+    }
+
+    void EditorPlaySession::FinishFrame()
+    {
+        if (m_hasRenderFault)
+        {
+            Abandon();
+        }
     }
 
     void EditorPlaySession::FocusWindow()
@@ -121,21 +135,25 @@ namespace BrightBox3D::Editor
 
     void EditorPlaySession::RenderTo(RHI::CommandList& commands, RHI::Texture* backbuffer)
     {
-        if (!backbuffer || !IsActive())
+        if (backbuffer && IsActive() && !m_hasRenderFault)
         {
-            return;
+            m_hasRenderFault = !RunGuarded([&] { RenderLevel(commands, *backbuffer); });
         }
+    }
+
+    void EditorPlaySession::RenderLevel(RHI::CommandList& commands, RHI::Texture& backbuffer)
+    {
         Framework::Camera* camera = Framework::Camera::FindActive(*m_level);
         if (camera)
         {
-            Rendering::RenderView view = camera->BuildRenderView(backbuffer->GetWidth(), backbuffer->GetHeight(), PlayViewId);
-            m_application.GetRenderer().Render(commands, m_level.get(), view, backbuffer);
-            Framework::RenderCameraScreen(commands, *camera, *m_level, backbuffer, m_window.get());
+            Rendering::RenderView view = camera->BuildRenderView(backbuffer.GetWidth(), backbuffer.GetHeight(), PlayViewId);
+            m_application.GetRenderer().Render(commands, m_level.get(), view, &backbuffer);
+            Framework::RenderCameraScreen(commands, *camera, *m_level, &backbuffer, m_window.get());
         }
         else
         {
             RHI::RenderPassDesc pass;
-            pass.colors.push_back({ backbuffer, 0, 0, RHI::LoadAction::Clear, { 0.05f, 0.05f, 0.06f, 1.0f } });
+            pass.colors.push_back({ &backbuffer, 0, 0, RHI::LoadAction::Clear, { 0.05f, 0.05f, 0.06f, 1.0f } });
             commands.BeginRenderPass(pass);
             commands.EndRenderPass();
         }

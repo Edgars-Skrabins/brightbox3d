@@ -25,6 +25,7 @@ namespace BrightBox3D::Editor
         void Stop() override;
         void Tick(float deltaTime) override;
         void Render(RHI::CommandList& commands);
+        void FinishFrame();
         void RenderTo(RHI::CommandList& commands, RHI::Texture* target);
         RHI::Swapchain* GetSwapchain() const { return m_swapchain.get(); }
         bool WantsStop() const { return m_wantsStop; }
@@ -33,11 +34,15 @@ namespace BrightBox3D::Editor
 
     protected:
         void BeginGame() override;
+        void ReleaseView() override;
 
     private:
+        void RenderLevel(RHI::CommandList& commands, RHI::Texture& backbuffer);
+
         EditorApplication& m_application;
         std::unique_ptr<Platform::Window> m_window;
         std::unique_ptr<RHI::Swapchain> m_swapchain;
         bool m_wantsStop = false;
+        bool m_hasRenderFault = false;
     };
 }

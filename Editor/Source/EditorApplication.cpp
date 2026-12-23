@@ -35,6 +35,7 @@
 #include "Panels/TerminalPanel.h"
 #include "Platform/Input.h"
 #include "Platform/Shell.h"
+#include "Reflection/GameErrors.h"
 #include "Rendering/DebugDraw.h"
 #include "Rendering/TextureCapture.h"
 #include "Runtime/FrameClock.h"
@@ -364,6 +365,21 @@ namespace BrightBox3D::Editor
                 m_context.GetSelectionService().Select(selected->GetId());
             }
         }
+        m_hasStartupActions = m_options.build || m_options.play;
+    }
+
+    void EditorApplication::RunStartupActions()
+    {
+        if (!m_hasStartupActions)
+        {
+            return;
+        }
+        m_frameCount = 0;
+        if (m_hotReload->IsCompiling())
+        {
+            return;
+        }
+        m_hasStartupActions = false;
         if (m_options.build && m_context.GetProjectService().HasProject())
         {
             if (Core::Result<void, EditorError> built = GameBuilder::Build(m_context, GameBuilder::DefaultOutput(m_context)); !built)
@@ -649,7 +665,7 @@ namespace BrightBox3D::Editor
         ImGui::SetNextWindowSize(ImVec2(viewport->WorkSize.x, statusHeight));
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(ScaledMetric(EditorMetric::StatusBarPaddingX), ScaledMetric(EditorMetric::StatusBarPaddingY)));
         ImGui::Begin("##Status", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking);
-        StatusBar::Draw(GetDevice().GetName(), GetRenderer().GetStatistics(), m_context.GetLevelService().GetActiveLevel());
+        StatusBar::Draw(GetDevice().GetName(), GetRenderer().GetStatistics(), m_context.GetLevelService().GetActiveLevel(), m_playSession->GetInterruption());
         ImGui::End();
         ImGui::PopStyleVar();
     }
@@ -659,7 +675,9 @@ namespace BrightBox3D::Editor
         m_fileChanges.Process(m_context.GetProjectService(), *m_hotReload, m_context.GetScriptLibrary());
         m_hotReload->Update();
         m_unsavedChangesDialog.Update(m_context);
+        RunStartupActions();
         UpdatePlayMode(deltaTime);
+        HandleEditingErrors();
         Rendering::DebugDraw::Advance(deltaTime);
 
         if (EditorPreferences::Get().GetRevision() != m_themeRevision)
@@ -719,6 +737,21 @@ namespace BrightBox3D::Editor
         }
     }
 
+    void EditorApplication::HandleEditingErrors()
+    {
+        if (m_context.GetLevelService().IsPlaying())
+        {
+            return;
+        }
+        for (const Reflection::GameError& error : Reflection::GameErrors::Take())
+        {
+            if (error.kind == Reflection::GameErrorKind::Fault)
+            {
+                m_gameFaultDialog.Open();
+            }
+        }
+    }
+
     void EditorApplication::DrawEditor()
     {
         std::erase_if(m_panels, [](const std::unique_ptr<EditorPanel>& panel) { return !panel->IsOpen(); });
@@ -733,6 +766,8 @@ namespace BrightBox3D::Editor
         m_newLevelDialog.Draw(*this);
         m_createScriptDialog.Draw(*this);
         m_unsavedChangesDialog.Draw();
+        m_recoveryDialog.Draw(m_context);
+        m_gameFaultDialog.Draw(m_context, [this] { m_running = false; });
         if (m_context.GetProjectService().HasProject())
         {
             CommandRegistry::Get().DispatchShortcuts(CommandScope::Global);
@@ -767,6 +802,7 @@ namespace BrightBox3D::Editor
             SaveScreenshot(commands);
         }
         GetDevice().EndFrame(present);
+        m_playSession->FinishFrame();
         if (capture)
         {
             GetDevice().WaitIdle();

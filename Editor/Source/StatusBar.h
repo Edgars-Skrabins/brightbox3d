@@ -14,5 +14,5 @@ namespace BrightBox3D::Rendering
 
 namespace BrightBox3D::Editor::StatusBar
 {
-    void Draw(const std::string& deviceName, const Rendering::RenderStatistics& statistics, const Level::Level* level);
+    void Draw(const std::string& deviceName, const Rendering::RenderStatistics& statistics, const Level::Level* level, const std::string& interruption);
 }

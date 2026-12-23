@@ -7,6 +7,7 @@
 #include "EditorText.h"
 #include "Labels.h"
 #include "Level/LevelObject.h"
+#include "Reflection/GameCall.h"
 #include "Reflection/TypeRegistry.h"
 #include "Serialization/ObjectSerializer.h"
 #include "Theme.h"
@@ -55,13 +56,15 @@ namespace BrightBox3D::Editor
         ImGui::PopID();
     }
 
-    bool PropertyDrawer::IsVisible(const PropertyInfo& property, const EngineObject& object, const PropertyDrawOptions& options)
+    bool PropertyDrawer::IsVisible(const PropertyInfo& property, EngineObject& object, const PropertyDrawOptions& options)
     {
         if (options.filter && !options.filter(property))
         {
             return false;
         }
-        if (!object.IsPropertyVisible(property))
+        bool visible = true;
+        Reflection::GameCall::Invoke(object, Reflection::GameCallback::PropertyVisible, [&] { visible = object.IsPropertyVisible(property); });
+        if (!visible)
         {
             return false;
         }
@@ -302,8 +305,8 @@ namespace BrightBox3D::Editor
         }
         if (changed)
         {
-            object.OnPropertyEdited(property);
-            object.OnPropertiesChanged();
+            Reflection::GameCall::Invoke(object, Reflection::GameCallback::PropertyEdited, [&] { object.OnPropertyEdited(property); });
+            Reflection::GameCall::Run(object, Reflection::GameCallback::PropertiesChanged);
         }
         return changed;
     }

@@ -3,6 +3,7 @@
 #include "EditorCommandLine.h"
 #include "EditorContext.h"
 #include "FileChangeRouter.h"
+#include "GameFaultDialog.h"
 #include "CreateScriptDialog.h"
 #include "NewLevelDialog.h"
 #include "Scripts/PendingScriptComponent.h"
@@ -10,6 +11,7 @@
 #include "Platform/Window.h"
 #include "ProjectLauncher.h"
 #include "RecentProjects.h"
+#include "RecoveryDialog.h"
 #include "Runtime/RenderContext.h"
 #include "UnsavedChangesDialog.h"
 
@@ -130,6 +132,8 @@ namespace BrightBox3D::Editor
         void DrawDockSpace();
         void DrawEditor();
         void UpdatePlayMode(float deltaTime);
+        void HandleEditingErrors();
+        void RunStartupActions();
         void RenderFrame();
         void CloseProject();
         bool OpenProject(const std::filesystem::path& path);
@@ -157,6 +161,8 @@ namespace BrightBox3D::Editor
         NewLevelDialog m_newLevelDialog;
         CreateScriptDialog m_createScriptDialog;
         UnsavedChangesDialog m_unsavedChangesDialog;
+        RecoveryDialog m_recoveryDialog;
+        GameFaultDialog m_gameFaultDialog;
         PendingScriptComponent m_pendingScriptComponent;
         std::string m_lastTitle;
         bool m_resetLayout = false;
@@ -167,6 +173,7 @@ namespace BrightBox3D::Editor
         std::string m_iniPath;
         EditorOptions m_options;
         int m_exitAfterFrames = -1;
+        bool m_hasStartupActions = false;
         int m_frameCount = 0;
     };
 }

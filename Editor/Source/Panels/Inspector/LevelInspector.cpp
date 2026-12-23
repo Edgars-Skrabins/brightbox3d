@@ -109,6 +109,11 @@ namespace BrightBox3D::Editor::LevelInspector
         }
         Serialization::JsonValue& settings = LevelGameplaySettings::GetObjectSettings(entry, allocator);
         std::unique_ptr<Reflection::EngineObject> temporary(type->CreateInstance());
+        if (!temporary)
+        {
+            ImGui::TextColored(EditorColorVec4(EditorColor::Error), "%s", Text(EditorText::ScriptStopped));
+            return changed;
+        }
         Serialization::DeserializeProperties(*temporary, settings);
         PropertyDrawOptions options;
         options.instanceContext = false;

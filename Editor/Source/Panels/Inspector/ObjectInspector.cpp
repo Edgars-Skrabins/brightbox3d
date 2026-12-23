@@ -147,7 +147,8 @@ namespace BrightBox3D::Editor
         {
             hasProperties |= PropertyDrawer::IsVisible(*property, object, options);
         }
-        if (!hasProperties)
+        bool hasStopped = object.HasFailed() && context.GetLevelService().IsPlaying();
+        if (!hasProperties && !hasStopped)
         {
             return false;
         }
@@ -161,6 +162,10 @@ namespace BrightBox3D::Editor
             AddOverrideHandlers(options, context, object, nullptr);
         }
         ImGui::Indent(ScaledMetric(EditorMetric::PropertyIndent));
+        if (hasStopped)
+        {
+            ImGui::TextColored(EditorColorVec4(EditorColor::Error), "%s", Text(EditorText::ScriptStopped));
+        }
         bool changed = PropertyDrawer::DrawObject(object, options);
         ImGui::Unindent(ScaledMetric(EditorMetric::PropertyIndent));
         return changed;

@@ -4,9 +4,26 @@
 #include "EditorContext.h"
 #include "EditorText.h"
 #include "Level/LevelSerializer.h"
+#include "UI/ScreenRenderer.h"
+
+#include <algorithm>
 
 namespace BrightBox3D::Editor
 {
+    namespace
+    {
+        void AbandonLevelsExcept(const std::vector<Level::Level*>& existing)
+        {
+            for (Level::Level* level : Level::Level::GetAllLevels())
+            {
+                if (std::ranges::find(existing, level) == existing.end())
+                {
+                    Level::Level::Abandon(*level);
+                }
+            }
+        }
+    }
+
     PlaySession::PlaySession(EditorContext& context) : m_context(context)
     {
     }
@@ -27,11 +44,68 @@ namespace BrightBox3D::Editor
             return false;
         }
         m_keepChanges.clear();
-        m_level = Level::LevelSerializer::CloneLevel(*edit);
-        m_level->GetSettings().CopyFrom(edit->GetSettings(), m_level->GetSettings().GetAllocator());
-        BeginGame();
+        m_interruption.clear();
+        m_context.GetRecoveryService().Write();
+        Reflection::GameErrors::Take();
+        Reflection::GameErrors::ForgetReported();
+        std::vector<Level::Level*> existing = Level::Level::GetAllLevels();
+        bool started = RunGuarded([&]
+        {
+            m_level = Level::LevelSerializer::CloneLevel(*edit);
+            m_level->GetSettings().CopyFrom(edit->GetSettings(), m_level->GetSettings().GetAllocator());
+            BeginGame();
+        });
+        if (!started)
+        {
+            AbandonLevelsExcept(existing);
+            Abandon();
+            return false;
+        }
         Core::Log::Info(Text(EditorText::PlayModeStarted));
-        return true;
+        HandleGameErrors();
+        return IsActive();
+    }
+
+    void PlaySession::HandleGameErrors()
+    {
+        std::vector<Reflection::GameError> errors = Reflection::GameErrors::Take();
+        if (errors.empty() || !IsActive())
+        {
+            return;
+        }
+        if (std::ranges::any_of(errors, [](const Reflection::GameError& error) { return error.kind == Reflection::GameErrorKind::Fault; }))
+        {
+            Abandon();
+            return;
+        }
+        const Reflection::GameError& first = errors.front();
+        m_level->SetPaused(true);
+        m_interruption = Text(EditorText::PlayModePausedByError, first.typeName);
+        if (first.object.id.IsValid() && m_level->FindObject(first.object.id))
+        {
+            m_context.GetSelectionService().Select(first.object.id);
+        }
+    }
+
+    void PlaySession::Abandon()
+    {
+        ReleaseView();
+        if (m_level)
+        {
+            Level::Level::Abandon(*m_level);
+            static_cast<void>(m_level.release());
+        }
+        Level::LevelObjectLibrary::Get().Abandon();
+        UI::ScreenRenderer::Get().AbandonDocuments();
+        Reflection::GameErrors::Take();
+        if (!m_keepChanges.empty())
+        {
+            Core::Log::Warning(Text(EditorText::KeptChangesLost));
+            m_keepChanges.clear();
+        }
+        m_interruption = Text(EditorText::PlayModeStoppedByFault);
+        m_context.GetLevelService().BumpLevelRevision();
+        Core::Log::Warning(m_interruption);
     }
 
     void PlaySession::BeginGame()
@@ -45,21 +119,44 @@ namespace BrightBox3D::Editor
         {
             return;
         }
-        m_level->EndPlay();
+        bool stopped = RunGuarded([&]
+        {
+            m_level->EndPlay();
+            ApplyKeptChanges(*m_level);
+        });
+        if (!stopped)
+        {
+            Abandon();
+            return;
+        }
         std::unique_ptr<Level::Level> played = std::move(m_level);
-        ApplyKeptChanges(*played);
-        played.reset();
+        if (!RunGuarded([&] { played.reset(); }))
+        {
+            m_interruption = Text(EditorText::PlayModeStoppedByFault);
+        }
+        else
+        {
+            m_interruption.clear();
+        }
+        ReleaseView();
         m_keepChanges.clear();
+        Reflection::GameErrors::Take();
         m_context.GetLevelService().BumpLevelRevision();
         Core::Log::Info(Text(EditorText::PlayModeStopped));
     }
 
     void PlaySession::Tick(float deltaTime)
     {
-        if (IsActive())
+        if (!IsActive())
         {
-            m_level->Update(deltaTime);
+            return;
         }
+        if (!RunGuarded([&] { m_level->Update(deltaTime); }))
+        {
+            Abandon();
+            return;
+        }
+        HandleGameErrors();
     }
 
     void PlaySession::SetPaused(bool paused)
@@ -67,15 +164,22 @@ namespace BrightBox3D::Editor
         if (m_level)
         {
             m_level->SetPaused(paused);
+            m_interruption.clear();
         }
     }
 
     void PlaySession::Step()
     {
-        if (m_level)
+        if (!m_level)
         {
-            m_level->Step(m_level->GetFixedDeltaTime());
+            return;
         }
+        if (!RunGuarded([&] { m_level->Step(m_level->GetFixedDeltaTime()); }))
+        {
+            Abandon();
+            return;
+        }
+        HandleGameErrors();
     }
 
     void PlaySession::ToggleKeepChanges(const Core::Guid& id)

@@ -182,6 +182,10 @@ namespace BrightBox3D::Editor
         if (open)
         {
             ImGui::Indent(ScaledMetric(EditorMetric::PropertyIndent));
+            if (component.HasFailed() && m_application.GetContext().GetLevelService().IsPlaying())
+            {
+                ImGui::TextColored(EditorColorVec4(EditorColor::Error), "%s", Text(EditorText::ScriptStopped));
+            }
             changed |= DrawProperties(object, component);
             ImGui::Unindent(ScaledMetric(EditorMetric::PropertyIndent));
         }

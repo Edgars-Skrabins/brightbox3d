@@ -2,8 +2,11 @@
 
 #include "Core/Guid.h"
 #include "Level/Level.h"
+#include "Reflection/GameCall.h"
 
 #include <memory>
+#include <optional>
+#include <string>
 #include <unordered_set>
 
 namespace BrightBox3D::Editor
@@ -24,6 +27,7 @@ namespace BrightBox3D::Editor
         Level::Level* GetLevel() const { return m_level.get(); }
         bool IsPaused() const { return m_level && m_level->IsPaused(); }
         void SetPaused(bool paused);
+        const std::string& GetInterruption() const { return m_interruption; }
         void Step();
 
         void ToggleKeepChanges(const Core::Guid& id);
@@ -31,10 +35,25 @@ namespace BrightBox3D::Editor
 
     protected:
         virtual void BeginGame();
+        virtual void ReleaseView() {}
+        void HandleGameErrors();
+        void Abandon();
+
+        template <typename Function>
+        bool RunGuarded(Function&& step)
+        {
+            if (std::optional<Core::Fault> fault = Core::FaultGuard::Run(step))
+            {
+                Reflection::GameCall::ReportStepFault(*fault);
+                return false;
+            }
+            return true;
+        }
         void ApplyKeptChanges(Level::Level& playedLevel);
 
         EditorContext& m_context;
         std::unique_ptr<Level::Level> m_level;
         std::unordered_set<Core::Guid> m_keepChanges;
+        std::string m_interruption;
     };
 }
