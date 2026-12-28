@@ -6,9 +6,12 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <barrier>
 #include <filesystem>
+#include <memory>
 #include <optional>
 #include <string>
+#include <thread>
 #include <vector>
 
 using namespace BrightBox3D;
@@ -51,6 +54,12 @@ namespace
     private:
         std::filesystem::path m_root;
     };
+
+    size_t CountFiles(const std::filesystem::path& folder)
+    {
+        std::filesystem::recursive_directory_iterator files(folder);
+        return static_cast<size_t>(std::count_if(begin(files), end(files), [](const std::filesystem::directory_entry& entry) { return entry.is_regular_file(); }));
+    }
 
     bool Contains(const std::vector<Core::Guid>& guids, const Core::Guid& guid)
     {
@@ -150,7 +159,7 @@ TEST(AssetDatabaseTests, CopiedMetaGetsNewGuidButExternalMovesKeepTheirs)
     EXPECT_EQ(database.FindRecordByPath("Old/Child.css"), nullptr);
 }
 
-TEST(AssetDatabaseTests, DeletedAssetRemovesFileMetaAndRecord)
+TEST(AssetDatabaseTests, FilesDeletedOnDiskDisappearFromTheDatabase)
 {
     AssetProject project;
     ASSERT_TRUE(project.Write("Doomed.css", "a {}"));
@@ -160,17 +169,74 @@ TEST(AssetDatabaseTests, DeletedAssetRemovesFileMetaAndRecord)
     Core::Guid file = project.GuidOf("Doomed.css");
     Core::Guid folder = project.GuidOf("Folder");
     Core::Guid inner = project.GuidOf("Folder/Inner.css");
+    ASSERT_TRUE(database.LoadAsset(file));
+    size_t cookedFiles = CountFiles(database.GetCookedDirectory());
+    ASSERT_GT(cookedFiles, 0u);
 
-    ASSERT_TRUE(database.DeleteAsset(file));
+    std::filesystem::remove(project.Assets() / "Doomed.css");
+    std::filesystem::remove(project.Assets() / "Doomed.css.meta");
+    std::filesystem::remove_all(project.Assets() / "Folder");
+    std::filesystem::remove(project.Assets() / "Folder.meta");
+    database.Refresh();
+
     EXPECT_EQ(database.FindRecord(file), nullptr);
-    EXPECT_FALSE(std::filesystem::exists(project.Assets() / "Doomed.css"));
-    EXPECT_FALSE(std::filesystem::exists(project.Assets() / "Doomed.css.meta"));
-
-    ASSERT_TRUE(database.DeleteAsset(folder));
+    EXPECT_EQ(database.FindLoaded(file), nullptr);
     EXPECT_EQ(database.FindRecord(folder), nullptr);
     EXPECT_EQ(database.FindRecord(inner), nullptr);
-    EXPECT_FALSE(std::filesystem::exists(project.Assets() / "Folder"));
-    EXPECT_FALSE(database.DeleteAsset(file));
+    EXPECT_EQ(CountFiles(database.GetCookedDirectory()), cookedFiles - 1);
+}
+
+TEST(AssetDatabaseTests, MoveIsUndoneWhenTheMetaCannotFollow)
+{
+    AssetProject project;
+    ASSERT_TRUE(project.Write("A.css", "a {}"));
+    ASSERT_TRUE(project.Open());
+    AssetDatabase& database = AssetDatabase::Get();
+    Core::Guid guid = project.GuidOf("A.css");
+    std::filesystem::create_directories(project.Assets() / "B.css.meta" / "Blocker");
+
+    EXPECT_FALSE(database.MoveAsset(guid, "B.css"));
+    EXPECT_TRUE(std::filesystem::exists(project.Assets() / "A.css"));
+    EXPECT_TRUE(std::filesystem::exists(project.Assets() / "A.css.meta"));
+    EXPECT_FALSE(std::filesystem::exists(project.Assets() / "B.css"));
+    database.Refresh();
+    EXPECT_EQ(project.GuidOf("A.css"), guid);
+}
+
+TEST(AssetDatabaseTests, ConcurrentLoadsShareOneAsset)
+{
+    constexpr int AssetCount = 20;
+    constexpr size_t ThreadCount = 8;
+    AssetProject project;
+    for (int index = 0; index < AssetCount; ++index)
+    {
+        ASSERT_TRUE(project.Write("Style" + std::to_string(index) + ".css", "a {}"));
+    }
+    ASSERT_TRUE(project.Open());
+    for (int index = 0; index < AssetCount; ++index)
+    {
+        Core::Guid guid = project.GuidOf("Style" + std::to_string(index) + ".css");
+        std::barrier start(static_cast<std::ptrdiff_t>(ThreadCount));
+        std::vector<std::shared_ptr<Asset>> loaded(ThreadCount);
+        std::vector<std::thread> threads;
+        for (size_t thread = 0; thread < ThreadCount; ++thread)
+        {
+            threads.emplace_back([&, thread]
+            {
+                start.arrive_and_wait();
+                if (Core::Result<std::shared_ptr<Asset>> asset = AssetDatabase::Get().LoadAsset(guid))
+                {
+                    loaded[thread] = *asset;
+                }
+            });
+        }
+        for (std::thread& thread : threads)
+        {
+            thread.join();
+        }
+        ASSERT_NE(loaded[0], nullptr);
+        EXPECT_EQ(std::ranges::count(loaded, loaded[0]), static_cast<std::ptrdiff_t>(ThreadCount));
+    }
 }
 
 TEST(AssetDatabaseTests, DuplicatedAssetsGetNumberedCopiesWithNewGuids)

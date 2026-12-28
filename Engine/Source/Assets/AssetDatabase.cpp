@@ -141,20 +141,6 @@ namespace BrightBox3D::Assets
         m_records[record.guid] = std::move(record);
     }
 
-    void AssetDatabase::RemoveRecord(const Core::Guid& guid)
-    {
-        auto it = m_records.find(guid);
-        if (it == m_records.end())
-        {
-            return;
-        }
-        m_pathIndex.erase(it->second.path);
-        m_records.erase(it);
-        m_loaded.erase(guid);
-        std::error_code error;
-        std::filesystem::remove(CookedPathFor(guid), error);
-    }
-
     AssetRecord AssetDatabase::DescribeAsset(const std::filesystem::path& path, AssetType type, const Core::Guid& guid) const
     {
         AssetRecord record;
@@ -231,6 +217,8 @@ namespace BrightBox3D::Assets
                 removed.push_back(it->first);
                 m_pathIndex.erase(it->second.path);
                 m_loaded.erase(it->first);
+                std::error_code error;
+                std::filesystem::remove(CookedPathFor(it->first), error);
                 it = m_records.erase(it);
             }
             else

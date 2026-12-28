@@ -25,7 +25,7 @@ namespace BrightBox3D::Platform::Shell
 
     Core::Result<void> MoveToTrash(const std::filesystem::path& path)
     {
-        std::wstring from = path.wstring();
+        std::wstring from = std::filesystem::path(path).make_preferred().wstring();
         from.push_back(L'\0');
         SHFILEOPSTRUCTW operation{};
         operation.wFunc = FO_DELETE;

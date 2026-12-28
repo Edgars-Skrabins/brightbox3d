@@ -72,16 +72,20 @@ namespace BrightBox3D::Assets
         std::vector<uint8_t> payload;
         if (!ReadCookedPayload(record, *importer, payload))
         {
+            std::lock_guard<std::recursive_mutex> cooking(m_cookMutex);
             if (m_mode == AssetDatabaseMode::Cooked)
             {
                 return Core::Error(Core::EngineText::AssetLoadFailed, record.path, Core::Text(Core::EngineText::MissingCookedData));
             }
-            Core::Result<std::vector<uint8_t>> cooked = CookAsset(record);
-            if (!cooked)
+            if (!ReadCookedPayload(record, *importer, payload))
             {
-                return Core::Error(Core::EngineText::AssetLoadFailed, record.path, cooked.GetError().GetText());
+                Core::Result<std::vector<uint8_t>> cooked = CookAsset(record);
+                if (!cooked)
+                {
+                    return Core::Error(Core::EngineText::AssetLoadFailed, record.path, cooked.GetError().GetText());
+                }
+                payload = std::move(*cooked);
             }
-            payload = std::move(*cooked);
         }
 
         Core::Result<std::shared_ptr<Asset>> loaded = importer->Load(record, payload.data(), payload.size());
@@ -92,8 +96,7 @@ namespace BrightBox3D::Assets
         std::shared_ptr<Asset> asset = std::move(*loaded);
         asset->SetIdentity(guid, AssetStem(std::filesystem::path(record.path).filename().string()), record.path, record.type);
         std::lock_guard<std::mutex> lock(m_mutex);
-        m_loaded[guid] = asset;
-        return asset;
+        return m_loaded.try_emplace(guid, asset).first->second;
     }
 
     std::shared_ptr<Asset> AssetDatabase::FindLoaded(const Core::Guid& guid) const

@@ -57,6 +57,7 @@ namespace BrightBox3D::Assets
         {
             return Core::Error(Core::EngineText::NoImporter, AssetTypeName(record.type));
         }
+        std::lock_guard<std::recursive_mutex> cooking(m_cookMutex);
         std::unique_ptr<Reflection::EngineObject> settings = LoadImportSettings(record);
         Core::Result<std::vector<uint8_t>> payload = importer->Cook(record, GetAbsolutePath(record), settings.get());
         if (!payload)

@@ -1,11 +1,13 @@
 #include "Panels/Assets/AssetActions.h"
 
 #include "Assets/AssetDatabase.h"
+#include "Core/EngineText.h"
 #include "Core/Log.h"
 #include "DragDrop.h"
 #include "EditorApplication.h"
 #include "EditorText.h"
 #include "Panels/Assets/AssetsFolderTree.h"
+#include "Platform/Shell.h"
 
 #include <imgui.h>
 
@@ -105,10 +107,33 @@ namespace BrightBox3D::Editor::AssetActions
         std::string extension(Assets::MatchedExtension(record.type, record.name));
         std::string parent = ParentFolder(record.path);
         std::string target = (parent.empty() ? "" : parent + "/") + name + extension;
-        if (!Assets::AssetDatabase::Get().MoveAsset(record.guid, target))
+        Move(record.guid, target);
+    }
+
+    void Move(const Core::Guid& asset, const std::string& target)
+    {
+        if (!Assets::AssetDatabase::Get().MoveAsset(asset, target))
         {
-            Core::Log::Error(Text(EditorText::RenameFailed, target));
+            Core::Log::Error(Text(EditorText::MoveAssetFailed, target));
         }
+    }
+
+    Core::Result<void> Delete(const Core::Guid& asset)
+    {
+        Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
+        const Assets::AssetRecord* record = database.FindRecord(asset);
+        if (!record)
+        {
+            return Core::Error(Core::EngineText::AssetNotFound, asset.ToString());
+        }
+        std::filesystem::path path = database.GetAbsolutePath(*record);
+        Core::Result<void> deleted = Platform::Shell::MoveToTrash(path);
+        if (deleted)
+        {
+            deleted = Platform::Shell::MoveToTrash(database.MetaPathFor(path));
+            database.Refresh();
+        }
+        return deleted;
     }
 
     void ShowInFileBrowser(EditorApplication& application, const AssetsTarget& target)
@@ -154,7 +179,7 @@ namespace BrightBox3D::Editor::AssetActions
             const Assets::AssetRecord* record = database.FindRecord(*dragged);
             if (record && !database.IsBuiltin(*dragged) && record->path != folder && ParentFolder(record->path) != folder)
             {
-                database.MoveAsset(*dragged, (folder.empty() ? "" : folder + "/") + record->name);
+                Move(*dragged, (folder.empty() ? "" : folder + "/") + record->name);
             }
         }
         ImGui::EndDragDropTarget();

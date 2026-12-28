@@ -64,6 +64,7 @@ namespace BrightBox3D::Assets
         std::filesystem::path GetCacheDirectory() const { return m_projectRoot / CacheFolder; }
         std::filesystem::path GetCookedDirectory() const;
         std::filesystem::path GetAbsolutePath(const AssetRecord& record) const;
+        std::filesystem::path MetaPathFor(const std::filesystem::path& absolutePath) const;
 
         void Refresh();
         void ProcessFileChanges(const std::vector<std::filesystem::path>& changedPaths);
@@ -102,7 +103,6 @@ namespace BrightBox3D::Assets
         bool SaveJsonAsset(const Core::Guid& guid, const Serialization::JsonValue& content);
         bool WriteSourceFile(const Core::Guid& guid, const std::string& content);
         bool MoveAsset(const Core::Guid& guid, const std::string& newRelativePath);
-        bool DeleteAsset(const Core::Guid& guid);
         Core::Guid DuplicateAsset(const Core::Guid& guid);
         std::string MakeUniquePath(const std::string& relativePath) const;
 
@@ -124,7 +124,6 @@ namespace BrightBox3D::Assets
     private:
         AssetDatabase();
 
-        std::filesystem::path MetaPathFor(const std::filesystem::path& absolutePath) const;
         void ReportDamagedMeta(const std::filesystem::path& metaPath);
         bool ReadOrCreateMeta(const std::filesystem::path& absolutePath, AssetType type, Core::Guid& guid);
         std::filesystem::path CookedPathFor(const Core::Guid& guid) const;
@@ -139,12 +138,12 @@ namespace BrightBox3D::Assets
         std::vector<Core::Guid> RemoveMissing(const std::unordered_set<Core::Guid>& seen);
         std::shared_ptr<Asset> LoadBuiltin(const Core::Guid& guid);
         bool ReadCookedPayload(const AssetRecord& record, const AssetImporter& importer, std::vector<uint8_t>& payload);
-        void RemoveRecord(const Core::Guid& guid);
         void LoadCookedManifest();
         void SaveCookedManifest() const;
         void RegisterDefaultImporters();
 
         mutable std::mutex m_mutex;
+        std::recursive_mutex m_cookMutex;
         bool m_isOpen = false;
         AssetDatabaseMode m_mode = AssetDatabaseMode::Editor;
         std::filesystem::path m_projectRoot;

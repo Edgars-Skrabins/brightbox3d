@@ -2,11 +2,13 @@
 
 #include "Assets/AssetDatabase.h"
 #include "Commands/CommandRegistry.h"
+#include "Core/Log.h"
 #include "EditorApplication.h"
 #include "EditorPreferences.h"
 #include "EditorText.h"
 #include "EditorWindows.h"
 #include "Labels.h"
+#include "Panels/Assets/AssetActions.h"
 #include "Panels/Assets/AssetFileImport.h"
 #include "Panels/Assets/AssetsFolderTree.h"
 #include "Panels/Assets/ScriptActions.h"
@@ -97,8 +99,11 @@ namespace BrightBox3D::Editor
         ImGui::TextUnformatted(Text(EditorText::DeleteAssetConfirm, record ? record->path : std::string()).c_str());
         if (ImGui::Button(Text(EditorText::Delete), ImVec2(ScaledMetric(EditorMetric::DialogButtonWidth), 0)))
         {
-            database.DeleteAsset(m_state.pendingDelete);
-            if (selection.GetSelectedAsset() == m_state.pendingDelete)
+            if (Core::Result<void> deleted = AssetActions::Delete(m_state.pendingDelete); !deleted)
+            {
+                Core::Log::Error(deleted.GetError().GetText());
+            }
+            else if (selection.GetSelectedAsset() == m_state.pendingDelete)
             {
                 selection.SelectAsset({});
             }

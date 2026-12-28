@@ -132,6 +132,11 @@ namespace BrightBox3D::Assets
             return false;
         }
         std::filesystem::rename(MetaPathFor(from), MetaPathFor(to), error);
+        if (error)
+        {
+            std::filesystem::rename(to, from, error);
+            return false;
+        }
         Refresh();
         return true;
     }
@@ -165,31 +170,5 @@ namespace BrightBox3D::Assets
         Refresh();
         const AssetRecord* duplicate = FindRecordByPath(targetPath);
         return duplicate ? duplicate->guid : Core::Guid{};
-    }
-
-    bool AssetDatabase::DeleteAsset(const Core::Guid& guid)
-    {
-        const AssetRecord* record = FindRecord(guid);
-        if (!record)
-        {
-            return false;
-        }
-        std::filesystem::path path = GetAbsolutePath(*record);
-        std::error_code error;
-        if (record->type == AssetType::Folder)
-        {
-            std::filesystem::remove_all(path, error);
-        }
-        else
-        {
-            std::filesystem::remove(path, error);
-        }
-        std::filesystem::remove(MetaPathFor(path), error);
-        {
-            std::lock_guard<std::mutex> lock(m_mutex);
-            RemoveRecord(guid);
-        }
-        Refresh();
-        return true;
     }
 }
