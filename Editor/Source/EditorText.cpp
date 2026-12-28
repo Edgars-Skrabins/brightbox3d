@@ -316,6 +316,7 @@ namespace BrightBox3D::Editor
             { "ScriptPathExists", "'{}' already exists", 1 },
             { "ScriptFileFailed", "'{}' failed: {}", 2 },
             { "ScriptWriteFailed", "Cannot write '{}'", 1 },
+            { "ScriptReadFailed", "Cannot read '{}'", 1 },
             { "ScriptNameInvalid", "'{}' is not a valid C++ class name", 1 },
             { "ScriptNameTaken", "A class named '{}' already exists", 1 },
             { "ScriptTemplateMissing", "Script template '{}' is missing", 1 },

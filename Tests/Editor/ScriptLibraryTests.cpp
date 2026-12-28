@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -209,20 +210,62 @@ TEST_F(ScriptLibraryTests, CreatingAScriptWritesBothFilesIntoItsFolder)
     EXPECT_EQ(taken.GetError().GetId(), Editor::EditorText::ScriptNameTaken);
 }
 
-TEST_F(ScriptLibraryTests, RenamingKeepsTheFolderAndLeavesOtherScriptsAlone)
+TEST_F(ScriptLibraryTests, RenamingKeepsTheFolderAndUpdatesOtherScripts)
 {
     ASSERT_TRUE(Tests::Succeeded(Editor::ScriptFiles::CreateScript(m_root, "Enemies", "Grunt", Editor::ScriptTemplate::Character)));
     Write("Spawner.h");
-    Core::FileSystem::WriteText(m_root / "Spawner.h", "#include \"Enemies/Grunt.h\"\nGrunt* m_grunt;\n");
+    Core::FileSystem::WriteText(m_root / "Spawner.h", "#include \"Enemies/Grunt.h\"\nGrunt* m_grunt;\nGruntling* m_other = Find(\"Grunt\");\n");
     m_library.Refresh();
     ASSERT_TRUE(Tests::Succeeded(Editor::ScriptFiles::RenameScript(*m_library.FindByClass("Grunt"), "Brute", m_library)));
     m_library.Refresh();
     EXPECT_EQ(ClassesIn("Enemies"), std::vector<std::string>{ "Brute" });
-    EXPECT_EQ(*Core::FileSystem::ReadText(m_root / "Spawner.h"), "#include \"Enemies/Grunt.h\"\nGrunt* m_grunt;\n");
+    EXPECT_EQ(*Core::FileSystem::ReadText(m_root / "Spawner.h"), "#include \"Enemies/Brute.h\"\nBrute* m_grunt;\nGruntling* m_other = Find(\"Grunt\");\n");
 
     std::string before = *Core::FileSystem::ReadText(m_library.FindByClass("Brute")->source);
     ASSERT_TRUE(Tests::Succeeded(Editor::ScriptFiles::RenameScript(*m_library.FindByClass("Brute"), "Brute", m_library)));
     EXPECT_EQ(*Core::FileSystem::ReadText(m_library.FindByClass("Brute")->source), before);
+}
+
+TEST_F(ScriptLibraryTests, RenamingAHeaderOnlyScriptStillAddsARedirect)
+{
+    Core::FileSystem::WriteText(m_root / "Grunt.h", "class Grunt {};\n");
+    m_library.Refresh();
+    ASSERT_TRUE(Tests::Succeeded(Editor::ScriptFiles::RenameScript(*m_library.FindByClass("Grunt"), "Brute", m_library)));
+    EXPECT_EQ(*Core::FileSystem::ReadText(m_root / "Brute.h"), "class Brute {};\n");
+    std::string source = *Core::FileSystem::ReadText(m_root / "Brute.cpp");
+    EXPECT_NE(source.find("#include \"Brute.h\""), std::string::npos);
+    EXPECT_NE(source.find("TypeRedirectRegistration<Brute>"), std::string::npos);
+    EXPECT_NE(source.find("(\"Grunt\")"), std::string::npos);
+}
+
+TEST_F(ScriptLibraryTests, ARenameThatCannotFinishChangesNothing)
+{
+    ASSERT_TRUE(Tests::Succeeded(Editor::ScriptFiles::CreateScript(m_root, "", "Grunt", Editor::ScriptTemplate::Component)));
+    std::string header = *Core::FileSystem::ReadText(m_root / "Grunt.h");
+    std::string source = *Core::FileSystem::ReadText(m_root / "Grunt.cpp");
+    std::filesystem::create_directories(m_root / "Brute.cpp");
+    m_library.Refresh();
+    ScriptEntry script = *m_library.FindByClass("Grunt");
+    auto expectUnchanged = [&]
+    {
+        EXPECT_EQ(Core::FileSystem::ReadText(m_root / "Grunt.h"), header);
+        EXPECT_EQ(Core::FileSystem::ReadText(m_root / "Grunt.cpp"), source);
+        EXPECT_FALSE(std::filesystem::exists(m_root / "Brute.h"));
+    };
+    Core::Result<void, Editor::EditorError> renamed = Editor::ScriptFiles::RenameScript(script, "Brute", m_library);
+    ASSERT_FALSE(renamed);
+    EXPECT_EQ(renamed.GetError().GetId(), Editor::EditorText::ScriptPathExists);
+    expectUnchanged();
+#if defined(_WIN32)
+    std::filesystem::remove(m_root / "Brute.cpp");
+    std::ifstream openElsewhere(m_root / "Grunt.cpp");
+    renamed = Editor::ScriptFiles::RenameScript(script, "Brute", m_library);
+    openElsewhere.close();
+    ASSERT_FALSE(renamed);
+    EXPECT_EQ(renamed.GetError().GetId(), Editor::EditorText::ScriptFileFailed);
+    expectUnchanged();
+    EXPECT_FALSE(std::filesystem::exists(m_root / "Brute.cpp"));
+#endif
 }
 
 TEST_F(ScriptLibraryTests, NewFoldersGetUniqueNamesInsideTheirParent)

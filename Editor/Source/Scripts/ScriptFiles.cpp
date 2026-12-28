@@ -8,8 +8,8 @@
 
 #include <cctype>
 #include <regex>
-
 #include <system_error>
+#include <vector>
 
 namespace BrightBox3D::Editor::ScriptFiles
 {
@@ -27,6 +27,154 @@ namespace BrightBox3D::Editor::ScriptFiles
             if (error)
             {
                 return EditorError(EditorText::ScriptFileFailed, from.filename().string(), error.message());
+            }
+            return {};
+        }
+
+        struct FileChange
+        {
+            std::filesystem::path from;
+            std::filesystem::path to;
+            std::string before;
+            std::string after;
+        };
+
+        void UndoChanges(const std::vector<FileChange>& changes)
+        {
+            std::error_code error;
+            for (const FileChange& change : changes)
+            {
+                if (change.to != change.from)
+                {
+                    std::filesystem::remove(change.to, error);
+                }
+                if (!change.from.empty())
+                {
+                    Core::FileSystem::WriteText(change.from, change.before);
+                }
+            }
+        }
+
+        Core::Result<void, EditorError> ApplyChanges(const std::vector<FileChange>& changes)
+        {
+            std::error_code error;
+            for (const FileChange& change : changes)
+            {
+                if (change.to != change.from && std::filesystem::exists(change.to, error))
+                {
+                    return EditorError(EditorText::ScriptPathExists, change.to.filename().string());
+                }
+            }
+            for (const FileChange& change : changes)
+            {
+                if (!Core::FileSystem::WriteText(change.to, change.after))
+                {
+                    UndoChanges(changes);
+                    return EditorError(EditorText::ScriptWriteFailed, change.to.filename().string());
+                }
+            }
+            for (const FileChange& change : changes)
+            {
+                if (change.to != change.from && !change.from.empty() && !std::filesystem::remove(change.from, error))
+                {
+                    UndoChanges(changes);
+                    return EditorError(EditorText::ScriptFileFailed, change.from.filename().string(), error.message());
+                }
+            }
+            return {};
+        }
+
+        bool IsWordCharacter(char character)
+        {
+            return std::isalnum(static_cast<unsigned char>(character)) || character == '_';
+        }
+
+        std::string ReplaceWordOutsideStrings(const std::string& text, const std::string& oldWord, const std::string& newWord)
+        {
+            std::string result;
+            bool isQuoted = false;
+            for (size_t index = 0; index < text.size();)
+            {
+                size_t end = index;
+                while (end < text.size() && IsWordCharacter(text[end]))
+                {
+                    ++end;
+                }
+                if (end > index)
+                {
+                    std::string word = text.substr(index, end - index);
+                    result += word == oldWord && !isQuoted ? newWord : word;
+                    index = end;
+                    continue;
+                }
+                bool isEscape = isQuoted && text[index] == '\\' && index + 1 < text.size();
+                if (text[index] == '"' && (isQuoted || index == 0 || text[index - 1] != '\''))
+                {
+                    isQuoted = !isQuoted;
+                }
+                else if (text[index] == '\n')
+                {
+                    isQuoted = false;
+                }
+                size_t length = isEscape ? 2 : 1;
+                result += text.substr(index, length);
+                index += length;
+            }
+            return result;
+        }
+
+        std::string RenameClassIn(const std::string& text, const std::string& oldName, const std::string& newName)
+        {
+            std::regex include("(#[ \\t]*include[ \\t]*\"(?:[^\"\\n]*/)?)" + oldName + "(\\" + ScriptLibrary::HeaderExtension + "\")");
+            return ReplaceWordOutsideStrings(std::regex_replace(text, include, "$1" + newName + "$2"), oldName, newName);
+        }
+
+        Core::Result<std::vector<FileChange>, EditorError> PlanRename(const ScriptEntry& script, const std::string& newName, ScriptLibrary& library)
+        {
+            std::vector<FileChange> changes;
+            for (const ScriptEntry& other : library.GetScripts())
+            {
+                for (const std::filesystem::path& file : { other.header, other.source })
+                {
+                    if (file.empty())
+                    {
+                        continue;
+                    }
+                    std::optional<std::string> text = Core::FileSystem::ReadText(file);
+                    if (!text)
+                    {
+                        return EditorError(EditorText::ScriptReadFailed, file.filename().string());
+                    }
+                    bool isRenamed = file == script.header || file == script.source;
+                    FileChange change{ file, isRenamed ? file.parent_path() / (newName + file.extension().string()) : file, *text, RenameClassIn(*text, script.className, newName) };
+                    if (change.to != change.from || change.after != change.before)
+                    {
+                        changes.push_back(std::move(change));
+                    }
+                }
+            }
+            return changes;
+        }
+
+        Core::Result<void, EditorError> AddRedirect(std::vector<FileChange>& changes, const ScriptEntry& script, const std::string& newName)
+        {
+            Core::Result<std::string, EditorError> redirect = RenderTypeRedirect(newName, script.className);
+            if (!redirect)
+            {
+                return redirect.GetError();
+            }
+            if (script.source.empty())
+            {
+                std::string include = std::string("#include \"") + newName + ScriptLibrary::HeaderExtension + "\"\n";
+                changes.push_back({ {}, script.header.parent_path() / (newName + ScriptLibrary::SourceExtension), {}, include + *redirect });
+                return {};
+            }
+            for (FileChange& change : changes)
+            {
+                if (change.from == script.source)
+                {
+                    change.after += *redirect;
+                }
             }
             return {};
         }
@@ -181,41 +329,16 @@ namespace BrightBox3D::Editor::ScriptFiles
         {
             return valid;
         }
-        std::regex word("\\b" + script.className + "\\b");
-        for (const std::filesystem::path& file : { script.header, script.source })
+        Core::Result<std::vector<FileChange>, EditorError> changes = PlanRename(script, newName, library);
+        if (!changes)
         {
-            if (file.empty())
-            {
-                continue;
-            }
-            std::filesystem::path target = file.parent_path() / (newName + file.extension().string());
-            std::error_code error;
-            if (std::filesystem::exists(target, error))
-            {
-                return EditorError(EditorText::ScriptPathExists, target.filename().string());
-            }
-            std::optional<std::string> text = Core::FileSystem::ReadText(file);
-            if (!text)
-            {
-                return EditorError(EditorText::ScriptWriteFailed, file.filename().string());
-            }
-            std::string renamed = std::regex_replace(*text, word, newName);
-            if (file == script.source)
-            {
-                Core::Result<std::string, EditorError> redirect = RenderTypeRedirect(newName, script.className);
-                if (!redirect)
-                {
-                    return redirect.GetError();
-                }
-                renamed += *redirect;
-            }
-            if (!Core::FileSystem::WriteText(target, renamed))
-            {
-                return EditorError(EditorText::ScriptWriteFailed, target.filename().string());
-            }
-            std::filesystem::remove(file, error);
+            return changes.GetError();
         }
-        return {};
+        if (Core::Result<void, EditorError> redirected = AddRedirect(*changes, script, newName); !redirected)
+        {
+            return redirected;
+        }
+        return ApplyChanges(*changes);
     }
 
     Core::Result<void, EditorError> DeleteScript(const ScriptEntry& script)

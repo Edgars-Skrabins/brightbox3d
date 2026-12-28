@@ -319,6 +319,7 @@ namespace BrightBox3D::Editor
         ScriptPathExists,
         ScriptFileFailed,
         ScriptWriteFailed,
+        ScriptReadFailed,
         ScriptNameInvalid,
         ScriptNameTaken,
         ScriptTemplateMissing,

@@ -75,7 +75,7 @@ To be confirmed through §5.
 
 ### 6.4 Rename and delete
 
-- Rename: the new name follows the same validation. Both files are renamed, whole-word occurrences of the old class name in the two files are replaced, and a `Reflection::TypeRedirectRegistration<NewName> s_redirect("OldName");` line is added to the `.cpp`, so saved objects keep loading.
+- Rename: the new name follows the same validation. Both files are renamed, whole-word occurrences of the old class name are replaced in every script, and a `Reflection::TypeRedirectRegistration<NewName> s_redirect("OldName");` line is added to the `.cpp`, so saved objects keep loading.
 - Delete: a confirmation dialog names the class; both files are deleted (moved to the Trash).
 
 ### 6.5 Builtin engine classes
