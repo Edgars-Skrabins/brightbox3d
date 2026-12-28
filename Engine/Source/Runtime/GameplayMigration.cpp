@@ -9,10 +9,9 @@
 
 namespace BrightBox3D::Runtime
 {
-    bool MigrateLegacyGameplaySettings(Project& project)
+    Core::Result<void> MigrateLegacyGameplaySettings(Project& project)
     {
         Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
-        bool migrated = false;
         for (const Assets::AssetRecord& record : database.GetRecords(Assets::AssetType::Level))
         {
             Serialization::JsonDocument document;
@@ -27,17 +26,21 @@ namespace BrightBox3D::Runtime
             }
             if (Framework::LevelGameplaySettings::MigrateLegacySettings(document[Level::LevelFileSchema::Settings], project.GetLegacyGameMode(), allocator))
             {
-                database.SaveJsonAsset(record.guid, document);
+                if (!database.SaveJsonAsset(record.guid, document))
+                {
+                    return Core::Error(Core::EngineText::GameModeMigrationFailed, record.name);
+                }
                 Core::Log::Info(Core::Text(Core::EngineText::GameModeMigrated, record.name));
-                migrated = true;
             }
         }
         if (project.GetLegacyGameMode())
         {
             project.ClearLegacyGameMode();
-            project.Save();
-            migrated = true;
+            if (!project.Save())
+            {
+                return Core::Error(Core::EngineText::ProjectWriteFailed);
+            }
         }
-        return migrated;
+        return {};
     }
 }

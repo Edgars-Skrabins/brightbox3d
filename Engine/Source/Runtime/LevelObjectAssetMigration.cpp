@@ -15,18 +15,19 @@ namespace BrightBox3D::Runtime
 {
     namespace
     {
-        void SetString(const std::filesystem::path& path, const char* key, const char* value)
+        bool SetString(const std::filesystem::path& path, const char* key, const char* value)
         {
             Serialization::JsonDocument document;
-            if (Serialization::LoadJsonFile(path, document) && document.IsObject())
+            if (!Serialization::LoadJsonFile(path, document) || !document.IsObject())
             {
-                Serialization::SetMember(document, key, Serialization::JsonValue(value, document.GetAllocator()), document.GetAllocator());
-                Serialization::SaveJsonFile(path, document);
+                return true;
             }
+            Serialization::SetMember(document, key, Serialization::JsonValue(value, document.GetAllocator()), document.GetAllocator());
+            return Serialization::SaveJsonFile(path, document);
         }
     }
 
-    int MigrateLegacyLevelObjectAssets(const Project& project)
+    Core::Result<int> MigrateLegacyLevelObjectAssets(const Project& project)
     {
         std::error_code error;
         std::vector<std::filesystem::path> legacy;
@@ -37,6 +38,10 @@ namespace BrightBox3D::Runtime
                 legacy.push_back(it->path());
             }
         }
+        if (error)
+        {
+            return Core::Error(Core::EngineText::ProjectCopyFailed, project.GetAssetsDirectory().generic_string(), error.message());
+        }
         const char* variantName = Assets::AssetTypeName(Assets::AssetType::LevelObjectVariant);
         for (const std::filesystem::path& path : legacy)
         {
@@ -45,17 +50,26 @@ namespace BrightBox3D::Runtime
             std::filesystem::rename(path, renamed, error);
             if (error)
             {
-                Core::Log::Error(Core::Text(Core::EngineText::VariantMigrationFailed, path.generic_string(), Assets::AssetTypeName(Assets::AssetType::LevelObjectVariant), error.message()));
-                continue;
+                return Core::Error(Core::EngineText::VariantMigrationFailed, path.generic_string(), variantName, error.message());
             }
             std::filesystem::path meta = path.string() + Assets::AssetDatabase::MetaExtension;
             std::filesystem::path renamedMeta = renamed.string() + Assets::AssetDatabase::MetaExtension;
             if (std::filesystem::exists(meta))
             {
                 std::filesystem::rename(meta, renamedMeta, error);
-                SetString(renamedMeta, Assets::AssetFileSchema::Type, variantName);
+                if (error)
+                {
+                    return Core::Error(Core::EngineText::VariantMigrationFailed, meta.generic_string(), variantName, error.message());
+                }
+                if (!SetString(renamedMeta, Assets::AssetFileSchema::Type, variantName))
+                {
+                    return Core::Error(Core::EngineText::VariantMigrationFailed, meta.generic_string(), variantName, Core::Text(Core::EngineText::CannotWriteFile));
+                }
             }
-            SetString(renamed, Level::LevelFileSchema::AssetKind, variantName);
+            if (!SetString(renamed, Level::LevelFileSchema::AssetKind, variantName))
+            {
+                return Core::Error(Core::EngineText::VariantMigrationFailed, path.generic_string(), variantName, Core::Text(Core::EngineText::CannotWriteFile));
+            }
             Core::Log::Info(Core::Text(Core::EngineText::VariantMigrated, path.filename().string(), Assets::AssetTypeName(Assets::AssetType::LevelObjectVariant), renamed.filename().string()));
         }
         return static_cast<int>(legacy.size());

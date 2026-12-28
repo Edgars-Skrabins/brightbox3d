@@ -1,8 +1,10 @@
 #pragma once
 
+#include "Core/Result.h"
+
 namespace BrightBox3D::Runtime
 {
     class Project;
 
-    int MigrateLegacyLevelObjectAssets(const Project& project);
+    Core::Result<int> MigrateLegacyLevelObjectAssets(const Project& project);
 }

@@ -1,8 +1,10 @@
 #pragma once
 
+#include "Core/Result.h"
+
 namespace BrightBox3D::Runtime
 {
     class Project;
 
-    bool MigrateLegacyGameplaySettings(Project& project);
+    Core::Result<void> MigrateLegacyGameplaySettings(Project& project);
 }

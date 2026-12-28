@@ -190,7 +190,9 @@ TEST(VariantTests, OldLevelObjectFilesBecomeVariants)
     Runtime::Project fake;
     ASSERT_TRUE(Tests::Succeeded(Runtime::Project::Create(project.Root(), "Variants")));
     ASSERT_TRUE(Tests::Succeeded(fake.Open(project.Root())));
-    EXPECT_EQ(Runtime::MigrateLegacyLevelObjectAssets(fake), 1);
+    Core::Result<int> migrated = Runtime::MigrateLegacyLevelObjectAssets(fake);
+    ASSERT_TRUE(Tests::Succeeded(migrated));
+    EXPECT_EQ(*migrated, 1);
     EXPECT_FALSE(std::filesystem::exists(assets / "Old.levelobject"));
     EXPECT_TRUE(std::filesystem::exists(assets / "Old.variant"));
     project.Open();
