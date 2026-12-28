@@ -15,6 +15,7 @@
 #include "Rendering/DebugDraw.h"
 #include "Rendering/TextureCapture.h"
 #include "Runtime/BuildLayout.h"
+#include "Runtime/EngineStamp.h"
 #include "Runtime/FrameClock.h"
 #include "Runtime/Project.h"
 #include "Runtime/ProjectUpgrade.h"
@@ -109,6 +110,11 @@ namespace BrightBox3D::Player
         if (!opened)
         {
             Core::Log::Error(Core::Text(Core::EngineText::PlayerCannotOpenProject, opened.GetError().GetText()));
+            return false;
+        }
+        if (std::filesystem::exists(project.GetGameModulePath()) && !Runtime::EngineStamp::IsCurrent(project.GetBinariesDirectory()))
+        {
+            Core::Log::Error(Core::Text(Core::EngineText::PlayerModuleOutdated));
             return false;
         }
         m_manifest.AssignFromProject(project);

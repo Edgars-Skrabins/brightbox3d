@@ -6,6 +6,7 @@
 #include "EditorContext.h"
 #include "EditorText.h"
 #include "Runtime/BuildLayout.h"
+#include "Runtime/EngineStamp.h"
 #include "Runtime/GameManifest.h"
 
 #include <utility>
@@ -52,6 +53,11 @@ namespace BrightBox3D::Editor
         {
             return EditorError(EditorText::SavingLevelFailed);
         }
+        std::filesystem::path module = project.GetGameModulePath();
+        if (std::filesystem::exists(module) && !Runtime::EngineStamp::IsCurrent(project.GetBinariesDirectory()))
+        {
+            return EditorError(EditorText::BuildNeedsCompile);
+        }
         Core::Log::Info(Text(EditorText::BuildingGame, project.GetName(), output.generic_string()));
         Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
         database.Refresh();
@@ -82,7 +88,6 @@ namespace BrightBox3D::Editor
             { database.GetCookedDirectory(), Runtime::BuildLayout::GetCookedDirectory(output) },
             { Core::FileSystem::EngineContentDirectory(), Runtime::BuildLayout::GetEngineContentDirectory(output) }
         };
-        std::filesystem::path module = project.GetGameModulePath();
         if (std::filesystem::exists(module))
         {
             copies.emplace_back(module, Runtime::BuildLayout::GetGameModulePath(output, project.GetGameModuleName()));

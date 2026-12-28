@@ -15,6 +15,7 @@ namespace BrightBox3D::Core
         PlayerCannotOpenProject,
         PlayerCannotReadManifest,
         PlayerModuleLoadFailed,
+        PlayerModuleOutdated,
         PlayerStartupLevelFailed,
         SavedScreenshot,
         CssUnknownPseudoClass,

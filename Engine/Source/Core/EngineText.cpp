@@ -12,6 +12,7 @@ namespace BrightBox3D::Core
             { "PlayerCannotOpenProject", "Cannot open project: {}", 1 },
             { "PlayerCannotReadManifest", "Cannot read {}: {}", 2 },
             { "PlayerModuleLoadFailed", "Game module failed to load: {}", 1 },
+            { "PlayerModuleOutdated", "The game code was compiled with another engine version. Open the project in the editor to compile it again", 0 },
             { "PlayerStartupLevelFailed", "Startup level could not be loaded: {}", 1 },
             { "SavedScreenshot", "Saved screenshot '{}'", 1 },
             { "CssUnknownPseudoClass", "unknown CSS pseudo-class ':{}'", 1 },

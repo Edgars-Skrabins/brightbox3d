@@ -3,12 +3,14 @@
 #include "Core/Log.h"
 #include "EditorContext.h"
 #include "Framework/LevelGameplaySettings.h"
+#include "GameBuilder.h"
 #include "HotReload.h"
 #include "Level/LevelSerializer.h"
 #include "Level/LevelTestTypes.h"
 #include "PlaySession.h"
 #include "Reflection/TypeRegistry.h"
 #include "Rendering/BuiltinAssets.h"
+#include "Runtime/EngineStamp.h"
 #include "Runtime/ProjectUpgrade.h"
 #include "Scripts/PendingScriptComponent.h"
 #include "Scripts/ScriptFiles.h"
@@ -633,6 +635,23 @@ TEST_F(ProjectFixture, LegacyProjectGameModeMovesIntoLevels)
     Serialization::JsonDocument saved;
     ASSERT_TRUE(Serialization::LoadJsonFile(projectFile, saved));
     EXPECT_FALSE(saved.HasMember("gameMode"));
+}
+
+TEST_F(ProjectFixture, GameCodeFromAnotherEngineVersionIsNotLoadedOrBuilt)
+{
+    Runtime::Project& project = m_context.GetProjectService().GetProject();
+    ASSERT_TRUE(Core::FileSystem::WriteText(project.GetGameModulePath(), "not a library"));
+    ASSERT_TRUE(Core::FileSystem::WriteText(project.GetBinariesDirectory() / Runtime::EngineStamp::FileName, "0.0.1"));
+    Editor::HotReload reload(m_context);
+    reload.OnProjectOpened();
+    EXPECT_FALSE(reload.GetModule().IsLoaded());
+    EXPECT_EQ(reload.GetStatusText(), Editor::Text(Editor::EditorText::GameCodeOutdated));
+
+    std::filesystem::path output = Editor::GameBuilder::DefaultOutput(m_context);
+    Core::Result<void, Editor::EditorError> built = Editor::GameBuilder::Build(m_context, output);
+    ASSERT_FALSE(built);
+    EXPECT_EQ(built.GetError().GetId(), Editor::EditorText::BuildNeedsCompile);
+    EXPECT_FALSE(std::filesystem::exists(output));
 }
 
 TEST_F(ProjectFixture, LeavingWithUnsavedChangesAsksFirst)
