@@ -44,7 +44,7 @@ jobs:
       - name: Build
         run: |
           cmake -S . -B build
-          cmake --build build -j
+          cmake --build build -j "$(sysctl -n hw.ncpu)"
 
       - name: Test
         run: ./build/bin/BrightTests
