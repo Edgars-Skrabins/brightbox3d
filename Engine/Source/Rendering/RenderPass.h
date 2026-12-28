@@ -31,10 +31,15 @@ namespace BrightBox3D::Rendering
         Off
     };
 
-    enum class DepthClip
+    struct MeshPipelines
     {
-        On,
-        Off
+        RHI::Pipeline* singleSided = nullptr;
+        RHI::Pipeline* doubleSided = nullptr;
+        RHI::Pipeline* mirroredSingleSided = nullptr;
+        RHI::Pipeline* mirroredDoubleSided = nullptr;
+
+        static MeshPipelines Uniform(RHI::Pipeline* pipeline) { return { pipeline, pipeline, pipeline, pipeline }; }
+        RHI::Pipeline* Select(const DrawItem& item) const;
     };
 
     class RenderPass
@@ -46,9 +51,10 @@ namespace BrightBox3D::Rendering
         virtual void Execute(FrameContext& frame) = 0;
 
     protected:
-        void DrawItems(RHI::CommandList& commands, const std::vector<const DrawItem*>& items, RHI::Pipeline* single, RHI::Pipeline* doubleSided);
+        void DrawItems(RHI::CommandList& commands, const std::vector<const DrawItem*>& items, const MeshPipelines& pipelines);
         void FullscreenPass(RHI::CommandList& commands, RHI::Texture* target, RHI::Pipeline* pipeline, const char* name, RHI::LoadAction load, const std::function<void(RHI::CommandList&)>& bind);
-        RHI::Pipeline* GetMeshPipeline(ShaderProgram program, RHI::CullMode cull, const std::vector<RHI::Format>& colors, RHI::Format depth, DepthWrite depthWrite, const RHI::BlendState& blend, DepthClip depthClip = DepthClip::On, int32_t depthBias = 0, float slopeBias = 0.0f);
+        RHI::Pipeline* GetMeshPipeline(ShaderProgram program, const RHI::RasterizerState& rasterizer, const std::vector<RHI::Format>& colors, RHI::Format depth, DepthWrite depthWrite, const RHI::BlendState& blend);
+        MeshPipelines GetMeshPipelines(ShaderProgram program, const std::vector<RHI::Format>& colors, RHI::Format depth, DepthWrite depthWrite, const RHI::BlendState& blend);
         RHI::Pipeline* GetFullscreenPipeline(ShaderProgram program, RHI::Format format, const RHI::BlendState& blend = {});
 
         RHI::Device& m_device;

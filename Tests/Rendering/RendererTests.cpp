@@ -144,6 +144,50 @@ TEST_F(SceneImageTests, SunShadowsDoNotDependOnWhatWasDrawnBefore)
     EXPECT_LT(CountDifferentPixels(first, Render(sunny, "SunAfterLamp")), 50);
 }
 
+TEST_F(SceneImageTests, MirroredObjectsLookLikeTheirReflection)
+{
+    std::filesystem::path root = Tests::MakeTempDirectory("Mirrored");
+    std::filesystem::create_directories(root / "Assets");
+    const uint8_t slanted[] = { 200, 180, 220, 255 };
+    stbi_write_png((root / "Assets" / "Slanted.png").string().c_str(), 1, 1, 4, slanted, 4);
+    Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
+    ASSERT_TRUE(database.Open(root));
+    auto createMaterial = [&](const std::string& name, const std::function<void(MaterialAsset&)>& change)
+    {
+        MaterialAsset material;
+        change(material);
+        Serialization::JsonDocument document;
+        Serialization::SerializeProperties(material, document, document.GetAllocator());
+        return database.CreateJsonAsset(name + ".material", document);
+    };
+    Core::Guid normalMap = database.FindRecordByPath("Slanted.png")->guid;
+    const std::pair<const char*, Core::Guid> materials[] = {
+        { "SingleSided", createMaterial("SingleSided", [](MaterialAsset&) {}) },
+        { "DoubleSided", createMaterial("DoubleSided", [](MaterialAsset& material) { material.m_doubleSided = true; }) },
+        { "Transparent", createMaterial("Transparent", [](MaterialAsset& material) { material.m_blendMode = BlendMode::Transparent; }) },
+        { "NormalMapped", createMaterial("NormalMapped", [&](MaterialAsset& material) { material.m_normalMap.guid = normalMap; }) }
+    };
+    LookFrom({ 0, 3, -7 }, { 0, 0.5f, 0 });
+    m_view.post.ssao = false;
+    for (const auto& [name, material] : materials)
+    {
+        auto render = [&, guid = material](float side, const std::string& image)
+        {
+            Level::Level level;
+            AddMesh(level, BuiltinAssets::Plane(), { 0, 0, 0 }, { 2, 1, 2 });
+            Level::LevelObject* cube = AddMesh(level, BuiltinAssets::Cube(), { 0, 1.2f, 0 }, { 2.0f * side, 2, 2 });
+            cube->GetTransform().SetLocalEulerAngles({ 0, 25.0f * side, 0 });
+            cube->GetComponent<MeshRenderer>()->SetMaterial(0, Assets::AssetReference<MaterialAsset>(guid));
+            AddLight(level, LightType::Directional, {}, { 50, -30.0f * side, 0 });
+            return Render(level, image);
+        };
+        std::vector<uint8_t> original = render(1.0f, std::string("Original") + name);
+        std::vector<uint8_t> mirrored = render(-1.0f, std::string("Mirrored") + name);
+        EXPECT_LT(CountDifferentPixels(original, Flipped(mirrored)), 150) << name;
+    }
+    database.Close();
+}
+
 TEST(RendererTests, RendersLitSceneWithShadows)
 {
     std::unique_ptr<Runtime::RenderContext> context = Tests::CreateTestRenderContext();

@@ -35,7 +35,7 @@ namespace BrightBox3D::Rendering
             object.world = item.world;
             object.previousWorld = item.previousWorld;
             object.normal = item.world.Inverse().Transposed();
-            Store(object.params, static_cast<float>(item.objectId & ObjectIdByteMask) / ObjectIdByteScale, 0.0f, 0.0f, 0.0f);
+            Store(object.params, static_cast<float>(item.objectId & ObjectIdByteMask) / ObjectIdByteScale, item.world.IsMirrored() ? -1.0f : 1.0f, 0.0f, 0.0f);
             return object;
         }
 
@@ -56,16 +56,33 @@ namespace BrightBox3D::Rendering
     {
     }
 
-    RHI::Pipeline* RenderPass::GetMeshPipeline(ShaderProgram program, RHI::CullMode cull, const std::vector<RHI::Format>& colors, RHI::Format depth, DepthWrite depthWrite, const RHI::BlendState& blend, DepthClip depthClip, int32_t depthBias, float slopeBias)
+    RHI::Pipeline* MeshPipelines::Select(const DrawItem& item) const
+    {
+        if (item.world.IsMirrored())
+        {
+            return item.material.doubleSided ? mirroredDoubleSided : mirroredSingleSided;
+        }
+        return item.material.doubleSided ? doubleSided : singleSided;
+    }
+
+    MeshPipelines RenderPass::GetMeshPipelines(ShaderProgram program, const std::vector<RHI::Format>& colors, RHI::Format depth, DepthWrite depthWrite, const RHI::BlendState& blend)
+    {
+        auto get = [&](const RHI::RasterizerState& rasterizer) { return GetMeshPipeline(program, rasterizer, colors, depth, depthWrite, blend); };
+        MeshPipelines pipelines;
+        pipelines.singleSided = get({ .cullMode = RHI::CullMode::Back });
+        pipelines.doubleSided = get({ .cullMode = RHI::CullMode::None });
+        pipelines.mirroredSingleSided = get({ .cullMode = RHI::CullMode::Back, .frontCounterClockwise = true });
+        pipelines.mirroredDoubleSided = get({ .cullMode = RHI::CullMode::None, .frontCounterClockwise = true });
+        return pipelines;
+    }
+
+    RHI::Pipeline* RenderPass::GetMeshPipeline(ShaderProgram program, const RHI::RasterizerState& rasterizer, const std::vector<RHI::Format>& colors, RHI::Format depth, DepthWrite depthWrite, const RHI::BlendState& blend)
     {
         RHI::PipelineDesc desc;
         desc.vertexShader = m_shaders.Get(program, RHI::ShaderStage::Vertex);
         desc.pixelShader = m_shaders.Get(program, RHI::ShaderStage::Pixel);
         desc.vertexLayout = MeshLayout();
-        desc.rasterizer.cullMode = cull;
-        desc.rasterizer.depthClip = depthClip == DepthClip::On;
-        desc.rasterizer.depthBias = depthBias;
-        desc.rasterizer.slopeScaledDepthBias = slopeBias;
+        desc.rasterizer = rasterizer;
         desc.depthStencil.depthTest = true;
         desc.depthStencil.depthWrite = depthWrite == DepthWrite::On;
         desc.colorFormats = colors;
@@ -90,12 +107,12 @@ namespace BrightBox3D::Rendering
         return m_shaders.GetPipeline(program, desc);
     }
 
-    void RenderPass::DrawItems(RHI::CommandList& commands, const std::vector<const DrawItem*>& items, RHI::Pipeline* single, RHI::Pipeline* doubleSided)
+    void RenderPass::DrawItems(RHI::CommandList& commands, const std::vector<const DrawItem*>& items, const MeshPipelines& pipelines)
     {
         GpuMesh* boundMesh = nullptr;
         for (const DrawItem* item : items)
         {
-            RHI::Pipeline* pipeline = item->material.doubleSided ? doubleSided : single;
+            RHI::Pipeline* pipeline = pipelines.Select(*item);
             if (!pipeline)
             {
                 continue;

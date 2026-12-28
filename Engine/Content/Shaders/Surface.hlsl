@@ -61,7 +61,7 @@ MeshOutput MeshVS(MeshInput input)
     float4 previousWorld = mul(float4(input.position, 1.0), PreviousWorldMatrix);
     output.previousClip = mul(previousWorld, PreviousViewProjectionMatrix);
     output.normal = normalize(mul(float4(input.normal, 0.0), NormalMatrix).xyz);
-    output.tangent = float4(normalize(mul(float4(input.tangent.xyz, 0.0), WorldMatrix).xyz), input.tangent.w);
+    output.tangent = float4(normalize(mul(float4(input.tangent.xyz, 0.0), WorldMatrix).xyz), input.tangent.w * ObjectParams.y);
     output.uv = input.uv * UVTransform.xy + UVTransform.zw;
     return output;
 }

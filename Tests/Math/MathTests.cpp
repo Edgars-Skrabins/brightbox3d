@@ -92,6 +92,16 @@ TEST(Matrix4Tests, InverseAndDecompose)
     EXPECT_NEAR(std::abs(Quaternion::Dot(rotation, q)), 1.0f, 1.0e-4f);
 }
 
+TEST(Matrix4Tests, OddNumbersOfNegativeAxesMirror)
+{
+    Quaternion q = Quaternion::Euler(10.0f, 200.0f, 30.0f);
+    auto isMirrored = [&](const Vector3& scale) { return Matrix4::TRS({ 4.0f, -2.0f, 7.0f }, q, scale).IsMirrored(); };
+    EXPECT_FALSE(isMirrored({ 1.0f, 2.0f, 0.5f }));
+    EXPECT_TRUE(isMirrored({ -1.0f, 2.0f, 0.5f }));
+    EXPECT_FALSE(isMirrored({ -1.0f, 2.0f, -0.5f }));
+    EXPECT_TRUE(isMirrored({ -1.0f, -2.0f, -0.5f }));
+}
+
 TEST(Matrix4Tests, PerspectiveMapsDepthToZeroOne)
 {
     Matrix4 projection = Matrix4::PerspectiveFovLH(1.0f, 1.0f, 0.1f, 100.0f);

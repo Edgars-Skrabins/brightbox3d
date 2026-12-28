@@ -168,7 +168,7 @@ namespace BrightBox3D::Rendering
         viewConstants.unjitteredViewProjection = view.viewProjection;
         viewConstants.previousViewProjection = view.viewProjection;
         commands.SetConstants(BRIGHT_SLOT_VIEW_CONSTANTS, viewConstants);
-        DrawItems(commands, view.casters, pipeline, pipeline);
+        DrawItems(commands, view.casters, MeshPipelines::Uniform(pipeline));
     }
 
     void LocalShadowPass::RenderAtlas(FrameContext& frame, const std::vector<PlannedView>& views)
@@ -187,7 +187,7 @@ namespace BrightBox3D::Rendering
         m_drawnViews = std::move(contents);
         m_statistics.shadowViewsDrawn += static_cast<uint32_t>(views.size());
 
-        RHI::Pipeline* pipeline = GetMeshPipeline(ShaderProgram::ShadowDepth, RHI::CullMode::None, {}, AtlasFormat, DepthWrite::On, {}, DepthClip::On, 0, LocalShadowSlopeBias);
+        RHI::Pipeline* pipeline = GetMeshPipeline(ShaderProgram::ShadowDepth, { .cullMode = RHI::CullMode::None, .slopeScaledDepthBias = LocalShadowSlopeBias }, {}, AtlasFormat, DepthWrite::On, {});
         RHI::RenderPassDesc pass;
         pass.depth.texture = m_atlas.get();
         pass.depth.load = RHI::LoadAction::Clear;

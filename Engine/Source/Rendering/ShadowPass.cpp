@@ -130,7 +130,7 @@ namespace BrightBox3D::Rendering
         viewConstants.unjitteredViewProjection = shadowMatrix;
         viewConstants.previousViewProjection = shadowMatrix;
         commands.SetConstants(BRIGHT_SLOT_VIEW_CONSTANTS, viewConstants);
-        DrawItems(commands, casters, pipeline, pipeline);
+        DrawItems(commands, casters, MeshPipelines::Uniform(pipeline));
         commands.EndRenderPass();
     }
 
@@ -151,7 +151,7 @@ namespace BrightBox3D::Rendering
 
         float splits[CascadeCount];
         ComputeSplits(view, splits);
-        RHI::Pipeline* pipeline = GetMeshPipeline(ShaderProgram::ShadowDepth, RHI::CullMode::None, {}, ShadowMapFormat, DepthWrite::On, {}, DepthClip::Off, 0, ShadowSlopeBias);
+        RHI::Pipeline* pipeline = GetMeshPipeline(ShaderProgram::ShadowDepth, { .cullMode = RHI::CullMode::None, .slopeScaledDepthBias = ShadowSlopeBias, .depthClip = false }, {}, ShadowMapFormat, DepthWrite::On, {});
         for (uint32_t cascade = 0; cascade < CascadeCount; ++cascade)
         {
             float sliceNear = cascade == 0 ? view.nearPlane : splits[cascade - 1];

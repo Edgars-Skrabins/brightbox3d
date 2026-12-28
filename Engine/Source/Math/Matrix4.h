@@ -23,6 +23,7 @@ namespace BrightBox3D::Math
         Vector3 TransformDirection(const Vector3& direction) const;
         Matrix4 Transposed() const;
         Matrix4 Inverse() const;
+        bool IsMirrored() const { return Vector3::Dot(Vector3::Cross(GetRight(), GetUp()), GetForward()) < 0.0f; }
         Vector3 GetTranslation() const { return { m[3][0], m[3][1], m[3][2] }; }
         Vector3 GetRight() const { return { m[0][0], m[0][1], m[0][2] }; }
         Vector3 GetUp() const { return { m[1][0], m[1][1], m[1][2] }; }
