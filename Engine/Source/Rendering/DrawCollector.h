@@ -43,7 +43,7 @@ namespace BrightBox3D::Rendering
         float textureFlags[4] = { 0, 0, 0, 0 };
         float materialFlags[4] = { 0, 0, 0, 0 };
         RHI::Texture* textures[MaterialTextureCount] = {};
-        RHI::Sampler* sampler = nullptr;
+        RHI::Sampler* samplers[MaterialTextureCount] = {};
         bool transparent = false;
         bool doubleSided = false;
     };

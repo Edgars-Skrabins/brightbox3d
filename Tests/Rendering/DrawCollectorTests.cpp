@@ -1,14 +1,26 @@
+#include "Assets/AssetDatabase.h"
 #include "Common/TestUtilities.h"
+#include "Geometry/ModelAsset.h"
 #include "Level/Level.h"
+#include "Rendering/BuiltinAssets.h"
 #include "Rendering/DrawCollector.h"
 #include "Rendering/FrameLighting.h"
+#include "Rendering/GpuResourceCache.h"
 #include "Rendering/Light.h"
+#include "Rendering/MaterialAsset.h"
+#include "Rendering/MeshRenderer.h"
 #include "Rendering/RenderConstants.h"
+#include "Rendering/RenderTargets.h"
 #include "Rendering/RenderView.h"
+#include "Rendering/TextureImportSettings.h"
 #include "Runtime/RenderContext.h"
+#include "Serialization/ObjectSerializer.h"
+#include "Shaders/ShaderBindings.h"
 
 #include <gtest/gtest.h>
+#include <stb_image_write.h>
 
+#include <filesystem>
 #include <memory>
 
 using namespace BrightBox3D;
@@ -120,4 +132,45 @@ TEST_F(DrawCollectorTests, EveryLightStartsWithoutALocalShadowIndex)
     {
         EXPECT_FLOAT_EQ(Constants(lighting).lights[i].spotShadow[3], -1.0f) << i;
     }
+}
+
+TEST_F(DrawCollectorTests, EveryMaterialMapKeepsItsOwnSampler)
+{
+    std::filesystem::path root = Tests::MakeTempDirectory("Samplers");
+    std::filesystem::create_directories(root / "Assets");
+    const uint8_t pixel[] = { 255, 255, 255, 255 };
+    stbi_write_png((root / "Assets" / "Base.png").string().c_str(), 1, 1, 4, pixel, 4);
+    stbi_write_png((root / "Assets" / "Emissive.png").string().c_str(), 1, 1, 4, pixel, 4);
+    Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
+    ASSERT_TRUE(database.Open(root));
+    MaterialAsset material;
+    material.m_baseColorMap.guid = database.FindRecordByPath("Base.png")->guid;
+    material.m_emissiveMap.guid = database.FindRecordByPath("Emissive.png")->guid;
+    TextureImportSettings settings;
+    settings.filter = TextureFilterMode::Point;
+    settings.wrap = TextureWrapMode::Clamp;
+    ASSERT_TRUE(database.SaveImportSettings(material.m_baseColorMap.guid, settings));
+    settings.filter = TextureFilterMode::Trilinear;
+    settings.wrap = TextureWrapMode::Mirror;
+    ASSERT_TRUE(database.SaveImportSettings(material.m_emissiveMap.guid, settings));
+    Serialization::JsonDocument document;
+    Serialization::SerializeProperties(material, document, document.GetAllocator());
+    Core::Guid materialAsset = database.CreateJsonAsset("Glow.material", document);
+
+    Level::Level level;
+    MeshRenderer& renderer = **(*level.CreateObject(Level::LevelObject::StaticType()))->AddComponent<MeshRenderer>();
+    renderer.SetModel(Assets::AssetReference<Geometry::ModelAsset>(BuiltinAssets::Cube()));
+    renderer.SetMaterial(0, Assets::AssetReference<MaterialAsset>(materialAsset));
+    RenderTargets targets;
+    m_collector->CollectDraws(&level, RenderView(), targets, Math::Frustum());
+
+    ASSERT_EQ(m_collector->GetDrawItems().size(), 1u);
+    const MaterialBinding& binding = m_collector->GetDrawItems()[0].material;
+    GpuResourceCache& resources = m_context->GetResources();
+    EXPECT_EQ(binding.samplers[BRIGHT_SLOT_BASE_COLOR_SAMPLER], resources.GetSampler(TextureFilterMode::Point, TextureWrapMode::Clamp));
+    EXPECT_EQ(binding.samplers[BRIGHT_SLOT_EMISSIVE_SAMPLER], resources.GetSampler(TextureFilterMode::Trilinear, TextureWrapMode::Mirror));
+    EXPECT_NE(binding.samplers[BRIGHT_SLOT_BASE_COLOR_SAMPLER], binding.samplers[BRIGHT_SLOT_EMISSIVE_SAMPLER]);
+    database.Close();
+    std::error_code ignored;
+    std::filesystem::remove_all(root, ignored);
 }

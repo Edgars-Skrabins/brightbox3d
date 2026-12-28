@@ -37,7 +37,7 @@ void DepthOnlyPS(MeshOutput input)
         float alpha = BaseColorFactor.a;
         if (TextureFlags.x > 0.5)
         {
-            alpha *= BaseColorMap.Sample(MaterialSampler, input.uv).a;
+            alpha *= BaseColorMap.Sample(BaseColorSampler, input.uv).a;
         }
         if (alpha < SurfaceParams.w)
         {

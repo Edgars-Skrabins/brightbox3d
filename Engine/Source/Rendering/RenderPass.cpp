@@ -113,8 +113,8 @@ namespace BrightBox3D::Rendering
             for (uint32_t slot = 0; slot < MaterialTextureCount; ++slot)
             {
                 commands.SetTexture(BRIGHT_SLOT_BASE_COLOR_MAP + slot, item->material.textures[slot]);
+                commands.SetSampler(BRIGHT_SLOT_BASE_COLOR_SAMPLER + slot, item->material.samplers[slot]);
             }
-            commands.SetSampler(BRIGHT_SLOT_MATERIAL_SAMPLER, item->material.sampler);
             const Geometry::SubMesh& subMesh = item->mesh->subMeshes[item->subMesh];
             commands.DrawIndexed(subMesh.indexCount, 1, subMesh.indexOffset, 0, 0);
             ++m_statistics.drawCalls;

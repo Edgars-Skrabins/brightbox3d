@@ -66,7 +66,7 @@ namespace BrightBox3D::Rendering
         commands.SetConstants(BRIGHT_SLOT_OBJECT_CONSTANTS, constants);
         commands.SetTexture(BRIGHT_SLOT_BASE_COLOR_MAP, material.texture);
         commands.SetTexture(BRIGHT_SLOT_NORMAL_MAP, material.normalMap ? material.normalMap : m_resources.GetFlatNormalTexture());
-        commands.SetSampler(BRIGHT_SLOT_MATERIAL_SAMPLER, material.sampler);
+        commands.SetSampler(BRIGHT_SLOT_BASE_COLOR_SAMPLER, material.sampler);
     }
 
     void SpritePass::DrawSprites(RHI::CommandList& commands, uint32_t count)

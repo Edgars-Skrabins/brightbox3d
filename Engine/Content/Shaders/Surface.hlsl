@@ -26,7 +26,11 @@ Texture2D NormalMap : BRIGHT_T(BRIGHT_SLOT_NORMAL_MAP);
 Texture2D MetallicRoughnessMap : BRIGHT_T(BRIGHT_SLOT_METALLIC_ROUGHNESS_MAP);
 Texture2D OcclusionMap : BRIGHT_T(BRIGHT_SLOT_OCCLUSION_MAP);
 Texture2D EmissiveMap : BRIGHT_T(BRIGHT_SLOT_EMISSIVE_MAP);
-SamplerState MaterialSampler : BRIGHT_S(BRIGHT_SLOT_MATERIAL_SAMPLER);
+SamplerState BaseColorSampler : BRIGHT_S(BRIGHT_SLOT_BASE_COLOR_SAMPLER);
+SamplerState NormalSampler : BRIGHT_S(BRIGHT_SLOT_NORMAL_SAMPLER);
+SamplerState MetallicRoughnessSampler : BRIGHT_S(BRIGHT_SLOT_METALLIC_ROUGHNESS_SAMPLER);
+SamplerState OcclusionSampler : BRIGHT_S(BRIGHT_SLOT_OCCLUSION_SAMPLER);
+SamplerState EmissiveSampler : BRIGHT_S(BRIGHT_SLOT_EMISSIVE_SAMPLER);
 
 struct MeshInput
 {
@@ -79,7 +83,7 @@ SurfaceData EvaluateSurface(MeshOutput input, bool frontFace)
     float4 baseColor = BaseColorFactor;
     if (TextureFlags.x > 0.5)
     {
-        baseColor *= BaseColorMap.Sample(MaterialSampler, input.uv);
+        baseColor *= BaseColorMap.Sample(BaseColorSampler, input.uv);
     }
     surface.baseColor = baseColor.rgb;
     surface.alpha = baseColor.a;
@@ -93,7 +97,7 @@ SurfaceData EvaluateSurface(MeshOutput input, bool frontFace)
     {
         float3 tangent = normalize(input.tangent.xyz - normal * dot(input.tangent.xyz, normal));
         float3 bitangent = cross(normal, tangent) * input.tangent.w;
-        float3 sampled = NormalMap.Sample(MaterialSampler, input.uv).xyz * 2.0 - 1.0;
+        float3 sampled = NormalMap.Sample(NormalSampler, input.uv).xyz * 2.0 - 1.0;
         sampled.y = -sampled.y;
         sampled.xy *= SurfaceParams.z;
         normal = normalize(sampled.x * tangent + sampled.y * bitangent + sampled.z * normal);
@@ -104,15 +108,15 @@ SurfaceData EvaluateSurface(MeshOutput input, bool frontFace)
     surface.roughness = SurfaceParams.y;
     if (TextureFlags.z > 0.5)
     {
-        float4 metallicRoughness = MetallicRoughnessMap.Sample(MaterialSampler, input.uv);
+        float4 metallicRoughness = MetallicRoughnessMap.Sample(MetallicRoughnessSampler, input.uv);
         surface.roughness *= metallicRoughness.g;
         surface.metallic *= metallicRoughness.b;
     }
-    surface.occlusion = TextureFlags.w > 0.5 ? OcclusionMap.Sample(MaterialSampler, input.uv).r : 1.0;
+    surface.occlusion = TextureFlags.w > 0.5 ? OcclusionMap.Sample(OcclusionSampler, input.uv).r : 1.0;
     surface.emissive = EmissiveFactor.rgb;
     if (MaterialFlags.x > 0.5)
     {
-        surface.emissive *= EmissiveMap.Sample(MaterialSampler, input.uv).rgb;
+        surface.emissive *= EmissiveMap.Sample(EmissiveSampler, input.uv).rgb;
     }
     return surface;
 }

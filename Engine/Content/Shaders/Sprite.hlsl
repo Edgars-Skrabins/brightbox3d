@@ -10,7 +10,7 @@ cbuffer SpriteConstants : BRIGHT_B(BRIGHT_SLOT_OBJECT_CONSTANTS)
 
 Texture2D SpriteTexture : BRIGHT_T(BRIGHT_SLOT_BASE_COLOR_MAP);
 Texture2D SpriteNormalMap : BRIGHT_T(BRIGHT_SLOT_NORMAL_MAP);
-SamplerState SpriteSampler : BRIGHT_S(BRIGHT_SLOT_MATERIAL_SAMPLER);
+SamplerState SpriteSampler : BRIGHT_S(BRIGHT_SLOT_BASE_COLOR_SAMPLER);
 
 struct SpriteInput
 {

@@ -89,7 +89,7 @@ namespace BrightBox3D::Rendering
         binding.textures[MetallicRoughnessSlot] = m_resources.GetWhiteTexture();
         binding.textures[OcclusionSlot] = m_resources.GetWhiteTexture();
         binding.textures[EmissiveSlot] = m_resources.GetWhiteTexture();
-        binding.sampler = m_resources.GetSampler(TextureFilterMode::Anisotropic, TextureWrapMode::Repeat);
+        std::ranges::fill(binding.samplers, m_resources.GetSampler(TextureFilterMode::Anisotropic, TextureWrapMode::Repeat));
 
         if (!material && embedded)
         {
@@ -115,11 +115,8 @@ namespace BrightBox3D::Rendering
             if (GpuTexture* texture = m_resources.GetTexture(reference.guid))
             {
                 binding.textures[slot] = texture->texture.get();
+                binding.samplers[slot] = m_resources.GetSampler(texture->filter, texture->wrap);
                 flag = 1.0f;
-                if (slot == BaseColorSlot)
-                {
-                    binding.sampler = m_resources.GetSampler(texture->filter, texture->wrap);
-                }
             }
         };
         bind(material->m_baseColorMap, BaseColorSlot, binding.textureFlags[0]);
