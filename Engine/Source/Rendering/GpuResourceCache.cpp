@@ -145,6 +145,11 @@ namespace BrightBox3D::Rendering
             }
             desc.debugName = asset->GetName();
             gpu->texture = m_device.CreateTexture(desc);
+            if (!gpu->texture)
+            {
+                m_textures[texture] = nullptr;
+                return nullptr;
+            }
             uint32_t bytes = RHI::FormatBytesPerPixel(desc.format);
             for (uint32_t mip = 0; mip < desc.mipLevels; ++mip)
             {

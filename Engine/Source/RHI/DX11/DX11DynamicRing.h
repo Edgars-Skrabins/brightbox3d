@@ -17,6 +17,7 @@ namespace BrightBox3D::RHI
 
     private:
         ComPtr<ID3D11Buffer> m_buffer;
+        D3D11_BIND_FLAG m_bind = D3D11_BIND_VERTEX_BUFFER;
         size_t m_size = 0;
         size_t m_offset = 0;
     };

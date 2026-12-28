@@ -12,12 +12,20 @@ namespace BrightBox3D::RHI
         desc.BindFlags = bind;
         desc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
         device->CreateBuffer(&desc, nullptr, &m_buffer);
+        m_bind = bind;
         m_size = size;
         m_offset = size;
     }
 
     ID3D11Buffer* DX11DynamicRing::Write(ID3D11DeviceContext* context, const void* data, size_t size, size_t alignment, UINT& offset)
     {
+        if (size > m_size)
+        {
+            ComPtr<ID3D11Device> device;
+            context->GetDevice(&device);
+            m_buffer.Reset();
+            Initialize(device.Get(), m_bind, size);
+        }
         size_t aligned = (m_offset + alignment - 1) / alignment * alignment;
         D3D11_MAP mode = D3D11_MAP_WRITE_NO_OVERWRITE;
         if (aligned + size > m_size)
@@ -26,7 +34,7 @@ namespace BrightBox3D::RHI
             mode = D3D11_MAP_WRITE_DISCARD;
         }
         D3D11_MAPPED_SUBRESOURCE mapped{};
-        if (FAILED(context->Map(m_buffer.Get(), 0, mode, 0, &mapped)))
+        if (!m_buffer || FAILED(context->Map(m_buffer.Get(), 0, mode, 0, &mapped)))
         {
             offset = 0;
             return nullptr;

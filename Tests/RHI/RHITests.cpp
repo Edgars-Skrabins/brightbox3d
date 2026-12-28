@@ -230,3 +230,52 @@ TEST(RHITests, SamplesTexturesWithRemappedBindings)
     EXPECT_EQ(right[1], 255);
     EXPECT_EQ(right[2], 0);
 }
+
+TEST(RHITests, VertexDataLargerThanTheTransientBufferIsDrawn)
+{
+    std::unique_ptr<Device> device = Device::Create();
+    ASSERT_NE(device, nullptr);
+    EXPECT_FALSE(device->IsLost());
+    auto vertexShader = device->CreateShader({ TriangleShader, "VSMain", ShaderStage::Vertex, {}, "VS" });
+    ASSERT_TRUE(vertexShader) << vertexShader.GetError().GetText();
+    auto pixelShader = device->CreateShader({ TriangleShader, "PSMain", ShaderStage::Pixel, {}, "PS" });
+    ASSERT_TRUE(pixelShader) << pixelShader.GetError().GetText();
+    TextureDesc targetDesc;
+    targetDesc.width = 8;
+    targetDesc.height = 8;
+    targetDesc.format = Format::RGBA8Unorm;
+    targetDesc.usage = TextureUsageRenderTarget;
+    auto target = device->CreateTexture(targetDesc);
+    PipelineDesc pipelineDesc;
+    pipelineDesc.vertexShader = vertexShader.GetValue().get();
+    pipelineDesc.pixelShader = pixelShader.GetValue().get();
+    pipelineDesc.vertexLayout = MakeLayout();
+    pipelineDesc.rasterizer.cullMode = CullMode::None;
+    pipelineDesc.depthStencil.depthTest = false;
+    pipelineDesc.colorFormats = { Format::RGBA8Unorm };
+    auto pipeline = device->CreatePipeline(pipelineDesc);
+    ASSERT_TRUE(pipeline) << pipeline.GetError().GetText();
+
+    std::vector<Vertex> vertices(20 * 1024 * 1024 / sizeof(Vertex) / 3 * 3);
+    size_t last = vertices.size() - 3;
+    vertices[last] = { { -1, -1, 0 }, { 1, 1, 1, 1 }, {} };
+    vertices[last + 1] = { { -1, 3, 0 }, { 1, 1, 1, 1 }, {} };
+    vertices[last + 2] = { { 3, -1, 0 }, { 1, 1, 1, 1 }, {} };
+    Params params;
+    params.tint[0] = params.tint[1] = params.tint[2] = params.tint[3] = 1.0f;
+
+    CommandList& commands = device->BeginFrame();
+    RenderPassDesc pass;
+    pass.colors.push_back({ target.get(), 0, 0, LoadAction::Clear, { 0, 0, 0, 1 } });
+    commands.BeginRenderPass(pass);
+    commands.SetPipeline(pipeline.GetValue().get());
+    commands.SetVertexData(0, vertices.data(), vertices.size() * sizeof(Vertex));
+    commands.SetConstants(0, params);
+    commands.Draw(static_cast<uint32_t>(vertices.size()));
+    commands.EndRenderPass();
+    device->EndFrame({});
+
+    std::vector<uint8_t> pixels;
+    ASSERT_TRUE(device->ReadTexture(target.get(), pixels));
+    EXPECT_EQ(Pixel(pixels, 8, 4, 4)[0], 255);
+}
