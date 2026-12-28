@@ -50,15 +50,19 @@ namespace BrightBox3D::UI
     {
         Element* hovered = input.pointerEnabled ? HitTest(root, input.mouse.x, input.mouse.y) : nullptr;
         UpdateHover(hovered);
+        if (input.mousePressed && m_pressed)
+        {
+            Release(hovered, bindings);
+        }
         if (input.mousePressed)
         {
             Press(hovered, bindings);
         }
-        if (m_pressed && m_pressed->GetElementType() == ElementType::Slider && input.mouseDown)
+        if (m_pressed && m_pressed->GetElementType() == ElementType::Slider && (input.mouseDown || input.mousePressed))
         {
             DragSlider(input, bindings);
         }
-        if (input.mouseReleased && m_pressed)
+        if (input.mouseReleased && !input.mouseDown && m_pressed)
         {
             Release(hovered, bindings);
         }

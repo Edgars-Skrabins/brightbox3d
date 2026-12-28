@@ -92,3 +92,26 @@ TEST(CssTests, UnknownPseudoClassIsReported)
     EXPECT_NE(sheet.GetWarnings()[0].find("wobble"), std::string::npos);
     EXPECT_EQ(sheet.GetRules()[1].selectors[0].parts[0].pseudo, std::vector<PseudoClass>{ PseudoClass::Hover });
 }
+
+TEST(CssTests, InvalidValuesAreRejectedAndReported)
+{
+    for (const char* text : { "width: 10quux", "width: ", "opacity: half", "opacity: nan", "padding: 1px two", "padding: 1px 2px 3px 4px 5px", "margin-left: 5%%", "flex: 1 x", "border: 2pt red", "border: #ggg", "color: #12345g", "color: #xyz", "color: rgb(1, 2)", "color: rgb(1, 2, three)", "font-size: big" })
+    {
+        std::vector<std::string> warnings;
+        EXPECT_TRUE(ParseDeclarations(text, warnings).empty()) << text;
+        EXPECT_EQ(warnings.size(), 1u) << text;
+    }
+}
+
+TEST(CssTests, ValidNumbersAndColorsStillParse)
+{
+    ComputedStyle style = Apply("opacity: .5; width: 12; flex: 1\t0  5%; border: 1px solid rgba(0, 255, 0, 1); color: rgba(255, 0, 0, 0.5)");
+    EXPECT_FLOAT_EQ(style.opacity, 0.5f);
+    EXPECT_FLOAT_EQ(style.width.value, 12.0f);
+    EXPECT_FLOAT_EQ(style.flexShrink, 0.0f);
+    EXPECT_EQ(style.flexBasis.unit, LengthUnit::Percent);
+    EXPECT_FLOAT_EQ(style.borderWidth, 1.0f);
+    EXPECT_FLOAT_EQ(style.borderColor.g, 1.0f);
+    EXPECT_FLOAT_EQ(style.color.r, 1.0f);
+    EXPECT_FLOAT_EQ(style.color.a, 0.5f);
+}

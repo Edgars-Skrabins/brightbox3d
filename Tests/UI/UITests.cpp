@@ -49,7 +49,7 @@ TEST(UITests, StyleSheetParsesSelectorsAndSpecificity)
     Math::Color color;
     ASSERT_TRUE(ParseColor("#4a8be0cc", color));
     EXPECT_NEAR(color.a, 0.8f, 0.01f);
-    EXPECT_EQ(ParseLength("50%").unit, LengthUnit::Percent);
+    EXPECT_EQ(ParseLength("50%")->unit, LengthUnit::Percent);
 }
 
 TEST(UITests, BindingsLayoutInputAndRendering)
@@ -101,6 +101,31 @@ TEST(UITests, BindingsLayoutInputAndRendering)
     input.mousePressed = false;
     document.Update(roots, input, 640.0f, 360.0f, 0.016f);
     EXPECT_NEAR(player->m_volume, 0.75f, 0.02f);
+    input.mouseDown = false;
+    input.mouseReleased = true;
+    document.Update(roots, input, 640.0f, 360.0f, 0.016f);
+
+    input.mouse.x = slider->GetX() + slider->GetWidth() * 0.25f;
+    input.mousePressed = true;
+    document.Update(roots, input, 640.0f, 360.0f, 0.016f);
+    EXPECT_NEAR(player->m_volume, 0.25f, 0.02f);
+    EXPECT_FALSE(slider->IsPressed());
+
+    player->m_leaveRequested = false;
+    input.mouse = { cx, cy };
+    document.Update(roots, input, 640.0f, 360.0f, 0.016f);
+    EXPECT_TRUE(player->m_leaveRequested);
+    input.mouseDown = true;
+    document.Update(roots, input, 640.0f, 360.0f, 0.016f);
+    EXPECT_TRUE(leave->IsPressed());
+    player->m_leaveRequested = false;
+    document.Update(roots, input, 640.0f, 360.0f, 0.016f);
+    EXPECT_TRUE(player->m_leaveRequested);
+    EXPECT_TRUE(leave->IsPressed());
+    input.mouseDown = false;
+    input.mousePressed = false;
+    document.Update(roots, input, 640.0f, 360.0f, 0.016f);
+    EXPECT_FALSE(leave->IsPressed());
 
     std::unique_ptr<Runtime::RenderContext> renderContext = Tests::CreateTestRenderContext();
     ASSERT_NE(renderContext, nullptr);

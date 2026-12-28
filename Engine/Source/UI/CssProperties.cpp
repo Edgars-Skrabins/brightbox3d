@@ -40,7 +40,12 @@ namespace BrightBox3D::UI
         {
             return [field](std::string_view text) -> std::optional<CssSetter>
             {
-                return [field, value = ParseNumber(text)](ComputedStyle& style) { style.*field = value; };
+                std::optional<float> number = ParseNumber(text);
+                if (!number)
+                {
+                    return std::nullopt;
+                }
+                return [field, value = *number](ComputedStyle& style) { style.*field = value; };
             };
         }
 
@@ -48,7 +53,12 @@ namespace BrightBox3D::UI
         {
             return [field](std::string_view text) -> std::optional<CssSetter>
             {
-                return [field, value = ParseLength(text)](ComputedStyle& style) { style.*field = value; };
+                std::optional<Length> length = ParseLength(text);
+                if (!length)
+                {
+                    return std::nullopt;
+                }
+                return [field, value = *length](ComputedStyle& style) { style.*field = value; };
             };
         }
 
@@ -56,7 +66,12 @@ namespace BrightBox3D::UI
         {
             return [field](std::string_view text) -> std::optional<CssSetter>
             {
-                return [field, value = ParseLength(text).value](ComputedStyle& style) { style.*field = value; };
+                std::optional<Length> length = ParseLength(text);
+                if (!length)
+                {
+                    return std::nullopt;
+                }
+                return [field, value = length->value](ComputedStyle& style) { style.*field = value; };
             };
         }
 
@@ -96,17 +111,26 @@ namespace BrightBox3D::UI
         {
             return [field, side](std::string_view text) -> std::optional<CssSetter>
             {
-                return [field, side, value = ParseLength(text)](ComputedStyle& style) { (style.*field)[side] = value; };
+                std::optional<Length> length = ParseLength(text);
+                if (!length)
+                {
+                    return std::nullopt;
+                }
+                return [field, side, value = *length](ComputedStyle& style) { (style.*field)[side] = value; };
             };
         }
 
         std::optional<CssSetter> ParseFlex(std::string_view text)
         {
-            std::vector<std::string> parts = Core::Split(Core::Trim(text), ' ');
-            float grow = parts.empty() ? 0.0f : ParseNumber(parts[0]);
-            float shrink = parts.size() > 1 ? ParseNumber(parts[1]) : 1.0f;
-            Length basis = parts.size() > 2 ? ParseLength(parts[2]) : Length::Pixels(0.0f);
-            return [grow, shrink, basis](ComputedStyle& style)
+            std::vector<std::string> parts = SplitWords(text);
+            std::optional<float> grow = parts.empty() ? std::nullopt : ParseNumber(parts[0]);
+            std::optional<float> shrink = parts.size() > 1 ? ParseNumber(parts[1]) : 1.0f;
+            std::optional<Length> basis = parts.size() > 2 ? ParseLength(parts[2]) : Length::Pixels(0.0f);
+            if (!grow || !shrink || !basis)
+            {
+                return std::nullopt;
+            }
+            return [grow = *grow, shrink = *shrink, basis = *basis](ComputedStyle& style)
             {
                 style.flexGrow = grow;
                 style.flexShrink = shrink;
@@ -118,16 +142,21 @@ namespace BrightBox3D::UI
         {
             std::optional<Math::Color> color;
             std::optional<float> width;
-            for (const std::string& part : Core::Split(Core::Trim(text), ' '))
+            for (const std::string& part : SplitWords(text))
             {
                 Math::Color parsed;
                 if (ParseColor(part, parsed))
                 {
                     color = parsed;
                 }
-                else if (!part.empty() && (std::isdigit(static_cast<unsigned char>(part[0])) || part[0] == '.'))
+                else if (std::isdigit(static_cast<unsigned char>(part[0])) || part[0] == '.' || part[0] == '#')
                 {
-                    width = ParseLength(part).value;
+                    std::optional<Length> length = ParseLength(part);
+                    if (!length)
+                    {
+                        return std::nullopt;
+                    }
+                    width = length->value;
                 }
             }
             return [color, width](ComputedStyle& style)
