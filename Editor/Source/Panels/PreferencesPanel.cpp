@@ -64,11 +64,17 @@ namespace BrightBox3D::Editor
             return;
         }
         ImGui::SetNextWindowSize(ImVec2(ScaledMetric(EditorMetric::PreferencesWindowWidth), ScaledMetric(EditorMetric::PreferencesWindowHeight)), ImGuiCond_FirstUseEver);
-        if (!ImGui::Begin(WindowTitle(EditorWindow::Preferences).c_str(), &m_open))
+        bool showsShortcuts = ImGui::Begin(WindowTitle(EditorWindow::Preferences).c_str(), &m_open) && DrawPages();
+        ImGui::End();
+        if (!showsShortcuts)
         {
-            ImGui::End();
-            return;
+            m_capturing.reset();
         }
+    }
+
+    bool PreferencesPanel::DrawPages()
+    {
+        bool showsShortcuts = false;
         if (ImGui::BeginTabBar("##PreferencesPages"))
         {
             if (ImGui::BeginTabItem(LabelWithId(EditorText::PreferencesColorsTab, "Colors").c_str()))
@@ -78,12 +84,13 @@ namespace BrightBox3D::Editor
             }
             if (ImGui::BeginTabItem(LabelWithId(EditorText::PreferencesShortcutsTab, "Shortcuts").c_str()))
             {
+                showsShortcuts = true;
                 DrawShortcutsPage();
                 ImGui::EndTabItem();
             }
             ImGui::EndTabBar();
         }
-        ImGui::End();
+        return showsShortcuts;
     }
 
     void PreferencesPanel::DrawColorsPage()
@@ -232,7 +239,7 @@ namespace BrightBox3D::Editor
         {
             return;
         }
-        CommandRegistry::Get().SetShortcutsSuspended(true);
+        CommandRegistry::Get().SuspendShortcuts();
         for (int index = ImGuiKey_NamedKey_BEGIN; index < ImGuiKey_GamepadStart; ++index)
         {
             ImGuiKey key = static_cast<ImGuiKey>(index);

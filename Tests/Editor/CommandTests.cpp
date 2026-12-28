@@ -122,6 +122,25 @@ TEST_F(CommandTests, NothingFiresDuringTextInput)
     EXPECT_EQ(save, 0);
 }
 
+TEST_F(CommandTests, SuspendedShortcutsWorkAgainAfterTheNextFrame)
+{
+    int save = 0;
+    KeyChord chord{ ImGuiKey_S, ImGuiMod_Ctrl };
+    RegisterCounter(CommandId::Save, "Save", CommandScope::Global, chord, save);
+    CommandRegistry& registry = CommandRegistry::Get();
+
+    registry.BeginFrame();
+    registry.SuspendShortcuts();
+    registry.DispatchShortcuts(CommandScope::Global, Pressing({ chord }));
+    registry.BeginFrame();
+    registry.DispatchShortcuts(CommandScope::Global, Pressing({ chord }));
+    EXPECT_EQ(save, 0);
+
+    registry.BeginFrame();
+    registry.DispatchShortcuts(CommandScope::Global, Pressing({ chord }));
+    EXPECT_EQ(save, 1);
+}
+
 TEST_F(CommandTests, DisabledCommandDoesNotRun)
 {
     int save = 0;

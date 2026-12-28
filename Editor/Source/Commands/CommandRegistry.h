@@ -41,7 +41,7 @@ namespace BrightBox3D::Editor
         std::vector<CommandId> FindConflicts(CommandId id, const KeyChord& chord) const;
         std::vector<CommandId> FindConflicts(CommandId id) const;
         std::optional<CommandId> FindCommand(std::string_view key) const;
-        void SetShortcutsSuspended(bool suspended) { m_suspended = suspended; }
+        void SuspendShortcuts();
 
         void BeginFrame();
         void DispatchShortcuts(CommandScope scope);
@@ -53,6 +53,6 @@ namespace BrightBox3D::Editor
         std::array<EditorCommand, static_cast<size_t>(CommandId::Count)> m_commands;
         std::array<KeyChord, static_cast<size_t>(CommandId::Count)> m_shortcuts;
         std::vector<KeyChord> m_consumed;
-        bool m_suspended = false;
+        int m_suspendedFrames = 0;
     };
 }

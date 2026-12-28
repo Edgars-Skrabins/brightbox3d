@@ -7,6 +7,8 @@ namespace BrightBox3D::Editor
 {
     namespace
     {
+        constexpr int CurrentAndNextFrame = 2;
+
         size_t Index(CommandId id)
         {
             return static_cast<size_t>(id);
@@ -43,7 +45,7 @@ namespace BrightBox3D::Editor
         m_commands = {};
         m_shortcuts = {};
         m_consumed.clear();
-        m_suspended = false;
+        m_suspendedFrames = 0;
     }
 
     const EditorCommand& CommandRegistry::GetCommand(CommandId id) const
@@ -142,9 +144,15 @@ namespace BrightBox3D::Editor
         return std::nullopt;
     }
 
+    void CommandRegistry::SuspendShortcuts()
+    {
+        m_suspendedFrames = CurrentAndNextFrame;
+    }
+
     void CommandRegistry::BeginFrame()
     {
         m_consumed.clear();
+        m_suspendedFrames = std::max(m_suspendedFrames - 1, 0);
     }
 
     void CommandRegistry::DispatchShortcuts(CommandScope scope)
@@ -154,7 +162,7 @@ namespace BrightBox3D::Editor
 
     void CommandRegistry::DispatchShortcuts(CommandScope scope, const ShortcutInput& input)
     {
-        if (input.textInput || m_suspended)
+        if (input.textInput || m_suspendedFrames > 0)
         {
             return;
         }

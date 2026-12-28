@@ -21,6 +21,7 @@ namespace BrightBox3D::Editor
             std::vector<CommandId> conflicts;
         };
 
+        bool DrawPages();
         void DrawColorsPage();
         void DrawColorRow(EditorColor color);
         void DrawShortcutsPage();
