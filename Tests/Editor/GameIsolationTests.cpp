@@ -230,7 +230,7 @@ TEST_F(IsolationFixture, DiscardedRecoveryIsGone)
 
 TEST_F(IsolationFixture, CrashingScriptIsFixedAndPlayedInTheSameSession)
 {
-    if (Editor::HotReload::FindCMake().empty())
+    if (Editor::Toolchain::FindCMake().empty())
     {
         GTEST_SKIP() << "CMake is not available";
     }

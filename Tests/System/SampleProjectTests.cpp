@@ -152,7 +152,7 @@ namespace BrightBox3D::Tests
 
     void SampleProjectTests::AuthorBuildAndRun()
     {
-        if (Editor::HotReload::FindCMake().empty())
+        if (Editor::Toolchain::FindCMake().empty())
         {
             GTEST_SKIP() << "CMake is not available";
         }

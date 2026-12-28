@@ -668,6 +668,11 @@ namespace BrightBox3D::Editor
         ImGui::SameLine(ImGui::GetWindowWidth() - CompileAreaWidth);
         CommandButton(m_hotReload->IsCompiling() ? CommandId::CancelCompile : CommandId::Compile);
         ImGui::SameLine();
+        if (m_hotReload->IsCompilerMissing())
+        {
+            ImGui::TextLinkOpenURL(Text(EditorText::CompilerNotFound), EditorLayout::CompilerDownloadUrl);
+            return;
+        }
         ImVec4 color = m_hotReload->GetState() == CompileState::Failed ? EditorColorVec4(EditorColor::Error) : (m_hotReload->IsCompiling() ? EditorColorVec4(EditorColor::Warning) : EditorColorVec4(EditorColor::Success));
         ImGui::TextColored(color, "%s", m_hotReload->GetStatusText().c_str());
     }

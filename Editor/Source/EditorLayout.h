@@ -31,15 +31,23 @@ namespace BrightBox3D::Editor::EditorLayout
     };
 
 #if defined(_WIN32)
+    inline constexpr const char* CompilerProductName = "\"Desktop development with C++\" in Visual Studio Build Tools";
+    inline constexpr const char* CompilerDownloadUrl = "https://visualstudio.microsoft.com/visual-cpp-build-tools/";
     inline constexpr const char* CMakeExecutable = "cmake.exe";
     inline constexpr const char* NinjaExecutable = "ninja.exe";
     inline constexpr char PathListSeparator = ';';
 #else
+    inline constexpr const char* CompilerProductName = "a C++20 compiler";
+    inline constexpr const char* CompilerDownloadUrl = "https://developer.apple.com/xcode/resources/";
     inline constexpr const char* CMakeExecutable = "cmake";
     inline constexpr const char* NinjaExecutable = "ninja";
     inline constexpr char PathListSeparator = ':';
 #endif
 
+    inline constexpr const char* ShippedCMakeFolder = "BuildTools/bin";
+    inline constexpr const char* SdkFileName = "BrightBox3DSDK.cmake";
+    inline constexpr const char* SdkVariable = "BRIGHT_SDK";
+    inline constexpr const char* NinjaGenerator = "Ninja";
     inline constexpr const char* PathVariable = "PATH";
     inline constexpr std::array<const char*, 4> CMakeInstallLocations = {
         "/opt/homebrew/bin/cmake",

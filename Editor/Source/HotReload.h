@@ -4,10 +4,13 @@
 #include "Core/Process.h"
 #include "EditorText.h"
 #include "Runtime/GameModule.h"
+#include "Toolchain.h"
 
 #include <chrono>
 #include <filesystem>
 #include <functional>
+#include <future>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -39,11 +42,10 @@ namespace BrightBox3D::Editor
 
         CompileState GetState() const { return m_state; }
         bool IsCompiling() const { return m_state == CompileState::Compiling; }
+        bool IsCompilerMissing() const { return m_isCompilerMissing; }
         const std::string& GetStatusText() const { return m_statusText; }
         Runtime::GameModule& GetModule() { return m_module; }
         std::filesystem::path GetModulePath() const;
-        static std::filesystem::path FindCMake();
-        static std::filesystem::path FindNinja();
 
         std::function<void()> OnCompileFailed;
         std::function<void()> OnReloaded;
@@ -51,6 +53,8 @@ namespace BrightBox3D::Editor
     private:
         bool GenerateProjectFiles();
         void StartCompile();
+        void FinishToolchainSearch();
+        void RunCompiler(const Toolchain& toolchain);
         void FinishCompile();
         void ReportCompilerOutput(const std::string& output);
         bool HasSources() const;
@@ -58,6 +62,9 @@ namespace BrightBox3D::Editor
         Core::Result<void, EditorError> PromoteStagedModule();
 
         EditorContext& m_context;
+        std::future<Core::Result<Toolchain, EditorError>> m_toolchainSearch;
+        std::optional<Toolchain> m_toolchain;
+        bool m_isCompilerMissing = false;
         Core::AsyncProcess m_process;
         Runtime::GameModule m_module;
         CompileState m_state = CompileState::Idle;

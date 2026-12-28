@@ -24,7 +24,7 @@ TEST(ProjectTemplateTests, GeneratedFilesMatchThePreviousOutput)
     ASSERT_TRUE(cmakeLists);
     EXPECT_EQ(*cmakeLists,
         "cmake_minimum_required(VERSION 3.24)\n"
-        "project(ArenaDemo LANGUAGES C CXX)\n\n"
+        "project(ArenaDemo LANGUAGES CXX)\n\n"
         "set(BRIGHT_SDK \"/Engine/bin/BrightBox3DSDK.cmake\" CACHE FILEPATH \"\")\n"
         "include(${BRIGHT_SDK})\n"
         "include(${BRIGHT_ENGINE_SOURCE_DIR}/cmake/BrightGame.cmake)\n\n"

@@ -1,5 +1,6 @@
 #include "HotReload.h"
 
+#include "CompileCache.h"
 #include "Core/EngineInfo.h"
 #include "Core/FileSystem.h"
 #include "Core/Log.h"
@@ -7,6 +8,7 @@
 #include "EditorContext.h"
 #include "EditorLayout.h"
 #include "EditorText.h"
+#include "Runtime/EngineStamp.h"
 #include "Runtime/ProjectLayout.h"
 #include "Runtime/ProjectTemplates.h"
 
@@ -20,11 +22,7 @@ namespace BrightBox3D::Editor
 {
     namespace
     {
-        constexpr const char* SdkFileName = "BrightBox3DSDK.cmake";
-        constexpr const char* CMakeCacheFileName = "CMakeCache.txt";
-        constexpr const char* NinjaGenerator = "Ninja";
         constexpr std::chrono::milliseconds CancelTimeout(2000);
-        constexpr const char* GeneratorCacheEntry = "CMAKE_GENERATOR:INTERNAL=";
         constexpr const char* WarningSeverity = "warning";
         constexpr std::array<std::string_view, 2> CompiledExtensions = { ".cpp", ".h" };
         constexpr std::array<std::string_view, 4> WatchedExtensions = { ".cpp", ".h", ".hpp", ".inl" };
@@ -37,26 +35,8 @@ namespace BrightBox3D::Editor
 
         std::filesystem::path SdkPath()
         {
-            return Core::FileSystem::ExecutableDirectory() / SdkFileName;
+            return Core::FileSystem::ExecutableDirectory() / EditorLayout::SdkFileName;
         }
-
-        std::string CachedGenerator(const std::filesystem::path& buildDirectory)
-        {
-            auto cache = Core::FileSystem::ReadText(buildDirectory / CMakeCacheFileName);
-            if (!cache)
-            {
-                return {};
-            }
-            for (const std::string& line : Core::Split(*cache, '\n'))
-            {
-                if (Core::StartsWith(line, GeneratorCacheEntry))
-                {
-                    return Core::Trim(line.substr(std::string(GeneratorCacheEntry).size()));
-                }
-            }
-            return {};
-        }
-
     }
 
     HotReload::HotReload(EditorContext& context) : m_context(context)
@@ -66,38 +46,6 @@ namespace BrightBox3D::Editor
     HotReload::~HotReload()
     {
         Cancel();
-    }
-
-    std::filesystem::path HotReload::FindCMake()
-    {
-        std::vector<std::filesystem::path> candidates;
-        if (const char* path = std::getenv(EditorLayout::PathVariable))
-        {
-            for (const std::string& entry : Core::Split(path, EditorLayout::PathListSeparator))
-            {
-                if (!entry.empty())
-                {
-                    candidates.push_back(std::filesystem::path(entry) / EditorLayout::CMakeExecutable);
-                }
-            }
-        }
-        candidates.insert(candidates.end(), EditorLayout::CMakeInstallLocations.begin(), EditorLayout::CMakeInstallLocations.end());
-        for (const std::filesystem::path& candidate : candidates)
-        {
-            std::error_code error;
-            if (std::filesystem::is_regular_file(candidate, error))
-            {
-                return candidate;
-            }
-        }
-        return {};
-    }
-
-    std::filesystem::path HotReload::FindNinja()
-    {
-        std::filesystem::path ninja = Core::FileSystem::ExecutableDirectory() / EditorLayout::NinjaExecutable;
-        std::error_code error;
-        return std::filesystem::is_regular_file(ninja, error) ? ninja : std::filesystem::path();
     }
 
     std::filesystem::path HotReload::GetModulePath() const
@@ -119,10 +67,16 @@ namespace BrightBox3D::Editor
             return EditorError(EditorText::NoModuleProduced, staged.generic_string());
         }
         std::filesystem::path module = GetModulePath();
+        std::filesystem::path stamp = module.parent_path() / Runtime::EngineStamp::FileName;
+        std::filesystem::remove(stamp, code);
         std::filesystem::copy_file(staged, module, std::filesystem::copy_options::overwrite_existing, code);
         if (code)
         {
             return EditorError(EditorText::CopyFailed, staged.generic_string(), code.message());
+        }
+        if (!Runtime::EngineStamp::Write(module.parent_path()))
+        {
+            return EditorError(EditorText::ScriptWriteFailed, stamp.generic_string());
         }
         return {};
     }
@@ -172,7 +126,12 @@ namespace BrightBox3D::Editor
     {
         GenerateProjectFiles();
         std::filesystem::path module = GetModulePath();
-        if (std::filesystem::exists(module))
+        if (std::filesystem::exists(module) && !Runtime::EngineStamp::IsCurrent(module.parent_path()))
+        {
+            Core::Log::Info(Text(EditorText::GameModuleOutdated));
+            m_statusText = Text(EditorText::GameCodeOutdated);
+        }
+        else if (std::filesystem::exists(module))
         {
             if (Core::Result<void> loaded = m_module.Load(module, m_context.GetProjectService().GetProject().GetGameModuleName(), m_context.GetProjectService().GetProject().GetHotReloadCacheDirectory()))
             {
@@ -258,6 +217,10 @@ namespace BrightBox3D::Editor
                 m_statusText = Text(EditorText::SourceChanged);
             }
         }
+        if (m_state == CompileState::Compiling && m_toolchainSearch.valid() && m_toolchainSearch.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
+        {
+            FinishToolchainSearch();
+        }
         if (m_state == CompileState::Compiling && m_process.HasResult())
         {
             FinishCompile();
@@ -276,40 +239,68 @@ namespace BrightBox3D::Editor
             m_statusText = Text(EditorText::NoGameCode);
             return;
         }
-        std::filesystem::path cmake = FindCMake();
-        if (cmake.empty())
-        {
-            Core::Log::Error(Text(EditorText::CMakeNotFoundError));
-            m_state = CompileState::Failed;
-            m_statusText = Text(EditorText::CMakeNotFound);
-            return;
-        }
         if (!GenerateProjectFiles())
         {
             Core::Log::Error(Text(EditorText::CMakeListsWriteFailed));
             return;
         }
+        if (m_toolchain)
+        {
+            RunCompiler(*m_toolchain);
+            return;
+        }
+        if (!m_toolchainSearch.valid())
+        {
+            m_toolchainSearch = std::async(std::launch::async, &Toolchain::Find);
+        }
+        m_isCompilerMissing = false;
+        m_state = CompileState::Compiling;
+        m_statusText = Text(EditorText::LookingForCompiler);
+    }
+
+    void HotReload::FinishToolchainSearch()
+    {
+        Core::Result<Toolchain, EditorError> found = m_toolchainSearch.get();
+        if (found)
+        {
+            m_toolchain = *found;
+            RunCompiler(*m_toolchain);
+            return;
+        }
+        m_isCompilerMissing = found.GetError().GetId() == EditorText::CompilerNotFoundError;
+        m_state = CompileState::Failed;
+        m_statusText = Text(m_isCompilerMissing ? EditorText::CompilerNotFound : EditorText::CMakeNotFound);
+        Core::Log::Error(found.GetError().GetText());
+        if (OnCompileFailed)
+        {
+            OnCompileFailed();
+        }
+    }
+
+    void HotReload::RunCompiler(const Toolchain& toolchain)
+    {
         Runtime::Project& project = m_context.GetProjectService().GetProject();
         std::filesystem::path buildDirectory = project.GetCompileDirectory();
-        std::filesystem::path ninja = FindNinja();
-        if (!ninja.empty() && std::filesystem::exists(buildDirectory / CMakeCacheFileName) && CachedGenerator(buildDirectory) != NinjaGenerator)
+        std::vector<std::vector<std::string>> commands;
+        if (!CompileCache::IsCurrent(buildDirectory, { project.GetRoot(), SdkPath(), toolchain }))
         {
             std::error_code error;
             std::filesystem::remove_all(buildDirectory, error);
-        }
-        std::vector<std::vector<std::string>> commands;
-        if (!std::filesystem::exists(buildDirectory / CMakeCacheFileName))
-        {
-            std::vector<std::string> configure = { cmake.string(), "-S", project.GetRoot().string(), "-B", buildDirectory.string(), std::string("-DCMAKE_BUILD_TYPE=") + EditorLayout::GameBuildConfiguration, "-DBRIGHT_SDK=" + Core::FileSystem::ToGenericString(SdkPath()) };
-            if (!ninja.empty())
+            Runtime::EngineStamp::Write(buildDirectory);
+            std::vector<std::string> configure = { toolchain.cmake.string(), "-S", project.GetRoot().string(), "-B", buildDirectory.string(), std::string("-DCMAKE_BUILD_TYPE=") + EditorLayout::GameBuildConfiguration, std::string("-D") + EditorLayout::SdkVariable + "=" + Core::FileSystem::ToGenericString(SdkPath()) };
+            if (!toolchain.ninja.empty())
             {
-                configure.insert(configure.end(), { "-G", NinjaGenerator, "-DCMAKE_MAKE_PROGRAM=" + Core::FileSystem::ToGenericString(ninja) });
+                configure.insert(configure.end(), { "-G", EditorLayout::NinjaGenerator, "-DCMAKE_MAKE_PROGRAM=" + Core::FileSystem::ToGenericString(toolchain.ninja) });
+            }
+            if (!toolchain.compiler.empty())
+            {
+                configure.push_back("-DCMAKE_CXX_COMPILER=" + Core::FileSystem::ToGenericString(toolchain.compiler));
             }
             commands.push_back(configure);
         }
         unsigned int jobs = std::max(1u, std::thread::hardware_concurrency());
-        commands.push_back({ cmake.string(), "--build", buildDirectory.string(), "--target", project.GetGameModuleName(), "--config", EditorLayout::GameBuildConfiguration, "-j", std::to_string(jobs) });
-        m_process.Start(commands, project.GetRoot(), Core::ProcessConsole::Utf8);
+        commands.push_back({ toolchain.cmake.string(), "--build", buildDirectory.string(), "--target", project.GetGameModuleName(), "--config", EditorLayout::GameBuildConfiguration, "-j", std::to_string(jobs) });
+        m_process.Start(commands, project.GetRoot(), Core::ProcessConsole::Utf8, toolchain.environment);
         m_state = CompileState::Compiling;
         m_statusText = Text(EditorText::Compiling);
         m_compileStart = std::chrono::steady_clock::now();
