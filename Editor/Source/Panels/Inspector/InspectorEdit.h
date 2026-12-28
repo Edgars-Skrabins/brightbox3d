@@ -3,7 +3,10 @@
 #include "Core/Guid.h"
 #include "Serialization/Json.h"
 
+#include <imgui.h>
+
 #include <cstdint>
+#include <optional>
 
 namespace BrightBox3D::Editor
 {
@@ -12,6 +15,7 @@ namespace BrightBox3D::Editor
     public:
         bool NeedsSnapshot(const Core::Guid& target, uint64_t revision);
         bool Finishes(bool changed);
+        std::optional<Core::Guid> TakeUnfinished();
         void Reset() { m_target = {}; }
         Serialization::JsonDocument& GetBefore() { return m_before; }
 
@@ -20,5 +24,6 @@ namespace BrightBox3D::Editor
         uint64_t m_revision = 0;
         Serialization::JsonDocument m_before;
         bool m_inProgress = false;
+        ImGuiID m_item = 0;
     };
 }

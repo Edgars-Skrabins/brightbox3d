@@ -16,16 +16,21 @@ namespace BrightBox3D::Editor
                 Assets::ReportLoadFailure(asset.GetError());
                 return nullptr;
             }
-            DrawProperties(guid, **asset);
+            m_guid = guid;
+            m_asset = *asset;
+            DrawProperties();
             return *asset;
         }
 
         void MarkEdited() { m_editing = true; }
-        void SaveWhenIdle(const Core::Guid& guid, const Assets::Asset& asset);
+        void SaveWhenIdle();
+        void FinishEdit();
 
     private:
-        void DrawProperties(const Core::Guid& guid, Assets::Asset& asset);
+        void DrawProperties();
 
+        Core::Guid m_guid;
+        std::shared_ptr<Assets::Asset> m_asset;
         bool m_editing = false;
     };
 }

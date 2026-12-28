@@ -22,6 +22,7 @@ namespace BrightBox3D::Editor
 
         void DrawLevel();
         void DrawCollection(Level::LevelCollection* collection);
+        void FinishEdit();
         static bool DrawGameplaySettings(Serialization::JsonDocument& levelSettings, Framework::GameplaySlot slot, FieldAccess access);
 
     private:

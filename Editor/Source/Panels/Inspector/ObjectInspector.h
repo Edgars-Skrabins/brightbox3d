@@ -22,6 +22,7 @@ namespace BrightBox3D::Editor
         explicit ObjectInspector(EditorApplication& application);
 
         void Draw(Level::LevelObject& object);
+        void FinishEdit();
 
     private:
         void RefreshSnapshot(Level::LevelObject& object);

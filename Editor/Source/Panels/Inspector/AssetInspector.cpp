@@ -99,9 +99,9 @@ namespace BrightBox3D::Editor
 
     void AssetInspector::DrawMaterial(const Core::Guid& guid)
     {
-        if (std::shared_ptr<Rendering::MaterialAsset> material = m_reflected.Draw<Rendering::MaterialAsset>(guid))
+        if (m_reflected.Draw<Rendering::MaterialAsset>(guid))
         {
-            m_reflected.SaveWhenIdle(guid, *material);
+            m_reflected.SaveWhenIdle();
         }
     }
 

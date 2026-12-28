@@ -205,6 +205,14 @@ namespace BrightBox3D::Editor
         }
     }
 
+    void ObjectInspector::FinishEdit()
+    {
+        if (std::optional<Core::Guid> target = m_edit.TakeUnfinished())
+        {
+            m_application.GetContext().GetUndoService().RecordObjectChange(*target, m_edit.GetBefore(), Text(EditorText::UndoEditProperty));
+        }
+    }
+
     void ObjectInspector::Draw(LevelObject& object)
     {
         EditorContext& context = m_application.GetContext();

@@ -1,6 +1,6 @@
 #include "Panels/Inspector/InspectorEdit.h"
 
-#include <imgui.h>
+#include <imgui_internal.h>
 
 namespace BrightBox3D::Editor
 {
@@ -18,17 +18,31 @@ namespace BrightBox3D::Editor
 
     bool InspectorEdit::Finishes(bool changed)
     {
-        if (ImGui::IsAnyItemActive())
+        ImGuiID item = ImGui::GetActiveID();
+        if (m_inProgress && item == m_item)
         {
-            m_inProgress |= changed;
             return false;
         }
-        if (!changed && !m_inProgress)
+        if (!m_inProgress && (!changed || item != 0))
         {
+            m_inProgress = changed;
+            m_item = item;
             return false;
         }
         m_inProgress = false;
         Reset();
         return true;
+    }
+
+    std::optional<Core::Guid> InspectorEdit::TakeUnfinished()
+    {
+        if (!m_inProgress)
+        {
+            return std::nullopt;
+        }
+        Core::Guid target = m_target;
+        m_inProgress = false;
+        Reset();
+        return target;
     }
 }

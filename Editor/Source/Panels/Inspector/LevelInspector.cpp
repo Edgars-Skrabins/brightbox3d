@@ -154,6 +154,16 @@ namespace BrightBox3D::Editor
         DrawCollectionList(*level);
     }
 
+    void LevelInspector::FinishEdit()
+    {
+        std::optional<Core::Guid> target = m_edit.TakeUnfinished();
+        Level::Level* level = m_context.GetLevelService().GetEditLevel();
+        if (target && level && level->GetAsset() == *target)
+        {
+            m_context.GetUndoService().RecordLevelSettingsChange(m_edit.GetBefore());
+        }
+    }
+
     void LevelInspector::DrawCollection(Level::LevelCollection* collection)
     {
         Level::Level* level = m_context.GetLevelService().GetActiveLevel();

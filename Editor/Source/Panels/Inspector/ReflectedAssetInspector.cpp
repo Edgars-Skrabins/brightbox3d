@@ -7,26 +7,35 @@
 
 namespace BrightBox3D::Editor
 {
-    void ReflectedAssetInspector::DrawProperties(const Core::Guid& guid, Assets::Asset& asset)
+    void ReflectedAssetInspector::DrawProperties()
     {
         PropertyDrawOptions options;
         options.instanceContext = false;
-        options.access = Assets::AssetDatabase::Get().IsBuiltin(guid) ? FieldAccess::ReadOnly : FieldAccess::Editable;
-        if (PropertyDrawer::DrawObject(asset, options))
+        options.access = Assets::AssetDatabase::Get().IsBuiltin(m_guid) ? FieldAccess::ReadOnly : FieldAccess::Editable;
+        if (PropertyDrawer::DrawObject(*m_asset, options))
         {
             m_editing = true;
         }
     }
 
-    void ReflectedAssetInspector::SaveWhenIdle(const Core::Guid& guid, const Assets::Asset& asset)
+    void ReflectedAssetInspector::SaveWhenIdle()
     {
-        if (!m_editing || ImGui::IsAnyItemActive())
+        if (!ImGui::IsAnyItemActive())
+        {
+            FinishEdit();
+        }
+    }
+
+    void ReflectedAssetInspector::FinishEdit()
+    {
+        std::shared_ptr<Assets::Asset> asset = std::move(m_asset);
+        if (!asset || !m_editing)
         {
             return;
         }
         m_editing = false;
         Serialization::JsonDocument document;
-        Serialization::SerializeProperties(asset, document, document.GetAllocator());
-        Assets::AssetDatabase::Get().SaveJsonAsset(guid, document);
+        Serialization::SerializeProperties(*asset, document, document.GetAllocator());
+        Assets::AssetDatabase::Get().SaveJsonAsset(m_guid, document);
     }
 }

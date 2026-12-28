@@ -42,7 +42,7 @@ namespace BrightBox3D::Editor::SpriteInspectors
             ImGui::TextDisabled("%s", Text(EditorText::SpriteFrameCount, sheet->GetFrameCount(*size)).c_str());
         }
         SpriteSheetView::Draw(application, *sheet, nullptr);
-        inspector.SaveWhenIdle(guid, *sheet);
+        inspector.SaveWhenIdle();
     }
 
     void DrawAnimation(EditorApplication& application, ReflectedAssetInspector& inspector, const Core::Guid& guid)
@@ -71,7 +71,7 @@ namespace BrightBox3D::Editor::SpriteInspectors
                 inspector.MarkEdited();
             }
         }
-        inspector.SaveWhenIdle(guid, *animation);
+        inspector.SaveWhenIdle();
     }
 
     void DrawTileSet(EditorApplication& application, ReflectedAssetInspector& inspector, const Core::Guid& guid)
@@ -92,6 +92,6 @@ namespace BrightBox3D::Editor::SpriteInspectors
                 inspector.MarkEdited();
             }
         }
-        inspector.SaveWhenIdle(guid, *tileSet);
+        inspector.SaveWhenIdle();
     }
 }

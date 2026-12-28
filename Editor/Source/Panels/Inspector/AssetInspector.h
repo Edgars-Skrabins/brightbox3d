@@ -19,6 +19,7 @@ namespace BrightBox3D::Editor
         explicit AssetInspector(EditorApplication& application);
 
         void Draw(const Core::Guid& guid);
+        void FinishEdit() { m_reflected.FinishEdit(); }
 
     private:
         void DrawHeader(const Assets::AssetRecord& record);

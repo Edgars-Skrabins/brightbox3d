@@ -15,6 +15,25 @@ namespace BrightBox3D::Editor
     namespace
     {
         constexpr const char* LockedKey = "locked";
+
+        void PushTargetId(const InspectorTarget& target)
+        {
+            switch (target.focus)
+            {
+            case SelectionFocus::Objects:
+                ImGui::PushID(target.object.ToString().c_str());
+                break;
+            case SelectionFocus::Asset:
+                ImGui::PushID(target.asset.ToString().c_str());
+                break;
+            case SelectionFocus::Collection:
+                ImGui::PushID(target.collection);
+                break;
+            default:
+                ImGui::PushID(static_cast<int>(target.focus));
+                break;
+            }
+        }
     }
 
     InspectorPanel::InspectorPanel(EditorApplication& application, int instanceIndex) : EditorPanel(EditorWindow::Inspector, instanceIndex), m_application(application), m_object(application), m_asset(application), m_level(application.GetContext())
@@ -83,17 +102,19 @@ namespace BrightBox3D::Editor
         }
     }
 
-    void InspectorPanel::DrawSelectedObjects()
+    void InspectorPanel::DrawObject(const Core::Guid& id)
     {
-        SelectionService& selection = m_application.GetContext().GetSelectionService();
-        Level::LevelObject* object = selection.GetPrimarySelection();
+        EditorContext& context = m_application.GetContext();
+        Level::Level* level = context.GetLevelService().GetActiveLevel();
+        Level::LevelObject* object = level ? level->FindObject(id) : nullptr;
         if (!object)
         {
             return;
         }
-        if (selection.GetSelection().size() > 1)
+        size_t selected = context.GetSelectionService().GetSelection().size();
+        if (!m_locked && selected > 1)
         {
-            ImGui::TextDisabled("%s", Text(EditorText::MultipleObjectsSelected, selection.GetSelection().size()).c_str());
+            ImGui::TextDisabled("%s", Text(EditorText::MultipleObjectsSelected, selected).c_str());
         }
         m_object.Draw(*object);
     }
@@ -109,18 +130,10 @@ namespace BrightBox3D::Editor
 
     void InspectorPanel::DrawTarget(const InspectorTarget& target)
     {
-        EditorContext& context = m_application.GetContext();
         switch (target.focus)
         {
         case SelectionFocus::Objects:
-            if (m_locked)
-            {
-                m_object.Draw(*context.GetLevelService().GetActiveLevel()->FindObject(target.object));
-            }
-            else
-            {
-                DrawSelectedObjects();
-            }
+            DrawObject(target.object);
             break;
         case SelectionFocus::Asset:
             m_asset.Draw(target.asset);
@@ -137,10 +150,31 @@ namespace BrightBox3D::Editor
         }
     }
 
+    void InspectorPanel::FinishEdits()
+    {
+        m_object.FinishEdit();
+        m_asset.FinishEdit();
+        m_level.FinishEdit();
+    }
+
+    const InspectorTarget& InspectorPanel::ChooseTarget()
+    {
+        InspectorTarget target = m_locked ? *m_locked : SelectedTarget();
+        bool isLeaving = target != m_drawn && !m_isLeavingTarget && TargetExists(m_drawn);
+        if (target != m_drawn && !isLeaving)
+        {
+            FinishEdits();
+            m_drawn = target;
+        }
+        m_isLeavingTarget = isLeaving;
+        return m_drawn;
+    }
+
     void InspectorPanel::Draw()
     {
         if (!BeginWindow())
         {
+            FinishEdits();
             ImGui::End();
             return;
         }
@@ -150,13 +184,16 @@ namespace BrightBox3D::Editor
             SetLocked(true);
         }
         DrawLockButton();
-        if (m_locked && !TargetExists(*m_locked))
+        const InspectorTarget& target = ChooseTarget();
+        if (m_locked && !TargetExists(target))
         {
             DrawMissingTarget();
         }
         else
         {
-            DrawTarget(m_locked ? *m_locked : SelectedTarget());
+            PushTargetId(target);
+            DrawTarget(target);
+            ImGui::PopID();
         }
         ImGui::End();
     }

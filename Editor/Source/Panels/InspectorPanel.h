@@ -19,6 +19,8 @@ namespace BrightBox3D::Editor
         Core::Guid object;
         Core::Guid asset;
         Level::LevelCollection* collection = nullptr;
+
+        bool operator==(const InspectorTarget& other) const = default;
     };
 
     class InspectorPanel : public EditorPanel
@@ -37,14 +39,18 @@ namespace BrightBox3D::Editor
         InspectorTarget SelectedTarget() const;
         bool TargetExists(const InspectorTarget& target) const;
         void DrawLockButton();
-        void DrawSelectedObjects();
+        void DrawObject(const Core::Guid& id);
         void DrawTarget(const InspectorTarget& target);
         void DrawMissingTarget();
+        void FinishEdits();
+        const InspectorTarget& ChooseTarget();
 
         EditorApplication& m_application;
         ObjectInspector m_object;
         AssetInspector m_asset;
         LevelInspector m_level;
+        InspectorTarget m_drawn;
+        bool m_isLeavingTarget = false;
         std::optional<InspectorTarget> m_locked;
         bool m_lockPending = false;
     };
