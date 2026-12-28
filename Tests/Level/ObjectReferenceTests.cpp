@@ -7,7 +7,10 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <filesystem>
+#include <string>
+#include <vector>
 
 using namespace BrightBox3D;
 using namespace BrightBox3D::Tests;
@@ -191,4 +194,96 @@ TEST_F(ObjectReferenceTests, RefreshingAnInstanceInsideAnotherKeepsOneOfEach)
     EXPECT_EQ(level.GetObjectCount(), count);
     ASSERT_NE(level.FindObject(innerId), nullptr);
     ExpectReferencesInside(*level.FindObject(innerId));
+}
+
+TEST_F(ObjectReferenceTests, RefreshingInstancesKeepsTheirSiblingOrder)
+{
+    Core::Guid variant = CreateTurretVariant();
+    RuntimeLevel level;
+    LevelObject& group = Create(level, "Group");
+    std::vector<Core::Guid> before;
+    for (int index = 0; index < 3; ++index)
+    {
+        before.push_back((*LevelSerializer::Instantiate(level, variant, nullptr, &group))->GetId());
+    }
+    for (const Core::Guid& id : before)
+    {
+        level.FindObject(id)->SetSiblingIndex(0);
+    }
+    std::ranges::reverse(before);
+    LevelSerializer::RefreshLinkedInstances(level, variant);
+    std::vector<Core::Guid> after;
+    for (const LevelObject* child : group.GetChildren())
+    {
+        after.push_back(child->GetId());
+    }
+    EXPECT_EQ(after, before);
+}
+
+TEST_F(ObjectReferenceTests, AnInstanceStoredInsideAnAssetBecomesPartOfIt)
+{
+    Core::Guid turretVariant = CreateTurretVariant();
+    Core::Guid baseId = Core::Guid::Generate();
+    Core::Guid nestedId = Core::Guid::Generate();
+    auto saveBase = [&](const Core::Guid& nestedAsset)
+    {
+        Serialization::JsonDocument document;
+        std::string text = "{\"$asset\":\"LevelObjectVariant\",\"root\":{\"id\":\"" + baseId.ToString() + "\",\"name\":\"Fort\",\"children\":[{\"id\":\"" + nestedId.ToString() + "\",\"levelObject\":\"" + nestedAsset.ToString() + "\",\"name\":\"Inner\"}]}}";
+        EXPECT_TRUE(Serialization::ParseJson(text, document));
+        return document;
+    };
+    for (const Core::Guid& nestedAsset : { turretVariant, Core::Guid::Generate() })
+    {
+        bool isMissing = nestedAsset != turretVariant;
+        Serialization::JsonDocument document = saveBase(nestedAsset);
+        Core::Guid fort = Assets::AssetDatabase::Get().CreateJsonAsset(isMissing ? "Broken.variant" : "Fort.variant", document);
+        RuntimeLevel level;
+        LevelObject* instance = *LevelSerializer::Instantiate(level, fort, nullptr, nullptr);
+        Core::Guid instanceId = instance->GetId();
+        size_t count = level.GetObjectCount();
+        ASSERT_EQ(instance->GetChildren().size(), 1u);
+        Core::Guid innerId = instance->GetChildren()[0]->GetId();
+        EXPECT_EQ(innerId, LevelSerializer::DeriveId(instanceId, nestedId));
+        EXPECT_EQ(instance->GetChildren()[0]->GetLinkRoot(), instance);
+        EXPECT_TRUE(LevelSerializer::ComputeOverrides(*instance).empty());
+        for (int round = 0; round < 3; ++round)
+        {
+            LevelSerializer::RefreshLinkedInstance(*level.FindObject(instanceId));
+            ASSERT_EQ(level.GetObjectCount(), count);
+            ASSERT_EQ(level.FindObject(instanceId)->GetChildren().size(), 1u);
+            EXPECT_EQ(level.FindObject(instanceId)->GetChildren()[0]->GetId(), innerId);
+        }
+        if (isMissing)
+        {
+            EXPECT_FALSE(level.FindObject(innerId)->GetMissingTypeName().empty());
+            continue;
+        }
+        ExpectReferencesInside(*level.FindObject(innerId));
+        Serialization::JsonDocument snapshot;
+        LevelSerializer::WriteObject(*level.FindObject(instanceId), snapshot, snapshot.GetAllocator(), Level::LinkWriting::Preserve);
+        LevelObject* copy = LevelSerializer::InstantiateNode(level, snapshot, nullptr, nullptr, Level::Initialization::Immediate);
+        ASSERT_EQ(copy->GetChildren().size(), 1u);
+        EXPECT_NE(copy->GetChildren()[0]->GetId(), innerId);
+        ExpectReferencesInside(*copy->GetChildren()[0]);
+    }
+}
+
+TEST_F(ObjectReferenceTests, AMissingLinkKeepsItsDataAndIdWhenTheLevelIsSaved)
+{
+    std::string id = Core::Guid::Generate().ToString();
+    Serialization::JsonDocument document;
+    ASSERT_TRUE(Serialization::ParseJson("{\"id\":\"" + id + "\",\"levelObject\":\"" + Core::Guid::Generate().ToString() + "\",\"name\":\"Lost\",\"overrides\":[{\"target\":\"x\"}]}", document));
+    RuntimeLevel level;
+    LevelObject* placeholder = LevelSerializer::ReadObject(level, nullptr, nullptr, document, Level::Initialization::Immediate);
+    ASSERT_NE(placeholder, nullptr);
+    EXPECT_EQ(placeholder->GetId().ToString(), id);
+    Serialization::JsonDocument written;
+    LevelSerializer::WriteObject(*placeholder, written, written.GetAllocator(), Level::LinkWriting::Preserve);
+    EXPECT_TRUE(written == document);
+
+    LevelObject* copy = LevelSerializer::InstantiateNode(level, written, nullptr, nullptr, Level::Initialization::Immediate);
+    Serialization::JsonDocument copied;
+    LevelSerializer::WriteObject(*copy, copied, copied.GetAllocator(), Level::LinkWriting::Preserve);
+    EXPECT_EQ(Serialization::GetString(copied, "id"), copy->GetId().ToString());
+    EXPECT_NE(copy->GetId(), placeholder->GetId());
 }

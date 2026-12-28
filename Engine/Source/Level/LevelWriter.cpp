@@ -71,7 +71,7 @@ namespace BrightBox3D::Level
                 }
                 JsonValue node;
                 LevelWriter::WriteNode(*child, node, allocator, nodes == NodeWriting::Asset ? LinkWriting::Flatten : LinkWriting::Preserve, nodes);
-                node.AddMember(LevelFileSchema::AttachTo, MakeString(attachTo->GetLink().sourceId.ToString(), allocator), allocator);
+                Serialization::SetMember(node, LevelFileSchema::AttachTo, MakeString(attachTo->GetLink().sourceId.ToString(), allocator), allocator);
                 children.PushBack(node, allocator);
             }
             return children;
@@ -155,6 +155,7 @@ namespace BrightBox3D::Level
         if (object.GetMissingTypeName() == LevelFileSchema::MissingLevelObjectType)
         {
             WriteRawJson(object.GetMissingTypeData(), out, allocator);
+            Serialization::SetMember(out, LevelFileSchema::Id, MakeString(object.GetId().ToString(), allocator), allocator);
             return;
         }
         if (links == LinkWriting::Preserve && nodes == NodeWriting::Level && object.GetLink().isRoot && object.GetLink().asset.IsValid())

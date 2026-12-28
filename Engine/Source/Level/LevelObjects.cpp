@@ -87,6 +87,32 @@ namespace BrightBox3D::Level
         return raw;
     }
 
+    void Level::ReassignId(LevelObject& object, const Core::Guid& id)
+    {
+        if (object.m_level != this || object.GetId() == id || m_index.count(id))
+        {
+            return;
+        }
+        for (const auto& component : object.m_components)
+        {
+            for (auto& subsystem : m_subsystems)
+            {
+                subsystem->OnComponentRemoved(*component);
+            }
+        }
+        m_index.erase(object.GetId());
+        object.m_state.id = id;
+        m_index[id] = &object;
+        for (const auto& component : object.m_components)
+        {
+            for (auto& subsystem : m_subsystems)
+            {
+                subsystem->OnComponentAdded(*component);
+            }
+        }
+        MarkHierarchyChanged();
+    }
+
     void Level::InitializeObject(LevelObject& object)
     {
         size_t count = object.m_components.size();

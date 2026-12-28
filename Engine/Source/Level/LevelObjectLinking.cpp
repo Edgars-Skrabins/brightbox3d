@@ -7,6 +7,7 @@
 #include "Level/LevelWriter.h"
 #include "Level/ReferenceMapping.h"
 
+#include <algorithm>
 #include <memory>
 
 namespace BrightBox3D::Level
@@ -316,13 +317,19 @@ namespace BrightBox3D::Level
         {
             level.DestroyObjectImmediate(root);
         }
+        std::vector<std::pair<size_t, LevelObject*>> restored;
         for (auto& entry : pending)
         {
             LevelObject* parent = entry->parentId.IsValid() ? level.FindObject(entry->parentId) : nullptr;
-            if (LevelObject* restored = ReadObject(level, entry->collection, parent, entry->document, Initialization::Immediate))
+            if (LevelObject* object = ReadObject(level, entry->collection, parent, entry->document, Initialization::Immediate))
             {
-                restored->SetSiblingIndex(entry->sibling);
+                restored.emplace_back(entry->sibling, object);
             }
+        }
+        std::ranges::stable_sort(restored, {}, &std::pair<size_t, LevelObject*>::first);
+        for (const auto& [sibling, object] : restored)
+        {
+            object->SetSiblingIndex(sibling);
         }
     }
 

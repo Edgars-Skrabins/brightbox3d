@@ -24,6 +24,12 @@ namespace BrightBox3D::Level
     {
         constexpr const char* EmptyProperties = "{}";
 
+        enum class LinkPlacement
+        {
+            Linked,
+            Embedded
+        };
+
         std::unique_ptr<LevelObjectComponent> CreateComponent(const std::string& typeName, const JsonValue* properties)
         {
             const Reflection::TypeInfo* type = Reflection::TypeRegistry::Find(typeName);
@@ -71,14 +77,27 @@ namespace BrightBox3D::Level
             }
         }
 
-        LevelObject* AdoptMissingLinkedNode(Level& level, LevelCollection* collection, LevelObject* parent, const JsonValue& node, const Core::Guid& asset, const Core::Error& error)
+        LevelObject* AdoptMissingLinkedNode(Level& level, LevelCollection* collection, LevelObject* parent, const JsonValue& node, const Core::Guid& id, const LevelReader::ReadContext& context, const Core::Error& error)
         {
-            Core::Log::Warning(Core::Text(Core::EngineText::LinkedAssetMissing, LevelObject::StaticType().GetName(), asset.ToString(), error.GetText()));
+            Core::Log::Warning(Core::Text(Core::EngineText::LinkedAssetMissing, LevelObject::StaticType().GetName(), GetString(node, LevelFileSchema::LevelObjectAsset), error.GetText()));
+            Core::Guid savedId = Core::Guid::Parse(GetString(node, LevelFileSchema::Id));
             std::unique_ptr<LevelObject> placeholder = std::make_unique<LevelObject>();
             placeholder->SetName(GetString(node, LevelFileSchema::Name, Core::Text(Core::EngineText::MissingNamed, LevelObject::StaticType().GetName())));
             placeholder->SetMissingType(LevelFileSchema::MissingLevelObjectType, Serialization::WriteJson(node, Serialization::JsonFormat::Compact));
             ReadTransform(*placeholder, node);
-            return level.AdoptObject(std::move(placeholder), collection, parent, Initialization::Deferred);
+            if (context.asset.IsValid())
+            {
+                placeholder->SetLink({ {}, savedId, false });
+            }
+            LevelObjectRuntimeState state = Level::GetRuntimeState(*placeholder);
+            state.object.id = id.IsValid() ? id : Core::Guid::Generate();
+            Level::SetRuntimeState(*placeholder, state);
+            LevelObject* adopted = level.AdoptObject(std::move(placeholder), collection, parent, Initialization::Deferred);
+            if (context.bySource && savedId.IsValid())
+            {
+                (*context.bySource)[savedId] = adopted;
+            }
+            return adopted;
         }
 
         void ReadForeignChildren(Level& level, LevelCollection* collection, LevelObject& root, const JsonValue& node, const LevelObjectLinking::SourceIndex& bySource, const LevelReader::ReadContext& context)
@@ -105,14 +124,27 @@ namespace BrightBox3D::Level
             }
         }
 
-        LevelObject* ReadLinkedNode(Level& level, LevelCollection* collection, LevelObject* parent, const JsonValue& node, const Core::Guid& id, const LevelReader::ReadContext& context)
+        void EmbedLinked(Level& level, LevelObject& root, const Core::Guid& savedRootId, const LevelObjectLinking::SourceIndex& linked, const LevelReader::ReadContext& context)
+        {
+            LevelObjectLinking::SourceIndex byPreviousId;
+            for (const auto& [innerSourceId, object] : linked)
+            {
+                Core::Guid sourceId = object == &root ? savedRootId : LevelSerializer::DeriveId(savedRootId, innerSourceId);
+                byPreviousId[object->GetId()] = object;
+                object->SetLink({ {}, sourceId, false });
+                level.ReassignId(*object, LevelSerializer::DeriveId(context.derivedRoot, sourceId));
+            }
+            ReferenceMapping::Remap(root, byPreviousId);
+        }
+
+        LevelObject* ReadLinkedNode(Level& level, LevelCollection* collection, LevelObject* parent, const JsonValue& node, const Core::Guid& id, const LevelReader::ReadContext& context, LinkPlacement placement)
         {
             Core::Guid asset = Core::Guid::Parse(GetString(node, LevelFileSchema::LevelObjectAsset));
             LevelObjectLibrary::Get().GetPrototype(asset);
             Core::Result<LevelObject*> instantiated = LevelReader::InstantiateAsset(level, asset, collection, parent, id, Initialization::Deferred, TemplateAccess::Allow);
             if (!instantiated)
             {
-                return AdoptMissingLinkedNode(level, collection, parent, node, asset, instantiated.GetError());
+                return AdoptMissingLinkedNode(level, collection, parent, node, id, context, instantiated.GetError());
             }
             LevelObject* root = *instantiated;
             root->SetName(GetString(node, LevelFileSchema::Name, root->GetName()));
@@ -123,9 +155,14 @@ namespace BrightBox3D::Level
             {
                 LevelOverrides::ApplyOverrides(*overrides, bySource);
             }
+            Core::Guid savedId = Core::Guid::Parse(GetString(node, LevelFileSchema::Id));
             if (context.bySource)
             {
-                RecordSavedIds(*root, Core::Guid::Parse(GetString(node, LevelFileSchema::Id)), bySource, *context.bySource);
+                RecordSavedIds(*root, savedId, bySource, *context.bySource);
+            }
+            if (placement == LinkPlacement::Embedded)
+            {
+                EmbedLinked(level, *root, savedId, bySource, context);
             }
             ReadForeignChildren(level, collection, *root, node, bySource, context);
             return root;
@@ -140,7 +177,12 @@ namespace BrightBox3D::Level
                 Core::Log::Error(Core::Text(Core::EngineText::VariantParentInvalid, Assets::AssetTypeName(Assets::AssetType::LevelObjectVariant), Assets::AssetTypeName(Assets::AssetType::LevelObjectTemplate)));
                 return nullptr;
             }
-            LevelObject* root = ReadLinkedNode(level, collection, parent, node, context.derivedRoot, context);
+            LevelObject* root = ReadLinkedNode(level, collection, parent, node, context.derivedRoot, context, LinkPlacement::Linked);
+            if (root && root->GetMissingTypeName() == LevelFileSchema::MissingLevelObjectType)
+            {
+                level.DestroyObjectImmediate(root);
+                return nullptr;
+            }
             if (root)
             {
                 root->SetLink({ context.asset, root->GetLink().sourceId, true });
@@ -227,11 +269,11 @@ namespace BrightBox3D::Level
                 return ReadVariantOfTemplate(level, collection, parent, node, context);
             }
             Core::Guid savedId = Core::Guid::Parse(GetString(node, LevelFileSchema::Id));
-            Core::Guid id = context.asset.IsValid() ? LevelSerializer::DeriveId(context.derivedRoot, savedId) : context.freshIds ? Core::Guid::Generate() : savedId;
-            ReadContext instanceContext;
-            instanceContext.freshIds = context.freshIds;
-            instanceContext.bySource = context.bySource;
-            return ReadLinkedNode(level, collection, parent, node, id, instanceContext);
+            if (context.asset.IsValid())
+            {
+                return ReadLinkedNode(level, collection, parent, node, LevelSerializer::DeriveId(context.derivedRoot, savedId), context, LinkPlacement::Embedded);
+            }
+            return ReadLinkedNode(level, collection, parent, node, context.freshIds ? Core::Guid::Generate() : savedId, context, LinkPlacement::Linked);
         }
 
         std::string typeName = GetString(node, Serialization::TypeKey, LevelObject::StaticType().GetName());

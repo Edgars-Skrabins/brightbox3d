@@ -114,6 +114,7 @@ namespace BrightBox3D::Level
         void RemoveComponent(LevelObjectComponent& component);
 
         LevelObject* FindObject(const Core::Guid& id) const;
+        void ReassignId(LevelObject& object, const Core::Guid& id);
         LevelObject* FindObjectByName(const std::string& name) const;
         const std::vector<std::unique_ptr<LevelObject>>& GetObjects() const { return m_objects; }
         size_t GetObjectCount() const { return m_objects.size(); }

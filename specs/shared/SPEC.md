@@ -497,3 +497,7 @@ Decisions made during implementation that the earlier sections did not pin down.
 - Tilemaps store 32 × 32 chunks as run-length text; a chunk that cannot be read is kept and saved back. Only visible chunks draw. `ColliderShape::Tilemap` takes merged boxes from a `Geometry::BoxSource` and rebuilds when tiles change.
 - Editor: 2D toggle per Level View, Tile Palette (paint, erase, rectangle, fill, pick; one stroke is one undo step; at most about a million tiles at once), and sprite picking that ignores transparent pixels.
 - Verified on Windows/DX11. The Metal path has not been built.
+
+### 17.16 Data safety and import fixes
+
+- An instance stored inside a Template or Variant file is read as ordinary objects of that asset, with ids derived from its place in the file. When its own asset is missing, a placeholder keeps the saved data and id until the asset returns.
