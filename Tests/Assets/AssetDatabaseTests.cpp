@@ -445,6 +445,37 @@ TEST(AssetDatabaseTests, RenamesMayChangeOnlyTheCaseAndKeepTheGuid)
     EXPECT_EQ(project.GuidOf("Styles/Main.css"), asset);
 }
 
+TEST(AssetDatabaseTests, SwappedAndReplacedAssetsAreFoundByPath)
+{
+    AssetProject project;
+    ASSERT_TRUE(project.Write("First.css", "a {}"));
+    ASSERT_TRUE(project.Write("Second.css", "b {}"));
+    ASSERT_TRUE(project.Open());
+    AssetDatabase& database = AssetDatabase::Get();
+    Core::Guid first = project.GuidOf("First.css");
+    Core::Guid second = project.GuidOf("Second.css");
+    auto rename = [&](const std::string& from, const std::string& to)
+    {
+        std::filesystem::rename(project.Assets() / from, project.Assets() / to);
+        std::filesystem::rename(database.MetaPathFor(project.Assets() / from), database.MetaPathFor(project.Assets() / to));
+    };
+
+    rename("First.css", "Other.css");
+    rename("Second.css", "First.css");
+    rename("Other.css", "Second.css");
+    database.Refresh();
+    EXPECT_EQ(project.GuidOf("First.css"), second);
+    EXPECT_EQ(project.GuidOf("Second.css"), first);
+
+    std::filesystem::remove(project.Assets() / "Second.css");
+    std::filesystem::remove(database.MetaPathFor(project.Assets() / "Second.css"));
+    rename("First.css", "Second.css");
+    database.Refresh();
+    EXPECT_EQ(project.GuidOf("Second.css"), second);
+    EXPECT_EQ(database.FindRecord(first), nullptr);
+    EXPECT_EQ(database.FindRecordByPath("First.css"), nullptr);
+}
+
 TEST(AssetDatabaseTests, AssetsCannotBeMovedOutOfTheProject)
 {
     AssetProject project;

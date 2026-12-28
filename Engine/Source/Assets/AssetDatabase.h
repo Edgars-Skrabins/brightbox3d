@@ -141,6 +141,7 @@ namespace BrightBox3D::Assets
         uint64_t ComputeSourceHash(const AssetRecord& record) const;
         std::unique_ptr<Reflection::EngineObject> CreateImportSettings(AssetType type) const;
         void RegisterRecord(AssetRecord record);
+        void ForgetPath(const AssetRecord& record);
         AssetImporter* ImporterFor(AssetType type) const;
         const AssetRecord* FindRecordUnlocked(const Core::Guid& guid) const;
         AssetRecord DescribeAsset(const std::filesystem::path& path, AssetType type, const Core::Guid& guid) const;

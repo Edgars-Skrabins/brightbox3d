@@ -139,10 +139,19 @@ namespace BrightBox3D::Assets
         auto existing = m_records.find(record.guid);
         if (existing != m_records.end())
         {
-            m_pathIndex.erase(existing->second.path);
+            ForgetPath(existing->second);
         }
         m_pathIndex[record.path] = record.guid;
         m_records[record.guid] = std::move(record);
+    }
+
+    void AssetDatabase::ForgetPath(const AssetRecord& record)
+    {
+        auto entry = m_pathIndex.find(record.path);
+        if (entry != m_pathIndex.end() && entry->second == record.guid)
+        {
+            m_pathIndex.erase(entry);
+        }
     }
 
     AssetRecord AssetDatabase::DescribeAsset(const std::filesystem::path& path, AssetType type, const Core::Guid& guid) const
@@ -223,7 +232,7 @@ namespace BrightBox3D::Assets
             if (!seen.count(it->first))
             {
                 removed.push_back(it->first);
-                m_pathIndex.erase(it->second.path);
+                ForgetPath(it->second);
                 m_loaded.erase(it->first);
                 std::error_code error;
                 std::filesystem::remove(CookedPathFor(it->first), error);
