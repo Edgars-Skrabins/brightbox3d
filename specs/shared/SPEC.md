@@ -401,7 +401,7 @@ Decisions made during implementation that the earlier sections did not pin down.
 - Spec 0001: the Assets panel has One Column and Two Column layouts (grid, or list at the slider's leftmost stop), breadcrumbs, a bottom bar, type icons, and one right-click menu (`AssetsContextMenu::Draw`) backed by `CommandScope::Assets` commands. Layout and icon size are saved under `"assets"` in `Preferences.json`.
 - Logs carry a `LogSource` (Engine or Game). Game code uses `BrightBox3D::Debug`. The Terminal shows game messages under Info/Warnings/Errors and engine messages under an Engine toggle (colored by its worst severity); the toggles are saved under `"terminal"`.
 - Dockable panels derive from `EditorPanel` and can be opened more than once (tab `+`, Window menu). Each Level View has its own camera and renderer view id, each Inspector can be locked, each Assets panel has its own folder. Open panels and their state are saved to `~/.brightbox3d/EditorPanels.json`; first instances keep the old window names so existing `EditorLayout.ini` files still dock.
-- Asset moves keep the GUID (a meta whose previous file is gone is a move, not a copy). `AssetDatabase::DuplicateAsset` copies files and folders with new GUIDs.
+- Asset moves keep the GUID (a meta whose previous file is gone is a move, not a copy). `AssetDatabase::DuplicateAsset` copies files and folders with new GUIDs. `Level::LevelSerializer::DuplicateAsset` also gives copied Levels their own collections.
 
 ### 17.6 Verification status
 
@@ -522,3 +522,16 @@ Decisions made during implementation that the earlier sections did not pin down.
 - Debug builds start without the DirectX debug layer when it is not installed, with a warning.
 - Font textures are freed with the graphics device they were made for.
 - Folders made with `Tests::MakeTempDirectory` are deleted when their test ends. One that still holds a loaded game module is marked and deleted by the next run.
+
+### 17.18 Audit fixes (specs 0019 to 0028)
+
+- An Inspector edit belongs to the target it was started on. Each target has its own ImGui ids, the old target is drawn for one more frame when the selection changes, and an unfinished edit is recorded or saved before the next target is drawn.
+- While a Variant or Template is open, everything created or moved without a parent becomes a child of its root.
+- A duplicated Level owns copies of its collections. In a duplicated folder it uses the collections copied with it.
+- Redoing the removal of a collection saves its unsaved changes first.
+- `CommandRegistry::SuspendShortcuts` lasts until the end of the next frame, so a pause can never stay on.
+- Copies of a loaded game module carry the process id; copies of finished processes are deleted on the next load. The player stops with a message when its game module cannot be loaded.
+- `PipelineKey` is made from the whole `PipelineDesc`. The vertex layout and shaders follow from the `ShaderProgram`.
+- Objects with an odd number of negative scale axes use pipelines with counter-clockwise front faces. `ObjectParams.y` carries the sign for the bitangent.
+- A placeholder for a missing Variant saves its name, active state, transform and own children. Its overrides and children attached to unknown parts are kept as saved. Components cannot be added to it.
+- `AssetDatabase` forgets a path only when the path still belongs to the asset that left it.
