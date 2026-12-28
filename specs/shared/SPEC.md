@@ -413,7 +413,8 @@ Decisions made during implementation that the earlier sections did not pin down.
 - Module includes are restricted by `cmake/ModuleDependencies.cmake` and checked at build time. Modules: Core, Math, Platform, Reflection, Serialization, Assets, Geometry (meshes, models, the FBX importer), Level, RHI, Rendering, Physics, UI, Framework, Runtime.
 - `TypeInfo` carries its module name from `BRIGHT_MODULE_NAME`, set per module target.
 - Hot reload moves `EngineObjectState`, `LevelObjectState` and `ComponentState` whole and replaces Level-owned EngineObjects too; object pointers survive through `CarryReferences`.
-- Old class and asset names are migrated: `TypeRedirects` (e.g. `LevelObjectInstance`, `GameMode`), `.levelobject` → `.variant` and the project GameMode → per-Level settings on project open.
+- Old class and asset names are migrated: `TypeRedirects` (e.g. `LevelObjectInstance`, `GameMode`), `.levelobject` → `.variant` and the project GameMode → per-Level settings when a project is upgraded (`ProjectMigrations`).
+- A project records the engine version it was made with. Versions are compatible when major and minor match. The editor and player refuse a newer project; the editor offers to upgrade an older one, after copying it to `<Project> Backup <version>` beside it. An unfinished upgrade can be restored from that backup (`ProjectUpgrade`).
 - Shader slots are named in `Engine/Content/Shaders/ShaderBindings.h`, shared by HLSL and C++. `Renderer::Render` runs a list of `RenderPass` classes sharing a `FrameContext` (spec 0004).
 - The editor's `EditorContext` owns services: Project, Level, Selection, Undo, LevelObjectEdit, AssetCreation and ObjectEdit.
 - Game code compiles with Ninja (built with the editor) so saves right after a build are always picked up. A compile can be cancelled; the module is built into `Binaries/Staging` and copied into place only after success.
