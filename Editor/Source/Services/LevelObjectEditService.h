@@ -29,7 +29,7 @@ namespace BrightBox3D::Editor
         Level::Level* GetStashedLevel() const { return m_stashedLevel.get(); }
         bool OpenLevelObjectEditor(const Core::Guid& asset);
         bool RestoreLevelObjectEditor(const Core::Guid& asset, const Serialization::JsonValue& document);
-        void CloseLevelObjectEditor(EditorChanges changes);
+        bool CloseLevelObjectEditor(EditorChanges changes);
         bool SaveLevelObjectEditor();
         bool IsDirty() const { return m_dirty; }
         void MarkDirty() { m_dirty = true; }

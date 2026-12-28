@@ -503,3 +503,4 @@ Decisions made during implementation that the earlier sections did not pin down.
 - An instance stored inside a Template or Variant file is read as ordinary objects of that asset, with ids derived from its place in the file. When its own asset is missing, a placeholder keeps the saved data and id until the asset returns.
 - Undo snapshots keep the link of every object they contain, so undoing a change to an instance child leaves it part of the instance. Undo, hot reload and instance refresh keep the order of siblings.
 - Missing types are looked up again after every module load and reload (`ObjectReplacer::ExtractReturned`).
+- A Variant or Template that cannot be saved stays open; opening another one or starting PlayMode is refused, and **Back to Level** asks before discarding the changes.

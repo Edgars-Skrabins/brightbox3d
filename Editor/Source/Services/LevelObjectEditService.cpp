@@ -41,9 +41,15 @@ namespace BrightBox3D::Editor
             Core::Log::Error(Text(EditorText::CannotOpenAssetForEditing));
             return false;
         }
-        if (IsEditingLevelObject())
+        if (!CloseLevelObjectEditor(EditorChanges::Save))
         {
-            CloseLevelObjectEditor(EditorChanges::Save);
+            return false;
+        }
+        record = Assets::AssetDatabase::Get().FindRecord(asset);
+        if (!record)
+        {
+            Core::Log::Error(Text(EditorText::CannotOpenAssetForEditing));
+            return false;
         }
         auto level = std::make_unique<Level::Level>(record->name);
         Level::LevelCollection* collection = level->AddCollection(record->name);
@@ -106,15 +112,16 @@ namespace BrightBox3D::Editor
         return saved;
     }
 
-    void LevelObjectEditService::CloseLevelObjectEditor(EditorChanges changes)
+    bool LevelObjectEditService::CloseLevelObjectEditor(EditorChanges changes)
     {
         if (!IsEditingLevelObject())
         {
-            return;
+            return true;
         }
-        if (changes == EditorChanges::Save && m_dirty)
+        if (changes == EditorChanges::Save && m_dirty && !SaveLevelObjectEditor())
         {
-            SaveLevelObjectEditor();
+            Core::Log::Error(Text(EditorText::SaveLevelObjectFailed, m_context.GetLevelService().GetEditLevel()->GetName()));
+            return false;
         }
         m_context.GetLevelService().ExchangeEditLevel(std::move(m_stashedLevel));
         m_context.GetUndoService().ExchangeStack(std::move(m_stashedUndo));
@@ -124,6 +131,7 @@ namespace BrightBox3D::Editor
         selection.Reset();
         selection.SetSelection(std::move(m_stashedSelection));
         m_stashedSelection.clear();
+        return true;
     }
 
     void LevelObjectEditService::OnAssetChanged(const Core::Guid& guid)

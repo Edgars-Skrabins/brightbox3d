@@ -587,6 +587,14 @@ namespace BrightBox3D::Editor
         m_unsavedChangesDialog.Request([this] { CloseProject(); });
     }
 
+    void EditorApplication::RequestCloseLevelObjectEditor()
+    {
+        if (!m_context.GetLevelObjectEditService().CloseLevelObjectEditor(EditorChanges::Save))
+        {
+            m_unsavedChangesDialog.Request([this] { m_context.GetLevelObjectEditService().CloseLevelObjectEditor(EditorChanges::Discard); });
+        }
+    }
+
     void EditorApplication::RequestExit()
     {
         m_unsavedChangesDialog.Request([this] { m_running = false; });
@@ -799,11 +807,10 @@ namespace BrightBox3D::Editor
             m_requestPlay = false;
             if (!m_context.GetLevelService().IsPlaying() && m_context.GetLevelService().GetEditLevel())
             {
-                if (m_context.GetLevelObjectEditService().IsEditingLevelObject())
+                if (m_context.GetLevelObjectEditService().CloseLevelObjectEditor(EditorChanges::Save))
                 {
-                    m_context.GetLevelObjectEditService().CloseLevelObjectEditor(EditorChanges::Save);
+                    m_playSession->Start();
                 }
-                m_playSession->Start();
             }
         }
         if (m_context.GetLevelService().IsPlaying())

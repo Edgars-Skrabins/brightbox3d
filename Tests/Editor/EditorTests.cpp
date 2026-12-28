@@ -1,6 +1,7 @@
 #include "Assets/AssetDatabase.h"
 #include "Common/TestUtilities.h"
 #include "Core/EngineText.h"
+#include "Core/FileSystem.h"
 #include "Core/Log.h"
 #include "EditorContext.h"
 #include "Framework/LevelGameplaySettings.h"
@@ -1070,6 +1071,34 @@ TEST_F(ProjectFixture, AGizmoDragIsRecordedEvenWhenItsObjectIsDeselected)
     ASSERT_NE(level->FindObject(id), nullptr);
     EXPECT_EQ(level->FindObject(id)->GetTransform().GetLocalPosition(), Math::Vector3());
 }
+
+#if defined(_WIN32)
+TEST_F(ProjectFixture, AVariantThatCannotBeSavedStaysOpen)
+{
+    LevelObject* object = m_context.GetObjectEditService().CreateObject(LevelObject::StaticType(), "Source");
+    Core::Guid variant = m_context.GetAssetCreationService().CreateVariantAsset(*object, "");
+    Core::Guid other = m_context.GetAssetCreationService().CreateVariantAsset(*m_context.GetObjectEditService().CreateObject(LevelObject::StaticType(), "Other"), "");
+    Editor::LevelObjectEditService& editing = m_context.GetLevelObjectEditService();
+    ASSERT_TRUE(editing.OpenLevelObjectEditor(variant));
+    Level::Level* level = m_context.GetLevelService().GetEditLevel();
+    LevelObject* edited = level->FindObjectByName("Source");
+    ASSERT_NE(edited, nullptr);
+    edited->SetName("Edited");
+    editing.MarkDirty();
+    std::filesystem::path file = Assets::AssetDatabase::Get().GetAbsolutePath(*Assets::AssetDatabase::Get().FindRecord(variant));
+    {
+        std::ifstream locked(file);
+        EXPECT_FALSE(editing.CloseLevelObjectEditor(Editor::EditorChanges::Save));
+        EXPECT_FALSE(editing.OpenLevelObjectEditor(other));
+        ASSERT_TRUE(editing.IsEditingLevelObject());
+        EXPECT_EQ(m_context.GetLevelService().GetEditLevel(), level);
+        EXPECT_NE(level->FindObjectByName("Edited"), nullptr);
+    }
+    EXPECT_TRUE(editing.CloseLevelObjectEditor(Editor::EditorChanges::Save));
+    EXPECT_FALSE(editing.IsEditingLevelObject());
+    EXPECT_NE(Core::FileSystem::ReadText(file)->find("Edited"), std::string::npos);
+}
+#endif
 
 TEST_F(ProjectFixture, ScriptsThatComeBackRestoreTheirObjects)
 {

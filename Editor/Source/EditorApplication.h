@@ -88,6 +88,7 @@ namespace BrightBox3D::Editor
         void RequestOpenLevel(const Core::Guid& level);
         void RequestNewLevel(const std::string& relativePath);
         void RequestCloseProject();
+        void RequestCloseLevelObjectEditor();
         void RequestExit();
         void ResetLayout();
         void OpenFileInEditor(const std::string& path, int line);

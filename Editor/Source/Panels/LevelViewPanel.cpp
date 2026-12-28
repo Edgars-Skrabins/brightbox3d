@@ -202,12 +202,12 @@ namespace BrightBox3D::Editor
         ImGui::SameLine();
         if (ImGui::Button(Text(EditorText::Save)))
         {
-            context.GetLevelObjectEditService().SaveLevelObjectEditor();
+            context.GetLevelService().SaveLevel();
         }
         ImGui::SameLine();
         if (ImGui::Button(Text(EditorText::BackToLevel)))
         {
-            context.GetLevelObjectEditService().CloseLevelObjectEditor(EditorChanges::Save);
+            m_application.RequestCloseLevelObjectEditor();
         }
     }
 

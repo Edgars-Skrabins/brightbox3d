@@ -157,7 +157,12 @@ namespace BrightBox3D::Editor
         LevelObjectEditService& editing = m_context.GetLevelObjectEditService();
         if (editing.IsEditingLevelObject())
         {
-            return editing.SaveLevelObjectEditor();
+            bool savedObject = editing.SaveLevelObjectEditor();
+            if (!savedObject)
+            {
+                Core::Log::Error(Text(EditorText::SaveLevelObjectFailed, m_level->GetName()));
+            }
+            return savedObject;
         }
         if (!m_level)
         {
