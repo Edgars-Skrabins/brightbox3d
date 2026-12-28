@@ -35,6 +35,7 @@
 #include "Panels/ProjectSettingsPanel.h"
 #include "Panels/TerminalPanel.h"
 #include "Panels/TilePalettePanel.h"
+#include "Platform/AutoreleasePool.h"
 #include "Platform/Input.h"
 #include "Platform/Shell.h"
 #include "Reflection/GameErrors.h"
@@ -952,6 +953,7 @@ namespace BrightBox3D::Editor
         Runtime::FrameClock clock;
         while (m_running)
         {
+            Platform::AutoreleasePool pool;
             Platform::Window::PollEvents();
             if (m_window->ShouldClose())
             {

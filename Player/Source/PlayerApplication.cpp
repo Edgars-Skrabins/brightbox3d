@@ -9,6 +9,7 @@
 #include "Framework/CameraScreen.h"
 #include "Framework/GameSession.h"
 #include "Level/LevelSerializer.h"
+#include "Platform/AutoreleasePool.h"
 #include "Platform/Input.h"
 #include "Platform/Shell.h"
 #include "Reflection/GameCall.h"
@@ -241,6 +242,7 @@ namespace BrightBox3D::Player
         int frame = 0;
         while (!m_window->ShouldClose())
         {
+            Platform::AutoreleasePool pool;
             Platform::Window::PollEvents();
             float deltaTime = clock.Tick();
             m_window->GetInput().BeginFrame();

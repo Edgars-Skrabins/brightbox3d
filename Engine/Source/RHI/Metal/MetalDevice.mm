@@ -163,40 +163,46 @@ namespace BrightBox3D::RHI
 
             Core::Result<std::unique_ptr<Shader>> CreateShader(const ShaderDesc& desc) override
             {
-                Core::Result<MetalShaderSource> compiled = ShaderCompiler::CompileToMetal(desc);
-                if (!compiled)
+                @autoreleasepool
                 {
-                    return compiled.GetError();
+                    Core::Result<MetalShaderSource> compiled = ShaderCompiler::CompileToMetal(desc);
+                    if (!compiled)
+                    {
+                        return compiled.GetError();
+                    }
+                    NSError* nsError = nil;
+                    MTLCompileOptions* options = [[MTLCompileOptions alloc] init];
+                    options.mathMode = MTLMathModeFast;
+                    id<MTLLibrary> library = [m_device newLibraryWithSource:ToNSString(compiled->source) options:options error:&nsError];
+                    if (!library)
+                    {
+                        return Core::Error(Core::EngineText::MslCompileFailed, ErrorText(nsError), compiled->source);
+                    }
+                    id<MTLFunction> function = [library newFunctionWithName:ToNSString(compiled->entryPoint)];
+                    if (!function)
+                    {
+                        return Core::Error(Core::EngineText::EntryPointMissing, compiled->entryPoint);
+                    }
+                    if (!desc.debugName.empty())
+                    {
+                        function.label = ToNSString(desc.debugName);
+                    }
+                    return std::make_unique<MetalShader>(desc.stage, function);
                 }
-                NSError* nsError = nil;
-                MTLCompileOptions* options = [[MTLCompileOptions alloc] init];
-                options.mathMode = MTLMathModeFast;
-                id<MTLLibrary> library = [m_device newLibraryWithSource:ToNSString(compiled->source) options:options error:&nsError];
-                if (!library)
-                {
-                    return Core::Error(Core::EngineText::MslCompileFailed, ErrorText(nsError), compiled->source);
-                }
-                id<MTLFunction> function = [library newFunctionWithName:ToNSString(compiled->entryPoint)];
-                if (!function)
-                {
-                    return Core::Error(Core::EngineText::EntryPointMissing, compiled->entryPoint);
-                }
-                if (!desc.debugName.empty())
-                {
-                    function.label = ToNSString(desc.debugName);
-                }
-                return std::make_unique<MetalShader>(desc.stage, function);
             }
 
             Core::Result<std::unique_ptr<Pipeline>> CreatePipeline(const PipelineDesc& desc) override
             {
-                NSError* nsError = nil;
-                id<MTLRenderPipelineState> state = [m_device newRenderPipelineStateWithDescriptor:BuildPipelineDescriptor(desc) error:&nsError];
-                if (!state)
+                @autoreleasepool
                 {
-                    return Core::Error(Core::EngineText::PipelineCreateFailed, desc.debugName, ErrorText(nsError));
+                    NSError* nsError = nil;
+                    id<MTLRenderPipelineState> state = [m_device newRenderPipelineStateWithDescriptor:BuildPipelineDescriptor(desc) error:&nsError];
+                    if (!state)
+                    {
+                        return Core::Error(Core::EngineText::PipelineCreateFailed, desc.debugName, ErrorText(nsError));
+                    }
+                    return std::make_unique<MetalPipeline>(desc, state, CreateDepthState(desc));
                 }
-                return std::make_unique<MetalPipeline>(desc, state, CreateDepthState(desc));
             }
 
             std::unique_ptr<Swapchain> CreateSwapchain(Platform::Window& window, PresentMode presentMode) override
@@ -230,25 +236,28 @@ namespace BrightBox3D::RHI
 
             bool ReadTexture(Texture* texture, std::vector<uint8_t>& pixels) override
             {
-                auto* metal = static_cast<MetalTexture*>(texture);
-                uint32_t bytesPerPixel = FormatBytesPerPixel(texture->GetFormat());
-                if (!metal->Get() || bytesPerPixel == 0)
+                @autoreleasepool
                 {
-                    return false;
+                    auto* metal = static_cast<MetalTexture*>(texture);
+                    uint32_t bytesPerPixel = FormatBytesPerPixel(texture->GetFormat());
+                    if (!metal->Get() || bytesPerPixel == 0)
+                    {
+                        return false;
+                    }
+                    WaitIdle();
+                    size_t rowPitch = static_cast<size_t>(texture->GetWidth()) * bytesPerPixel;
+                    size_t size = rowPitch * texture->GetHeight();
+                    id<MTLBuffer> staging = [m_device newBufferWithLength:size options:MTLResourceStorageModeShared];
+                    id<MTLCommandBuffer> commands = [m_queue commandBuffer];
+                    id<MTLBlitCommandEncoder> blit = [commands blitCommandEncoder];
+                    [blit copyFromTexture:metal->Get() sourceSlice:0 sourceLevel:0 sourceOrigin:MTLOriginMake(0, 0, 0) sourceSize:MTLSizeMake(texture->GetWidth(), texture->GetHeight(), 1) toBuffer:staging destinationOffset:0 destinationBytesPerRow:rowPitch destinationBytesPerImage:size];
+                    [blit endEncoding];
+                    [commands commit];
+                    [commands waitUntilCompleted];
+                    pixels.resize(size);
+                    std::memcpy(pixels.data(), [staging contents], size);
+                    return true;
                 }
-                WaitIdle();
-                size_t rowPitch = static_cast<size_t>(texture->GetWidth()) * bytesPerPixel;
-                size_t size = rowPitch * texture->GetHeight();
-                id<MTLBuffer> staging = [m_device newBufferWithLength:size options:MTLResourceStorageModeShared];
-                id<MTLCommandBuffer> commands = [m_queue commandBuffer];
-                id<MTLBlitCommandEncoder> blit = [commands blitCommandEncoder];
-                [blit copyFromTexture:metal->Get() sourceSlice:0 sourceLevel:0 sourceOrigin:MTLOriginMake(0, 0, 0) sourceSize:MTLSizeMake(texture->GetWidth(), texture->GetHeight(), 1) toBuffer:staging destinationOffset:0 destinationBytesPerRow:rowPitch destinationBytesPerImage:size];
-                [blit endEncoding];
-                [commands commit];
-                [commands waitUntilCompleted];
-                pixels.resize(size);
-                std::memcpy(pixels.data(), [staging contents], size);
-                return true;
             }
 
             void WaitIdle() override
@@ -264,14 +273,17 @@ namespace BrightBox3D::RHI
         private:
             void UploadThroughStaging(id<MTLTexture> texture, uint32_t mipLevel, uint32_t layer, const void* data, uint32_t rowPitch, uint32_t width, uint32_t height)
             {
-                size_t size = static_cast<size_t>(rowPitch) * height;
-                id<MTLBuffer> staging = [m_device newBufferWithBytes:data length:size options:MTLResourceStorageModeShared];
-                id<MTLCommandBuffer> commands = [m_queue commandBuffer];
-                id<MTLBlitCommandEncoder> blit = [commands blitCommandEncoder];
-                [blit copyFromBuffer:staging sourceOffset:0 sourceBytesPerRow:rowPitch sourceBytesPerImage:size sourceSize:MTLSizeMake(width, height, 1) toTexture:texture destinationSlice:layer destinationLevel:mipLevel destinationOrigin:MTLOriginMake(0, 0, 0)];
-                [blit endEncoding];
-                [commands commit];
-                [commands waitUntilCompleted];
+                @autoreleasepool
+                {
+                    size_t size = static_cast<size_t>(rowPitch) * height;
+                    id<MTLBuffer> staging = [m_device newBufferWithBytes:data length:size options:MTLResourceStorageModeShared];
+                    id<MTLCommandBuffer> commands = [m_queue commandBuffer];
+                    id<MTLBlitCommandEncoder> blit = [commands blitCommandEncoder];
+                    [blit copyFromBuffer:staging sourceOffset:0 sourceBytesPerRow:rowPitch sourceBytesPerImage:size sourceSize:MTLSizeMake(width, height, 1) toTexture:texture destinationSlice:layer destinationLevel:mipLevel destinationOrigin:MTLOriginMake(0, 0, 0)];
+                    [blit endEncoding];
+                    [commands commit];
+                    [commands waitUntilCompleted];
+                }
             }
 
             id<MTLDepthStencilState> CreateDepthState(const PipelineDesc& desc) const
