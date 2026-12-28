@@ -17,12 +17,30 @@ namespace BrightBox3D::Platform
         }
     }
 
+    template <size_t Count>
+    void ButtonStates<Count>::BeginFrame()
+    {
+        m_down = m_live;
+        m_pressed = m_pendingPressed;
+        m_released = m_pendingReleased;
+        m_pendingPressed.fill(false);
+        m_pendingReleased.fill(false);
+    }
+
+    template <size_t Count>
+    void ButtonStates<Count>::Set(size_t index, bool down)
+    {
+        if (m_live[index] != down)
+        {
+            m_live[index] = down;
+            (down ? m_pendingPressed : m_pendingReleased)[index] = true;
+        }
+    }
+
     void InputState::BeginFrame()
     {
-        m_previousKeys = m_keysSnapshot;
-        m_keysSnapshot = m_keys;
-        m_previousButtons = m_buttonsSnapshot;
-        m_buttonsSnapshot = m_buttons;
+        m_keys.BeginFrame();
+        m_buttons.BeginFrame();
         m_mouseDelta = m_hasMousePosition ? m_mousePosition - m_previousMousePosition : Math::Vector2();
         m_previousMousePosition = m_mousePosition;
         m_scrollDelta = m_pendingScroll;
@@ -33,12 +51,8 @@ namespace BrightBox3D::Platform
 
     void InputState::Reset()
     {
-        m_keys.fill(false);
-        m_keysSnapshot.fill(false);
-        m_previousKeys.fill(false);
-        m_buttons.fill(false);
-        m_buttonsSnapshot.fill(false);
-        m_previousButtons.fill(false);
+        m_keys = {};
+        m_buttons = {};
         m_mouseDelta = {};
         m_scrollDelta = {};
         m_pendingScroll = {};
@@ -50,7 +64,7 @@ namespace BrightBox3D::Platform
     {
         if (ValidKey(key))
         {
-            m_keys[static_cast<size_t>(key)] = down;
+            m_keys.Set(static_cast<size_t>(key), down);
         }
     }
 
@@ -58,7 +72,7 @@ namespace BrightBox3D::Platform
     {
         if (ValidButton(button))
         {
-            m_buttons[static_cast<size_t>(button)] = down;
+            m_buttons.Set(static_cast<size_t>(button), down);
         }
     }
 
@@ -84,31 +98,31 @@ namespace BrightBox3D::Platform
 
     bool InputState::IsKeyDown(Key key) const
     {
-        return ValidKey(key) && m_keysSnapshot[static_cast<size_t>(key)];
+        return ValidKey(key) && m_keys.IsDown(static_cast<size_t>(key));
     }
 
     bool InputState::WasKeyPressed(Key key) const
     {
-        return ValidKey(key) && m_keysSnapshot[static_cast<size_t>(key)] && !m_previousKeys[static_cast<size_t>(key)];
+        return ValidKey(key) && m_keys.WasPressed(static_cast<size_t>(key));
     }
 
     bool InputState::WasKeyReleased(Key key) const
     {
-        return ValidKey(key) && !m_keysSnapshot[static_cast<size_t>(key)] && m_previousKeys[static_cast<size_t>(key)];
+        return ValidKey(key) && m_keys.WasReleased(static_cast<size_t>(key));
     }
 
     bool InputState::IsMouseButtonDown(MouseButton button) const
     {
-        return ValidButton(button) && m_buttonsSnapshot[static_cast<size_t>(button)];
+        return ValidButton(button) && m_buttons.IsDown(static_cast<size_t>(button));
     }
 
     bool InputState::WasMouseButtonPressed(MouseButton button) const
     {
-        return ValidButton(button) && m_buttonsSnapshot[static_cast<size_t>(button)] && !m_previousButtons[static_cast<size_t>(button)];
+        return ValidButton(button) && m_buttons.WasPressed(static_cast<size_t>(button));
     }
 
     bool InputState::WasMouseButtonReleased(MouseButton button) const
     {
-        return ValidButton(button) && !m_buttonsSnapshot[static_cast<size_t>(button)] && m_previousButtons[static_cast<size_t>(button)];
+        return ValidButton(button) && m_buttons.WasReleased(static_cast<size_t>(button));
     }
 }

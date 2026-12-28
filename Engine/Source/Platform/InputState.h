@@ -9,6 +9,25 @@
 
 namespace BrightBox3D::Platform
 {
+    template <size_t Count>
+    class ButtonStates
+    {
+    public:
+        void BeginFrame();
+        void Set(size_t index, bool down);
+        bool IsDown(size_t index) const { return m_down[index]; }
+        bool WasPressed(size_t index) const { return m_pressed[index]; }
+        bool WasReleased(size_t index) const { return m_released[index]; }
+
+    private:
+        std::array<bool, Count> m_live{};
+        std::array<bool, Count> m_pendingPressed{};
+        std::array<bool, Count> m_pendingReleased{};
+        std::array<bool, Count> m_down{};
+        std::array<bool, Count> m_pressed{};
+        std::array<bool, Count> m_released{};
+    };
+
     class InputState
     {
     public:
@@ -33,12 +52,8 @@ namespace BrightBox3D::Platform
         const std::u32string& GetTextInput() const { return m_text; }
 
     private:
-        std::array<bool, KeyCount> m_keys{};
-        std::array<bool, KeyCount> m_keysSnapshot{};
-        std::array<bool, KeyCount> m_previousKeys{};
-        std::array<bool, MouseButtonCount> m_buttons{};
-        std::array<bool, MouseButtonCount> m_buttonsSnapshot{};
-        std::array<bool, MouseButtonCount> m_previousButtons{};
+        ButtonStates<KeyCount> m_keys;
+        ButtonStates<MouseButtonCount> m_buttons;
         Math::Vector2 m_mousePosition;
         Math::Vector2 m_previousMousePosition;
         Math::Vector2 m_mouseDelta;
