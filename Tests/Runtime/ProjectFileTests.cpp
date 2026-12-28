@@ -1,4 +1,5 @@
 #include "Common/TestUtilities.h"
+#include "Core/EngineInfo.h"
 #include "Core/FileSystem.h"
 #include "Core/Guid.h"
 #include "Runtime/GameManifest.h"
@@ -33,7 +34,7 @@ TEST(ProjectFileTests, SampleProjectWithNestedSettingsLoads)
     Serialization::JsonDocument saved;
     ASSERT_TRUE(Serialization::LoadJsonFile(directory / Runtime::Project::FileName, saved));
     EXPECT_EQ(Serialization::FindMember(saved, "settings"), nullptr);
-    EXPECT_EQ(Serialization::GetString(saved, "engineVersion"), "0.1.0");
+    EXPECT_EQ(Serialization::GetString(saved, "engineVersion"), Core::EngineVersion);
 
     Runtime::Project reopened;
     ASSERT_TRUE(Tests::Succeeded(reopened.Open(directory)));

@@ -1,0 +1,214 @@
+#include "Assets/AssetDatabase.h"
+#include "Common/TestUtilities.h"
+#include "Core/EngineInfo.h"
+#include "Core/FileSystem.h"
+#include "Core/Version.h"
+#include "EditorContext.h"
+#include "Runtime/Project.h"
+#include "Runtime/ProjectUpgrade.h"
+#include "Serialization/Json.h"
+
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <filesystem>
+#include <map>
+#include <vector>
+
+#if defined(_WIN32)
+#include <windows.h>
+#endif
+
+using namespace BrightBox3D;
+using Runtime::ProjectCompatibility;
+namespace ProjectUpgrade = Runtime::ProjectUpgrade;
+
+namespace
+{
+    std::vector<int> s_ran;
+
+    Core::Result<void> Fail(Runtime::Project& project)
+    {
+        Core::FileSystem::WriteText(project.GetAssetsDirectory() / "Note.txt", "half changed");
+        Core::FileSystem::WriteText(project.GetAssetsDirectory() / "Added.txt", "added");
+        return Core::Error(Core::EngineText::ProjectInvalid);
+    }
+
+    template <int Id>
+    Core::Result<void> Record(Runtime::Project&)
+    {
+        s_ran.push_back(Id);
+        return {};
+    }
+
+    class UnreadableFile
+    {
+    public:
+#if defined(_WIN32)
+        explicit UnreadableFile(const std::filesystem::path& path) : m_handle(CreateFileW(path.c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr)) {}
+        ~UnreadableFile() { CloseHandle(m_handle); }
+
+    private:
+        HANDLE m_handle;
+#else
+        explicit UnreadableFile(const std::filesystem::path& path) : m_path(path) { std::filesystem::permissions(m_path, std::filesystem::perms::none); }
+        ~UnreadableFile() { std::filesystem::permissions(m_path, std::filesystem::perms::owner_all); }
+
+    private:
+        std::filesystem::path m_path;
+#endif
+    };
+
+    class ProjectUpgradeTests : public ::testing::Test
+    {
+    protected:
+        void SetUp() override
+        {
+            m_parent = Tests::MakeTempDirectory("Upgrade");
+            m_root = m_parent / std::filesystem::path(u8"My G\u0101me");
+            ASSERT_TRUE(Tests::Succeeded(Runtime::Project::Create(m_root, "Game")));
+            Core::FileSystem::WriteText(m_root / "Assets" / "Note.txt", "original");
+            Core::FileSystem::WriteText(m_root / "Cache" / "Big.bin", "cache");
+            Core::FileSystem::WriteText(m_root / "Binaries" / "Game.bin", "binary");
+        }
+
+        void TearDown() override
+        {
+            Assets::AssetDatabase::Get().Close();
+            std::error_code error;
+            std::filesystem::remove_all(m_parent, error);
+        }
+
+        void SetVersion(const char* version)
+        {
+            Serialization::JsonDocument document;
+            ASSERT_TRUE(Serialization::LoadJsonFile(m_root / Runtime::Project::FileName, document));
+            document.RemoveMember("engineVersion");
+            if (version)
+            {
+                Serialization::SetMember(document, "engineVersion", Serialization::MakeString(version, document.GetAllocator()), document.GetAllocator());
+            }
+            ASSERT_TRUE(Serialization::SaveJsonFile(m_root / Runtime::Project::FileName, document));
+        }
+
+        ProjectCompatibility Compatibility() const
+        {
+            Core::Result<Runtime::ProjectVersionStatus> status = ProjectUpgrade::Inspect(m_root);
+            EXPECT_TRUE(Tests::Succeeded(status));
+            return status->compatibility;
+        }
+
+        static std::map<std::string, std::string> Files(const std::filesystem::path& root)
+        {
+            std::map<std::string, std::string> files;
+            for (const std::filesystem::directory_entry& entry : std::filesystem::recursive_directory_iterator(root))
+            {
+                files[std::filesystem::relative(entry.path(), root).generic_string()] = entry.is_directory() ? "" : Core::FileSystem::ReadText(entry.path()).value_or("unreadable");
+            }
+            return files;
+        }
+
+        static std::map<std::string, std::string> SourceFiles(const std::filesystem::path& root)
+        {
+            std::map<std::string, std::string> files = Files(root);
+            std::erase_if(files, [](const auto& file) { return file.first.starts_with("Cache") || file.first.starts_with("Binaries"); });
+            return files;
+        }
+
+        std::filesystem::path m_parent;
+        std::filesystem::path m_root;
+    };
+}
+
+TEST_F(ProjectUpgradeTests, ComparesProjectAndEngineVersions)
+{
+    Core::Version engine = Core::Version::Engine();
+    EXPECT_EQ(Compatibility(), ProjectCompatibility::Compatible);
+    SetVersion(Core::Version{ engine.major, engine.minor, engine.patch + 5 }.ToString().c_str());
+    EXPECT_EQ(Compatibility(), ProjectCompatibility::Compatible);
+    SetVersion(Core::Version{ engine.major, engine.minor + 1, 0 }.ToString().c_str());
+    EXPECT_EQ(Compatibility(), ProjectCompatibility::Newer);
+    for (const char* older : { "0.0.9", "nonsense", "", static_cast<const char*>(nullptr) })
+    {
+        SetVersion(older);
+        EXPECT_EQ(Compatibility(), ProjectCompatibility::Older);
+    }
+}
+
+TEST_F(ProjectUpgradeTests, SavingKeepsTheVersionTheProjectWasMadeWith)
+{
+    std::string patch = Core::Version{ Core::Version::Engine().major, Core::Version::Engine().minor, 42 }.ToString();
+    SetVersion(patch.c_str());
+    Runtime::Project project;
+    ASSERT_TRUE(Tests::Succeeded(project.Open(m_root)));
+    ASSERT_TRUE(project.Save());
+    Serialization::JsonDocument saved;
+    ASSERT_TRUE(Serialization::LoadJsonFile(m_root / Runtime::Project::FileName, saved));
+    EXPECT_EQ(Serialization::GetString(saved, "engineVersion"), patch);
+}
+
+TEST_F(ProjectUpgradeTests, UpgradingBacksUpTheProjectFirst)
+{
+    SetVersion("0.0.9");
+    std::map<std::string, std::string> before = SourceFiles(m_root);
+    Core::Result<std::filesystem::path> backup = ProjectUpgrade::Upgrade(m_root);
+    ASSERT_TRUE(Tests::Succeeded(backup));
+    EXPECT_EQ(backup->filename(), std::filesystem::path(u8"My G\u0101me Backup 0.0.9"));
+    EXPECT_EQ(Files(*backup), before);
+    EXPECT_EQ(Compatibility(), ProjectCompatibility::Compatible);
+    EXPECT_FALSE(std::filesystem::exists(m_root / Runtime::ProjectLayout::UpgradeMarkerFileName));
+    EXPECT_TRUE(std::filesystem::exists(m_root / "Cache" / "Big.bin"));
+
+    SetVersion("0.0.9");
+    Core::Result<std::filesystem::path> second = ProjectUpgrade::Upgrade(m_root);
+    ASSERT_TRUE(Tests::Succeeded(second));
+    EXPECT_EQ(second->filename(), std::filesystem::path(u8"My G\u0101me Backup 0.0.9 2"));
+    EXPECT_EQ(Files(*backup), before);
+}
+
+TEST_F(ProjectUpgradeTests, RunsOnlyNewerMigrationsInOrder)
+{
+    const Runtime::ProjectMigration migrations[] = { { { 0, 0, 5 }, &Record<1> }, { { 0, 0, 9 }, &Record<2> }, { { 0, 1, 0 }, &Record<3> }, { { 0, 2, 0 }, &Record<4> } };
+    s_ran.clear();
+    SetVersion("0.0.9");
+    ASSERT_TRUE(Tests::Succeeded(ProjectUpgrade::Upgrade(m_root, migrations)));
+    EXPECT_EQ(s_ran, (std::vector<int>{ 3, 4 }));
+    EXPECT_TRUE(std::ranges::is_sorted(Runtime::ProjectMigrations(), {}, &Runtime::ProjectMigration::version));
+    EXPECT_LE(Runtime::ProjectMigrations().back().version, Core::Version::Engine());
+}
+
+TEST_F(ProjectUpgradeTests, AnInterruptedUpgradeCanBeRestored)
+{
+    const Runtime::ProjectMigration migrations[] = { { { 0, 2, 0 }, &Fail } };
+    SetVersion("0.0.9");
+    std::map<std::string, std::string> before = Files(m_root);
+    Core::Result<std::filesystem::path> upgraded = ProjectUpgrade::Upgrade(m_root, migrations);
+    ASSERT_FALSE(upgraded);
+    EXPECT_EQ(upgraded.GetError().GetId(), Core::EngineText::ProjectUpgradeFailed);
+    EXPECT_EQ(Compatibility(), ProjectCompatibility::Interrupted);
+    EXPECT_FALSE(ProjectUpgrade::Upgrade(m_root));
+
+    std::filesystem::remove(m_root / Runtime::Project::FileName);
+    EXPECT_EQ(Compatibility(), ProjectCompatibility::Interrupted);
+
+    Core::Result<std::filesystem::path> replaced = ProjectUpgrade::Restore(m_root);
+    ASSERT_TRUE(Tests::Succeeded(replaced));
+    EXPECT_EQ(Files(m_root), before);
+    EXPECT_EQ(Core::FileSystem::ReadText(*replaced / "Assets" / "Added.txt"), "added");
+    EXPECT_EQ(Compatibility(), ProjectCompatibility::Older);
+    EXPECT_FALSE(ProjectUpgrade::Restore(m_root));
+}
+
+TEST_F(ProjectUpgradeTests, NothingChangesWhenTheBackupFails)
+{
+    SetVersion("0.0.9");
+    std::map<std::string, std::string> before = Files(m_parent);
+    {
+        UnreadableFile locked(m_root / "Assets" / "Note.txt");
+        Core::Result<std::filesystem::path> upgraded = ProjectUpgrade::Upgrade(m_root);
+        ASSERT_FALSE(upgraded);
+        EXPECT_EQ(upgraded.GetError().GetId(), Core::EngineText::ProjectBackupFailed);
+    }
+    EXPECT_EQ(Files(m_parent), before);
+    EXPECT_EQ(Compatibility(), ProjectCompatibility::Older);
+}

@@ -21,6 +21,7 @@ namespace BrightBox3D::Runtime
 
         Core::Result<void> Open(const std::filesystem::path& directory);
         bool Save() const;
+        bool StampEngineVersion();
         bool IsOpen() const { return !m_root.empty(); }
 
         const std::filesystem::path& GetRoot() const { return m_root; }

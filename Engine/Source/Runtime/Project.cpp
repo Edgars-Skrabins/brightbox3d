@@ -65,11 +65,9 @@ namespace BrightBox3D::Runtime
 
     bool Project::WriteSettings(const std::filesystem::path& path, const ProjectSettings& settings)
     {
-        ProjectSettings stamped = settings;
-        stamped.engineVersion = Core::EngineVersion;
         Serialization::JsonDocument document;
         document.SetObject();
-        Serialization::SerializeProperties(stamped, document, document.GetAllocator());
+        Serialization::SerializeProperties(settings, document, document.GetAllocator());
         return Serialization::SaveJsonFile(path, document);
     }
 
@@ -85,6 +83,7 @@ namespace BrightBox3D::Runtime
         }
         ProjectSettings settings;
         settings.name = name;
+        settings.engineVersion = Core::EngineVersion;
         settings.kind = kind;
         settings.gameModule = SanitizeModuleName(name);
         if (!WriteSettings(directory / FileName, settings))
@@ -167,5 +166,11 @@ namespace BrightBox3D::Runtime
     bool Project::Save() const
     {
         return WriteSettings(m_root / FileName, m_settings);
+    }
+
+    bool Project::StampEngineVersion()
+    {
+        m_settings.engineVersion = Core::EngineVersion;
+        return Save();
     }
 }

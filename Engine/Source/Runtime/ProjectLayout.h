@@ -7,6 +7,7 @@
 namespace BrightBox3D::Runtime::ProjectLayout
 {
     inline constexpr const char* ProjectFileName = "Project.bbproject";
+    inline constexpr const char* UpgradeMarkerFileName = "UnfinishedUpgrade.json";
     inline constexpr const char* AssetsFolder = Assets::AssetDatabase::AssetsFolder;
     inline constexpr const char* CacheFolder = Assets::AssetDatabase::CacheFolder;
     inline constexpr const char* ScriptsFolder = "Scripts";
