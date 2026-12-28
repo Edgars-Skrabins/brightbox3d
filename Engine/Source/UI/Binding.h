@@ -47,9 +47,10 @@ namespace BrightBox3D::UI
 
         explicit operator bool() const { return object && property; }
         std::string Format(int decimals) const;
-        bool ReadNumber(float& value) const;
+        std::string FormatForEditing(int decimals) const;
+        bool ReadNumber(double& value) const;
         bool ReadBool(bool& value) const;
-        bool WriteNumber(float value) const;
+        bool WriteNumber(double value) const;
         bool WriteBool(bool value) const;
         bool WriteString(const std::string& value) const;
         bool Trigger() const;

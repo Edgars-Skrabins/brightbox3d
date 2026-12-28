@@ -28,10 +28,10 @@ namespace BrightBox3D::UI
             ReportError(bound.GetError());
             return;
         }
-        float number = 0.0f;
+        double number = 0.0;
         if (*bound && bound->ReadNumber(number))
         {
-            apply(number);
+            apply(static_cast<float>(number));
         }
     }
 
@@ -52,7 +52,7 @@ namespace BrightBox3D::UI
             }
             else if (*bound)
             {
-                element.SetText(bound->Format(text->segments[0].decimals));
+                element.SetText(bound->FormatForEditing(text->segments[0].decimals));
             }
             return;
         }

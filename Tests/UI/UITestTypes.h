@@ -2,6 +2,7 @@
 
 #include "Level/LevelObject.h"
 
+#include <cstdint>
 #include <string>
 
 namespace BrightBox3D::Tests
@@ -25,6 +26,18 @@ namespace BrightBox3D::Tests
 
         BrightUIProperty(.access = UIAccess::Write)
         std::string m_playerName = "Bright";
+
+        BrightUIProperty(.access = UIAccess::Write)
+        int m_score = 0;
+
+        BrightUIProperty(.access = UIAccess::Write)
+        uint32_t m_coins = 0;
+
+        BrightUIProperty(.access = UIAccess::Write)
+        int64_t m_accountId = 0;
+
+        BrightUIProperty(.access = UIAccess::Write)
+        double m_distance = 0.0;
 
         BrightProperty(.edit = Edit::Anywhere)
         int m_notUI = 1;

@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include <filesystem>
+#include <limits>
 
 using namespace BrightBox3D;
 using namespace BrightBox3D::UI;
@@ -148,4 +149,33 @@ TEST(UITests, BindingsLayoutInputAndRendering)
     Rendering::SavePng(device, *target, Tests::TestOutputPath("BrightBox3D_UITest.png"));
     size_t index = (static_cast<size_t>(cy) * 640 + static_cast<size_t>(cx - leave->GetWidth() * 0.45f)) * 4;
     EXPECT_GT(pixels[index], pixels[index + 2]);
+}
+
+TEST(UITests, WrittenNumbersKeepTheirPrecisionAndStayInRange)
+{
+    Level::Level level;
+    auto* player = static_cast<Tests::UITestPlayer*>(*level.CreateObject(Tests::UITestPlayer::StaticType()));
+    BindingRoots roots;
+    roots.Set(BindingRoot::Player, player);
+    auto bound = [&](const char* path) { return *ResolveBinding(path, roots, BindingAccess::Write); };
+
+    EXPECT_TRUE(bound("Player.m_score").WriteString("16777217"));
+    EXPECT_EQ(player->m_score, 16777217);
+    EXPECT_TRUE(bound("Player.m_score").Trigger());
+    EXPECT_EQ(player->m_score, 16777218);
+    EXPECT_TRUE(bound("Player.m_score").WriteString("99999999999"));
+    EXPECT_EQ(player->m_score, std::numeric_limits<int32_t>::max());
+    EXPECT_TRUE(bound("Player.m_score").WriteString("-2.6"));
+    EXPECT_EQ(player->m_score, -3);
+    EXPECT_TRUE(bound("Player.m_coins").WriteString("4294967295"));
+    EXPECT_EQ(player->m_coins, 4294967295u);
+    EXPECT_TRUE(bound("Player.m_coins").WriteString("-5"));
+    EXPECT_EQ(player->m_coins, 0u);
+    EXPECT_TRUE(bound("Player.m_accountId").WriteString("9007199254740993"));
+    EXPECT_EQ(player->m_accountId, 9007199254740993);
+    EXPECT_TRUE(bound("Player.m_distance").WriteString("123456789.125"));
+    EXPECT_EQ(player->m_distance, 123456789.125);
+    EXPECT_EQ(bound("Player.m_distance").FormatForEditing(-1), "123456789.125");
+    player->m_volume = 0.1f;
+    EXPECT_EQ(bound("Player.m_volume").FormatForEditing(-1), "0.1");
 }

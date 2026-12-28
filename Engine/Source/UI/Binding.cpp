@@ -6,7 +6,10 @@
 #include "Reflection/GameCall.h"
 #include "Serialization/ObjectSerializer.h"
 
+#include <charconv>
+#include <cmath>
 #include <cstdio>
+#include <limits>
 
 namespace BrightBox3D::UI
 {
@@ -27,6 +30,42 @@ namespace BrightBox3D::UI
                 list += list.empty() ? name : std::string(", ") + name;
             }
             return list;
+        }
+
+        template <typename Integer>
+        Integer RoundToInteger(double number)
+        {
+            if (std::isnan(number))
+            {
+                return 0;
+            }
+            double rounded = std::round(number);
+            if (rounded <= static_cast<double>(std::numeric_limits<Integer>::min()))
+            {
+                return std::numeric_limits<Integer>::min();
+            }
+            if (rounded >= static_cast<double>(std::numeric_limits<Integer>::max()))
+            {
+                return std::numeric_limits<Integer>::max();
+            }
+            return static_cast<Integer>(rounded);
+        }
+
+        template <typename Number>
+        std::string ShortestExactText(Number number)
+        {
+            std::string text;
+            for (int digits = std::numeric_limits<Number>::digits10; digits <= std::numeric_limits<Number>::max_digits10; ++digits)
+            {
+                char buffer[64];
+                std::snprintf(buffer, sizeof(buffer), "%.*g", digits, static_cast<double>(number));
+                text = buffer;
+                if (static_cast<Number>(std::strtod(buffer, nullptr)) == number)
+                {
+                    break;
+                }
+            }
+            return text;
         }
     }
 
@@ -94,7 +133,21 @@ namespace BrightBox3D::UI
         }
     }
 
-    bool BoundProperty::ReadNumber(float& result) const
+    std::string BoundProperty::FormatForEditing(int decimals) const
+    {
+        const void* value = property->GetValuePointer(object);
+        if (decimals < 0 && property->value.kind == PropertyKind::Float)
+        {
+            return ShortestExactText(*static_cast<const float*>(value));
+        }
+        if (decimals < 0 && property->value.kind == PropertyKind::Double)
+        {
+            return ShortestExactText(*static_cast<const double*>(value));
+        }
+        return Format(decimals);
+    }
+
+    bool BoundProperty::ReadNumber(double& result) const
     {
         const void* value = property->GetValuePointer(object);
         switch (property->value.kind)
@@ -103,19 +156,19 @@ namespace BrightBox3D::UI
             result = *static_cast<const float*>(value);
             return true;
         case PropertyKind::Double:
-            result = static_cast<float>(*static_cast<const double*>(value));
+            result = *static_cast<const double*>(value);
             return true;
         case PropertyKind::Int32:
-            result = static_cast<float>(*static_cast<const int32_t*>(value));
+            result = *static_cast<const int32_t*>(value);
             return true;
         case PropertyKind::UInt32:
-            result = static_cast<float>(*static_cast<const uint32_t*>(value));
+            result = *static_cast<const uint32_t*>(value);
             return true;
         case PropertyKind::Int64:
-            result = static_cast<float>(*static_cast<const int64_t*>(value));
+            result = static_cast<double>(*static_cast<const int64_t*>(value));
             return true;
         case PropertyKind::Bool:
-            result = *static_cast<const bool*>(value) ? 1.0f : 0.0f;
+            result = *static_cast<const bool*>(value) ? 1.0 : 0.0;
             return true;
         default:
             return false;
@@ -124,37 +177,37 @@ namespace BrightBox3D::UI
 
     bool BoundProperty::ReadBool(bool& result) const
     {
-        float number = 0.0f;
+        double number = 0.0;
         if (!ReadNumber(number))
         {
             return false;
         }
-        result = number != 0.0f;
+        result = number != 0.0;
         return true;
     }
 
-    bool BoundProperty::WriteNumber(float number) const
+    bool BoundProperty::WriteNumber(double number) const
     {
         void* value = property->GetValuePointer(object);
         switch (property->value.kind)
         {
         case PropertyKind::Float:
-            *static_cast<float*>(value) = number;
+            *static_cast<float*>(value) = static_cast<float>(number);
             break;
         case PropertyKind::Double:
             *static_cast<double*>(value) = number;
             break;
         case PropertyKind::Int32:
-            *static_cast<int32_t*>(value) = static_cast<int32_t>(std::lround(number));
+            *static_cast<int32_t*>(value) = RoundToInteger<int32_t>(number);
             break;
         case PropertyKind::UInt32:
-            *static_cast<uint32_t*>(value) = static_cast<uint32_t>(std::max(0l, std::lround(number)));
+            *static_cast<uint32_t*>(value) = RoundToInteger<uint32_t>(number);
             break;
         case PropertyKind::Int64:
-            *static_cast<int64_t*>(value) = std::llround(number);
+            *static_cast<int64_t*>(value) = RoundToInteger<int64_t>(number);
             break;
         case PropertyKind::Bool:
-            *static_cast<bool*>(value) = number != 0.0f;
+            *static_cast<bool*>(value) = number != 0.0;
             break;
         default:
             return false;
@@ -165,7 +218,7 @@ namespace BrightBox3D::UI
 
     bool BoundProperty::WriteBool(bool flag) const
     {
-        return WriteNumber(flag ? 1.0f : 0.0f);
+        return WriteNumber(flag ? 1.0 : 0.0);
     }
 
     bool BoundProperty::WriteString(const std::string& text) const
@@ -176,7 +229,15 @@ namespace BrightBox3D::UI
             Reflection::GameCall::Run(*object, Reflection::GameCallback::PropertiesChanged);
             return true;
         }
-        return WriteNumber(static_cast<float>(std::atof(text.c_str())));
+        int64_t integer = 0;
+        const char* end = text.data() + text.size();
+        if (property->value.kind == PropertyKind::Int64 && std::from_chars(text.data(), end, integer).ptr == end && !text.empty())
+        {
+            *static_cast<int64_t*>(property->GetValuePointer(object)) = integer;
+            Reflection::GameCall::Run(*object, Reflection::GameCallback::PropertiesChanged);
+            return true;
+        }
+        return WriteNumber(std::atof(text.c_str()));
     }
 
     bool BoundProperty::Trigger() const
@@ -185,10 +246,10 @@ namespace BrightBox3D::UI
         {
             return WriteBool(true);
         }
-        float current = 0.0f;
+        double current = 0.0;
         if (ReadNumber(current))
         {
-            return WriteNumber(current + 1.0f);
+            return WriteNumber(current + 1.0);
         }
         return false;
     }
