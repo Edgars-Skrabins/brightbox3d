@@ -151,3 +151,13 @@ TEST(ReflectionTests, ClassesRecordTheirHeaderPath)
     ASSERT_TRUE(engineSource);
     EXPECT_TRUE(std::filesystem::exists(*engineSource / Physics::Collider::StaticType().GetHeaderPath()));
 }
+
+TEST(ReflectionTests, EnumValuesWithShiftsAndTemplateArgumentsAreAllReflected)
+{
+    const EnumInfo* flags = TypeRegistry::FindEnum("TestFlags");
+    ASSERT_NE(flags, nullptr);
+    ASSERT_EQ(flags->entries.size(), 6u);
+    EXPECT_EQ(flags->FindByName("Second")->value, 2);
+    EXPECT_EQ(flags->FindByName("Summed")->value, 7);
+    EXPECT_EQ(flags->FindByName("Last")->value, 33);
+}

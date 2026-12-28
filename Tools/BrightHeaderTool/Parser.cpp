@@ -264,33 +264,41 @@ namespace BrightBox3D::HeaderTool
                 reflected.line = line;
 
                 ++m_index;
-                int depth = 0;
+                std::string openBrackets;
                 bool expectName = true;
                 while (m_index < m_tokens.size())
                 {
                     const Token& token = Current();
-                    if (token.Is("(") || token.Is("{") || token.Is("<"))
+                    if (token.Is("<") && Peek(1, "<"))
                     {
-                        ++depth;
+                        ++m_index;
                     }
-                    else if (token.Is(")") || token.Is(">"))
+                    else if (token.Is("(") || token.Is("{") || token.Is("<"))
                     {
-                        --depth;
+                        openBrackets += token.text;
                     }
-                    else if (token.Is("}"))
+                    else if (token.Is(">"))
                     {
-                        if (depth == 0)
+                        if (openBrackets.ends_with('<'))
+                        {
+                            openBrackets.pop_back();
+                        }
+                    }
+                    else if (token.Is(")") || token.Is("}"))
+                    {
+                        size_t opened = openBrackets.rfind(token.Is(")") ? '(' : '{');
+                        if (opened == std::string::npos)
                         {
                             ++m_index;
                             break;
                         }
-                        --depth;
+                        openBrackets.resize(opened);
                     }
-                    else if (token.Is(",") && depth == 0)
+                    else if (token.Is(",") && openBrackets.empty())
                     {
                         expectName = true;
                     }
-                    else if (expectName && depth == 0 && token.type == TokenType::Identifier)
+                    else if (expectName && openBrackets.empty() && token.type == TokenType::Identifier)
                     {
                         reflected.entries.push_back(token.text);
                         expectName = false;

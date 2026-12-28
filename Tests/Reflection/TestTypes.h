@@ -20,6 +20,23 @@ namespace BrightBox3D::Tests
         Running
     };
 
+    template <int First, int Second>
+    struct TestSum
+    {
+        static constexpr int Value = First + Second;
+    };
+
+    BrightEnum()
+    enum class TestFlags
+    {
+        None = 0,
+        First = 1 << 0,
+        Second = 1 << 1,
+        Summed = TestSum<3, 4>::Value,
+        Halved = (64 >> 1),
+        Last
+    };
+
     struct TestReference
     {
         static constexpr Reflection::PropertyKind ReflectionKind = Reflection::PropertyKind::AssetReference;
