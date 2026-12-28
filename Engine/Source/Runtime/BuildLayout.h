@@ -10,6 +10,8 @@ namespace BrightBox3D::Runtime::BuildLayout
 {
     inline constexpr const char* PlayerExecutableName = "BrightPlayer";
     inline constexpr const char* LicensesFileName = "ThirdPartyLicenses.txt";
+    inline constexpr const char* CrashLogFileName = "CrashLog.txt";
+    inline constexpr const char* BuiltFilesFileName = "BuiltFiles.txt";
     inline constexpr const char* EngineLibraryName = Core::EngineModuleName;
 
     const char* PlatformFolderName();

@@ -3,6 +3,7 @@
 #include "Assets/AssetDatabase.h"
 #include "Core/FileSystem.h"
 #include "Core/Log.h"
+#include "Core/StringUtils.h"
 #include "EditorContext.h"
 #include "EditorText.h"
 #include "HotReload.h"
@@ -10,6 +11,9 @@
 #include "Runtime/EngineStamp.h"
 #include "Runtime/GameManifest.h"
 
+#include <optional>
+#include <set>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -53,9 +57,12 @@ namespace BrightBox3D::Editor
             std::vector<std::pair<std::filesystem::path, std::filesystem::path>> copies = {
                 { engineBinaries / Runtime::BuildLayout::PlayerExecutableFileName(), executable },
                 { engineBinaries / Runtime::BuildLayout::EngineLibraryFileName(), output / Runtime::BuildLayout::EngineLibraryFileName() },
-                { Assets::AssetDatabase::Get().GetCookedDirectory(), Runtime::BuildLayout::GetCookedDirectory(output) },
                 { Core::FileSystem::EngineContentDirectory(), Runtime::BuildLayout::GetEngineContentDirectory(output) }
             };
+            for (const std::filesystem::path& cooked : Assets::AssetDatabase::Get().GetCookedFiles())
+            {
+                copies.emplace_back(cooked, Runtime::BuildLayout::GetCookedDirectory(output) / cooked.filename());
+            }
             for (const std::filesystem::path& library : Runtime::BuildLayout::FindSystemLibraries(engineBinaries))
             {
                 copies.emplace_back(library, output / library.filename());
@@ -88,6 +95,66 @@ namespace BrightBox3D::Editor
             if (!manifest.Save(Runtime::BuildLayout::GetManifestPath(output)))
             {
                 return EditorError(EditorText::ManifestWriteFailed);
+            }
+            return {};
+        }
+
+        std::set<std::string> ListFiles(const std::filesystem::path& folder)
+        {
+            std::set<std::string> files;
+            std::error_code code;
+            for (std::filesystem::recursive_directory_iterator it(folder, code), end; !code && it != end; it.increment(code))
+            {
+                if (!it->is_directory())
+                {
+                    files.insert(it->path().lexically_relative(folder).generic_string());
+                }
+            }
+            return files;
+        }
+
+        Core::Result<void, EditorError> WriteBuiltFiles(const std::filesystem::path& output)
+        {
+            std::string text;
+            for (const std::string& file : ListFiles(output))
+            {
+                text += file + "\n";
+            }
+            if (!Core::FileSystem::WriteText(output / Runtime::BuildLayout::BuiltFilesFileName, text + Runtime::BuildLayout::BuiltFilesFileName + "\n"))
+            {
+                return EditorError(EditorText::CopyFailed, Runtime::BuildLayout::BuiltFilesFileName, output.generic_string());
+            }
+            return {};
+        }
+
+        std::set<std::string> FindAddedFiles(const std::filesystem::path& output)
+        {
+            std::set<std::string> files = ListFiles(output);
+            std::optional<std::string> built = Core::FileSystem::ReadText(output / Runtime::BuildLayout::BuiltFilesFileName);
+            if (!built)
+            {
+                std::erase_if(files, [](const std::string& file) { return file != Runtime::BuildLayout::CrashLogFileName; });
+                return files;
+            }
+            for (const std::string& file : Core::Split(*built, '\n'))
+            {
+                files.erase(Core::Trim(file));
+            }
+            return files;
+        }
+
+        Core::Result<void, EditorError> KeepAddedFiles(const std::filesystem::path& output, const std::filesystem::path& staging)
+        {
+            for (const std::string& file : FindAddedFiles(output))
+            {
+                if (std::filesystem::exists(staging / file))
+                {
+                    continue;
+                }
+                if (Core::Result<void, EditorError> copied = CopyPath(output / file, staging / file); !copied)
+                {
+                    return copied;
+                }
             }
             return {};
         }
@@ -171,6 +238,14 @@ namespace BrightBox3D::Editor
         std::error_code code;
         std::filesystem::remove_all(staging, code);
         Core::Result<void, EditorError> built = StageGame(project, staging);
+        if (built)
+        {
+            built = WriteBuiltFiles(staging);
+        }
+        if (built)
+        {
+            built = KeepAddedFiles(output, staging);
+        }
         if (built)
         {
             built = ReplaceOutput(staging, output);

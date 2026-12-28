@@ -34,7 +34,6 @@ namespace BrightBox3D::Player
         constexpr int DefaultWindowWidth = 1280;
         constexpr int DefaultWindowHeight = 720;
         constexpr int CrashExitCode = 3;
-        constexpr const char* CrashLogFileName = "CrashLog.txt";
 
         std::string CollectLog()
         {
@@ -65,10 +64,10 @@ namespace BrightBox3D::Player
     void PlayerApplication::CloseAfterFault(const Core::Fault& fault)
     {
         Reflection::GameCall::ReportStepFault(fault);
-        std::filesystem::path log = m_root / CrashLogFileName;
+        std::filesystem::path log = m_root / Runtime::BuildLayout::CrashLogFileName;
         if (!Core::FileSystem::WriteText(log, CollectLog()))
         {
-            log = std::filesystem::temp_directory_path() / CrashLogFileName;
+            log = std::filesystem::temp_directory_path() / Runtime::BuildLayout::CrashLogFileName;
             static_cast<void>(Core::FileSystem::WriteText(log, CollectLog()));
         }
         Core::Log::Error(Core::Text(Core::EngineText::PlayerCrashed, log.string()));

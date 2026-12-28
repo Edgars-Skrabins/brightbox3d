@@ -100,6 +100,7 @@ namespace BrightBox3D::Assets
         void UnloadAll();
         Core::Result<std::vector<uint8_t>> CookAsset(const AssetRecord& record);
         std::vector<Core::Error> CookAll();
+        std::vector<std::filesystem::path> GetCookedFiles() const;
 
         Core::Guid ImportOrRegister(const std::filesystem::path& absolutePath);
         Core::Guid CreateJsonAsset(const std::string& relativePath, const Serialization::JsonValue& content);

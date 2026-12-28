@@ -1107,6 +1107,32 @@ TEST_F(ProjectFixture, ASingleNodeModelKeepsItsNodeTransform)
     EXPECT_NEAR(object->GetTransform().GetLocalRotation().w, node.rotation.w, 0.001f);
 }
 
+TEST_F(ProjectFixture, RebuildingKeepsAddedFilesAndDropsStaleOnes)
+{
+    WriteFile(m_root / "Assets" / "Style.css", "a {}");
+    WriteFile(m_root / "Assets" / "Gone.css", "a {}");
+    Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
+    database.Refresh();
+    Core::Guid kept = database.FindRecordByPath("Style.css")->guid;
+    Core::Guid gone = database.FindRecordByPath("Gone.css")->guid;
+    std::filesystem::path output = Editor::GameBuilder::DefaultOutput(m_context);
+    std::filesystem::path cooked = Runtime::BuildLayout::GetCookedDirectory(output);
+    ASSERT_TRUE(Tests::Succeeded(Editor::GameBuilder::Build(m_context, output)));
+    EXPECT_TRUE(std::filesystem::exists(cooked / (gone.ToString() + Assets::AssetDatabase::CookedExtension)));
+
+    WriteFile(output / Runtime::BuildLayout::CrashLogFileName, "crashed");
+    WriteFile(output / "Saves" / "Slot1.json", "{}");
+    std::filesystem::remove(m_root / "Assets" / "Gone.css");
+    std::filesystem::remove(m_root / "Assets" / "Gone.css.meta");
+    database.Refresh();
+    WriteFile(database.GetCookedDirectory() / (gone.ToString() + Assets::AssetDatabase::CookedExtension), "stale");
+    ASSERT_TRUE(Tests::Succeeded(Editor::GameBuilder::Build(m_context, output)));
+    EXPECT_EQ(*Core::FileSystem::ReadText(output / Runtime::BuildLayout::CrashLogFileName), "crashed");
+    EXPECT_TRUE(std::filesystem::exists(output / "Saves" / "Slot1.json"));
+    EXPECT_TRUE(std::filesystem::exists(cooked / (kept.ToString() + Assets::AssetDatabase::CookedExtension)));
+    EXPECT_FALSE(std::filesystem::exists(cooked / (gone.ToString() + Assets::AssetDatabase::CookedExtension)));
+}
+
 #if defined(_WIN32)
 TEST_F(ProjectFixture, AVariantThatCannotBeSavedStaysOpen)
 {

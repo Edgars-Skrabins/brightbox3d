@@ -137,6 +137,19 @@ namespace BrightBox3D::Assets
         return failures;
     }
 
+    std::vector<std::filesystem::path> AssetDatabase::GetCookedFiles() const
+    {
+        std::vector<std::filesystem::path> files = { GetCookedDirectory() / CookedManifestFileName };
+        for (const AssetRecord& record : GetRecords())
+        {
+            if (record.type != AssetType::Folder && GetImporter(record.type))
+            {
+                files.push_back(CookedPathFor(record.guid));
+            }
+        }
+        return files;
+    }
+
     void AssetDatabase::SaveCookedManifest() const
     {
         Serialization::JsonDocument manifest;
