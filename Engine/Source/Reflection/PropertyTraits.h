@@ -7,6 +7,7 @@
 #include "Math/Vector4.h"
 #include "Reflection/TypeInfo.h"
 
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <type_traits>
@@ -110,7 +111,7 @@ namespace BrightBox3D::Reflection
         }
         else if constexpr (ClassReferenceLike<T>)
         {
-            static_assert(std::is_standard_layout_v<T>, "Class reference properties must be standard layout with a type name as first member");
+            static_assert(offsetof(T, typeName) == 0, "Class reference properties must have a type name as first member");
             descriptor.kind = PropertyKind::ClassReference;
             descriptor.baseType = &T::ReflectionBaseType;
         }
