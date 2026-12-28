@@ -24,7 +24,7 @@ C++20 3D and 2D game engine: an Unreal-style gameplay framework, a Unity-style e
 - **Rendering:**
   - Shaders are written once in HLSL. FXC compiles them on Windows; glslang → SPIRV-Cross translates them to Metal on macOS.
   - Math is row-vector with row-major matrices, left-handed, Y up.
-- **Platforms:** macOS/Metal is built and tested. Windows/DX11 code exists but has never been compiled.
+- **Platforms:** macOS/Metal and Windows/DX11 are both built and tested.
 
 ## Build, run, test
 

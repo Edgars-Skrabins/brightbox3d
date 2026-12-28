@@ -478,7 +478,7 @@ Decisions made during implementation that the earlier sections did not pin down.
 - `DrawCollector::CollectLights` gathers a `LocalShadowCandidate` per shadow-casting point/spot light. `LocalShadowPass` (after `ShadowPass`) ranks them with `LocalShadowSelection` (skips lights outside the view or beyond the local distance; score = intensity × range² / max(distance², range²); tile size halves with screen coverage, minimum 128) and places tiles with `ShadowAtlasAllocator` (power-of-two buddy allocator, halving on a full atlas, point lights get all 6 faces or none, at most `MaxLocalShadowViews` = 64 views per frame).
 - All views render each frame into one `Depth32Float` atlas: spot = one perspective view (2 × outer angle, capped at 170°), point = six 90° faces. Each FOV is widened by the filter radius (`BRIGHT_LOCAL_SHADOW_FILTER_RADIUS`, 1.5 texels, in `ShaderBindings.h`) so filtering stays inside the tile. Near plane 0.05 m, far plane = range.
 - `Lighting.hlsl` samples with a 16-tap Poisson disc, picks the point light face from the major axis, applies normal bias scaled by distance, and fades out over the last 10 % of the local distance. `GpuLight.spotShadow.w` holds the first view index (−1 = none). The Shadows debug view combines directional and local shadows.
-- Not cached: every shadowed light re-renders every frame. Windows/DX11 is untested.
+- Not cached: every shadowed light re-renders every frame.
 
 ### 17.14 Game error isolation (spec 0013)
 

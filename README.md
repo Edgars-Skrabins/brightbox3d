@@ -34,7 +34,7 @@ This repository contains:
 - CMake 3.24 or newer.
 - A C++20 compiler:
   - macOS: Apple Clang (Xcode or the Command Line Tools).
-  - Windows: MSVC 2022. The Windows build has not been tested yet.
+  - Windows: MSVC 2022.
 - Git and an internet connection for the first configure, which downloads the third-party libraries.
 
 ## Building
