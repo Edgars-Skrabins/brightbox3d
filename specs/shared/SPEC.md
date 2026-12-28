@@ -520,4 +520,5 @@ Decisions made during implementation that the earlier sections did not pin down.
 - A model's texture is searched next to the model, then by name in the whole project: the one that shares most folders with the model wins, then the one whose folders match the path in the model file. When several fit equally well none is used and a warning names two of them.
 - Game modules are built with the C++ runtime of the engine they load into, so a Debug engine on Windows can load them.
 - Debug builds start without the DirectX debug layer when it is not installed, with a warning.
+- Font textures are freed with the graphics device they were made for.
 - Folders made with `Tests::MakeTempDirectory` are deleted when their test ends. One that still holds a loaded game module is marked and deleted by the next run.

@@ -23,6 +23,8 @@ namespace BrightBox3D::UI
 
         const FontData& GetData() const { return m_data; }
         RHI::Texture* GetTexture(RHI::Device& device);
+        bool HasTexture() const { return m_texture != nullptr; }
+        void ReleaseTexture() { m_texture.reset(); }
         float MeasureWidth(const std::string& text, float size) const;
         std::vector<TextLine> LayoutLines(const std::string& text, float size, float maxWidth) const;
         float LineHeight(float size) const { return m_data.lineHeight * size; }
@@ -40,6 +42,7 @@ namespace BrightBox3D::UI
 
         Font* GetDefault();
         Font* Get(const std::string& family);
+        void ReleaseTextures();
         void Clear();
 
     private:

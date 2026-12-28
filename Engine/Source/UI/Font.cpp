@@ -168,6 +168,21 @@ namespace BrightBox3D::UI
         return m_fonts[family].get();
     }
 
+    void FontLibrary::ReleaseTextures()
+    {
+        if (m_default)
+        {
+            m_default->ReleaseTexture();
+        }
+        for (auto& [family, font] : m_fonts)
+        {
+            if (font)
+            {
+                font->ReleaseTexture();
+            }
+        }
+    }
+
     void FontLibrary::Clear()
     {
         m_fonts.clear();

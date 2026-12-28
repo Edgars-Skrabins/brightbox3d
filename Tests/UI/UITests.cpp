@@ -7,6 +7,7 @@
 #include "Runtime/RenderContext.h"
 #include "UI/CssValues.h"
 #include "UI/Document.h"
+#include "UI/Font.h"
 #include "UI/ScreenRenderer.h"
 #include "UI/UITestTypes.h"
 
@@ -204,6 +205,20 @@ TEST(UITests, ReloadingGameCodeKeepsTypedTextAndFocus)
     database.Close();
     std::error_code ignored;
     std::filesystem::remove_all(root, ignored);
+}
+
+TEST(UITests, FontTexturesAreFreedWithTheirDevice)
+{
+    Font* font = FontLibrary::Get().GetDefault();
+    ASSERT_NE(font, nullptr);
+    for (int run = 0; run < 2; ++run)
+    {
+        std::unique_ptr<Runtime::RenderContext> context = Tests::CreateTestRenderContext();
+        ASSERT_NE(context, nullptr);
+        EXPECT_FALSE(font->HasTexture());
+        EXPECT_NE(font->GetTexture(context->GetDevice()), nullptr);
+    }
+    EXPECT_FALSE(font->HasTexture());
 }
 
 TEST(UITests, WrittenNumbersKeepTheirPrecisionAndStayInRange)

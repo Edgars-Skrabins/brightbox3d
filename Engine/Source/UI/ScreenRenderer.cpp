@@ -9,6 +9,7 @@
 #include "Rendering/GpuResourceCache.h"
 #include "Rendering/ShaderLibrary.h"
 #include "Shaders/ShaderBindings.h"
+#include "UI/Font.h"
 
 #include <cstddef>
 #include <utility>
@@ -53,6 +54,7 @@ namespace BrightBox3D::UI
         ClearDocuments();
         Assets::AssetDatabase::Get().OnAssetChanged.Unsubscribe(m_assetHandle);
         Reflection::TypeRegistry::OnModuleUnloading().Unsubscribe(m_moduleHandle);
+        FontLibrary::Get().ReleaseTextures();
         m_sampler.reset();
         m_device = nullptr;
         m_shaders = nullptr;
