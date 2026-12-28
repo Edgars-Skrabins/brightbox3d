@@ -97,6 +97,10 @@ namespace BrightBox3D::Editor
         {
             copies.emplace_back(library, output / library.filename());
         }
+        if (std::filesystem::path licenses = engineBinaries / Runtime::BuildLayout::LicensesFileName; std::filesystem::exists(licenses))
+        {
+            copies.emplace_back(licenses, output / Runtime::BuildLayout::LicensesFileName);
+        }
         if (std::filesystem::exists(module))
         {
             copies.emplace_back(module, Runtime::BuildLayout::GetGameModulePath(output, project.GetGameModuleName()));

@@ -98,6 +98,9 @@ TEST_F(PortableEngineTests, MovedEngineCompilesScriptsAndBuildsAGame)
     ASSERT_TRUE(std::filesystem::exists(GetOutput() / module)) << built.output;
     EXPECT_TRUE(Runtime::EngineStamp::IsCurrent(m_project / "Binaries"));
     EXPECT_EQ(Runtime::BuildLayout::FindSystemLibraries(GetOutput()).size(), Runtime::BuildLayout::FindSystemLibraries(m_engine).size());
+    std::optional<std::string> licenses = Core::FileSystem::ReadText(GetOutput() / Runtime::BuildLayout::LicensesFileName);
+    ASSERT_TRUE(licenses);
+    EXPECT_NE(licenses->find("FreeType"), std::string::npos);
 #if defined(_WIN32)
     EXPECT_TRUE(std::filesystem::exists(GetOutput() / "msvcp140.dll"));
 #endif
