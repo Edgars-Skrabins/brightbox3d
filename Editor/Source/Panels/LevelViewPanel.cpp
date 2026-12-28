@@ -369,7 +369,6 @@ namespace BrightBox3D::Editor
     {
         EditorPreferences& preferences = EditorPreferences::Get();
         ViewRenderRequest request;
-        request.level = m_application.GetContext().GetLevelService().GetActiveLevel();
         request.target = m_target.get();
         request.view.id = ViewId();
         request.view.width = width;

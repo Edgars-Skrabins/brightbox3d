@@ -858,9 +858,10 @@ namespace BrightBox3D::Editor
         GetResources().ProcessInvalidations();
         RHI::CommandList& commands = GetDevice().BeginFrame();
         m_thumbnails->Update(commands);
+        const Level::Level* level = m_context.GetLevelService().GetActiveLevel();
         for (const ViewRenderRequest& request : m_renderRequests)
         {
-            GetRenderer().Render(commands, request.level, request.view, request.target);
+            GetRenderer().Render(commands, level, request.view, request.target);
         }
         m_renderRequests.clear();
         std::vector<RHI::Swapchain*> present;

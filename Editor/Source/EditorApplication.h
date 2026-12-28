@@ -40,7 +40,6 @@ namespace BrightBox3D::Editor
 
     struct ViewRenderRequest
     {
-        Level::Level* level = nullptr;
         Rendering::RenderView view;
         RHI::Texture* target = nullptr;
     };
