@@ -168,6 +168,7 @@ namespace BrightBox3D::Core
         D3DCompileError,
         InputLayoutFailed,
         DX11DeviceFailed,
+        DX11DebugLayerMissing,
         ModelTextureAmbiguous,
         GraphicsDeviceLost,
         SwapchainFailed,

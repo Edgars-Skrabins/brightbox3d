@@ -165,6 +165,7 @@ namespace BrightBox3D::Core
             { "D3DCompileError", "D3DCompile: {}", 1 },
             { "InputLayoutFailed", "input layout creation failed for '{}'", 1 },
             { "DX11DeviceFailed", "DirectX 11 device creation failed", 0 },
+            { "DX11DebugLayerMissing", "The DirectX 11 debug layer is not installed; starting without it", 0 },
             { "ModelTextureAmbiguous", "{}: several textures named '{}' fit equally well ('{}', '{}'); none is used. Put the right one next to the model or assign a material", 4 },
             { "GraphicsDeviceLost", "The graphics card was reset or removed and drawing cannot continue. Start again to go on", 0 },
             { "SwapchainFailed", "DX11: drawing to the window failed (error 0x{:08X})", 1 },

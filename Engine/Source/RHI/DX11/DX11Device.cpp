@@ -4,6 +4,7 @@
 #include "Core/Log.h"
 #include "RHI/DX11/DX11CommandList.h"
 #include "RHI/DX11/DX11Conversions.h"
+#include "RHI/DX11/DX11DeviceCreation.h"
 #include "RHI/DX11/DX11Resources.h"
 #include "RHI/DX11/DX11Swapchain.h"
 #include "RHI/ShaderCompiler.h"
@@ -23,32 +24,28 @@ namespace BrightBox3D::RHI
     {
         constexpr const char* VertexShaderTarget = "vs_5_0";
         constexpr const char* PixelShaderTarget = "ps_5_0";
+#if defined(_DEBUG)
+        constexpr DX11DeviceCreation::DebugLayer RequestedDebugLayer = DX11DeviceCreation::DebugLayer::On;
+#else
+        constexpr DX11DeviceCreation::DebugLayer RequestedDebugLayer = DX11DeviceCreation::DebugLayer::Off;
+#endif
 
         class DX11Device : public Device
         {
         public:
-            bool CreateDevice(D3D_DRIVER_TYPE driver, UINT flags)
-            {
-                D3D_FEATURE_LEVEL levels[] = { D3D_FEATURE_LEVEL_11_1, D3D_FEATURE_LEVEL_11_0 };
-                D3D_FEATURE_LEVEL obtained{};
-                HRESULT result = D3D11CreateDevice(nullptr, driver, nullptr, flags, levels, 2, D3D11_SDK_VERSION, &m_device, &obtained, &m_context);
-                if (FAILED(result))
-                {
-                    result = D3D11CreateDevice(nullptr, driver, nullptr, flags, levels + 1, 1, D3D11_SDK_VERSION, &m_device, &obtained, &m_context);
-                }
-                return SUCCEEDED(result);
-            }
-
             bool Initialize()
             {
-                UINT flags = D3D11_CREATE_DEVICE_BGRA_SUPPORT;
-#if defined(_DEBUG)
-                flags |= D3D11_CREATE_DEVICE_DEBUG;
-#endif
-                if (!CreateDevice(D3D_DRIVER_TYPE_HARDWARE, flags) && !CreateDevice(D3D_DRIVER_TYPE_WARP, flags))
+                DX11DeviceCreation::CreatedDevice created = DX11DeviceCreation::Create(&D3D11CreateDevice, RequestedDebugLayer);
+                if (!created)
                 {
                     return false;
                 }
+                if (created.debugLayer != RequestedDebugLayer)
+                {
+                    Core::Log::Warning(Core::Text(Core::EngineText::DX11DebugLayerMissing));
+                }
+                m_device = created.device;
+                m_context = created.context;
                 ComPtr<IDXGIDevice> dxgiDevice;
                 m_device.As(&dxgiDevice);
                 ComPtr<IDXGIAdapter> adapter;
