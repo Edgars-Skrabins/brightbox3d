@@ -38,6 +38,7 @@
 using namespace BrightBox3D;
 using BrightBox3D::Editor::EditorContext;
 using BrightBox3D::Level::LevelObject;
+using BrightBox3D::Level::LevelSerializer;
 
 namespace
 {
@@ -1308,6 +1309,49 @@ TEST_F(ProjectFixture, CollectionEditsAreUndoable)
     level = levels.GetEditLevel();
     EXPECT_EQ(names(), (std::vector<std::string>{ main, "Tower", "Cave" }));
     EXPECT_NE(level->FindObject(torch), nullptr);
+}
+
+TEST_F(ProjectFixture, ObjectsMadeWhileEditingAVariantBelongToItsRoot)
+{
+    Editor::ObjectEditService& objects = m_context.GetObjectEditService();
+    Editor::LevelObjectEditService& editing = m_context.GetLevelObjectEditService();
+    Core::Guid nested = m_context.GetAssetCreationService().CreateVariantAsset(*objects.CreateObject(LevelObject::StaticType(), "Nested"), "");
+    LevelObject* source = objects.CreateObject(LevelObject::StaticType(), "Source");
+    objects.CreateObject(LevelObject::StaticType(), "Lid", source);
+    Core::Guid variant = m_context.GetAssetCreationService().CreateVariantAsset(*source, "");
+    ASSERT_TRUE(editing.OpenLevelObjectEditor(variant));
+    LevelObject* root = editing.GetEditedRoot();
+    ASSERT_NE(root, nullptr);
+
+    objects.CreateObject(LevelObject::StaticType(), "Empty");
+    m_context.GetUndoService().Undo();
+    EXPECT_EQ(root->GetChildren().size(), 1u);
+    m_context.GetUndoService().Redo();
+    objects.CreateModelObject(Rendering::BuiltinAssets::Cube(), "Cube", {});
+    objects.CreateSpriteObject({}, "Sprite", {});
+    objects.CreateTilemapObject("Tiles", {});
+    objects.CreateLight(Rendering::LightType::Point);
+    objects.InstantiateLevelObject(nested, {});
+    LevelObject* lid = root->GetChildren()[0];
+    ASSERT_EQ(lid->GetName(), "Lid");
+    objects.Reparent(*lid, nullptr, root->GetCollection(), std::nullopt);
+    EXPECT_EQ(root->GetChildren().back(), lid);
+    objects.Reparent(*lid, nullptr, root->GetCollection(), root->GetSiblingIndex());
+    EXPECT_EQ(root->GetChildren().front(), lid);
+    objects.Reparent(*root, nullptr, root->GetCollection(), std::nullopt);
+    ASSERT_EQ(root->GetCollection()->GetRoots(), std::vector<LevelObject*>{ root });
+
+    ASSERT_TRUE(editing.SaveLevelObjectEditor());
+    ASSERT_TRUE(editing.CloseLevelObjectEditor(Editor::EditorChanges::Discard));
+    ASSERT_TRUE(editing.OpenLevelObjectEditor(variant));
+    root = editing.GetEditedRoot();
+    EXPECT_EQ(root->GetName(), "Source");
+    std::vector<std::string> names;
+    for (const LevelObject* child : root->GetChildren())
+    {
+        names.push_back(child->GetName());
+    }
+    EXPECT_EQ(names, (std::vector<std::string>{ "Lid", "Empty", "Cube", "Sprite", "Tiles", "Point Light", "Nested" }));
 }
 
 TEST_F(ProjectFixture, LeavingAnEditedVariantAsksFirst)

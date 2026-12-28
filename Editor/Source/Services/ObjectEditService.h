@@ -40,6 +40,7 @@ namespace BrightBox3D::Editor
         Level::LevelObject* RestoreSnapshot(const Serialization::JsonValue& snapshot, const Core::Guid& parentId, std::optional<size_t> collectionIndex, size_t siblingIndex);
 
     private:
+        Level::LevelObject* ResolveParent(Level::LevelObject* parent) const;
         Level::LevelObject* CreateEmpty(const std::string& name, const Math::Vector3& position, Level::LevelObject* parent);
         void FinishCreation(Level::LevelObject& object);
         std::vector<Level::LevelObject*> GetSelectedRoots() const;

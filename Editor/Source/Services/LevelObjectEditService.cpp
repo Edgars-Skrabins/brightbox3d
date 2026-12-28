@@ -29,6 +29,16 @@ namespace BrightBox3D::Editor
         m_dirty = false;
     }
 
+    Level::LevelObject* LevelObjectEditService::GetEditedRoot() const
+    {
+        const Level::Level* level = m_context.GetLevelService().GetEditLevel();
+        if (!IsEditingLevelObject() || !level || level->GetCollections().empty() || level->GetCollections().front()->GetRoots().empty())
+        {
+            return nullptr;
+        }
+        return level->GetCollections().front()->GetRoots().front();
+    }
+
     bool LevelObjectEditService::OpenLevelObjectEditor(const Core::Guid& asset, EditorChanges changes)
     {
         if (m_context.GetLevelService().IsPlaying())
@@ -96,18 +106,17 @@ namespace BrightBox3D::Editor
 
     bool LevelObjectEditService::SaveLevelObjectEditor()
     {
-        Level::Level* level = m_context.GetLevelService().GetEditLevel();
-        if (!IsEditingLevelObject() || !level || level->GetCollections().empty() || level->GetCollections().front()->GetRoots().empty())
+        Level::LevelObject* root = GetEditedRoot();
+        if (!root)
         {
             return false;
         }
-        Level::LevelObject* root = level->GetCollections().front()->GetRoots().front();
         bool saved = Level::LevelSerializer::SaveAsset(*root, m_editedLevelObject);
         if (saved)
         {
             m_dirty = false;
             m_context.GetRecoveryService().OnSaved();
-            Core::Log::Info(Text(EditorText::Saved, level->GetName()));
+            Core::Log::Info(Text(EditorText::Saved, m_context.GetLevelService().GetEditLevel()->GetName()));
         }
         return saved;
     }

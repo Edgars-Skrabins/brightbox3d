@@ -160,6 +160,11 @@ namespace BrightBox3D::Editor
         return true;
     }
 
+    LevelObject* ObjectEditService::ResolveParent(LevelObject* parent) const
+    {
+        return parent ? parent : m_context.GetLevelObjectEditService().GetEditedRoot();
+    }
+
     LevelObject* ObjectEditService::CreateObject(const Reflection::TypeInfo& type, const std::string& name, LevelObject* parent)
     {
         Level::Level* level = m_context.GetLevelService().GetActiveLevel();
@@ -167,6 +172,7 @@ namespace BrightBox3D::Editor
         {
             return nullptr;
         }
+        parent = ResolveParent(parent);
         Core::Result<LevelObject*> created = level->CreateObject(type, parent ? parent->GetCollection() : m_context.GetLevelService().GetActiveCollection(), parent);
         if (!created)
         {
@@ -187,6 +193,7 @@ namespace BrightBox3D::Editor
         {
             return nullptr;
         }
+        parent = ResolveParent(parent);
         LevelObject* object = *level->CreateObject(LevelObject::StaticType(), parent ? parent->GetCollection() : m_context.GetLevelService().GetActiveCollection(), parent);
         object->SetName(name);
         object->GetTransform().SetPosition(position);
@@ -239,6 +246,7 @@ namespace BrightBox3D::Editor
             Assets::ReportLoadFailure(asset.GetError());
             return nullptr;
         }
+        parent = ResolveParent(parent);
         LevelCollection* collection = parent ? parent->GetCollection() : m_context.GetLevelService().GetActiveCollection();
         LevelObject* root = *level->CreateObject(LevelObject::StaticType(), collection, parent);
         root->SetName(name);
@@ -290,6 +298,7 @@ namespace BrightBox3D::Editor
         {
             return nullptr;
         }
+        parent = ResolveParent(parent);
         Core::Result<LevelObject*> instantiated = LevelSerializer::Instantiate(*level, asset, parent ? parent->GetCollection() : m_context.GetLevelService().GetActiveCollection(), parent);
         if (!instantiated)
         {
@@ -323,7 +332,7 @@ namespace BrightBox3D::Editor
         {
             return nullptr;
         }
-        LevelObject* object = *level->CreateObject(LevelObject::StaticType(), m_context.GetLevelService().GetActiveCollection());
+        LevelObject* object = *level->CreateObject(LevelObject::StaticType(), m_context.GetLevelService().GetActiveCollection(), ResolveParent(nullptr));
         object->SetName(Text(LightName(type)));
         auto* light = *object->AddComponent<Rendering::Light>();
         light->SetLightType(type);
@@ -430,6 +439,7 @@ namespace BrightBox3D::Editor
 
     void ObjectEditService::Reparent(LevelObject& object, LevelObject* parent, LevelCollection* collection, std::optional<size_t> siblingPosition)
     {
+        parent = ResolveParent(parent);
         if (parent == &object || (parent && parent->IsDescendantOf(&object)))
         {
             return;

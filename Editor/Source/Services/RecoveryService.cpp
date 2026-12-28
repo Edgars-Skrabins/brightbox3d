@@ -121,15 +121,15 @@ namespace BrightBox3D::Editor
     void RecoveryService::WriteEditedObject(JsonDocument& document) const
     {
         const LevelObjectEditService& editing = m_context.GetLevelObjectEditService();
-        const Level::Level* level = m_context.GetLevelService().GetEditLevel();
+        const Level::LevelObject* root = editing.GetEditedRoot();
         const Assets::AssetRecord* record = Assets::AssetDatabase::Get().FindRecord(editing.GetEditedLevelObject());
-        if (!editing.IsEditingLevelObject() || !editing.IsDirty() || !record || !level || level->GetCollections().empty() || level->GetCollections().front()->GetRoots().empty())
+        if (!root || !editing.IsDirty() || !record)
         {
             return;
         }
         auto& allocator = document.GetAllocator();
         JsonDocument object;
-        Level::LevelSerializer::MakeLevelObjectDocument(*level->GetCollections().front()->GetRoots().front(), object, record->type);
+        Level::LevelSerializer::MakeLevelObjectDocument(*root, object, record->type);
         JsonValue content;
         content.CopyFrom(object, allocator);
         JsonValue entry(rapidjson::kObjectType);
