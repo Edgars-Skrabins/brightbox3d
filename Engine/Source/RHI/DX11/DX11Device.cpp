@@ -27,20 +27,25 @@ namespace BrightBox3D::RHI
         class DX11Device : public Device
         {
         public:
+            bool CreateDevice(D3D_DRIVER_TYPE driver, UINT flags)
+            {
+                D3D_FEATURE_LEVEL levels[] = { D3D_FEATURE_LEVEL_11_1, D3D_FEATURE_LEVEL_11_0 };
+                D3D_FEATURE_LEVEL obtained{};
+                HRESULT result = D3D11CreateDevice(nullptr, driver, nullptr, flags, levels, 2, D3D11_SDK_VERSION, &m_device, &obtained, &m_context);
+                if (FAILED(result))
+                {
+                    result = D3D11CreateDevice(nullptr, driver, nullptr, flags, levels + 1, 1, D3D11_SDK_VERSION, &m_device, &obtained, &m_context);
+                }
+                return SUCCEEDED(result);
+            }
+
             bool Initialize()
             {
                 UINT flags = D3D11_CREATE_DEVICE_BGRA_SUPPORT;
 #if defined(_DEBUG)
                 flags |= D3D11_CREATE_DEVICE_DEBUG;
 #endif
-                D3D_FEATURE_LEVEL levels[] = { D3D_FEATURE_LEVEL_11_1, D3D_FEATURE_LEVEL_11_0 };
-                D3D_FEATURE_LEVEL obtained{};
-                HRESULT result = D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, flags, levels, 2, D3D11_SDK_VERSION, &m_device, &obtained, &m_context);
-                if (FAILED(result))
-                {
-                    result = D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, flags, levels + 1, 1, D3D11_SDK_VERSION, &m_device, &obtained, &m_context);
-                }
-                if (FAILED(result))
+                if (!CreateDevice(D3D_DRIVER_TYPE_HARDWARE, flags) && !CreateDevice(D3D_DRIVER_TYPE_WARP, flags))
                 {
                     return false;
                 }
