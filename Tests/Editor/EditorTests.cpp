@@ -6,6 +6,7 @@
 #include "EditorContext.h"
 #include "Framework/LevelGameplaySettings.h"
 #include "GameBuilder.h"
+#include "Geometry/ModelAsset.h"
 #include "HotReload.h"
 #include "Level/LevelSerializer.h"
 #include "Level/LevelTestTypes.h"
@@ -1085,6 +1086,25 @@ TEST_F(ProjectFixture, AGizmoDragIsRecordedEvenWhenItsObjectIsDeselected)
     m_context.GetUndoService().Undo();
     ASSERT_NE(level->FindObject(id), nullptr);
     EXPECT_EQ(level->FindObject(id)->GetTransform().GetLocalPosition(), Math::Vector3());
+}
+
+TEST_F(ProjectFixture, ASingleNodeModelKeepsItsNodeTransform)
+{
+    const char* fileName = "blender_279_uv_sets_7400_binary.fbx";
+    std::filesystem::copy_file(std::filesystem::path(BRIGHT_UFBX_DATA_DIR) / fileName, m_root / "Assets" / fileName);
+    Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
+    database.Refresh();
+    Core::Guid asset = database.FindRecordByPath(fileName)->guid;
+    auto model = database.Load<Geometry::ModelAsset>(asset);
+    ASSERT_TRUE(Tests::Succeeded(model));
+    ASSERT_EQ(model->GetNodes().size(), 1u);
+    const Geometry::ModelNode& node = model->GetNodes()[0];
+    Math::Vector3 spawn(1.0f, 2.0f, 3.0f);
+    LevelObject* object = m_context.GetObjectEditService().CreateModelObject(asset, "Model", spawn);
+    EXPECT_EQ(object->GetTransform().GetLocalPosition(), spawn + node.position);
+    EXPECT_EQ(object->GetTransform().GetLocalScale(), node.scale);
+    EXPECT_NEAR(object->GetTransform().GetLocalRotation().x, node.rotation.x, 0.001f);
+    EXPECT_NEAR(object->GetTransform().GetLocalRotation().w, node.rotation.w, 0.001f);
 }
 
 #if defined(_WIN32)

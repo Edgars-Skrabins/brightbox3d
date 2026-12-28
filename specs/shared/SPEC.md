@@ -507,3 +507,4 @@ Decisions made during implementation that the earlier sections did not pin down.
 - Assets and script folders cannot be renamed or moved out of their root. A rename may change only the case of a name.
 - An asset that changes while a worker loads it is loaded again (`AssetRecord::contentVersion`). When part of `Assets/` cannot be read, a refresh removes nothing.
 - A Variant or Template that cannot be saved stays open; opening another one or starting PlayMode is refused, and **Back to Level** asks before discarding the changes.
+- FBX geometry transforms are applied to the vertices, meshes used with different materials are imported once per material set, and a model with a single node keeps that node's transform when placed.

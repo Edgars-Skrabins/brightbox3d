@@ -11,7 +11,15 @@
 
 #include <stb_image_write.h>
 
+#include <algorithm>
+#include <cstdio>
 #include <filesystem>
+#include <fstream>
+#include <limits>
+#include <memory>
+#include <set>
+#include <string>
+#include <vector>
 
 using namespace BrightBox3D;
 using namespace BrightBox3D::Geometry;
@@ -178,4 +186,87 @@ TEST(RenderingAssetTests, MaterialsRoundTripThroughJson)
     EXPECT_EQ(material->m_baseColor, source.m_baseColor);
     EXPECT_EQ(material->m_roughness, 0.1f);
     EXPECT_EQ(material->m_blendMode, BlendMode::Transparent);
+}
+
+namespace
+{
+    struct Bounds
+    {
+        Math::Vector3 lowest = Math::Vector3(1.0f, 1.0f, 1.0f) * std::numeric_limits<float>::max();
+        Math::Vector3 highest = Math::Vector3(1.0f, 1.0f, 1.0f) * std::numeric_limits<float>::lowest();
+
+        Math::Vector3 Size() const { return highest - lowest; }
+
+        void Add(const Math::Vector3& point)
+        {
+            lowest = { std::min(lowest.x, point.x), std::min(lowest.y, point.y), std::min(lowest.z, point.z) };
+            highest = { std::max(highest.x, point.x), std::max(highest.y, point.y), std::max(highest.z, point.z) };
+        }
+    };
+
+    std::shared_ptr<ModelAsset> ImportModel(RenderingProject& project, const std::string& fileName)
+    {
+        std::filesystem::copy_file(std::filesystem::path(BRIGHT_UFBX_DATA_DIR) / fileName, project.Assets() / fileName);
+        project.Open();
+        auto model = Assets::AssetDatabase::Get().Load<ModelAsset>(Assets::AssetDatabase::Get().FindRecordByPath(fileName)->guid);
+        EXPECT_TRUE(Tests::Succeeded(model));
+        return model ? *model : nullptr;
+    }
+}
+
+TEST(RenderingAssetTests, GeometryTransformsMoveTheImportedVertices)
+{
+    RenderingProject project;
+    std::shared_ptr<ModelAsset> model = ImportModel(project, "max_geometry_transform_7700_binary.fbx");
+    ASSERT_NE(model, nullptr);
+    std::ifstream reference(std::filesystem::path(BRIGHT_UFBX_DATA_DIR) / "max_geometry_transform.obj");
+    ASSERT_TRUE(reference.is_open());
+    Bounds expected;
+    for (std::string line; std::getline(reference, line);)
+    {
+        Math::Vector3 point;
+        if (std::sscanf(line.c_str(), "v %f %f %f", &point.x, &point.y, &point.z) == 3)
+        {
+            expected.Add(point);
+        }
+    }
+    Bounds imported;
+    std::vector<Math::Matrix4> worlds;
+    for (const ModelNode& node : model->GetNodes())
+    {
+        Math::Matrix4 local = Math::Matrix4::TRS(node.position, { node.rotation.x, node.rotation.y, node.rotation.z, node.rotation.w }, node.scale);
+        worlds.push_back(node.parent >= 0 ? local * worlds[static_cast<size_t>(node.parent)] : local);
+        if (const MeshData* mesh = model->GetMesh(node.mesh))
+        {
+            for (const MeshVertex& vertex : mesh->vertices)
+            {
+                imported.Add(worlds.back().TransformPoint(vertex.position));
+            }
+        }
+    }
+    float unit = imported.Size().x / expected.Size().x;
+    ASSERT_GT(unit, 0.0f);
+    EXPECT_NEAR(imported.Size().y, expected.Size().z * unit, 0.001f);
+    EXPECT_NEAR(imported.Size().z, expected.Size().y * unit, 0.001f);
+    EXPECT_NEAR(imported.lowest.y, expected.lowest.z * unit, 0.001f);
+}
+
+TEST(RenderingAssetTests, InstancesOfOneMeshKeepTheirOwnMaterials)
+{
+    RenderingProject project;
+    std::shared_ptr<ModelAsset> model = ImportModel(project, "max_instanced_material_7700_binary.fbx");
+    ASSERT_NE(model, nullptr);
+    std::set<uint32_t> materials;
+    size_t drawn = 0;
+    for (const ModelNode& node : model->GetNodes())
+    {
+        if (const MeshData* mesh = model->GetMesh(node.mesh))
+        {
+            ++drawn;
+            ASSERT_FALSE(mesh->subMeshes.empty());
+            materials.insert(mesh->subMeshes[0].materialSlot);
+        }
+    }
+    EXPECT_GT(drawn, 1u);
+    EXPECT_EQ(materials.size(), drawn);
 }

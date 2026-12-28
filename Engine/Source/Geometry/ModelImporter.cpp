@@ -7,7 +7,10 @@
 
 #include <ufbx.h>
 
+#include <map>
 #include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace BrightBox3D::Geometry
 {
@@ -35,6 +38,7 @@ namespace BrightBox3D::Geometry
             options.target_axes = ufbx_axes_left_handed_y_up;
             options.target_unit_meters = 1.0f / std::max(scale, MinimumImportScale);
             options.space_conversion = UFBX_SPACE_CONVERSION_MODIFY_GEOMETRY;
+            options.geometry_transform_handling = UFBX_GEOMETRY_TRANSFORM_HANDLING_MODIFY_GEOMETRY;
             options.handedness_conversion_axis = UFBX_MIRROR_AXIS_Z;
             options.generate_missing_normals = true;
             ufbx_error ufbxError{};
@@ -102,6 +106,14 @@ namespace BrightBox3D::Geometry
             return vertex;
         }
 
+        using MaterialList = std::vector<const ufbx_material*>;
+
+        MaterialList MaterialsOf(const ufbx_node& node)
+        {
+            const ufbx_material_list& materials = node.materials.count > 0 ? node.materials : node.mesh->materials;
+            return MaterialList(materials.begin(), materials.end());
+        }
+
         class SceneConverter
         {
         public:
@@ -129,7 +141,7 @@ namespace BrightBox3D::Geometry
                     converted.parent = parent == nodeIndices.end() ? -1 : parent->second;
                     if (node->mesh)
                     {
-                        converted.mesh = ExtractMesh(*node->mesh);
+                        converted.mesh = ExtractMesh(*node->mesh, MaterialsOf(*node));
                     }
                     nodeIndices[node] = static_cast<int32_t>(m_model.GetNodes().size());
                     m_model.GetNodes().push_back(converted);
@@ -150,7 +162,7 @@ namespace BrightBox3D::Geometry
                 return index;
             }
 
-            std::vector<MeshVertex> TriangulatePart(const ufbx_mesh& mesh, size_t part, std::vector<uint32_t>& triangleIndices, const ufbx_material*& material) const
+            std::vector<MeshVertex> TriangulatePart(const ufbx_mesh& mesh, size_t part, std::vector<uint32_t>& triangleIndices) const
             {
                 std::vector<MeshVertex> corners;
                 const uint32_t* faceIndices = nullptr;
@@ -160,10 +172,6 @@ namespace BrightBox3D::Geometry
                     const ufbx_mesh_part& meshPart = mesh.material_parts.data[part];
                     faceIndices = meshPart.face_indices.data;
                     faceCount = meshPart.face_indices.count;
-                    if (part < mesh.materials.count)
-                    {
-                        material = mesh.materials.data[part];
-                    }
                 }
                 for (size_t f = 0; f < faceCount; ++f)
                 {
@@ -195,9 +203,9 @@ namespace BrightBox3D::Geometry
                 data.subMeshes.push_back(subMesh);
             }
 
-            int32_t ExtractMesh(const ufbx_mesh& mesh)
+            int32_t ExtractMesh(const ufbx_mesh& mesh, const MaterialList& materials)
             {
-                auto found = m_meshIndices.find(&mesh);
+                auto found = m_meshIndices.find({ &mesh, materials });
                 if (found != m_meshIndices.end())
                 {
                     return found->second;
@@ -212,8 +220,8 @@ namespace BrightBox3D::Geometry
                 size_t partCount = std::max<size_t>(mesh.material_parts.count, 1);
                 for (size_t part = 0; part < partCount; ++part)
                 {
-                    const ufbx_material* material = nullptr;
-                    std::vector<MeshVertex> corners = TriangulatePart(mesh, part, triangleIndices, material);
+                    const ufbx_material* material = part < materials.size() ? materials[part] : nullptr;
+                    std::vector<MeshVertex> corners = TriangulatePart(mesh, part, triangleIndices);
                     if (!corners.empty())
                     {
                         AppendPart(data, corners, material);
@@ -227,13 +235,13 @@ namespace BrightBox3D::Geometry
                 data.ComputeBounds();
                 int32_t index = static_cast<int32_t>(m_model.GetMeshes().size());
                 m_model.GetMeshes().push_back(std::move(data));
-                m_meshIndices[&mesh] = index;
+                m_meshIndices[{ &mesh, materials }] = index;
                 return index;
             }
 
             bool m_generateNormals = false;
             ModelAsset m_model;
-            std::unordered_map<const ufbx_mesh*, int32_t> m_meshIndices;
+            std::map<std::pair<const ufbx_mesh*, MaterialList>, int32_t> m_meshIndices;
             std::unordered_map<const ufbx_material*, uint32_t> m_materialIndices;
         };
 

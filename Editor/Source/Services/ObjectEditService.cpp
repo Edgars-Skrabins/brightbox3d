@@ -249,6 +249,13 @@ namespace BrightBox3D::Editor
             auto* renderer = *root->AddComponent<Rendering::MeshRenderer>();
             renderer->SetModel(Assets::AssetReference<Geometry::ModelAsset>(model));
             renderer->SetMeshIndex(nodes.empty() ? 0 : std::max(nodes[0].mesh, 0));
+            if (!nodes.empty())
+            {
+                Level::Transform& transform = root->GetTransform();
+                transform.SetLocalPosition(transform.GetLocalPosition() + nodes[0].position);
+                transform.SetLocalRotation({ nodes[0].rotation.x, nodes[0].rotation.y, nodes[0].rotation.z, nodes[0].rotation.w });
+                transform.SetLocalScale(nodes[0].scale);
+            }
         }
         else
         {
