@@ -563,3 +563,21 @@ TEST(PhysicsTests, MovingABodyDuringTheFixedUpdateIsKept)
     EXPECT_NEAR(box->GetTransform().GetPosition().x, Tests::TeleportsOnce::Distance, 0.01f);
     level.EndPlay();
 }
+
+TEST(PhysicsTests, ABodyWithOnlyTriggersFallsThroughSolids)
+{
+    Level::Level level;
+    MakeGround(level);
+    LevelObject* pickup = MakeBox(level, { 0.0f, 3.0f, 0.0f });
+    pickup->GetComponent<Collider>()->SetTrigger(true);
+    auto* recorder = *pickup->AddComponent<Tests::CollisionRecorder>();
+    level.BeginPlay();
+    Simulate(level, 0.25f);
+    EXPECT_LT(pickup->GetTransform().GetPosition().y, 2.9f);
+    Simulate(level, 2.0f);
+    EXPECT_LT(pickup->GetTransform().GetPosition().y, -2.0f);
+    EXPECT_EQ(recorder->collisionEnter, 0);
+    EXPECT_EQ(recorder->triggerEnter, 1);
+    EXPECT_EQ(recorder->triggerExit, 1);
+    level.EndPlay();
+}

@@ -43,12 +43,12 @@ namespace BrightBox3D::Physics
 
     bool ObjectVsBroadPhaseFilter::ShouldCollide(JPH::ObjectLayer layer, JPH::BroadPhaseLayer broadPhase) const
     {
-        return layer == MovingLayer || broadPhase == MovingBroadPhase;
+        return layer != IntangibleLayer && (layer == MovingLayer || broadPhase == MovingBroadPhase);
     }
 
     bool ObjectPairFilter::ShouldCollide(JPH::ObjectLayer a, JPH::ObjectLayer b) const
     {
-        return a == MovingLayer || b == MovingLayer;
+        return a != IntangibleLayer && b != IntangibleLayer && (a == MovingLayer || b == MovingLayer);
     }
 
     JoltRuntime& JoltRuntime::Get()

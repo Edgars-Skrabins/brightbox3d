@@ -18,6 +18,12 @@ namespace BrightBox3D::Physics
         constexpr float MinimumMass = 0.001f;
         constexpr float WakeMargin = 0.05f;
 
+        enum class BodyContact
+        {
+            Solid,
+            Intangible
+        };
+
         struct BodyMotion
         {
             JPH::Vec3 linearVelocity = JPH::Vec3::sZero();
@@ -86,13 +92,18 @@ namespace BrightBox3D::Physics
             settings.mAllowedDOFs = AllowedMotion(rigidbody);
         }
 
-        JPH::BodyID CreateSolidBody(JPH::BodyInterface& bodies, const ShapeList& solids, const Level::Transform& transform, MotionType motion, const Rigidbody* rigidbody)
+        JPH::BodyID CreateSolidBody(JPH::BodyInterface& bodies, const ShapeList& solids, const Level::Transform& transform, MotionType motion, const Rigidbody* rigidbody, BodyContact contact)
         {
             JPH::RefConst<JPH::Shape> shape = CombineShapes(solids);
             JPH::BodyCreationSettings settings(shape, ToJoltPosition(transform.GetPosition()), ToJolt(transform.GetRotation()), ToJoltMotionType(motion), motion == MotionType::Static ? StaticLayer : MovingLayer);
             if (rigidbody)
             {
                 ApplyRigidbodySettings(settings, *rigidbody);
+            }
+            if (contact == BodyContact::Intangible)
+            {
+                settings.mObjectLayer = IntangibleLayer;
+                settings.mIsSensor = true;
             }
             return bodies.CreateAndAddBody(settings, JPH::EActivation::Activate);
         }
@@ -193,13 +204,15 @@ namespace BrightBox3D::Physics
         record.transformVersion = transform.GetVersion();
         ShapeList solids = &owner == &object ? CollectSolids(object, record.motion) : ShapeList();
         ShapeList sensors = CollectSensors(object);
-        if (solids.empty() && sensors.empty() && record.motion == MotionType::Dynamic)
+        BodyContact contact = BodyContact::Solid;
+        if (solids.empty() && record.motion == MotionType::Dynamic)
         {
+            contact = sensors.empty() ? BodyContact::Solid : BodyContact::Intangible;
             solids.push_back(CreateFallbackShape());
         }
         if (!solids.empty())
         {
-            record.solid = CreateSolidBody(bodies, solids, transform, record.motion, rigidbody);
+            record.solid = CreateSolidBody(bodies, solids, transform, record.motion, rigidbody, contact);
             WakeNeighbors(record.solid);
         }
         if (!sensors.empty())

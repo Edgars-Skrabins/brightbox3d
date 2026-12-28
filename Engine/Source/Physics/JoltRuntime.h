@@ -12,6 +12,7 @@ namespace BrightBox3D::Physics
 {
     constexpr JPH::ObjectLayer StaticLayer = 0;
     constexpr JPH::ObjectLayer MovingLayer = 1;
+    constexpr JPH::ObjectLayer IntangibleLayer = 2;
 
     class BroadPhaseLayers final : public JPH::BroadPhaseLayerInterface
     {
