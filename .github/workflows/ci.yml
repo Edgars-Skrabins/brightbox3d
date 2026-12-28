@@ -29,8 +29,10 @@ jobs:
           "%ProgramFiles%\CMake\bin\cmake.exe" --build build || exit /b 1
 
       - name: Test
-        shell: bash
-        run: ./build/bin/BrightTests.exe
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          build\bin\BrightTests.exe || exit /b 1
 
   macos:
     name: macOS
