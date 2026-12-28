@@ -213,6 +213,26 @@ TEST_F(IsolationFixture, UnsavedChangesSurviveAKilledEditor)
     EXPECT_FALSE(std::filesystem::exists(RecoveryFile()));
 }
 
+TEST_F(IsolationFixture, UnsavedChangesAreWrittenRegularly)
+{
+    Editor::RecoveryService& recovery = m_context.GetRecoveryService();
+    recovery.Update(Editor::RecoveryService::WriteInterval * 0.5f);
+    EXPECT_FALSE(std::filesystem::exists(RecoveryFile()));
+    recovery.Update(Editor::RecoveryService::WriteInterval * 0.5f);
+    EXPECT_TRUE(std::filesystem::exists(RecoveryFile()));
+}
+
+TEST_F(IsolationFixture, KeptRecoveryIsOfferedInTheNextSession)
+{
+    std::string before = EditedLevel();
+    m_context.GetRecoveryService().KeepForNextSession();
+    m_context.GetProjectService().CloseProject();
+    ASSERT_TRUE(Tests::Succeeded(m_context.GetProjectService().OpenProject(m_root)));
+    ASSERT_TRUE(m_context.GetRecoveryService().IsPending());
+    ASSERT_TRUE(Tests::Succeeded(m_context.GetRecoveryService().Restore()));
+    EXPECT_EQ(EditedLevel(), before);
+}
+
 TEST_F(IsolationFixture, DiscardedRecoveryIsGone)
 {
     m_context.GetRecoveryService().Write();

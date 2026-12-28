@@ -138,6 +138,7 @@ namespace BrightBox3D::Editor
         void DrawToolbar();
         void DrawDockSpace();
         void DrawEditor();
+        void CloseAfterDeviceLoss();
         void UpdatePlayMode(float deltaTime);
         void HandleEditingErrors();
         void RunStartupActions();

@@ -376,6 +376,7 @@ namespace BrightBox3D::RHI
             }
 
             bool IsInFrame() const override { return m_inFrame; }
+            bool IsLost() const override { return FAILED(m_device->GetDeviceRemovedReason()); }
 
         private:
             ComPtr<ID3D11Device> m_device;

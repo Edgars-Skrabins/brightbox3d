@@ -173,6 +173,22 @@ namespace BrightBox3D::Editor
         }
     }
 
+    void RecoveryService::Update(float deltaTime)
+    {
+        m_timeSinceWrite += deltaTime;
+        if (m_timeSinceWrite >= WriteInterval && !m_context.GetLevelService().IsPlaying())
+        {
+            m_timeSinceWrite = 0.0f;
+            Write();
+        }
+    }
+
+    void RecoveryService::KeepForNextSession()
+    {
+        Write();
+        m_isPending = true;
+    }
+
     Core::Result<void, EditorError> RecoveryService::Restore()
     {
         JsonDocument document;

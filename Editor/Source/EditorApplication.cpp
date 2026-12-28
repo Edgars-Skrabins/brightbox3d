@@ -4,6 +4,7 @@
 #include "Commands/CommandRegistry.h"
 #include "Commands/CommandWidgets.h"
 #include "Core/EngineInfo.h"
+#include "Core/EngineText.h"
 #include "Core/FileSystem.h"
 #include "Core/Log.h"
 #include "Core/Process.h"
@@ -734,6 +735,7 @@ namespace BrightBox3D::Editor
         RunStartupActions();
         UpdatePlayMode(deltaTime);
         HandleEditingErrors();
+        m_context.GetRecoveryService().Update(deltaTime);
         Rendering::DebugDraw::Advance(deltaTime);
 
         if (EditorPreferences::Get().GetRevision() != m_themeRevision)
@@ -765,6 +767,23 @@ namespace BrightBox3D::Editor
         RenderFrame();
         Rendering::DebugDraw::Clear();
         UpdateTitle();
+        if (GetDevice().IsLost())
+        {
+            CloseAfterDeviceLoss();
+        }
+    }
+
+    void EditorApplication::CloseAfterDeviceLoss()
+    {
+        m_context.GetRecoveryService().KeepForNextSession();
+        std::string message = Core::Text(Core::EngineText::GraphicsDeviceLost);
+        Core::Log::Error(message);
+        if (m_exitAfterFrames < 0)
+        {
+            Platform::Shell::ShowError(Core::EngineName, message);
+        }
+        m_exitCode = FailedExitCode;
+        m_running = false;
     }
 
     void EditorApplication::UpdatePlayMode(float deltaTime)

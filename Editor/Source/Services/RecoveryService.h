@@ -17,12 +17,16 @@ namespace BrightBox3D::Editor
     class RecoveryService
     {
     public:
+        static constexpr float WriteInterval = 60.0f;
+
         explicit RecoveryService(EditorContext& context) : m_context(context) {}
 
         void OnProjectOpened();
         void OnProjectClosing();
         void OnSaved();
         void Write();
+        void Update(float deltaTime);
+        void KeepForNextSession();
         bool IsPending() const { return m_isPending; }
         Core::Result<void, EditorError> Restore();
         void Discard();
@@ -35,5 +39,6 @@ namespace BrightBox3D::Editor
 
         EditorContext& m_context;
         bool m_isPending = false;
+        float m_timeSinceWrite = 0.0f;
     };
 }

@@ -46,13 +46,12 @@ namespace BrightBox3D::Player
 
     int PlayerApplication::Execute(const PlayerOptions& options)
     {
-        bool initialized = false;
+        bool succeeded = false;
         std::optional<Core::Fault> fault = Core::FaultGuard::Run([&]
         {
-            initialized = Initialize(options);
-            if (initialized)
+            if (Initialize(options))
             {
-                Run();
+                succeeded = Run();
                 Shutdown();
             }
         });
@@ -60,7 +59,7 @@ namespace BrightBox3D::Player
         {
             CloseAfterFault(*fault);
         }
-        return initialized ? 0 : 1;
+        return succeeded ? 0 : 1;
     }
 
     void PlayerApplication::CloseAfterFault(const Core::Fault& fault)
@@ -224,7 +223,7 @@ namespace BrightBox3D::Player
         }
     }
 
-    void PlayerApplication::Run()
+    bool PlayerApplication::Run()
     {
         RHI::Device& device = m_renderContext->GetDevice();
         RHI::Swapchain& swapchain = *m_renderContext->GetSwapchain();
@@ -236,8 +235,10 @@ namespace BrightBox3D::Player
             float deltaTime = clock.Tick();
             m_window->GetInput().BeginFrame();
             m_level->Update(deltaTime);
+            Rendering::DebugDraw::Advance(deltaTime);
             if (m_window->IsMinimized())
             {
+                Rendering::DebugDraw::Clear();
                 Runtime::FrameClock::WaitWhileMinimized();
                 continue;
             }
@@ -257,11 +258,22 @@ namespace BrightBox3D::Player
             }
             device.EndFrame({ &swapchain });
             Rendering::DebugDraw::Clear();
+            if (device.IsLost())
+            {
+                std::string message = Core::Text(Core::EngineText::GraphicsDeviceLost);
+                Core::Log::Error(message);
+                if (m_options.frames < 0)
+                {
+                    Platform::Shell::ShowError(m_manifest.name, message);
+                }
+                return false;
+            }
             if (capture)
             {
                 break;
             }
         }
+        return true;
     }
 
     void PlayerApplication::Shutdown()

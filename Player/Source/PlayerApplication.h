@@ -20,7 +20,7 @@ namespace BrightBox3D::Player
 
     private:
         bool Initialize(const PlayerOptions& options);
-        void Run();
+        bool Run();
         void Shutdown();
         [[noreturn]] void CloseAfterFault(const Core::Fault& fault);
         bool OpenProject();

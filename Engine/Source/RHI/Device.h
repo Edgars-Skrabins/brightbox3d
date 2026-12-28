@@ -40,5 +40,6 @@ namespace BrightBox3D::RHI
         virtual bool ReadTexture(Texture* texture, std::vector<uint8_t>& pixels) = 0;
         virtual void WaitIdle() = 0;
         virtual bool IsInFrame() const = 0;
+        virtual bool IsLost() const { return false; }
     };
 }

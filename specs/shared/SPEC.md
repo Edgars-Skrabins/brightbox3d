@@ -484,7 +484,7 @@ Decisions made during implementation that the earlier sections did not pin down.
 
 - `Reflection::GameCall` wraps every game callback and records a `Reflection::GameErrors` entry with the object, type and `GameCallback`. A thrown exception disables that object or component without calling `OnDisable`; the tick finishes, then PlayMode pauses and selects the object.
 - `Core::FaultGuard` surrounds whole steps (session start, tick, stop, module load and unload, edit-time callbacks): structured exceptions on Windows, signals on macOS. Failed asserts inside a guard end the step. A fault abandons the played level (`Level::Abandon`) and keeps the faulting library loaded.
-- `RecoveryService` writes unsaved levels to `Cache/Recovery` before PlayMode and before game code loads, and offers them on the next start.
+- `RecoveryService` writes unsaved levels to `Cache/Recovery` every minute, before PlayMode, before game code loads and when the graphics device is lost, and offers them on the next start.
 - Packaged games: an exception disables the object and the game continues; a fault writes a crash log and exits with code 3.
 - Not contained: memory corrupted before the fault, endless loops, and faults on threads the game created. The recovery copy covers these.
 
