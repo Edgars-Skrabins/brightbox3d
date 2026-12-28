@@ -169,6 +169,7 @@ namespace BrightBox3D::Core
         DX11DeviceFailed,
         GraphicsDeviceLost,
         SwapchainFailed,
+        TooManyLights,
         BindingNotPropertyOrComponent,
         BindingNoProperty,
         ClassNotLoaded,

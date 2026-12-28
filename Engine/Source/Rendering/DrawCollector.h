@@ -2,9 +2,12 @@
 
 #include "Math/Geometry.h"
 #include "Math/Matrix4.h"
+#include "Rendering/ModelTextures.h"
 #include "Rendering/RenderStatistics.h"
 
+#include <cstddef>
 #include <cstdint>
+#include <string>
 #include <vector>
 
 namespace BrightBox3D::Geometry
@@ -26,6 +29,7 @@ namespace BrightBox3D::RHI
 namespace BrightBox3D::Rendering
 {
     class GpuResourceCache;
+    class Light;
     class MaterialAsset;
     struct FrameLighting;
     struct GpuMesh;
@@ -72,10 +76,14 @@ namespace BrightBox3D::Rendering
         const std::vector<DrawItem>& GetDrawItems() const { return m_drawItems; }
 
     private:
-        MaterialBinding ResolveMaterial(const MaterialAsset* material, const Geometry::EmbeddedMaterial* embedded);
+        MaterialBinding ResolveMaterial(const MaterialAsset* material, const Geometry::EmbeddedMaterial* embedded, const std::string& modelPath);
+        void BindTexture(MaterialBinding& binding, const Core::Guid& guid, size_t slot, float& flag);
+        std::vector<Light*> SelectLights(const Level::Level& level, const Math::Vector3& viewPosition);
 
         GpuResourceCache& m_resources;
         RenderStatistics& m_statistics;
         std::vector<DrawItem> m_drawItems;
+        ModelTextures m_modelTextures;
+        bool m_hasReportedLightLimit = false;
     };
 }

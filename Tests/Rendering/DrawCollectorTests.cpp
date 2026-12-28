@@ -1,5 +1,6 @@
 #include "Assets/AssetDatabase.h"
 #include "Common/TestUtilities.h"
+#include "Core/Log.h"
 #include "Geometry/ModelAsset.h"
 #include "Level/Level.h"
 #include "Rendering/BuiltinAssets.h"
@@ -132,6 +133,71 @@ TEST_F(DrawCollectorTests, EveryLightStartsWithoutALocalShadowIndex)
     {
         EXPECT_FLOAT_EQ(Constants(lighting).lights[i].spotShadow[3], -1.0f) << i;
     }
+}
+
+TEST_F(DrawCollectorTests, TheNearestLightsAreKeptWhenThereAreTooMany)
+{
+    Level::Level level;
+    for (uint32_t i = 0; i < MaxLights; ++i)
+    {
+        AddLight(level, LightType::Point, { 1000.0f + static_cast<float>(i), 0.0f, 0.0f });
+    }
+    AddLight(level, LightType::Point, { 2.0f, 0.0f, 0.0f });
+    AddLight(level, LightType::Directional, { 5000.0f, 0.0f, 0.0f });
+    Core::Log::Clear();
+    FrameLighting lighting;
+    m_collector->CollectLights(&level, RenderView(), lighting);
+    m_collector->CollectLights(&level, RenderView(), lighting);
+
+    ASSERT_EQ(lighting.lightCount, MaxLights);
+    EXPECT_TRUE(lighting.hasShadowLight);
+    EXPECT_FLOAT_EQ(Constants(lighting).lights[0].positionRange[0], 5000.0f);
+    EXPECT_FLOAT_EQ(Constants(lighting).lights[1].positionRange[0], 2.0f);
+    int warnings = 0;
+    Core::Log::ForEach([&](const Core::LogEntry& entry) { warnings += entry.level == Core::LogLevel::Warning ? 1 : 0; });
+    EXPECT_EQ(warnings, 1);
+}
+
+TEST_F(DrawCollectorTests, ModelsUseTheTexturesNamedInTheirFile)
+{
+    std::filesystem::path root = Tests::MakeTempDirectory("ModelTextures");
+    std::filesystem::path models = root / "Assets" / "Models";
+    std::filesystem::create_directories(models);
+    std::filesystem::copy_file(std::filesystem::path(BRIGHT_UFBX_DATA_DIR) / "blender_293_textures_7400_binary.fbx", models / "Cube.fbx");
+    Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
+    ASSERT_TRUE(database.Open(root));
+    Core::Guid modelAsset = database.FindRecordByPath("Models/Cube.fbx")->guid;
+    Level::Level level;
+    MeshRenderer& renderer = **(*level.CreateObject(Level::LevelObject::StaticType()))->AddComponent<MeshRenderer>();
+    renderer.SetModel(Assets::AssetReference<Geometry::ModelAsset>(modelAsset));
+    auto collect = [&]
+    {
+        RenderTargets targets;
+        m_collector->CollectDraws(&level, RenderView(), targets, Math::Frustum());
+        return m_collector->GetDrawItems().at(0).material;
+    };
+    EXPECT_FLOAT_EQ(collect().textureFlags[0], 0.0f);
+
+    auto model = database.Load<Geometry::ModelAsset>(modelAsset);
+    ASSERT_TRUE(Tests::Succeeded(model));
+    ASSERT_FALSE(model->GetMaterials().empty());
+    std::string textureFile = model->GetMaterials()[0].baseColorTexture;
+    ASSERT_FALSE(textureFile.empty());
+    std::string name = textureFile.substr(textureFile.find_last_of("/\\") + 1);
+    const uint8_t pixel[] = { 255, 0, 0, 255 };
+    std::filesystem::create_directories(root / "Assets" / "Art");
+    stbi_write_png((root / "Assets" / "Art" / name).string().c_str(), 1, 1, 4, pixel, 4);
+    database.Refresh();
+    MaterialBinding elsewhere = collect();
+    EXPECT_FLOAT_EQ(elsewhere.textureFlags[0], 1.0f);
+    EXPECT_EQ(elsewhere.textures[0], m_context->GetResources().GetTexture(database.FindRecordByPath("Art/" + name)->guid)->texture.get());
+
+    stbi_write_png((models / name).string().c_str(), 1, 1, 4, pixel, 4);
+    database.Refresh();
+    EXPECT_EQ(collect().textures[0], m_context->GetResources().GetTexture(database.FindRecordByPath("Models/" + name)->guid)->texture.get());
+    database.Close();
+    std::error_code ignored;
+    std::filesystem::remove_all(root, ignored);
 }
 
 TEST_F(DrawCollectorTests, EveryMaterialMapKeepsItsOwnSampler)

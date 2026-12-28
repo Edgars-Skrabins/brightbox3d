@@ -1,6 +1,8 @@
 #include "Rendering/DrawCollector.h"
 
 #include "Assets/AssetDatabase.h"
+#include "Core/EngineText.h"
+#include "Core/Log.h"
 #include "Geometry/ModelAsset.h"
 #include "Level/Level.h"
 #include "Rendering/BuiltinAssets.h"
@@ -16,6 +18,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <limits>
 #include <memory>
 
 namespace BrightBox3D::Rendering
@@ -81,7 +84,17 @@ namespace BrightBox3D::Rendering
     {
     }
 
-    MaterialBinding DrawCollector::ResolveMaterial(const MaterialAsset* material, const Geometry::EmbeddedMaterial* embedded)
+    void DrawCollector::BindTexture(MaterialBinding& binding, const Core::Guid& guid, size_t slot, float& flag)
+    {
+        if (GpuTexture* texture = m_resources.GetTexture(guid))
+        {
+            binding.textures[slot] = texture->texture.get();
+            binding.samplers[slot] = m_resources.GetSampler(texture->filter, texture->wrap);
+            flag = 1.0f;
+        }
+    }
+
+    MaterialBinding DrawCollector::ResolveMaterial(const MaterialAsset* material, const Geometry::EmbeddedMaterial* embedded, const std::string& modelPath)
     {
         MaterialBinding binding;
         binding.textures[BaseColorSlot] = m_resources.GetWhiteTexture();
@@ -96,6 +109,8 @@ namespace BrightBox3D::Rendering
             Store(binding.baseColor, embedded->baseColor.x, embedded->baseColor.y, embedded->baseColor.z, embedded->baseColor.w);
             binding.surface[0] = embedded->metallic;
             binding.surface[1] = embedded->roughness;
+            BindTexture(binding, m_modelTextures.Find(modelPath, embedded->baseColorTexture), BaseColorSlot, binding.textureFlags[0]);
+            BindTexture(binding, m_modelTextures.Find(modelPath, embedded->normalTexture), NormalSlot, binding.textureFlags[1]);
             return binding;
         }
         if (!material)
@@ -110,20 +125,11 @@ namespace BrightBox3D::Rendering
         Store(binding.surface, material->m_metallic, material->m_roughness, material->m_normalStrength, material->m_alphaCutoff);
         Store(binding.uvTransform, material->m_tiling.x, material->m_tiling.y, material->m_offset.x, material->m_offset.y);
 
-        auto bind = [&](const Assets::AssetReference<TextureAsset>& reference, MaterialTextureSlot slot, float& flag)
-        {
-            if (GpuTexture* texture = m_resources.GetTexture(reference.guid))
-            {
-                binding.textures[slot] = texture->texture.get();
-                binding.samplers[slot] = m_resources.GetSampler(texture->filter, texture->wrap);
-                flag = 1.0f;
-            }
-        };
-        bind(material->m_baseColorMap, BaseColorSlot, binding.textureFlags[0]);
-        bind(material->m_normalMap, NormalSlot, binding.textureFlags[1]);
-        bind(material->m_metallicRoughnessMap, MetallicRoughnessSlot, binding.textureFlags[2]);
-        bind(material->m_occlusionMap, OcclusionSlot, binding.textureFlags[3]);
-        bind(material->m_emissiveMap, EmissiveSlot, binding.materialFlags[0]);
+        BindTexture(binding, material->m_baseColorMap.guid, BaseColorSlot, binding.textureFlags[0]);
+        BindTexture(binding, material->m_normalMap.guid, NormalSlot, binding.textureFlags[1]);
+        BindTexture(binding, material->m_metallicRoughnessMap.guid, MetallicRoughnessSlot, binding.textureFlags[2]);
+        BindTexture(binding, material->m_occlusionMap.guid, OcclusionSlot, binding.textureFlags[3]);
+        BindTexture(binding, material->m_emissiveMap.guid, EmissiveSlot, binding.materialFlags[0]);
         binding.materialFlags[1] = material->m_shadingModel == ShadingModel::Unlit ? 1.0f : 0.0f;
         binding.materialFlags[2] = material->m_blendMode == BlendMode::Masked ? 1.0f : 0.0f;
         binding.transparent = material->m_blendMode == BlendMode::Transparent;
@@ -196,7 +202,7 @@ namespace BrightBox3D::Rendering
                 item.subMesh = subMesh;
                 item.world = world;
                 item.previousWorld = previousWorld;
-                item.material = ResolveMaterial(material.get(), embedded);
+                item.material = ResolveMaterial(material.get(), embedded, embedded ? modelAsset->GetPath() : std::string());
                 item.distance = visible ? (worldBounds.Center() - view.position).Length() : CulledDistance;
                 item.castShadows = renderer->GetCastShadows() && !item.material.transparent;
                 item.objectId = static_cast<uint32_t>(renderer->GetOwner()->GetId().low & ObjectIdMask);
@@ -204,6 +210,28 @@ namespace BrightBox3D::Rendering
             }
         }
         targets.previousWorld = targets.currentWorld;
+    }
+
+    std::vector<Light*> DrawCollector::SelectLights(const Level::Level& level, const Math::Vector3& viewPosition)
+    {
+        std::vector<Light*> lights = level.FindComponentsOfType<Light>();
+        if (lights.size() <= MaxLights)
+        {
+            return lights;
+        }
+        if (!m_hasReportedLightLimit)
+        {
+            m_hasReportedLightLimit = true;
+            Core::Log::Warning(Core::Text(Core::EngineText::TooManyLights, lights.size(), MaxLights));
+        }
+        auto distance = [&](const Light* light)
+        {
+            bool isEverywhere = light->GetLightType() == LightType::Directional;
+            return isEverywhere ? std::numeric_limits<float>::lowest() : (light->GetTransform().GetPosition() - viewPosition).Length() - light->GetRange();
+        };
+        std::ranges::stable_sort(lights, {}, distance);
+        lights.resize(MaxLights);
+        return lights;
     }
 
     void DrawCollector::CollectLights(const Level::Level* level, const RenderView& view, FrameLighting& lighting)
@@ -217,12 +245,8 @@ namespace BrightBox3D::Rendering
         uint32_t count = 0;
         if (level)
         {
-            for (Light* light : level->FindComponentsOfType<Light>())
+            for (Light* light : SelectLights(*level, view.position))
             {
-                if (count >= MaxLights)
-                {
-                    break;
-                }
                 GpuLight& gpu = constants->lights[count];
                 const Level::Transform& transform = light->GetTransform();
                 Math::Vector3 position = transform.GetPosition();
