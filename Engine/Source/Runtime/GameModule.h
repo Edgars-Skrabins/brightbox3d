@@ -29,6 +29,7 @@ namespace BrightBox3D::Runtime
         const std::filesystem::path& GetLoadedCopy() const { return m_loadedCopy; }
 
     private:
+        void RemoveAbandonedCopies(const std::filesystem::path& library) const;
         Core::Result<void> LoadCopy(const std::filesystem::path& library);
         Core::Result<void> LoadLibraryGuarded(const std::filesystem::path& library);
         void UnloadLibrary();

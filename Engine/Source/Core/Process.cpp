@@ -30,6 +30,23 @@ namespace BrightBox3D::Core
     }
 
 #if defined(_WIN32)
+    uint32_t Process::CurrentId()
+    {
+        return GetCurrentProcessId();
+    }
+
+    bool Process::IsRunning(uint32_t id)
+    {
+        HANDLE process = OpenProcess(SYNCHRONIZE, FALSE, id);
+        if (!process)
+        {
+            return GetLastError() == ERROR_ACCESS_DENIED;
+        }
+        bool isRunning = WaitForSingleObject(process, 0) == WAIT_TIMEOUT;
+        CloseHandle(process);
+        return isRunning;
+    }
+
     void ProcessHandle::Terminate()
     {
         std::lock_guard<std::mutex> lock(m_mutex);
@@ -189,6 +206,16 @@ namespace BrightBox3D::Core
         return result;
     }
 #else
+    uint32_t Process::CurrentId()
+    {
+        return static_cast<uint32_t>(getpid());
+    }
+
+    bool Process::IsRunning(uint32_t id)
+    {
+        return kill(static_cast<pid_t>(id), 0) == 0 || errno == EPERM;
+    }
+
     void ProcessHandle::Terminate()
     {
         std::lock_guard<std::mutex> lock(m_mutex);

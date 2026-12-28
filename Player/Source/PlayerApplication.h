@@ -10,6 +10,7 @@
 
 #include <filesystem>
 #include <memory>
+#include <string>
 
 namespace BrightBox3D::Player
 {
@@ -26,7 +27,8 @@ namespace BrightBox3D::Player
         bool OpenProject();
         bool OpenPackagedGame();
         bool CreateWindowAndDevice();
-        void LoadGameModule();
+        bool LoadGameModule();
+        void ShowFailure(const std::string& message) const;
         bool LoadStartupLevel();
         void SubscribeInput();
         void RenderFrame(RHI::CommandList& commands, RHI::Texture* backbuffer);

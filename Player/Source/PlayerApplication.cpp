@@ -87,8 +87,7 @@ namespace BrightBox3D::Player
         {
             return false;
         }
-        LoadGameModule();
-        if (!LoadStartupLevel())
+        if (!LoadGameModule() || !LoadStartupLevel())
         {
             return false;
         }
@@ -152,16 +151,28 @@ namespace BrightBox3D::Player
         return m_renderContext != nullptr;
     }
 
-    void PlayerApplication::LoadGameModule()
+    bool PlayerApplication::LoadGameModule()
     {
-        if (m_manifest.gameModule.empty() || !std::filesystem::exists(m_modulePath))
+        bool isUncompiledProject = !m_options.project.empty() && !std::filesystem::exists(m_modulePath);
+        if (m_manifest.gameModule.empty() || isUncompiledProject)
         {
-            return;
+            return true;
         }
         std::filesystem::path shadow = std::filesystem::temp_directory_path() / Core::EngineName / (ShadowModulePrefix + m_manifest.gameModule);
         if (Core::Result<void> loaded = m_module.Load(m_modulePath, m_manifest.gameModule, shadow); !loaded)
         {
-            Core::Log::Error(Core::Text(Core::EngineText::PlayerModuleLoadFailed, loaded.GetError().GetText()));
+            ShowFailure(Core::Text(Core::EngineText::PlayerModuleLoadFailed, loaded.GetError().GetText()));
+            return false;
+        }
+        return true;
+    }
+
+    void PlayerApplication::ShowFailure(const std::string& message) const
+    {
+        Core::Log::Error(message);
+        if (m_options.frames < 0)
+        {
+            Platform::Shell::ShowError(m_manifest.name, message);
         }
     }
 
@@ -259,12 +270,7 @@ namespace BrightBox3D::Player
             Rendering::DebugDraw::Clear();
             if (device.IsLost())
             {
-                std::string message = Core::Text(Core::EngineText::GraphicsDeviceLost);
-                Core::Log::Error(message);
-                if (m_options.frames < 0)
-                {
-                    Platform::Shell::ShowError(m_manifest.name, message);
-                }
+                ShowFailure(Core::Text(Core::EngineText::GraphicsDeviceLost));
                 return false;
             }
             if (capture)

@@ -143,6 +143,13 @@ TEST(FileSystemTests, WritesAndReadsText)
     std::filesystem::remove_all(path.parent_path());
 }
 
+TEST(ProcessTests, KnowsWhichProcessesAreRunning)
+{
+    constexpr uint32_t UnusedProcessId = 0x7FFFFFFC;
+    EXPECT_TRUE(Process::IsRunning(Process::CurrentId()));
+    EXPECT_FALSE(Process::IsRunning(UnusedProcessId));
+}
+
 TEST(ProcessTests, GivenEnvironmentReplacesTheInheritedOne)
 {
 #if defined(_WIN32)

@@ -2,6 +2,7 @@
 
 #include "Core/EngineText.h"
 #include "Core/Log.h"
+#include "Core/Process.h"
 #include "Level/Level.h"
 #include "Level/LevelSerializer.h"
 #include "Level/ObjectReplacer.h"
@@ -9,8 +10,38 @@
 #include "Reflection/GameCall.h"
 #include "Reflection/TypeRegistry.h"
 
+#include <charconv>
+#include <optional>
+#include <string_view>
+
 namespace BrightBox3D::Runtime
 {
+    namespace
+    {
+        constexpr char CopyNameSeparator = '_';
+
+        std::string CopyNamePrefix(const std::filesystem::path& library)
+        {
+            return library.stem().string() + CopyNameSeparator;
+        }
+
+        std::optional<uint32_t> OwnerOfCopy(const std::string& name, const std::string& prefix)
+        {
+            if (!name.starts_with(prefix))
+            {
+                return std::nullopt;
+            }
+            std::string_view rest = std::string_view(name).substr(prefix.size());
+            uint32_t process = 0;
+            auto [end, error] = std::from_chars(rest.data(), rest.data() + rest.size(), process);
+            if (error != std::errc() || end == rest.data() + rest.size() || *end != CopyNameSeparator)
+            {
+                return std::nullopt;
+            }
+            return process;
+        }
+    }
+
     GameModule::~GameModule()
     {
         if (m_library.IsLoaded())
@@ -60,12 +91,31 @@ namespace BrightBox3D::Runtime
         }
     }
 
+    void GameModule::RemoveAbandonedCopies(const std::filesystem::path& library) const
+    {
+        std::string prefix = CopyNamePrefix(library);
+        std::vector<std::filesystem::path> abandoned;
+        std::error_code ec;
+        for (std::filesystem::directory_iterator it(m_shadowDirectory, ec), end; !ec && it != end; it.increment(ec))
+        {
+            std::optional<uint32_t> owner = OwnerOfCopy(it->path().filename().string(), prefix);
+            if (owner && !Core::Process::IsRunning(*owner))
+            {
+                abandoned.push_back(it->path());
+            }
+        }
+        for (const std::filesystem::path& copy : abandoned)
+        {
+            std::filesystem::remove(copy, ec);
+        }
+    }
+
     Core::Result<void> GameModule::LoadCopy(const std::filesystem::path& library)
     {
         std::error_code ec;
         std::filesystem::create_directories(m_shadowDirectory, ec);
         ++m_generation;
-        std::filesystem::path copy = m_shadowDirectory / (library.stem().string() + "_" + std::to_string(m_generation) + library.extension().string());
+        std::filesystem::path copy = m_shadowDirectory / (CopyNamePrefix(library) + std::to_string(Core::Process::CurrentId()) + CopyNameSeparator + std::to_string(m_generation) + library.extension().string());
         std::filesystem::copy_file(library, copy, std::filesystem::copy_options::overwrite_existing, ec);
         if (ec)
         {
@@ -92,6 +142,7 @@ namespace BrightBox3D::Runtime
         {
             return Core::Error(Core::EngineText::ModuleMissing, library.generic_string());
         }
+        RemoveAbandonedCopies(library);
         if (Core::Result<void> loaded = LoadCopy(library); !loaded)
         {
             return loaded;

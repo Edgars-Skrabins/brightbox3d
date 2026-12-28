@@ -51,6 +51,8 @@ namespace BrightBox3D::Core
     class Process
     {
     public:
+        static uint32_t CurrentId();
+        static bool IsRunning(uint32_t id);
         static ProcessResult Run(const std::vector<std::string>& arguments, const std::filesystem::path& workingDirectory = {}, ProcessHandle* handle = nullptr, ProcessConsole console = ProcessConsole::Default, const std::vector<std::string>& environment = {});
     };
 
