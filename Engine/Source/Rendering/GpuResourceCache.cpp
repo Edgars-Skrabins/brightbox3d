@@ -227,6 +227,7 @@ namespace BrightBox3D::Rendering
 
     void GpuResourceCache::Invalidate(const Core::Guid& asset)
     {
+        ++m_revision;
         m_textures.erase(asset);
         auto keys = m_meshKeysByAsset.find(asset);
         if (keys != m_meshKeysByAsset.end())
@@ -255,6 +256,7 @@ namespace BrightBox3D::Rendering
 
     void GpuResourceCache::Clear()
     {
+        ++m_revision;
         m_meshes.clear();
         m_textures.clear();
         m_meshKeysByAsset.clear();

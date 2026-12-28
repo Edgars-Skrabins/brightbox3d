@@ -478,7 +478,7 @@ Decisions made during implementation that the earlier sections did not pin down.
 - `DrawCollector::CollectLights` gathers a `LocalShadowCandidate` per shadow-casting point/spot light. `LocalShadowPass` (after `ShadowPass`) ranks them with `LocalShadowSelection` (skips lights outside the view or beyond the local distance; score = intensity × range² / max(distance², range²); tile size halves with screen coverage, minimum 128) and places tiles with `ShadowAtlasAllocator` (power-of-two buddy allocator, halving on a full atlas, point lights get all 6 faces or none, at most `MaxLocalShadowViews` = 64 views per frame).
 - All views render each frame into one `Depth32Float` atlas: spot = one perspective view (2 × outer angle, capped at 170°), point = six 90° faces. Each FOV is widened by the filter radius (`BRIGHT_LOCAL_SHADOW_FILTER_RADIUS`, 1.5 texels, in `ShaderBindings.h`) so filtering stays inside the tile. Near plane 0.05 m, far plane = range.
 - `Lighting.hlsl` samples with a 16-tap Poisson disc, picks the point light face from the major axis, applies normal bias scaled by distance, and fades out over the last 10 % of the local distance. `GpuLight.spotShadow.w` holds the first view index (−1 = none). The Shadows debug view combines directional and local shadows.
-- Not cached: every shadowed light re-renders every frame.
+- Shadow maps are drawn again only when they change (§17.17).
 
 ### 17.14 Game error isolation (spec 0013)
 
@@ -516,3 +516,4 @@ Decisions made during implementation that the earlier sections did not pin down.
 
 - Gameplay settings and creating, adding, renaming and removing a `LevelCollection` can be undone. Undoing the creation of a collection keeps its file. One drag in the Inspector is one undo step (`InspectorEdit`).
 - Leaving an edited Variant or Template (**Back to Level**, Play, or opening another one) asks to save, not save or cancel. Only that asset is saved, not the Level.
+- A shadow cascade is drawn again only when its `ShadowViewContents` change: the view, the casters and their transforms, the cutout of masked materials, or a reloaded asset or shader. The local shadow atlas is redrawn as a whole when any of its views changes. Shadow maps are shared, so several visible views of different cameras redraw them for each other.

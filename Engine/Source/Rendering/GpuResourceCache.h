@@ -51,6 +51,7 @@ namespace BrightBox3D::Rendering
         void Invalidate(const Core::Guid& asset);
         void Clear();
         void ProcessInvalidations();
+        uint64_t GetRevision() const { return m_revision; }
 
     private:
         std::unique_ptr<RHI::Texture> CreateSolidTexture(uint32_t rgba, const char* name);
@@ -72,5 +73,6 @@ namespace BrightBox3D::Rendering
         Core::EventHandle m_assetChangedHandle = 0;
         Core::EventHandle m_assetRemovedHandle = 0;
         std::unordered_map<Core::Guid, std::vector<uint64_t>> m_meshKeysByAsset;
+        uint64_t m_revision = 0;
     };
 }

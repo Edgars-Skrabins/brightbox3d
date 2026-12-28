@@ -38,6 +38,15 @@ namespace BrightBox3D::Rendering
 
     constexpr uint32_t MaterialTextureCount = 5;
 
+    enum MaterialTextureSlot : uint32_t
+    {
+        BaseColorSlot,
+        NormalSlot,
+        MetallicRoughnessSlot,
+        OcclusionSlot,
+        EmissiveSlot
+    };
+
     struct MaterialBinding
     {
         float baseColor[4] = { 1, 1, 1, 1 };
@@ -50,6 +59,8 @@ namespace BrightBox3D::Rendering
         RHI::Sampler* samplers[MaterialTextureCount] = {};
         bool transparent = false;
         bool doubleSided = false;
+
+        bool IsMasked() const { return materialFlags[2] > 0.0f; }
     };
 
     struct DrawItem

@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <utility>
 
 namespace BrightBox3D::Rendering
 {
@@ -105,6 +106,7 @@ namespace BrightBox3D::Rendering
         desc.debugName = "LocalShadowAtlas";
         m_atlas = m_device.CreateTexture(desc);
         m_atlasSize = size;
+        m_drawnViews.clear();
     }
 
     std::vector<LocalShadowPass::PlannedLight> LocalShadowPass::PlanLights(const FrameContext& frame, uint32_t atlasSize)
@@ -130,24 +132,11 @@ namespace BrightBox3D::Rendering
         return planned;
     }
 
-    void LocalShadowPass::RenderTile(FrameContext& frame, const LocalShadowCandidate& candidate, const Math::Matrix4& viewProjection, const ShadowTile& tile, RHI::Pipeline* pipeline)
+    LocalShadowPass::PlannedView LocalShadowPass::PlanView(const FrameContext& frame, const LocalShadowCandidate& candidate, const Math::Matrix4& viewProjection, const ShadowTile& tile) const
     {
-        RHI::CommandList& commands = frame.commands;
-        RHI::Viewport viewport;
-        viewport.x = static_cast<float>(tile.x);
-        viewport.y = static_cast<float>(tile.y);
-        viewport.width = static_cast<float>(tile.size);
-        viewport.height = static_cast<float>(tile.size);
-        commands.SetViewport(viewport);
-        commands.SetScissor({ static_cast<int32_t>(tile.x), static_cast<int32_t>(tile.y), static_cast<int32_t>(tile.size), static_cast<int32_t>(tile.size) });
-        ViewConstants viewConstants{};
-        viewConstants.viewProjection = viewProjection;
-        viewConstants.unjitteredViewProjection = viewProjection;
-        viewConstants.previousViewProjection = viewProjection;
-        commands.SetConstants(BRIGHT_SLOT_VIEW_CONSTANTS, viewConstants);
+        PlannedView view{ tile, viewProjection, {} };
         Math::Frustum frustum = Math::Frustum::FromViewProjection(viewProjection);
         Math::Bounds reach = ReachBounds(candidate);
-        std::vector<const DrawItem*> casters;
         for (const DrawItem& item : frame.drawItems)
         {
             if (!item.castShadows)
@@ -157,11 +146,58 @@ namespace BrightBox3D::Rendering
             Math::Bounds bounds = item.mesh->bounds.Transformed(item.world);
             if (Overlaps(bounds, reach) && frustum.Intersects(bounds))
             {
-                casters.push_back(&item);
+                view.casters.push_back(&item);
             }
         }
-        m_statistics.shadowCasters += static_cast<uint32_t>(casters.size());
-        DrawItems(commands, casters, pipeline, pipeline);
+        return view;
+    }
+
+    void LocalShadowPass::RenderTile(FrameContext& frame, const PlannedView& view, RHI::Pipeline* pipeline)
+    {
+        const ShadowTile& tile = view.tile;
+        RHI::CommandList& commands = frame.commands;
+        RHI::Viewport viewport;
+        viewport.x = static_cast<float>(tile.x);
+        viewport.y = static_cast<float>(tile.y);
+        viewport.width = static_cast<float>(tile.size);
+        viewport.height = static_cast<float>(tile.size);
+        commands.SetViewport(viewport);
+        commands.SetScissor({ static_cast<int32_t>(tile.x), static_cast<int32_t>(tile.y), static_cast<int32_t>(tile.size), static_cast<int32_t>(tile.size) });
+        ViewConstants viewConstants{};
+        viewConstants.viewProjection = view.viewProjection;
+        viewConstants.unjitteredViewProjection = view.viewProjection;
+        viewConstants.previousViewProjection = view.viewProjection;
+        commands.SetConstants(BRIGHT_SLOT_VIEW_CONSTANTS, viewConstants);
+        DrawItems(commands, view.casters, pipeline, pipeline);
+    }
+
+    void LocalShadowPass::RenderAtlas(FrameContext& frame, const std::vector<PlannedView>& views)
+    {
+        std::vector<ShadowViewContents> contents;
+        contents.reserve(views.size());
+        for (const PlannedView& view : views)
+        {
+            m_statistics.shadowCasters += static_cast<uint32_t>(view.casters.size());
+            contents.push_back(DescribeShadowView(view.viewProjection, view.tile, view.casters, m_resources, m_shaders));
+        }
+        if (contents == m_drawnViews)
+        {
+            return;
+        }
+        m_drawnViews = std::move(contents);
+        m_statistics.shadowViewsDrawn += static_cast<uint32_t>(views.size());
+
+        RHI::Pipeline* pipeline = GetMeshPipeline(ShaderProgram::ShadowDepth, RHI::CullMode::None, {}, AtlasFormat, DepthWrite::On, {}, DepthClip::On, 0, LocalShadowSlopeBias);
+        RHI::RenderPassDesc pass;
+        pass.depth.texture = m_atlas.get();
+        pass.depth.load = RHI::LoadAction::Clear;
+        pass.debugName = "LocalShadowAtlas";
+        frame.commands.BeginRenderPass(pass);
+        for (const PlannedView& view : views)
+        {
+            RenderTile(frame, view, pipeline);
+        }
+        frame.commands.EndRenderPass();
     }
 
     void LocalShadowPass::Execute(FrameContext& frame)
@@ -184,12 +220,7 @@ namespace BrightBox3D::Rendering
         lighting.localShadowAtlas = m_atlas.get();
 
         auto* lights = reinterpret_cast<LightConstants*>(lighting.lightConstants.data());
-        RHI::Pipeline* pipeline = GetMeshPipeline(ShaderProgram::ShadowDepth, RHI::CullMode::None, {}, AtlasFormat, DepthWrite::On, {}, DepthClip::On, 0, LocalShadowSlopeBias);
-        RHI::RenderPassDesc pass;
-        pass.depth.texture = m_atlas.get();
-        pass.depth.load = RHI::LoadAction::Clear;
-        pass.debugName = "LocalShadowAtlas";
-        frame.commands.BeginRenderPass(pass);
+        std::vector<PlannedView> views;
         float atlas = static_cast<float>(atlasSize);
         for (const PlannedLight& light : planned)
         {
@@ -205,12 +236,12 @@ namespace BrightBox3D::Rendering
                 view.viewProjection = viewProjection;
                 Store(view.atlasRect, static_cast<float>(tile.x) / atlas, static_cast<float>(tile.y) / atlas, static_cast<float>(tile.size) / atlas, static_cast<float>(tile.size) / atlas);
                 Store(view.params, candidate.bias, candidate.normalBias * 2.0f * halfFovTangent / static_cast<float>(tile.size), ShadowNearPlane, candidate.range);
-                RenderTile(frame, candidate, viewProjection, tile, pipeline);
+                views.push_back(PlanView(frame, candidate, viewProjection, tile));
                 ++m_statistics.localShadowViews;
             }
             ++m_statistics.localShadowLights;
         }
-        frame.commands.EndRenderPass();
+        RenderAtlas(frame, views);
         float localDistance = frame.view.shadows.localDistance;
         Store(constants->settings, localDistance, localDistance * (1.0f - LocalShadowFadeBand), 1.0f / atlas, 1.0f);
     }

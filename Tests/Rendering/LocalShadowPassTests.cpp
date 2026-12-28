@@ -6,6 +6,7 @@
 #include "Rendering/MeshRenderer.h"
 #include "Rendering/RenderConstants.h"
 #include "Rendering/Renderer.h"
+#include "Rendering/ShadowViewContents.h"
 #include "Rendering/TextureCapture.h"
 #include "Runtime/RenderContext.h"
 
@@ -24,6 +25,7 @@ namespace
     constexpr uint32_t OutputHeight = 180;
     constexpr int OpenTolerance = 3;
     constexpr float ShadowedRatio = 0.8f;
+    constexpr uint32_t PointLightViews = 6;
 
     class LocalShadowPassTests : public ::testing::Test
     {
@@ -40,7 +42,7 @@ namespace
             m_output = m_context->GetDevice().CreateTexture(desc);
 
             AddMesh(BuiltinAssets::Plane(), { 0.0f, 0.0f, 0.0f }, { 2.0f, 1.0f, 2.0f });
-            AddMesh(BuiltinAssets::Cube(), { 0.0f, 0.5f, 0.0f }, { 1.0f, 1.0f, 1.0f });
+            m_cube = &AddMesh(BuiltinAssets::Cube(), { 0.0f, 0.5f, 0.0f }, { 1.0f, 1.0f, 1.0f });
 
             m_view.id = 1;
             m_view.width = OutputWidth;
@@ -50,13 +52,14 @@ namespace
             m_view.projection = Math::Matrix4::PerspectiveFovLH(m_view.verticalFov * Math::DegreesToRadians, static_cast<float>(OutputWidth) / static_cast<float>(OutputHeight), m_view.nearPlane, m_view.farPlane);
         }
 
-        void AddMesh(const Core::Guid& model, const Math::Vector3& position, const Math::Vector3& scale)
+        Level::LevelObject& AddMesh(const Core::Guid& model, const Math::Vector3& position, const Math::Vector3& scale)
         {
             Level::LevelObject* object = *m_level.CreateObject(Level::LevelObject::StaticType());
             object->GetTransform().SetLocalPosition(position);
             object->GetTransform().SetLocalScale(scale);
             auto* renderer = *object->AddComponent<MeshRenderer>();
             renderer->SetModel(Assets::AssetReference<Geometry::ModelAsset>(model));
+            return *object;
         }
 
         Light& AddLight(LightType type, const Math::Vector3& position)
@@ -89,13 +92,19 @@ namespace
             return pixels[index] + pixels[index + 1] + pixels[index + 2];
         }
 
+        std::vector<uint8_t> RenderPixels()
+        {
+            Render();
+            std::vector<uint8_t> pixels;
+            EXPECT_TRUE(ReadbackRGBA(m_context->GetDevice(), *m_output, pixels));
+            return pixels;
+        }
+
         std::vector<uint8_t> RenderPixels(bool localShadows, const std::string& name)
         {
             m_view.post.antiAliasing = AntiAliasing::None;
             m_view.shadows.localEnabled = localShadows;
-            Render();
-            std::vector<uint8_t> pixels;
-            EXPECT_TRUE(ReadbackRGBA(m_context->GetDevice(), *m_output, pixels));
+            std::vector<uint8_t> pixels = RenderPixels();
             SavePng(m_context->GetDevice(), *m_output, Tests::TestOutputPath(name));
             return pixels;
         }
@@ -111,6 +120,7 @@ namespace
         std::unique_ptr<Runtime::RenderContext> m_context;
         std::unique_ptr<RHI::Texture> m_output;
         Level::Level m_level;
+        Level::LevelObject* m_cube = nullptr;
         RenderView m_view;
     };
 }
@@ -171,4 +181,79 @@ TEST_F(LocalShadowPassTests, ASpotLightDarkensTheFloorBehindTheCube)
     light.SetRange(8.0f);
     light.SetSpotAngles(50.0f, 60.0f);
     ExpectShadowOnlyBehindTheCube({ 1.2f, 0.0f, 0.0f }, { -2.0f, 0.0f, -1.0f }, "BrightBox3D_LocalShadowSpot");
+}
+
+TEST_F(LocalShadowPassTests, ShadowsAreDrawnAgainOnlyWhenTheyChange)
+{
+    m_view.post.antiAliasing = AntiAliasing::None;
+    Light& sun = AddLight(LightType::Directional, {});
+    Light& lamp = AddLight(LightType::Point, { 2.0f, 1.5f, -1.0f });
+    EXPECT_EQ(Render().shadowViewsDrawn, CascadeCount + PointLightViews);
+    std::vector<uint8_t> drawn = RenderPixels();
+    const RenderStatistics& statistics = m_context->GetRenderer().GetStatistics();
+    EXPECT_EQ(statistics.shadowViewsDrawn, 0u);
+    EXPECT_EQ(statistics.localShadowViews, PointLightViews);
+    EXPECT_GT(statistics.shadowCasters, 0u);
+    EXPECT_EQ(RenderPixels(), drawn);
+
+    m_cube->GetTransform().SetLocalPosition({ 0.4f, 0.5f, 0.0f });
+    EXPECT_GT(Render().shadowViewsDrawn, PointLightViews);
+    EXPECT_EQ(Render().shadowViewsDrawn, 0u);
+
+    lamp.GetTransform().SetLocalPosition({ 2.0f, 2.0f, -1.0f });
+    EXPECT_EQ(Render().shadowViewsDrawn, PointLightViews);
+
+    sun.GetTransform().SetLocalEulerAngles({ 50.0f, 0.0f, 0.0f });
+    EXPECT_EQ(Render().shadowViewsDrawn, CascadeCount);
+
+    m_context->GetResources().Clear();
+    EXPECT_EQ(Render().shadowViewsDrawn, CascadeCount + PointLightViews);
+
+    m_view.shadows.resolution /= 2;
+    EXPECT_EQ(Render().shadowViewsDrawn, CascadeCount);
+    EXPECT_EQ(Render().shadowViewsDrawn, 0u);
+}
+
+TEST_F(LocalShadowPassTests, ReusedShadowsLookLikeFreshOnes)
+{
+    m_view.post.antiAliasing = AntiAliasing::None;
+    AddLight(LightType::Directional, {}).GetTransform().SetLocalEulerAngles({ 50.0f, -30.0f, 0.0f });
+    AddLight(LightType::Spot, { -2.0f, 3.0f, 0.0f });
+    std::vector<uint8_t> original = RenderPixels();
+    m_cube->GetTransform().SetLocalPosition({ 0.0f, 2.0f, 0.0f });
+    std::vector<uint8_t> raised = RenderPixels();
+    EXPECT_NE(raised, original);
+    m_context->GetResources().Clear();
+    EXPECT_EQ(RenderPixels(), raised);
+    m_cube->GetTransform().SetLocalPosition({ 0.0f, 0.5f, 0.0f });
+    EXPECT_EQ(RenderPixels(), original);
+}
+
+TEST_F(LocalShadowPassTests, TwoViewsKeepTheirOwnShadows)
+{
+    m_view.post.antiAliasing = AntiAliasing::None;
+    AddLight(LightType::Directional, {}).GetTransform().SetLocalEulerAngles({ 50.0f, -30.0f, 0.0f });
+    std::vector<uint8_t> first = RenderPixels();
+    RenderView home = m_view;
+    m_view.id = 2;
+    m_view.position = { 20.0f, 3.0f, -7.0f };
+    m_view.view = Math::Matrix4::LookAtLH(m_view.position, { 0.0f, 0.5f, 0.0f }, Math::Vector3::Up());
+    Render();
+    m_view = home;
+    EXPECT_EQ(RenderPixels(), first);
+}
+
+TEST_F(LocalShadowPassTests, OnlyMaskedMaterialsAffectTheirShadow)
+{
+    DrawItem item;
+    item.material.baseColor[3] = 0.5f;
+    auto describe = [&] { return DescribeShadowView(Math::Matrix4::Identity(), {}, { &item }, m_context->GetResources(), m_context->GetShaders()); };
+    ShadowViewContents opaque = describe();
+    item.material.baseColor[3] = 1.0f;
+    EXPECT_EQ(describe(), opaque);
+    item.material.materialFlags[2] = 1.0f;
+    ShadowViewContents masked = describe();
+    EXPECT_NE(masked, opaque);
+    item.material.surface[3] = 0.9f;
+    EXPECT_NE(describe(), masked);
 }

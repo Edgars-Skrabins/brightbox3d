@@ -81,7 +81,7 @@ TEST(RendererTests, RendersLitSceneWithShadows)
         device.EndFrame({});
     }
 
-    EXPECT_GT(renderer.GetStatistics().drawCalls, 4u);
+    EXPECT_EQ(renderer.GetStatistics().drawCalls, 4u);
     EXPECT_EQ(renderer.GetStatistics().lights, 2u);
     EXPECT_GT(renderer.GetStatistics().shadowCasters, 0u);
 

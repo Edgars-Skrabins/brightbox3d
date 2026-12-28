@@ -46,15 +46,6 @@ namespace BrightBox3D::Rendering
             return candidate;
         }
 
-        enum MaterialTextureSlot : uint32_t
-        {
-            BaseColorSlot,
-            NormalSlot,
-            MetallicRoughnessSlot,
-            OcclusionSlot,
-            EmissiveSlot
-        };
-
         std::shared_ptr<MaterialAsset> LoadOrReport(const Assets::AssetReference<MaterialAsset>& reference)
         {
             Core::Result<std::shared_ptr<MaterialAsset>> material = reference.Load();

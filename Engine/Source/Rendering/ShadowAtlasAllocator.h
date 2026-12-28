@@ -11,6 +11,8 @@ namespace BrightBox3D::Rendering
         uint32_t x = 0;
         uint32_t y = 0;
         uint32_t size = 0;
+
+        bool operator==(const ShadowTile& other) const = default;
     };
 
     class ShadowAtlasAllocator

@@ -1,9 +1,13 @@
 #pragma once
 
 #include "Math/Matrix4.h"
+#include "Rendering/RenderConstants.h"
 #include "Rendering/RenderPass.h"
+#include "Rendering/ShadowViewContents.h"
 
+#include <array>
 #include <memory>
+#include <optional>
 
 namespace BrightBox3D::Rendering
 {
@@ -29,5 +33,6 @@ namespace BrightBox3D::Rendering
 
         std::unique_ptr<RHI::Texture> m_shadowMap;
         uint32_t m_shadowResolution = 0;
+        std::array<std::optional<ShadowViewContents>, CascadeCount> m_drawnCascades;
     };
 }

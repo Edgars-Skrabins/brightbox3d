@@ -9,6 +9,7 @@
 #include <cmath>
 #include <cstring>
 #include <string>
+#include <utility>
 
 namespace BrightBox3D::Rendering
 {
@@ -59,6 +60,7 @@ namespace BrightBox3D::Rendering
         desc.debugName = "CascadedShadowMap";
         m_shadowMap = m_device.CreateTexture(desc);
         m_shadowResolution = resolution;
+        m_drawnCascades.fill(std::nullopt);
     }
 
     ShadowPass::Cascade ShadowPass::FitCascade(const RenderView& view, const Math::Vector3& lightDirection, float sliceNear, float sliceFar, uint32_t resolution) const
@@ -98,6 +100,24 @@ namespace BrightBox3D::Rendering
 
     void ShadowPass::RenderCascade(FrameContext& frame, uint32_t cascade, const Math::Matrix4& shadowMatrix, RHI::Pipeline* pipeline)
     {
+        Math::Frustum frustum = Math::Frustum::FromViewProjection(shadowMatrix);
+        std::vector<const DrawItem*> casters;
+        for (const DrawItem& item : frame.drawItems)
+        {
+            if (item.castShadows && frustum.Intersects(item.mesh->bounds.Transformed(item.world)))
+            {
+                casters.push_back(&item);
+            }
+        }
+        m_statistics.shadowCasters += static_cast<uint32_t>(casters.size());
+        ShadowViewContents contents = DescribeShadowView(shadowMatrix, {}, casters, m_resources, m_shaders);
+        if (m_drawnCascades[cascade] == contents)
+        {
+            return;
+        }
+        m_drawnCascades[cascade] = std::move(contents);
+        ++m_statistics.shadowViewsDrawn;
+
         RHI::CommandList& commands = frame.commands;
         RHI::RenderPassDesc pass;
         pass.depth.texture = m_shadowMap.get();
@@ -110,16 +130,6 @@ namespace BrightBox3D::Rendering
         viewConstants.unjitteredViewProjection = shadowMatrix;
         viewConstants.previousViewProjection = shadowMatrix;
         commands.SetConstants(BRIGHT_SLOT_VIEW_CONSTANTS, viewConstants);
-        Math::Frustum frustum = Math::Frustum::FromViewProjection(shadowMatrix);
-        std::vector<const DrawItem*> casters;
-        for (const DrawItem& item : frame.drawItems)
-        {
-            if (item.castShadows && frustum.Intersects(item.mesh->bounds.Transformed(item.world)))
-            {
-                casters.push_back(&item);
-            }
-        }
-        m_statistics.shadowCasters += static_cast<uint32_t>(casters.size());
         DrawItems(commands, casters, pipeline, pipeline);
         commands.EndRenderPass();
     }
