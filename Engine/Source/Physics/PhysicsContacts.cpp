@@ -9,6 +9,7 @@
 #include <Jolt/Physics/Body/Body.h>
 
 #include <algorithm>
+#include <iterator>
 
 namespace BrightBox3D::Physics
 {
@@ -55,28 +56,11 @@ namespace BrightBox3D::Physics
 
     namespace
     {
-        bool RecordTouch(ActiveContacts& contacts, const ContactEvent& event)
+        std::pair<ContactPoint, ContactPoint> ContactOf(const ContactEvent& event)
         {
-            std::pair<uint32_t, uint32_t> bodies{ event.first.GetIndexAndSequenceNumber(), event.second.GetIndexAndSequenceNumber() };
-            std::pair<uint32_t, uint32_t> shapes{ event.firstShape, event.secondShape };
-            if (bodies.first > bodies.second)
-            {
-                std::swap(bodies.first, bodies.second);
-                std::swap(shapes.first, shapes.second);
-            }
-            if (event.added)
-            {
-                std::set<std::pair<uint32_t, uint32_t>>& touching = contacts[bodies];
-                touching.insert(shapes);
-                return touching.size() == 1;
-            }
-            auto touching = contacts.find(bodies);
-            if (touching == contacts.end() || touching->second.erase(shapes) == 0 || !touching->second.empty())
-            {
-                return false;
-            }
-            contacts.erase(touching);
-            return true;
+            ContactPoint first{ event.first.GetIndexAndSequenceNumber(), event.firstShape };
+            ContactPoint second{ event.second.GetIndexAndSequenceNumber(), event.secondShape };
+            return std::minmax<ContactPoint>({ first, second });
         }
 
         void Notify(Reflection::EngineObject& receiver, const CollisionInfo& info, bool added)
@@ -112,36 +96,129 @@ namespace BrightBox3D::Physics
                 Notify(component, info, event.added);
             }
         }
+
+        void NotifyTouches(Level::Level& level, const std::vector<Touch>& touches)
+        {
+            for (const Touch& touch : touches)
+            {
+                Level::LevelObject* first = level.FindObject(touch.first);
+                Level::LevelObject* second = level.FindObject(touch.second);
+                if (first && second)
+                {
+                    NotifyObject(*first, *second, touch.event, -touch.event.normal, touch.isTrigger);
+                    NotifyObject(*second, *first, touch.event, touch.event.normal, touch.isTrigger);
+                }
+            }
+        }
+
+        Touch EndedTouch(const Touch& touch)
+        {
+            Touch ended = touch;
+            ended.event = {};
+            ended.event.added = false;
+            return ended;
+        }
+    }
+
+    void PhysicsWorld::Implementation::RecordContact(const ContactEvent& event)
+    {
+        auto firstOwner = owners.find(event.first.GetIndexAndSequenceNumber());
+        auto secondOwner = owners.find(event.second.GetIndexAndSequenceNumber());
+        if (firstOwner == owners.end() || secondOwner == owners.end() || firstOwner->second == secondOwner->second)
+        {
+            return;
+        }
+        bool isTrigger = records.at(firstOwner->second).sensor == event.first || records.at(secondOwner->second).sensor == event.second;
+        auto [low, high] = std::minmax(firstOwner->second, secondOwner->second);
+        TouchKey key{ low, high, isTrigger };
+        if (!event.added)
+        {
+            auto touch = touches.find(key);
+            if (touch != touches.end() && touch->second.contacts.erase(ContactOf(event)) > 0 && !IsAwake(ContactOf(event)))
+            {
+                touch->second.sleepingContacts.insert(ContactOf(event));
+            }
+            return;
+        }
+        Touch& touch = touches[key];
+        if (touch.contacts.empty())
+        {
+            touch.first = firstOwner->second;
+            touch.second = secondOwner->second;
+            touch.isTrigger = isTrigger;
+            touch.event = event;
+        }
+        touch.contacts.insert(ContactOf(event));
+    }
+
+    bool PhysicsWorld::Implementation::IsAwake(const std::pair<ContactPoint, ContactPoint>& contact) const
+    {
+        const JPH::BodyInterface& bodies = system->GetBodyInterface();
+        return bodies.IsActive(JPH::BodyID(contact.first.first)) || bodies.IsActive(JPH::BodyID(contact.second.first));
+    }
+
+    void PhysicsWorld::Implementation::DropContacts(JPH::BodyID body)
+    {
+        uint32_t id = body.GetIndexAndSequenceNumber();
+        auto isOfBody = [id](const auto& contact) { return contact.first.first == id || contact.second.first == id; };
+        for (auto& [key, touch] : touches)
+        {
+            std::erase_if(touch.contacts, isOfBody);
+            std::erase_if(touch.sleepingContacts, isOfBody);
+        }
+    }
+
+    void PhysicsWorld::Implementation::ReleaseWokenContacts()
+    {
+        for (auto& [key, touch] : touches)
+        {
+            std::erase_if(touch.sleepingContacts, [this](const auto& contact) { return IsAwake(contact); });
+        }
     }
 
     void PhysicsWorld::Implementation::DispatchContacts(Level::Level& level)
     {
         for (const ContactEvent& event : contacts.Take())
         {
-            auto firstOwner = owners.find(event.first.GetIndexAndSequenceNumber());
-            auto secondOwner = owners.find(event.second.GetIndexAndSequenceNumber());
-            if (firstOwner == owners.end() || secondOwner == owners.end() || firstOwner->second == secondOwner->second)
-            {
-                continue;
-            }
-            if (!RecordTouch(activeContacts, event))
-            {
-                continue;
-            }
-            Level::LevelObject* first = level.FindObject(firstOwner->second);
-            Level::LevelObject* second = level.FindObject(secondOwner->second);
-            if (!first || !second)
-            {
-                continue;
-            }
-            auto isSensor = [&](JPH::BodyID body, const Core::Guid& owner)
-            {
-                auto record = records.find(owner);
-                return record != records.end() && record->second.sensor == body;
-            };
-            bool trigger = isSensor(event.first, firstOwner->second) || isSensor(event.second, secondOwner->second);
-            NotifyObject(*first, *second, event, -event.normal, trigger);
-            NotifyObject(*second, *first, event, event.normal, trigger);
+            RecordContact(event);
         }
+        std::vector<Touch> changes;
+        for (auto it = touches.begin(); it != touches.end();)
+        {
+            Touch& touch = it->second;
+            bool isTouching = !touch.contacts.empty() || !touch.sleepingContacts.empty();
+            if (isTouching != touch.isReported)
+            {
+                changes.push_back(isTouching ? touch : EndedTouch(touch));
+                touch.isReported = isTouching;
+            }
+            it = isTouching ? std::next(it) : touches.erase(it);
+        }
+        NotifyTouches(level, changes);
+    }
+
+    void PhysicsWorld::Implementation::EndTouchesOfDestroyedObjects(Level::Level& level)
+    {
+        auto isDestroyed = [&](const Core::Guid& id)
+        {
+            const Level::LevelObject* object = level.FindObject(id);
+            return !object || object->IsPendingDestroy();
+        };
+        std::vector<Touch> ended;
+        for (auto it = touches.begin(); it != touches.end();)
+        {
+            const Touch& touch = it->second;
+            if (!isDestroyed(touch.first) && !isDestroyed(touch.second))
+            {
+                ++it;
+                continue;
+            }
+            if (touch.isReported)
+            {
+                ended.push_back(EndedTouch(touch));
+            }
+            it = touches.erase(it);
+        }
+        NotifyTouches(level, ended);
     }
 }

@@ -30,6 +30,8 @@ namespace BrightBox3D::Physics
     public:
         static constexpr uint32_t InvalidBodyId = 0xFFFFFFFFu;
 
+        void OnEnable() override { OnPropertiesChanged(); }
+        void OnDisable() override { OnPropertiesChanged(); }
         void OnPropertiesChanged() override;
 
         MotionType GetMotionType() const { return m_motionType; }

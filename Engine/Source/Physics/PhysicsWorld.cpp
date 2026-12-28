@@ -1,7 +1,9 @@
 #include "Physics/PhysicsWorld.h"
 
 #include "Level/Level.h"
+#include "Physics/BodyShapes.h"
 #include "Physics/Collider.h"
+#include "Physics/ColliderShapes.h"
 #include "Physics/JoltConversions.h"
 #include "Physics/JoltRuntime.h"
 #include "Physics/PhysicsWorldImplementation.h"
@@ -48,6 +50,8 @@ namespace BrightBox3D::Physics
         std::unique_ptr<JPH::PhysicsSystem> system = JoltRuntime::Get().CreateSystem();
         system->SetGravity(ToJolt(m_implementation->gravity));
         system->SetContactListener(&m_implementation->contacts);
+        system->SetCombineFriction(CombineFriction);
+        system->SetCombineRestitution(CombineRestitution);
         m_implementation->system = std::move(system);
         GetLevel()->ForEachObject([&](Level::LevelObject& object)
         {
@@ -56,7 +60,7 @@ namespace BrightBox3D::Physics
                 m_implementation->dirty.insert(object.GetId());
             }
         });
-        OnPreFixedUpdate(0.0f);
+        m_implementation->SyncBodies(*GetLevel(), 0.0f);
         m_implementation->system->OptimizeBroadPhase();
     }
 
@@ -66,15 +70,20 @@ namespace BrightBox3D::Physics
         {
             return;
         }
-        for (auto& [id, record] : m_implementation->records)
-        {
-            m_implementation->DestroyBodies(record);
-        }
         m_implementation->records.clear();
         m_implementation->owners.clear();
         m_implementation->dirty.clear();
-        m_implementation->activeContacts.clear();
+        m_implementation->following.clear();
+        m_implementation->touches.clear();
         m_implementation->system.reset();
+    }
+
+    void PhysicsWorld::OnPreFixedUpdate(float fixedDeltaTime)
+    {
+        if (m_implementation->system)
+        {
+            m_implementation->SyncBodies(*GetLevel(), fixedDeltaTime);
+        }
     }
 
     void PhysicsWorld::OnGameUpdateFixed(float fixedDeltaTime)
@@ -83,14 +92,22 @@ namespace BrightBox3D::Physics
         {
             return;
         }
+        m_implementation->SyncBodies(*GetLevel(), fixedDeltaTime);
+        m_implementation->ReleaseWokenContacts();
         JoltRuntime::Get().Update(*m_implementation->system, fixedDeltaTime);
-        m_implementation->ReadBackDynamicBodies(*GetLevel());
+        m_implementation->StopFollowingBodies();
+        m_implementation->ReadBackBodies(*GetLevel());
         m_implementation->DispatchContacts(*GetLevel());
+    }
+
+    void PhysicsWorld::OnGameUpdateLate(float deltaTime)
+    {
+        m_implementation->EndTouchesOfDestroyedObjects(*GetLevel());
     }
 
     void PhysicsWorld::MarkDirty(Level::LevelObject& object)
     {
-        m_implementation->dirty.insert(object.GetId());
+        m_implementation->dirty.insert({ object.GetId(), FindBodyOwner(object).GetId() });
     }
 
     void PhysicsWorld::OnComponentAdded(Level::LevelObjectComponent& component)
@@ -107,14 +124,14 @@ namespace BrightBox3D::Physics
         {
             return;
         }
-        Core::Guid id = component.GetOwner()->GetId();
-        m_implementation->dirty.insert(id);
+        Level::LevelObject& owner = *component.GetOwner();
+        MarkDirty(owner);
         if (auto* rigidbody = Reflection::Cast<Rigidbody>(&component))
         {
             rigidbody->SetBodyId(Rigidbody::InvalidBodyId);
         }
-        auto it = m_implementation->records.find(id);
-        if (it != m_implementation->records.end() && m_implementation->system)
+        auto it = m_implementation->records.find(owner.GetId());
+        if (owner.IsPendingDestroy() && it != m_implementation->records.end() && m_implementation->system)
         {
             m_implementation->DestroyBodies(it->second);
             m_implementation->records.erase(it);

@@ -15,6 +15,11 @@ namespace BrightBox3D::Physics
     void Collider::OnPropertiesChanged()
     {
         m_appliedShape = m_shape;
+        MarkBodyDirty();
+    }
+
+    void Collider::MarkBodyDirty()
+    {
         if (PhysicsWorld* world = PhysicsWorld::Get(GetLevel()))
         {
             world->MarkDirty(*GetOwner());
@@ -57,10 +62,41 @@ namespace BrightBox3D::Physics
         OnPropertiesChanged();
     }
 
+    void Collider::SetTrigger(bool trigger)
+    {
+        m_isTrigger = trigger;
+        MarkBodyDirty();
+    }
+
+    void Collider::SetCenter(const Math::Vector3& center)
+    {
+        m_center = center;
+        MarkBodyDirty();
+    }
+
+    void Collider::SetSize(const Math::Vector3& size)
+    {
+        m_size = size;
+        MarkBodyDirty();
+    }
+
+    void Collider::SetDiameter(float diameter)
+    {
+        m_diameter = diameter;
+        MarkBodyDirty();
+    }
+
+    void Collider::SetConvex(bool convex)
+    {
+        m_convex = convex;
+        MarkBodyDirty();
+    }
+
     void Collider::SetMesh(const Assets::AssetReference<Geometry::ModelAsset>& model, int32_t meshIndex)
     {
         m_model = model;
         m_meshIndex = meshIndex;
+        MarkBodyDirty();
     }
 
     ColliderMesh Collider::ResolveMesh() const

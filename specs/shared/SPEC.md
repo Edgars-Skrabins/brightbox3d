@@ -297,7 +297,7 @@ Jolt Physics.
 | `MeshRenderer` | Draws a mesh with materials |
 | `Light` | Directional / point / spot |
 | `Rigidbody` | Jolt body: dynamic / kinematic / static |
-| `Collider` | One component; `ColliderShape` Box (Size), Sphere (Diameter) or Mesh (the object's `MeshSource` mesh unless a model is set, scaled by Size; convex or static triangle mesh); trigger flag; friction and restitution |
+| `Collider` | One component; `ColliderShape` Box (Size), Sphere (Diameter) or Mesh (the object's `MeshSource` mesh unless a model is set, scaled by Size; convex or static triangle mesh); trigger flag; friction and restitution. Solid colliders on children join the body of the nearest ancestor with an enabled `Rigidbody`; triggers stay on their own object |
 | `PlayerController` | Player control |
 
 ## 12. Hot reload

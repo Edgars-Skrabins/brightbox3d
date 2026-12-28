@@ -109,10 +109,7 @@ namespace BrightBox3D::Physics
 
     void Rigidbody::MovePosition(const Math::Vector3& position)
     {
-        if (PhysicsWorld* world = PhysicsWorld::Get(GetLevel()))
-        {
-            world->MoveKinematic(*this, position, GetLevel()->GetFixedDeltaTime());
-        }
+        GetOwner()->GetTransform().SetPosition(position);
     }
 
     bool Rigidbody::IsSleeping() const

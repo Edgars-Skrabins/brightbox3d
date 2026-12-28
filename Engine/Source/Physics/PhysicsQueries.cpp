@@ -7,14 +7,10 @@
 #include <Jolt/Physics/Collision/CastResult.h>
 #include <Jolt/Physics/Collision/RayCast.h>
 
-#include <algorithm>
-
 namespace BrightBox3D::Physics
 {
     namespace
     {
-        constexpr float MinimumKinematicDeltaTime = 1.0e-4f;
-
         class IgnoreSensors final : public JPH::BodyFilter
         {
         public:
@@ -27,13 +23,18 @@ namespace BrightBox3D::Physics
         }
     }
 
-    JPH::BodyInterface* PhysicsWorld::Implementation::BodiesFor(const Rigidbody& rigidbody) const
+    JPH::BodyInterface* PhysicsWorld::Implementation::BodiesFor(const Rigidbody& rigidbody)
     {
-        if (!system || BodyOf(rigidbody).IsInvalid())
+        if (!system)
         {
             return nullptr;
         }
-        return &system->GetBodyInterface();
+        const Core::Guid& id = rigidbody.GetOwner()->GetId();
+        if (dirty.erase(id) > 0)
+        {
+            RebuildBodies(*rigidbody.GetLevel(), id);
+        }
+        return BodyOf(rigidbody).IsInvalid() ? nullptr : &system->GetBodyInterface();
     }
 
     bool PhysicsWorld::Raycast(const Math::Vector3& origin, const Math::Vector3& direction, float maxDistance, RaycastHit& hit, TriggerQuery triggers) const
@@ -43,6 +44,7 @@ namespace BrightBox3D::Physics
         {
             return false;
         }
+        implementation.RebuildDirtyBodies(*GetLevel());
         Math::Vector3 normalized = direction.Normalized();
         JPH::RRayCast ray(ToJoltPosition(origin), ToJolt(normalized * maxDistance));
         JPH::RayCastResult result;
@@ -120,14 +122,6 @@ namespace BrightBox3D::Physics
         if (JPH::BodyInterface* bodies = m_implementation->BodiesFor(body))
         {
             bodies->AddTorque(BodyOf(body), ToJolt(torque));
-        }
-    }
-
-    void PhysicsWorld::MoveKinematic(Rigidbody& body, const Math::Vector3& position, float deltaTime)
-    {
-        if (JPH::BodyInterface* bodies = m_implementation->BodiesFor(body))
-        {
-            bodies->MoveKinematic(BodyOf(body), ToJoltPosition(position), bodies->GetRotation(BodyOf(body)), std::max(deltaTime, MinimumKinematicDeltaTime));
         }
     }
 

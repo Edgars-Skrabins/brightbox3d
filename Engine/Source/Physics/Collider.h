@@ -36,6 +36,8 @@ namespace BrightBox3D::Physics
     {
         BrightBody()
     public:
+        void OnEnable() override { MarkBodyDirty(); }
+        void OnDisable() override { MarkBodyDirty(); }
         void OnPropertiesChanged() override;
         void OnPropertyEdited(const Reflection::PropertyInfo& property) override;
         bool IsPropertyVisible(const Reflection::PropertyInfo& property) const override;
@@ -43,15 +45,15 @@ namespace BrightBox3D::Physics
         ColliderShape GetShape() const { return m_shape; }
         void SetShape(ColliderShape shape);
         bool IsTrigger() const { return m_isTrigger; }
-        void SetTrigger(bool trigger) { m_isTrigger = trigger; }
+        void SetTrigger(bool trigger);
         const Math::Vector3& GetCenter() const { return m_center; }
-        void SetCenter(const Math::Vector3& center) { m_center = center; }
+        void SetCenter(const Math::Vector3& center);
         const Math::Vector3& GetSize() const { return m_size; }
-        void SetSize(const Math::Vector3& size) { m_size = size; }
+        void SetSize(const Math::Vector3& size);
         float GetDiameter() const { return m_diameter; }
-        void SetDiameter(float diameter) { m_diameter = diameter; }
+        void SetDiameter(float diameter);
         bool IsConvex() const { return m_convex; }
-        void SetConvex(bool convex) { m_convex = convex; }
+        void SetConvex(bool convex);
         const Assets::AssetReference<Geometry::ModelAsset>& GetModel() const { return m_model; }
         int32_t GetMeshIndex() const { return m_meshIndex; }
         void SetMesh(const Assets::AssetReference<Geometry::ModelAsset>& model, int32_t meshIndex);
@@ -61,6 +63,7 @@ namespace BrightBox3D::Physics
         float GetRestitution() const { return m_restitution; }
 
     private:
+        void MarkBodyDirty();
         void ConvertSize(ColliderShape from, ColliderShape to);
 
         BrightProperty(.edit = Edit::Anywhere, .category = Categories::Collider)

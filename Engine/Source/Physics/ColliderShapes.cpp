@@ -18,6 +18,9 @@
 #include <Jolt/Physics/PhysicsSettings.h>
 
 #include <algorithm>
+#include <bit>
+#include <cmath>
+#include <cstdint>
 
 namespace BrightBox3D::Physics
 {
@@ -25,21 +28,44 @@ namespace BrightBox3D::Physics
     {
         constexpr float MinimumShapeExtent = 0.001f;
         constexpr float UnitScaleTolerance = 1.0e-6f;
+        constexpr float FallbackBodyRadius = 0.05f;
+
+        struct SurfaceMaterial
+        {
+            float friction = 0.5f;
+            float restitution = 0.0f;
+        };
+
+        JPH::Ref<JPH::Shape> WithMaterial(const JPH::Ref<JPH::Shape>& shape, const SurfaceMaterial& material)
+        {
+            shape->SetUserData(std::bit_cast<uint64_t>(material));
+            return shape;
+        }
+
+        SurfaceMaterial MaterialOf(const Collider& collider)
+        {
+            return { collider.GetFriction(), collider.GetRestitution() };
+        }
+
+        SurfaceMaterial MaterialAt(const JPH::Body& body, const JPH::SubShapeID& shape)
+        {
+            return std::bit_cast<SurfaceMaterial>(body.GetShape()->GetSubShapeUserData(shape));
+        }
 
         JPH::RefConst<JPH::Shape> CreateBoxShape(const Collider& box)
         {
             JPH::Vec3 half = ToJolt(box.GetSize() * 0.5f).Abs();
             half = JPH::Vec3::sMax(half, JPH::Vec3::sReplicate(MinimumShapeExtent));
             float radius = std::min(JPH::cDefaultConvexRadius, half.ReduceMin() * 0.5f);
-            return new JPH::BoxShape(half, radius);
+            return WithMaterial(new JPH::BoxShape(half, radius), MaterialOf(box));
         }
 
         JPH::RefConst<JPH::Shape> CreateSphereShape(const Collider& sphere)
         {
-            return new JPH::SphereShape(std::max(sphere.GetDiameter() * 0.5f, MinimumShapeExtent));
+            return WithMaterial(new JPH::SphereShape(std::max(sphere.GetDiameter() * 0.5f, MinimumShapeExtent)), MaterialOf(sphere));
         }
 
-        JPH::RefConst<JPH::Shape> CreateConvexHullShape(const Geometry::MeshData& data)
+        JPH::Ref<JPH::Shape> CreateConvexHullShape(const Geometry::MeshData& data)
         {
             JPH::Array<JPH::Vec3> points;
             points.reserve(data.vertices.size());
@@ -57,7 +83,7 @@ namespace BrightBox3D::Physics
             return result.Get();
         }
 
-        JPH::RefConst<JPH::Shape> CreateTriangleMeshShape(const Geometry::MeshData& data)
+        JPH::Ref<JPH::Shape> CreateTriangleMeshShape(const Geometry::MeshData& data)
         {
             JPH::VertexList vertices;
             vertices.reserve(data.vertices.size());
@@ -98,8 +124,8 @@ namespace BrightBox3D::Physics
             {
                 Core::Log::Warning(Core::Text(Core::EngineText::ConvexHullFallback, mesh.GetOwner()->GetName()));
             }
-            JPH::RefConst<JPH::Shape> shape = mesh.IsConvex() || motion == MotionType::Dynamic ? CreateConvexHullShape(*data) : CreateTriangleMeshShape(*data);
-            return ApplyScale(shape, mesh.GetSize());
+            JPH::Ref<JPH::Shape> shape = mesh.IsConvex() || motion == MotionType::Dynamic ? CreateConvexHullShape(*data) : CreateTriangleMeshShape(*data);
+            return shape ? ApplyScale(WithMaterial(shape, MaterialOf(mesh)), mesh.GetSize()) : nullptr;
         }
 
         JPH::RefConst<JPH::Shape> CreateBoxesShape(const Collider& collider)
@@ -115,7 +141,7 @@ namespace BrightBox3D::Physics
             {
                 JPH::Vec3 half = JPH::Vec3::sMax(ToJolt(box.Extents()), JPH::Vec3::sReplicate(MinimumShapeExtent));
                 float radius = std::min(JPH::cDefaultConvexRadius, half.ReduceMin() * 0.5f);
-                compound.AddShape(ToJolt(box.Center()), JPH::Quat::sIdentity(), new JPH::BoxShape(half, radius));
+                compound.AddShape(ToJolt(box.Center()), JPH::Quat::sIdentity(), WithMaterial(new JPH::BoxShape(half, radius), MaterialOf(collider)));
             }
             if (boxes.size() == 1)
             {
@@ -152,6 +178,11 @@ namespace BrightBox3D::Physics
         return shape;
     }
 
+    JPH::RefConst<JPH::Shape> CreateFallbackShape()
+    {
+        return WithMaterial(new JPH::SphereShape(FallbackBodyRadius), {});
+    }
+
     JPH::RefConst<JPH::Shape> CombineShapes(const std::vector<JPH::RefConst<JPH::Shape>>& shapes)
     {
         if (shapes.empty())
@@ -184,5 +215,28 @@ namespace BrightBox3D::Physics
         }
         JPH::Vec3 valid = shape->MakeScaleValid(scaleVector);
         return new JPH::ScaledShape(shape, valid);
+    }
+
+    JPH::RefConst<JPH::Shape> ApplyOffset(const JPH::RefConst<JPH::Shape>& shape, const Math::Matrix4& offset)
+    {
+        if (offset == Math::Matrix4())
+        {
+            return shape;
+        }
+        Math::Vector3 translation;
+        Math::Quaternion rotation;
+        Math::Vector3 scale;
+        offset.Decompose(translation, rotation, scale);
+        return new JPH::RotatedTranslatedShape(ToJolt(translation), ToJolt(rotation), ApplyScale(shape, scale));
+    }
+
+    float CombineFriction(const JPH::Body& first, const JPH::SubShapeID& firstShape, const JPH::Body& second, const JPH::SubShapeID& secondShape)
+    {
+        return std::sqrt(MaterialAt(first, firstShape).friction * MaterialAt(second, secondShape).friction);
+    }
+
+    float CombineRestitution(const JPH::Body& first, const JPH::SubShapeID& firstShape, const JPH::Body& second, const JPH::SubShapeID& secondShape)
+    {
+        return std::max(MaterialAt(first, firstShape).restitution, MaterialAt(second, secondShape).restitution);
     }
 }

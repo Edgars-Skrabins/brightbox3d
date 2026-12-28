@@ -41,6 +41,7 @@ namespace BrightBox3D::Physics
         void OnGameEnd() override;
         void OnPreFixedUpdate(float fixedDeltaTime) override;
         void OnGameUpdateFixed(float fixedDeltaTime) override;
+        void OnGameUpdateLate(float deltaTime) override;
         void OnComponentAdded(Level::LevelObjectComponent& component) override;
         void OnComponentRemoved(Level::LevelObjectComponent& component) override;
 
@@ -57,7 +58,6 @@ namespace BrightBox3D::Physics
         void AddForce(Rigidbody& body, const Math::Vector3& force);
         void AddImpulse(Rigidbody& body, const Math::Vector3& impulse);
         void AddTorque(Rigidbody& body, const Math::Vector3& torque);
-        void MoveKinematic(Rigidbody& body, const Math::Vector3& position, float deltaTime);
         bool IsSleeping(const Rigidbody& body) const;
         void WakeUp(Rigidbody& body);
         void SetGravityScale(Rigidbody& body, float scale);
