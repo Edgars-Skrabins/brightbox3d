@@ -40,6 +40,7 @@ add_subdirectory(Tools/BrightHeaderTool)
 add_subdirectory(Engine)
 add_subdirectory(Editor)
 add_subdirectory(Player)
+include(cmake/EnginePackage.cmake)
 
 if(BRIGHT_BUILD_TESTS)
     enable_testing()
