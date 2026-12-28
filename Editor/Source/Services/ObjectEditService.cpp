@@ -15,6 +15,7 @@
 #include "Rendering/Tilemap.h"
 
 #include <algorithm>
+#include <iterator>
 
 namespace BrightBox3D::Editor
 {
@@ -260,6 +261,21 @@ namespace BrightBox3D::Editor
         return object.IsLinked() && !object.GetLink().isRoot && object.GetLinkRoot() && !m_context.GetLevelService().IsPlaying();
     }
 
+    std::vector<LevelObject*> ObjectEditService::GetSelectedRoots() const
+    {
+        std::vector<LevelObject*> objects = m_context.GetSelectionService().GetSelectedObjects();
+        if (m_context.GetLevelObjectEditService().IsEditingLevelObject())
+        {
+            std::erase_if(objects, [](const LevelObject* object) { return object->GetParent() == nullptr; });
+        }
+        std::vector<LevelObject*> roots;
+        std::ranges::copy_if(objects, std::back_inserter(roots), [&](const LevelObject* object)
+        {
+            return std::ranges::none_of(objects, [&](const LevelObject* other) { return object->IsDescendantOf(other); });
+        });
+        return roots;
+    }
+
     void ObjectEditService::DeleteSelection()
     {
         Level::Level* level = m_context.GetLevelService().GetActiveLevel();
@@ -267,30 +283,10 @@ namespace BrightBox3D::Editor
         {
             return;
         }
-        std::vector<LevelObject*> objects = m_context.GetSelectionService().GetSelectedObjects();
-        std::vector<LevelObject*> roots;
-        for (LevelObject* object : objects)
-        {
-            bool nested = false;
-            for (LevelObject* other : objects)
-            {
-                if (other != object && object->IsDescendantOf(other))
-                {
-                    nested = true;
-                }
-            }
-            if (!nested)
-            {
-                roots.push_back(object);
-            }
-        }
+        std::vector<LevelObject*> roots = GetSelectedRoots();
         if (roots.empty())
         {
             return;
-        }
-        if (m_context.GetLevelObjectEditService().IsEditingLevelObject())
-        {
-            roots.erase(std::remove_if(roots.begin(), roots.end(), [](LevelObject* object) { return object->GetParent() == nullptr; }), roots.end());
         }
         if (std::ranges::any_of(roots, [this](const LevelObject* object) { return IsInstanceChild(*object); }))
         {
@@ -321,12 +317,8 @@ namespace BrightBox3D::Editor
             return;
         }
         std::vector<LevelObject*> duplicates;
-        for (LevelObject* object : m_context.GetSelectionService().GetSelectedObjects())
+        for (LevelObject* object : GetSelectedRoots())
         {
-            if (m_context.GetLevelObjectEditService().IsEditingLevelObject() && !object->GetParent())
-            {
-                continue;
-            }
             JsonDocument snapshot;
             Snapshot(*object, snapshot);
             LevelObject* copy = LevelSerializer::InstantiateNode(*level, snapshot, object->GetCollection(), object->GetParent(), Level::Initialization::Immediate);

@@ -134,6 +134,19 @@ TEST_F(ProjectFixture, ReparentAndDuplicate)
     EXPECT_EQ(copy->GetChildren().size(), 1u);
 }
 
+TEST_F(ProjectFixture, DuplicatingAParentAndItsChildCopiesTheChildOnce)
+{
+    Level::Level* level = m_context.GetLevelService().GetEditLevel();
+    Editor::ObjectEditService& objects = m_context.GetObjectEditService();
+    LevelObject* parent = objects.CreateObject(LevelObject::StaticType(), "Parent");
+    LevelObject* child = objects.CreateObject(LevelObject::StaticType(), "Child", parent);
+    m_context.GetSelectionService().SetSelection({ child->GetId(), parent->GetId() });
+    size_t count = level->GetObjectCount();
+    objects.DuplicateSelection();
+    EXPECT_EQ(level->GetObjectCount(), count + 2);
+    EXPECT_EQ(parent->GetChildren().size(), 1u);
+}
+
 TEST_F(ProjectFixture, SaveAndReloadLevel)
 {
     LevelObject* cube = m_context.GetObjectEditService().CreateModelObject(Rendering::BuiltinAssets::Cube(), "SavedCube", { 0, 1, 0 });

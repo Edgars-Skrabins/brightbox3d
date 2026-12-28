@@ -8,6 +8,7 @@
 
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace BrightBox3D::Editor
 {
@@ -37,6 +38,7 @@ namespace BrightBox3D::Editor
     private:
         Level::LevelObject* CreateEmpty(const std::string& name, const Math::Vector3& position, Level::LevelObject* parent);
         void FinishCreation(Level::LevelObject& object);
+        std::vector<Level::LevelObject*> GetSelectedRoots() const;
 
         EditorContext& m_context;
     };
