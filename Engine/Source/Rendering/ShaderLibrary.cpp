@@ -70,8 +70,9 @@ namespace BrightBox3D::Rendering
         return raw;
     }
 
-    RHI::Pipeline* ShaderLibrary::GetPipeline(const PipelineKey& key, const RHI::PipelineDesc& desc)
+    RHI::Pipeline* ShaderLibrary::GetPipeline(ShaderProgram program, const RHI::PipelineDesc& desc)
     {
+        PipelineKey key(program, desc);
         auto it = m_pipelines.find(key);
         if (it != m_pipelines.end())
         {
@@ -83,7 +84,7 @@ namespace BrightBox3D::Rendering
             return nullptr;
         }
         RHI::PipelineDesc named = desc;
-        named.debugName = GetShaderProgramInfo(key.program).name;
+        named.debugName = GetShaderProgramInfo(program).name;
         Core::Result<std::unique_ptr<RHI::Pipeline>> pipeline = m_device.CreatePipeline(named);
         if (!pipeline)
         {

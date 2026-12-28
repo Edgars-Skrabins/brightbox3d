@@ -2,7 +2,9 @@
 
 #include "RHI/Types.h"
 
+#include <array>
 #include <cstddef>
+#include <vector>
 
 namespace BrightBox3D::Rendering
 {
@@ -44,10 +46,15 @@ namespace BrightBox3D::Rendering
 
     struct PipelineKey
     {
-        ShaderProgram program = ShaderProgram::Count;
-        RHI::Format format = RHI::Format::Unknown;
-        RHI::CullMode cull = RHI::CullMode::None;
-        bool depthTest = false;
+        PipelineKey(ShaderProgram shaderProgram, const RHI::PipelineDesc& desc);
+
+        ShaderProgram program;
+        RHI::PrimitiveTopology topology;
+        RHI::RasterizerState rasterizer;
+        RHI::DepthStencilState depthStencil;
+        std::array<RHI::BlendState, RHI::MaxColorTargets> blend;
+        std::vector<RHI::Format> colorFormats;
+        RHI::Format depthFormat;
 
         bool operator==(const PipelineKey& other) const = default;
     };

@@ -197,6 +197,8 @@ namespace BrightBox3D::RHI
         float depthBiasClamp = 0.0f;
         bool depthClip = true;
         bool scissor = false;
+
+        bool operator==(const RasterizerState& other) const = default;
     };
 
     struct DepthStencilState
@@ -204,6 +206,8 @@ namespace BrightBox3D::RHI
         bool depthTest = true;
         bool depthWrite = true;
         CompareFunction depthCompare = CompareFunction::LessEqual;
+
+        bool operator==(const DepthStencilState& other) const = default;
     };
 
     enum class BlendFactor
@@ -248,6 +252,8 @@ namespace BrightBox3D::RHI
         BlendFactor destinationAlpha = BlendFactor::Zero;
         BlendOperation alphaOperation = BlendOperation::Add;
         uint8_t writeMask = ColorWriteAll;
+
+        bool operator==(const BlendState& other) const = default;
 
         static BlendState AlphaBlend()
         {

@@ -1,5 +1,8 @@
 #include "Rendering/ShaderProgram.h"
 
+#include "Core/Hash.h"
+
+#include <functional>
 #include <iterator>
 
 namespace BrightBox3D::Rendering
@@ -41,12 +44,26 @@ namespace BrightBox3D::Rendering
         return Programs[static_cast<size_t>(program)];
     }
 
+    PipelineKey::PipelineKey(ShaderProgram shaderProgram, const RHI::PipelineDesc& desc) : program(shaderProgram), topology(desc.topology), rasterizer(desc.rasterizer), depthStencil(desc.depthStencil), blend(desc.blend), colorFormats(desc.colorFormats), depthFormat(desc.depthFormat)
+    {
+    }
+
     size_t PipelineKeyHash::operator()(const PipelineKey& key) const
     {
-        size_t hash = static_cast<size_t>(key.program);
-        hash = hash * 31 + static_cast<size_t>(key.format);
-        hash = hash * 31 + static_cast<size_t>(key.cull);
-        hash = hash * 31 + static_cast<size_t>(key.depthTest);
-        return hash;
+        uint64_t hash = static_cast<uint64_t>(key.program);
+        auto add = [&hash](auto... values) { ((hash = Core::HashCombine(hash, static_cast<uint64_t>(values))), ...); };
+        const RHI::RasterizerState& rasterizer = key.rasterizer;
+        add(key.topology, rasterizer.cullMode, rasterizer.wireframe, rasterizer.frontCounterClockwise, rasterizer.depthBias, rasterizer.depthClip, rasterizer.scissor);
+        add(std::hash<float>()(rasterizer.slopeScaledDepthBias), std::hash<float>()(rasterizer.depthBiasClamp));
+        add(key.depthStencil.depthTest, key.depthStencil.depthWrite, key.depthStencil.depthCompare, key.depthFormat);
+        for (const RHI::BlendState& blend : key.blend)
+        {
+            add(blend.enabled, blend.sourceColor, blend.destinationColor, blend.colorOperation, blend.sourceAlpha, blend.destinationAlpha, blend.alphaOperation, blend.writeMask);
+        }
+        for (RHI::Format format : key.colorFormats)
+        {
+            add(format);
+        }
+        return static_cast<size_t>(hash);
     }
 }

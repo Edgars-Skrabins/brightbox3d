@@ -58,7 +58,6 @@ namespace BrightBox3D::Rendering
 
     RHI::Pipeline* RenderPass::GetMeshPipeline(ShaderProgram program, RHI::CullMode cull, const std::vector<RHI::Format>& colors, RHI::Format depth, DepthWrite depthWrite, const RHI::BlendState& blend, DepthClip depthClip, int32_t depthBias, float slopeBias)
     {
-        PipelineKey key{ program, colors.empty() ? depth : colors.front(), cull, true };
         RHI::PipelineDesc desc;
         desc.vertexShader = m_shaders.Get(program, RHI::ShaderStage::Vertex);
         desc.pixelShader = m_shaders.Get(program, RHI::ShaderStage::Pixel);
@@ -75,7 +74,7 @@ namespace BrightBox3D::Rendering
         {
             desc.blend[i] = blend;
         }
-        return m_shaders.GetPipeline(key, desc);
+        return m_shaders.GetPipeline(program, desc);
     }
 
     RHI::Pipeline* RenderPass::GetFullscreenPipeline(ShaderProgram program, RHI::Format format, const RHI::BlendState& blend)
@@ -88,7 +87,7 @@ namespace BrightBox3D::Rendering
         desc.depthStencil.depthWrite = false;
         desc.colorFormats = { format };
         desc.blend[0] = blend;
-        return m_shaders.GetPipeline({ program, format }, desc);
+        return m_shaders.GetPipeline(program, desc);
     }
 
     void RenderPass::DrawItems(RHI::CommandList& commands, const std::vector<const DrawItem*>& items, RHI::Pipeline* single, RHI::Pipeline* doubleSided)

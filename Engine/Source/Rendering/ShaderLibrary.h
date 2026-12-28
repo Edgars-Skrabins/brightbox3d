@@ -21,7 +21,7 @@ namespace BrightBox3D::Rendering
 
         RHI::Shader* Get(ShaderProgram program, RHI::ShaderStage stage);
         RHI::Shader* Get(const std::string& file, const std::string& entryPoint, RHI::ShaderStage stage, const ShaderDefines& defines = {});
-        RHI::Pipeline* GetPipeline(const PipelineKey& key, const RHI::PipelineDesc& desc);
+        RHI::Pipeline* GetPipeline(ShaderProgram program, const RHI::PipelineDesc& desc);
         void Clear();
         const std::filesystem::path& GetDirectory() const { return m_directory; }
         uint64_t GetRevision() const { return m_revision; }

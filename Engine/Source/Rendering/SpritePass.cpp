@@ -53,7 +53,7 @@ namespace BrightBox3D::Rendering
         desc.colorFormats = { SceneColorFormat };
         desc.depthFormat = DepthFormat;
         desc.blend[0] = RHI::BlendState::Premultiplied();
-        return m_shaders.GetPipeline({ ShaderProgram::Sprite, SceneColorFormat, RHI::CullMode::None, true }, desc);
+        return m_shaders.GetPipeline(ShaderProgram::Sprite, desc);
     }
 
     void SpritePass::BindMaterial(RHI::CommandList& commands, const SpriteItem& item)

@@ -5,6 +5,7 @@
 
 #include <gtest/gtest.h>
 
+#include <iterator>
 #include <unordered_set>
 
 using namespace BrightBox3D;
@@ -26,21 +27,42 @@ TEST(ShaderProgramTests, EveryProgramCompilesBothStages)
 
 TEST(ShaderProgramTests, PipelineKeysDifferByEveryField)
 {
+    using Change = void (*)(RHI::PipelineDesc&);
+    const Change changes[] = {
+        [](RHI::PipelineDesc& desc) { desc.topology = RHI::PrimitiveTopology::LineList; },
+        [](RHI::PipelineDesc& desc) { desc.rasterizer.cullMode = RHI::CullMode::None; },
+        [](RHI::PipelineDesc& desc) { desc.rasterizer.wireframe = true; },
+        [](RHI::PipelineDesc& desc) { desc.rasterizer.frontCounterClockwise = true; },
+        [](RHI::PipelineDesc& desc) { desc.rasterizer.depthBias = 1; },
+        [](RHI::PipelineDesc& desc) { desc.rasterizer.slopeScaledDepthBias = 1.5f; },
+        [](RHI::PipelineDesc& desc) { desc.rasterizer.depthBiasClamp = 0.5f; },
+        [](RHI::PipelineDesc& desc) { desc.rasterizer.depthClip = false; },
+        [](RHI::PipelineDesc& desc) { desc.rasterizer.scissor = true; },
+        [](RHI::PipelineDesc& desc) { desc.depthStencil.depthTest = false; },
+        [](RHI::PipelineDesc& desc) { desc.depthStencil.depthWrite = false; },
+        [](RHI::PipelineDesc& desc) { desc.depthStencil.depthCompare = RHI::CompareFunction::Always; },
+        [](RHI::PipelineDesc& desc) { desc.blend[0] = RHI::BlendState::AlphaBlend(); },
+        [](RHI::PipelineDesc& desc) { desc.blend[0] = RHI::BlendState::Additive(); },
+        [](RHI::PipelineDesc& desc) { desc.blend[1].writeMask = 0; },
+        [](RHI::PipelineDesc& desc) { desc.colorFormats = { RHI::Format::BGRA8Unorm }; },
+        [](RHI::PipelineDesc& desc) { desc.colorFormats.push_back(RHI::Format::RGBA8Unorm); },
+        [](RHI::PipelineDesc& desc) { desc.depthFormat = RHI::Format::Depth32Float; }
+    };
+    RHI::PipelineDesc base;
+    base.colorFormats = { RHI::Format::RGBA8Unorm };
     Rendering::PipelineKeyHash hash;
-    Rendering::PipelineKey base{ ShaderProgram::Lines, RHI::Format::RGBA8Unorm, RHI::CullMode::None, false };
-    std::unordered_set<size_t> hashes = { hash(base) };
-    Rendering::PipelineKey program = base;
-    program.program = ShaderProgram::Tonemap;
-    Rendering::PipelineKey format = base;
-    format.format = RHI::Format::BGRA8Unorm;
-    Rendering::PipelineKey cull = base;
-    cull.cull = RHI::CullMode::Back;
-    Rendering::PipelineKey depth = base;
-    depth.depthTest = true;
-    for (const Rendering::PipelineKey& key : { program, format, cull, depth })
+    Rendering::PipelineKey baseKey(ShaderProgram::Lines, base);
+    Rendering::PipelineKey otherProgram(ShaderProgram::Tonemap, base);
+    EXPECT_EQ(baseKey, Rendering::PipelineKey(ShaderProgram::Lines, base));
+    EXPECT_FALSE(otherProgram == baseKey);
+    std::unordered_set<size_t> hashes = { hash(baseKey), hash(otherProgram) };
+    for (Change change : changes)
     {
-        EXPECT_FALSE(key == base);
+        RHI::PipelineDesc desc = base;
+        change(desc);
+        Rendering::PipelineKey key(ShaderProgram::Lines, desc);
+        EXPECT_FALSE(key == baseKey);
         hashes.insert(hash(key));
     }
-    EXPECT_EQ(hashes.size(), 5u);
+    EXPECT_EQ(hashes.size(), std::size(changes) + 2);
 }

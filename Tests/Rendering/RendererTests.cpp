@@ -1,3 +1,4 @@
+#include "Assets/AssetDatabase.h"
 #include "Common/TestUtilities.h"
 #include "Core/Log.h"
 #include "Level/Level.h"
@@ -8,11 +9,16 @@
 #include "Rendering/Renderer.h"
 #include "Rendering/TextureCapture.h"
 #include "Runtime/RenderContext.h"
+#include "Serialization/ObjectSerializer.h"
 
 #include <gtest/gtest.h>
+#include <stb_image_write.h>
 
+#include <algorithm>
 #include <cstdlib>
 #include <filesystem>
+#include <functional>
+#include <utility>
 
 using namespace BrightBox3D;
 using namespace BrightBox3D::Geometry;
@@ -29,6 +35,113 @@ namespace
         renderer->SetModel(Assets::AssetReference<ModelAsset>(model));
         return object;
     }
+
+    void AddLight(Level::Level& level, LightType type, const Math::Vector3& position, const Math::Vector3& angles)
+    {
+        Level::LevelObject* object = *level.CreateObject(Level::LevelObject::StaticType());
+        object->GetTransform().SetLocalPosition(position);
+        object->GetTransform().SetLocalEulerAngles(angles);
+        Light* light = *object->AddComponent<Light>();
+        light->SetLightType(type);
+        light->SetIntensity(3.0f);
+    }
+
+    class SceneImageTests : public ::testing::Test
+    {
+    protected:
+        static constexpr uint32_t Width = 320;
+        static constexpr uint32_t Height = 180;
+
+        void SetUp() override
+        {
+            CreateContext();
+            m_view.id = 1;
+            m_view.width = Width;
+            m_view.height = Height;
+            m_view.projection = Math::Matrix4::PerspectiveFovLH(m_view.verticalFov * Math::DegreesToRadians, static_cast<float>(Width) / Height, m_view.nearPlane, m_view.farPlane);
+            m_view.showGrid = false;
+            m_view.post.antiAliasing = AntiAliasing::None;
+        }
+
+        void CreateContext()
+        {
+            m_output.reset();
+            m_context.reset();
+            m_context = Tests::CreateTestRenderContext();
+            ASSERT_NE(m_context, nullptr);
+            RHI::TextureDesc desc;
+            desc.width = Width;
+            desc.height = Height;
+            desc.format = RHI::Format::RGBA8Unorm;
+            desc.usage = RHI::TextureUsageRenderTarget | RHI::TextureUsageSampled;
+            m_output = m_context->GetDevice().CreateTexture(desc);
+        }
+
+        void LookFrom(const Math::Vector3& position, const Math::Vector3& target)
+        {
+            m_view.position = position;
+            m_view.view = Math::Matrix4::LookAtLH(position, target, Math::Vector3::Up());
+        }
+
+        std::vector<uint8_t> Render(Level::Level& level, const std::string& name)
+        {
+            RHI::Device& device = m_context->GetDevice();
+            for (int frame = 0; frame < 2; ++frame)
+            {
+                RHI::CommandList& commands = device.BeginFrame();
+                m_context->GetRenderer().Render(commands, &level, m_view, m_output.get());
+                device.EndFrame({});
+            }
+            std::vector<uint8_t> pixels;
+            EXPECT_TRUE(ReadbackRGBA(device, *m_output, pixels));
+            SavePng(device, *m_output, Tests::TestOutputPath("BrightBox3D_" + name + ".png"));
+            return pixels;
+        }
+
+        static std::vector<uint8_t> Flipped(const std::vector<uint8_t>& pixels)
+        {
+            std::vector<uint8_t> flipped(pixels.size());
+            for (size_t pixel = 0; pixel < pixels.size() / 4; ++pixel)
+            {
+                size_t source = pixel - pixel % Width + (Width - 1 - pixel % Width);
+                std::copy_n(pixels.begin() + source * 4, 4, flipped.begin() + pixel * 4);
+            }
+            return flipped;
+        }
+
+        static int CountDifferentPixels(const std::vector<uint8_t>& a, const std::vector<uint8_t>& b)
+        {
+            constexpr int VisibleDifference = 30;
+            int count = 0;
+            for (size_t index = 0; index < a.size(); index += 4)
+            {
+                int difference = std::abs(a[index] - b[index]) + std::abs(a[index + 1] - b[index + 1]) + std::abs(a[index + 2] - b[index + 2]);
+                count += difference > VisibleDifference ? 1 : 0;
+            }
+            return count;
+        }
+
+        std::unique_ptr<Runtime::RenderContext> m_context;
+        std::unique_ptr<RHI::Texture> m_output;
+        RenderView m_view;
+    };
+}
+
+TEST_F(SceneImageTests, SunShadowsDoNotDependOnWhatWasDrawnBefore)
+{
+    Level::Level sunny;
+    AddMesh(sunny, BuiltinAssets::Plane(), { 0, 0, 0 }, { 4, 1, 4 });
+    AddMesh(sunny, BuiltinAssets::Cube(), { 0, 150, -100 }, { 3, 300, 3 });
+    AddLight(sunny, LightType::Directional, {}, { 50, 0, 0 });
+    Level::Level lamp;
+    AddMesh(lamp, BuiltinAssets::Plane(), { 0, 0, 0 }, { 4, 1, 4 });
+    AddLight(lamp, LightType::Spot, { 0, 3, 0 }, { 90, 0, 0 });
+    LookFrom({ 0, 6, -12 }, { 0, 0, 0 });
+
+    std::vector<uint8_t> first = Render(sunny, "SunFirst");
+    CreateContext();
+    Render(lamp, "Lamp");
+    EXPECT_LT(CountDifferentPixels(first, Render(sunny, "SunAfterLamp")), 50);
 }
 
 TEST(RendererTests, RendersLitSceneWithShadows)

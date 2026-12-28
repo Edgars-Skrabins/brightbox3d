@@ -190,7 +190,7 @@ namespace BrightBox3D::UI
         desc.depthStencil.depthWrite = false;
         desc.colorFormats = { target->GetFormat() };
         desc.blend[0] = RHI::BlendState::AlphaBlend();
-        RHI::Pipeline* pipeline = m_shaders->GetPipeline({ Rendering::ShaderProgram::UI, target->GetFormat() }, desc);
+        RHI::Pipeline* pipeline = m_shaders->GetPipeline(Rendering::ShaderProgram::UI, desc);
         if (!pipeline)
         {
             return;

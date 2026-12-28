@@ -112,7 +112,7 @@ namespace BrightBox3D::Rendering
         desc.colorFormats = { format };
         desc.depthFormat = DepthFormat;
         desc.blend[0] = RHI::BlendState::AlphaBlend();
-        return m_shaders.GetPipeline({ ShaderProgram::Lines, format, RHI::CullMode::None, depthTest == DepthTest::On }, desc);
+        return m_shaders.GetPipeline(ShaderProgram::Lines, desc);
     }
 
     void LinePass::DrawLines(RHI::CommandList& commands, const std::vector<LineVertex>& lines, RHI::Format format, DepthTest depthTest, float gridFade)

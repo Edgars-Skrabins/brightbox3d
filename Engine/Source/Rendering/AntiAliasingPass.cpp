@@ -35,7 +35,7 @@ namespace BrightBox3D::Rendering
         desc.depthStencil.depthTest = false;
         desc.depthStencil.depthWrite = false;
         desc.colorFormats = { format };
-        return m_shaders.GetPipeline({ program, format }, desc);
+        return m_shaders.GetPipeline(program, desc);
     }
 
     void AntiAliasingPass::EnsureSMAATextures()
