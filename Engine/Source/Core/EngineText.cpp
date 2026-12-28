@@ -165,6 +165,7 @@ namespace BrightBox3D::Core
             { "InputLayoutFailed", "input layout creation failed for '{}'", 1 },
             { "DX11DeviceFailed", "DirectX 11 device creation failed", 0 },
             { "GraphicsDeviceLost", "The graphics card was reset or removed and drawing cannot continue. Start again to go on", 0 },
+            { "SwapchainFailed", "DX11: drawing to the window failed (error 0x{:08X})", 1 },
             { "BindingNotPropertyOrComponent", "'{}' is neither a property nor a component in '{}'", 2 },
             { "BindingNoProperty", "'{}' does not name a property", 1 },
             { "ClassNotLoaded", "'{}' is not a loaded {} class", 2 },

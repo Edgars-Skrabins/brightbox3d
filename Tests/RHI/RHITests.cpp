@@ -1,4 +1,5 @@
 #include "Math/Matrix4.h"
+#include "Platform/Window.h"
 #include "RHI/Device.h"
 
 #include <gtest/gtest.h>
@@ -279,3 +280,19 @@ TEST(RHITests, VertexDataLargerThanTheTransientBufferIsDrawn)
     ASSERT_TRUE(device->ReadTexture(target.get(), pixels));
     EXPECT_EQ(Pixel(pixels, 8, 4, 4)[0], 255);
 }
+
+#if defined(_WIN32)
+TEST(RHITests, ASwapchainThatCannotBeCreatedIsReported)
+{
+    std::unique_ptr<Device> device = Device::Create();
+    ASSERT_NE(device, nullptr);
+    Platform::WindowDesc desc;
+    desc.visible = false;
+    Platform::Window window(desc);
+    ASSERT_TRUE(window.IsValid());
+    std::unique_ptr<Swapchain> first = device->CreateSwapchain(window, PresentMode::VSync);
+    ASSERT_NE(first, nullptr);
+    EXPECT_NE(first->AcquireNextTexture(), nullptr);
+    EXPECT_EQ(device->CreateSwapchain(window, PresentMode::VSync), nullptr) << "a window can only have one";
+}
+#endif

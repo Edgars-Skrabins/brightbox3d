@@ -1,5 +1,7 @@
 #include "RHI/DX11/DX11Swapchain.h"
 
+#include "Core/EngineText.h"
+#include "Core/Log.h"
 #include "Platform/Window.h"
 
 #include <algorithm>
@@ -26,7 +28,11 @@ namespace BrightBox3D::RHI
         {
             desc.Flags = 0;
             m_allowTearing = false;
-            factory->CreateSwapChainForHwnd(device, hwnd, &desc, nullptr, nullptr, &m_swapchain);
+            result = factory->CreateSwapChainForHwnd(device, hwnd, &desc, nullptr, nullptr, &m_swapchain);
+        }
+        if (!Succeeded(result))
+        {
+            return;
         }
         factory->MakeWindowAssociation(hwnd, DXGI_MWA_NO_ALT_ENTER);
         TextureDesc textureDesc;
@@ -50,8 +56,8 @@ namespace BrightBox3D::RHI
         {
             Resize(static_cast<uint32_t>(size.x), static_cast<uint32_t>(size.y));
         }
-        m_acquired = true;
-        return m_texture.get();
+        m_acquired = m_texture->texture != nullptr;
+        return m_acquired ? m_texture.get() : nullptr;
     }
 
     void DX11Swapchain::Resize(uint32_t width, uint32_t height)
@@ -62,10 +68,12 @@ namespace BrightBox3D::RHI
         }
         m_texture->texture.Reset();
         m_texture->renderViews.clear();
-        m_width = width;
-        m_height = height;
-        m_swapchain->ResizeBuffers(0, width, height, DXGI_FORMAT_UNKNOWN, m_allowTearing ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0);
-        m_texture->SetSize(width, height);
+        if (Succeeded(m_swapchain->ResizeBuffers(0, width, height, DXGI_FORMAT_UNKNOWN, m_allowTearing ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0)))
+        {
+            m_width = width;
+            m_height = height;
+            m_texture->SetSize(width, height);
+        }
         AcquireBackbuffer();
     }
 
@@ -77,14 +85,21 @@ namespace BrightBox3D::RHI
         }
         m_acquired = false;
         UINT flags = !m_vsync && m_allowTearing ? DXGI_PRESENT_ALLOW_TEARING : 0;
-        m_swapchain->Present(m_vsync ? 1 : 0, flags);
+        Succeeded(m_swapchain->Present(m_vsync ? 1 : 0, flags));
     }
 
     void DX11Swapchain::AcquireBackbuffer()
     {
-        if (m_swapchain)
+        Succeeded(m_swapchain->GetBuffer(0, IID_PPV_ARGS(&m_texture->texture)));
+    }
+
+    bool DX11Swapchain::Succeeded(HRESULT result)
+    {
+        if (FAILED(result) && result != m_reportedFailure)
         {
-            m_swapchain->GetBuffer(0, IID_PPV_ARGS(&m_texture->texture));
+            m_reportedFailure = result;
+            Core::Log::Error(Core::Text(Core::EngineText::SwapchainFailed, static_cast<uint32_t>(result)));
         }
+        return SUCCEEDED(result);
     }
 }

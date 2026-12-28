@@ -18,12 +18,14 @@ namespace BrightBox3D::Runtime
         {
             return nullptr;
         }
+        std::unique_ptr<RHI::Swapchain> swapchain = window ? device->CreateSwapchain(*window, WindowPresentMode) : nullptr;
+        if (window && !swapchain)
+        {
+            return nullptr;
+        }
         std::unique_ptr<RenderContext> context(new RenderContext());
         context->m_device = std::move(device);
-        if (window)
-        {
-            context->m_swapchain = context->m_device->CreateSwapchain(*window, WindowPresentMode);
-        }
+        context->m_swapchain = std::move(swapchain);
         context->m_shaders = std::make_unique<Rendering::ShaderLibrary>(*context->m_device, shaderDirectory);
         context->m_resources = std::make_unique<Rendering::GpuResourceCache>(*context->m_device);
         context->m_renderer = std::make_unique<Rendering::Renderer>(*context->m_device, *context->m_shaders, *context->m_resources);

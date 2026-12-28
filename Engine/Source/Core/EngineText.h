@@ -168,6 +168,7 @@ namespace BrightBox3D::Core
         InputLayoutFailed,
         DX11DeviceFailed,
         GraphicsDeviceLost,
+        SwapchainFailed,
         BindingNotPropertyOrComponent,
         BindingNoProperty,
         ClassNotLoaded,

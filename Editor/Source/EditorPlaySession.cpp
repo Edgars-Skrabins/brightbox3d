@@ -40,7 +40,11 @@ namespace BrightBox3D::Editor
         desc.width = 1280;
         desc.height = 720;
         m_window = std::make_unique<Platform::Window>(desc);
-        if (!m_window->IsValid())
+        if (m_window->IsValid())
+        {
+            m_swapchain = m_application.GetDevice().CreateSwapchain(*m_window, RHI::PresentMode::VSync);
+        }
+        if (!m_swapchain)
         {
             Core::Log::Error(Text(EditorText::PlayModeWindowFailed));
             PlaySession::Stop();
@@ -55,7 +59,6 @@ namespace BrightBox3D::Editor
                 m_window->SetCursorMode(Platform::CursorMode::Normal);
             }
         });
-        m_swapchain = m_application.GetDevice().CreateSwapchain(*m_window, RHI::PresentMode::VSync);
         Platform::Input::SetWindow(m_window.get());
         m_window->Focus();
         return true;

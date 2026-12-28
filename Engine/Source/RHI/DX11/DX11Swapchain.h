@@ -28,10 +28,12 @@ namespace BrightBox3D::RHI
         Format GetFormat() const override { return Format::BGRA8Unorm; }
         void SetVSync(bool enabled) override { m_vsync = enabled; }
 
+        bool IsValid() const { return m_swapchain != nullptr; }
         void Present();
 
     private:
         void AcquireBackbuffer();
+        bool Succeeded(HRESULT result);
 
         ID3D11Device* m_device;
         Platform::Window& m_window;
@@ -42,5 +44,6 @@ namespace BrightBox3D::RHI
         bool m_vsync = true;
         bool m_allowTearing = true;
         bool m_acquired = false;
+        HRESULT m_reportedFailure = S_OK;
     };
 }

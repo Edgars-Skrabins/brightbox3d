@@ -311,7 +311,8 @@ namespace BrightBox3D::RHI
 
             std::unique_ptr<Swapchain> CreateSwapchain(Platform::Window& window, PresentMode presentMode) override
             {
-                return std::make_unique<DX11Swapchain>(m_device.Get(), m_factory.Get(), window, presentMode);
+                auto swapchain = std::make_unique<DX11Swapchain>(m_device.Get(), m_factory.Get(), window, presentMode);
+                return swapchain->IsValid() ? std::move(swapchain) : nullptr;
             }
 
             CommandList& BeginFrame() override
