@@ -86,7 +86,7 @@ namespace BrightBox3D::Level
         const Core::Guid& GetAsset() const { return m_asset; }
         void SetAsset(const Core::Guid& asset) { m_asset = asset; }
 
-        LevelCollection* AddCollection(const std::string& name, const Core::Guid& asset = {});
+        LevelCollection* AddCollection(const std::string& name, const Core::Guid& asset = {}, std::optional<size_t> position = std::nullopt);
         void RemoveCollection(LevelCollection* collection);
         LevelCollection* FindCollection(const Core::Guid& asset) const;
         LevelCollection* FindCollectionByName(const std::string& name) const;

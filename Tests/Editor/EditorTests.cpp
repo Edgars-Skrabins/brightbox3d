@@ -1216,3 +1216,97 @@ TEST_F(ProjectFixture, ScriptsThatComeBackRestoreTheirObjects)
     EXPECT_EQ(restored->GetChildren()[0]->GetType().GetName(), "Visitor");
     level->DestroyObjectImmediate(restored);
 }
+
+TEST_F(ProjectFixture, GameplaySettingsAreUndoable)
+{
+    using Framework::GameplaySlot;
+    using Framework::LevelGameplaySettings;
+    Editor::LevelService& levels = m_context.GetLevelService();
+    Serialization::JsonDocument& settings = levels.GetEditLevel()->GetSettings();
+    Editor::UndoService& undo = m_context.GetUndoService();
+    LevelGameplaySettings::GetOrCreateEntry(settings, GameplaySlot::GameMode);
+    auto className = [&] { return LevelGameplaySettings::GetClassName(*LevelGameplaySettings::FindEntry(settings, GameplaySlot::GameMode)); };
+    std::string original = className();
+    Serialization::JsonDocument before;
+    before.CopyFrom(settings, before.GetAllocator());
+    undo.RecordLevelSettingsChange(before);
+    EXPECT_FALSE(undo.GetUndo().CanUndo());
+
+    LevelGameplaySettings::SetClassName(settings[LevelGameplaySettings::GetKey(GameplaySlot::GameMode)], "CustomGameMode", settings.GetAllocator());
+    undo.RecordLevelSettingsChange(before);
+    ASSERT_TRUE(levels.SaveLevel());
+    undo.Undo();
+    EXPECT_EQ(className(), original);
+    EXPECT_TRUE(levels.IsDirty());
+    undo.Redo();
+    EXPECT_EQ(className(), "CustomGameMode");
+}
+
+TEST_F(ProjectFixture, CollectionEditsAreUndoable)
+{
+    Editor::LevelService& levels = m_context.GetLevelService();
+    Editor::CollectionEditService& editing = m_context.GetCollectionEditService();
+    Editor::UndoService& undo = m_context.GetUndoService();
+    Level::Level* level = levels.GetEditLevel();
+    auto names = [&]
+    {
+        std::vector<std::string> result;
+        for (const auto& collection : level->GetCollections())
+        {
+            result.push_back(collection->GetName());
+        }
+        return result;
+    };
+    std::string main = level->GetCollections()[0]->GetName();
+    Core::Guid early = m_context.GetObjectEditService().CreateObject(LevelObject::StaticType(), "Early")->GetId();
+
+    Level::LevelCollection* cave = editing.Create();
+    ASSERT_NE(cave, nullptr);
+    editing.Rename(*cave, "Cave");
+    Core::Guid caveAsset = cave->GetAsset();
+    editing.Rename(*editing.Create(), "Tower");
+    levels.SetActiveCollection(cave);
+    Core::Guid torch = m_context.GetObjectEditService().CreateObject(LevelObject::StaticType(), "Torch")->GetId();
+    ASSERT_EQ(level->FindObject(torch)->GetCollection(), cave);
+    ASSERT_TRUE(editing.Remove(*cave));
+    EXPECT_EQ(names(), (std::vector<std::string>{ main, "Tower" }));
+    EXPECT_EQ(level->FindObject(torch), nullptr);
+    EXPECT_FALSE(editing.Remove(*cave));
+
+    undo.Undo();
+    EXPECT_EQ(names(), (std::vector<std::string>{ main, "Cave", "Tower" }));
+    ASSERT_NE(level->FindObject(torch), nullptr);
+    EXPECT_EQ(level->FindObject(torch)->GetCollection(), level->GetCollections()[1].get());
+    EXPECT_EQ(level->GetCollections()[1]->GetAsset(), caveAsset);
+    undo.Redo();
+    EXPECT_EQ(names(), (std::vector<std::string>{ main, "Tower" }));
+    undo.Undo();
+
+    while (undo.GetUndo().CanUndo())
+    {
+        undo.Undo();
+    }
+    EXPECT_EQ(names(), std::vector<std::string>{ main });
+    EXPECT_EQ(level->FindObject(early), nullptr);
+    while (undo.GetUndo().CanRedo())
+    {
+        undo.Redo();
+    }
+    EXPECT_EQ(names(), (std::vector<std::string>{ main, "Tower" }));
+    EXPECT_NE(level->FindObject(early), nullptr);
+
+    ASSERT_NE(editing.AddExisting(caveAsset), nullptr);
+    EXPECT_NE(level->FindObject(torch), nullptr);
+    EXPECT_EQ(editing.AddExisting(caveAsset), nullptr);
+    undo.Undo();
+    EXPECT_EQ(level->FindObject(torch), nullptr);
+    undo.Redo();
+    ASSERT_NE(level->FindObject(torch), nullptr);
+    Core::Guid asset = level->GetAsset();
+    ASSERT_TRUE(levels.SaveLevel());
+    ASSERT_TRUE(levels.OpenLevel(asset));
+    level = levels.GetEditLevel();
+    EXPECT_EQ(names(), (std::vector<std::string>{ main, "Tower", "Cave" }));
+    EXPECT_NE(level->FindObject(torch), nullptr);
+}
+

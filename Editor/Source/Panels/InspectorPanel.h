@@ -3,6 +3,7 @@
 #include "Core/Guid.h"
 #include "Panels/EditorPanel.h"
 #include "Panels/Inspector/AssetInspector.h"
+#include "Panels/Inspector/LevelInspector.h"
 #include "Panels/Inspector/ObjectInspector.h"
 #include "Services/SelectionService.h"
 
@@ -43,6 +44,7 @@ namespace BrightBox3D::Editor
         EditorApplication& m_application;
         ObjectInspector m_object;
         AssetInspector m_asset;
+        LevelInspector m_level;
         std::optional<InspectorTarget> m_locked;
         bool m_lockPending = false;
     };

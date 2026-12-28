@@ -28,6 +28,7 @@ namespace BrightBox3D::Editor
         void RecordDeletion(const std::vector<Level::LevelObject*>& objects);
         void RecordReparent(const Level::LevelObject& object, const ObjectLocation& from);
         void RecordObjectChange(const Core::Guid& id, const Serialization::JsonValue& before, const std::string& name);
+        void RecordLevelSettingsChange(const Serialization::JsonValue& before);
         void RecordAppliedOverrides(const Core::Guid& asset, const std::string& sourceBefore, const std::string& sourceAfter, const Core::Guid& instance, const Serialization::JsonValue& instanceBefore);
 
     private:

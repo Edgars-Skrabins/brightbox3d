@@ -4,7 +4,7 @@
 #include "EditorContext.h"
 #include "EditorPreferences.h"
 #include "EditorText.h"
-#include "Level/LevelSerializer.h"
+#include "Level/Level.h"
 #include "PropertyDrawer.h"
 #include "Reflection/TypeRegistry.h"
 #include "Serialization/ObjectSerializer.h"
@@ -12,7 +12,7 @@
 #include <imgui.h>
 #include <misc/cpp/imgui_stdlib.h>
 
-namespace BrightBox3D::Editor::LevelInspector
+namespace BrightBox3D::Editor
 {
     namespace
     {
@@ -46,47 +46,42 @@ namespace BrightBox3D::Editor::LevelInspector
             PropertyDrawer::EndRow();
             return changed;
         }
+    }
 
-        void DrawCollectionList(EditorContext& context, Level::Level& level)
+    void LevelInspector::DrawCollectionList(Level::Level& level)
+    {
+        ImGui::SeparatorText(Text(EditorText::LevelCollections, Assets::AssetTypeName(Assets::AssetType::LevelCollection)).c_str());
+        for (const auto& collection : level.GetCollections())
         {
-            ImGui::SeparatorText(Text(EditorText::LevelCollections, Assets::AssetTypeName(Assets::AssetType::LevelCollection)).c_str());
-            for (const auto& collection : level.GetCollections())
+            ImGui::BulletText("%s", collection->GetName().c_str());
+        }
+        if (m_context.GetLevelService().IsPlaying())
+        {
+            return;
+        }
+        if (ImGui::Button(Text(EditorText::NewCollection)))
+        {
+            m_context.GetSelectionService().SelectCollection(m_context.GetCollectionEditService().Create());
+        }
+        ImGui::SameLine();
+        if (ImGui::BeginCombo("##addexisting", Text(EditorText::AddExistingCollection), ImGuiComboFlags_NoArrowButton))
+        {
+            for (const Assets::AssetRecord& record : Assets::AssetDatabase::Get().GetRecords(Assets::AssetType::LevelCollection))
             {
-                ImGui::BulletText("%s", collection->GetName().c_str());
-            }
-            if (context.GetLevelService().IsPlaying())
-            {
-                return;
-            }
-            if (ImGui::Button(Text(EditorText::NewCollection)))
-            {
-                Level::LevelCollection* created = level.AddCollection(Text(EditorText::DefaultCollectionName, level.GetCollections().size() + 1));
-                Level::LevelSerializer::SaveCollection(*created);
-                context.GetLevelService().MarkDirty(level.GetDefaultCollection());
-                context.GetSelectionService().SelectCollection(created);
-            }
-            ImGui::SameLine();
-            if (ImGui::BeginCombo("##addexisting", Text(EditorText::AddExistingCollection), ImGuiComboFlags_NoArrowButton))
-            {
-                for (const Assets::AssetRecord& record : Assets::AssetDatabase::Get().GetRecords(Assets::AssetType::LevelCollection))
+                if (level.FindCollection(record.guid))
                 {
-                    if (level.FindCollection(record.guid))
-                    {
-                        continue;
-                    }
-                    if (ImGui::Selectable(record.path.c_str()))
-                    {
-                        Level::LevelSerializer::LoadCollectionInto(level, record.guid);
-                        context.GetLevelService().MarkDirty(level.GetDefaultCollection());
-                        context.GetLevelService().BumpLevelRevision();
-                    }
+                    continue;
                 }
-                ImGui::EndCombo();
+                if (ImGui::Selectable(record.path.c_str()))
+                {
+                    m_context.GetCollectionEditService().AddExisting(record.guid);
+                }
             }
+            ImGui::EndCombo();
         }
     }
 
-    bool DrawGameplaySettings(Serialization::JsonDocument& levelSettings, Framework::GameplaySlot slot, FieldAccess access)
+    bool LevelInspector::DrawGameplaySettings(Serialization::JsonDocument& levelSettings, Framework::GameplaySlot slot, FieldAccess access)
     {
         const Reflection::TypeInfo& base = LevelGameplaySettings::GetBaseType(slot);
         auto& allocator = levelSettings.GetAllocator();
@@ -128,31 +123,41 @@ namespace BrightBox3D::Editor::LevelInspector
         return changed;
     }
 
-    void DrawLevel(EditorContext& context)
+    void LevelInspector::DrawLevel()
     {
-        Level::Level* level = context.GetLevelService().GetEditLevel();
-        if (!level || context.GetLevelObjectEditService().IsEditingLevelObject())
+        Level::Level* level = m_context.GetLevelService().GetEditLevel();
+        if (!level || m_context.GetLevelObjectEditService().IsEditingLevelObject())
         {
             return;
         }
         ImGui::TextUnformatted(Text(EditorText::LevelName, level->GetName()).c_str());
+        if (m_edit.NeedsSnapshot(level->GetAsset(), m_context.GetUndoService().GetUndo().GetRevision() + m_context.GetLevelService().GetLevelRevision()))
+        {
+            m_edit.GetBefore().CopyFrom(level->GetSettings(), m_edit.GetBefore().GetAllocator());
+        }
+        bool changed = false;
         for (Framework::GameplaySlot slot : GameplaySlots)
         {
             ImGui::PushID(static_cast<int>(slot));
             ImGui::SeparatorText(LevelGameplaySettings::GetBaseType(slot).GetName().c_str());
-            if (DrawGameplaySettings(level->GetSettings(), slot, context.GetLevelService().IsPlaying() ? FieldAccess::ReadOnly : FieldAccess::Editable))
-            {
-                context.GetLevelService().MarkDirty(level->GetDefaultCollection());
-            }
+            changed |= DrawGameplaySettings(level->GetSettings(), slot, m_context.GetLevelService().IsPlaying() ? FieldAccess::ReadOnly : FieldAccess::Editable);
             ImGui::PopID();
         }
-        DrawCollectionList(context, *level);
+        if (changed)
+        {
+            m_context.GetLevelService().MarkDirty(level->GetDefaultCollection());
+        }
+        if (m_edit.Finishes(changed))
+        {
+            m_context.GetUndoService().RecordLevelSettingsChange(m_edit.GetBefore());
+        }
+        DrawCollectionList(*level);
     }
 
-    void DrawCollection(EditorContext& context, Level::LevelCollection* collection)
+    void LevelInspector::DrawCollection(Level::LevelCollection* collection)
     {
-        Level::Level* level = context.GetLevelService().GetActiveLevel();
-        if (!collection || !level || !context.GetLevelService().GetCollectionIndex(collection))
+        Level::Level* level = m_context.GetLevelService().GetActiveLevel();
+        if (!collection || !level || !m_context.GetLevelService().GetCollectionIndex(collection))
         {
             ImGui::TextDisabled("%s", Text(EditorText::NothingSelected));
             return;
@@ -160,37 +165,29 @@ namespace BrightBox3D::Editor::LevelInspector
         ImGui::TextUnformatted(Assets::AssetTypeName(Assets::AssetType::LevelCollection));
         std::string name = collection->GetName();
         PropertyDrawer::BeginRow(Text(EditorText::Name), RowLabel::Normal);
-        if (ImGui::InputText("##name", &name, ImGuiInputTextFlags_EnterReturnsTrue) && !context.GetLevelService().IsPlaying())
+        if (ImGui::InputText("##name", &name, ImGuiInputTextFlags_EnterReturnsTrue))
         {
-            collection->SetName(name);
-            context.GetLevelService().MarkDirty(collection);
+            m_context.GetCollectionEditService().Rename(*collection, name);
         }
         PropertyDrawer::EndRow();
         const Assets::AssetRecord* record = Assets::AssetDatabase::Get().FindRecord(collection->GetAsset());
         ImGui::TextDisabled("%s", Text(EditorText::AssetPath, record ? record->path : std::string(Text(EditorText::NotSavedYet))).c_str());
         ImGui::TextUnformatted(Text(EditorText::CollectionRootCount, collection->GetRoots().size()).c_str());
-        if (context.GetLevelService().IsPlaying() || context.GetLevelObjectEditService().IsEditingLevelObject())
+        if (m_context.GetLevelService().IsPlaying() || m_context.GetLevelObjectEditService().IsEditingLevelObject())
         {
             return;
         }
         ImGui::BeginDisabled(collection->IsUnreadable());
         if (ImGui::Button(Text(EditorText::SetActive)))
         {
-            context.GetLevelService().SetActiveCollection(collection);
+            m_context.GetLevelService().SetActiveCollection(collection);
         }
         ImGui::EndDisabled();
         ImGui::SameLine();
         ImGui::BeginDisabled(level->GetCollections().size() <= 1);
         if (ImGui::Button(Text(EditorText::RemoveFromLevel)))
         {
-            if (collection->IsDirty())
-            {
-                Level::LevelSerializer::SaveCollection(*collection);
-            }
-            level->RemoveCollection(collection);
-            context.GetSelectionService().SelectCollection(nullptr);
-            context.GetLevelService().MarkDirty(level->GetDefaultCollection());
-            context.GetUndoService().GetUndo().Clear();
+            m_context.GetCollectionEditService().Remove(*collection);
         }
         ImGui::EndDisabled();
     }

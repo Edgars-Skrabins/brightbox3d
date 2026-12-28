@@ -133,6 +133,8 @@ Editor automation flags, useful for visual checks: `--select <name>`, `--play`, 
 | `SpriteSheetView`, `TileBrush`, `ObjectBounds` | `Editor/Source/Widgets/SpriteSheetView.h`, `Editor/Source/TileBrush.h`, `Editor/Source/ObjectBounds.h` | Drawing a sheet's frames, tile lines, rectangles and fills, and the bounds of any object |
 | `SampleProjectTests` | `Tests/System/SampleProjectTests.h` | Authoring, building and running a sample project end to end |
 | `TestUtilities` | `Tests/Common/TestUtilities.h` | `MakeTempDirectory`, `TestOutputPath` (reads `BRIGHT_TEST_OUTPUT`), `CreateTestRenderContext`, `Succeeded(result)` (asserts a `Core::Result` and prints its error) |
+| `InspectorEdit` | `Editor/Source/Panels/Inspector/InspectorEdit.h` | Turning a drag or typed value in the Inspector into one undo step |
+| `CollectionEditService` | `Editor/Source/Services/CollectionEditService.h` | Creating, adding, renaming and removing Level Collections with undo |
 
 ## Workflow rules
 

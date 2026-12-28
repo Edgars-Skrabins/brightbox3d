@@ -4,7 +4,6 @@
 #include "EditorApplication.h"
 #include "EditorText.h"
 #include "EditorWindows.h"
-#include "Panels/Inspector/LevelInspector.h"
 #include "Theme.h"
 
 #include <imgui.h>
@@ -18,7 +17,7 @@ namespace BrightBox3D::Editor
         constexpr const char* LockedKey = "locked";
     }
 
-    InspectorPanel::InspectorPanel(EditorApplication& application, int instanceIndex) : EditorPanel(EditorWindow::Inspector, instanceIndex), m_application(application), m_object(application), m_asset(application)
+    InspectorPanel::InspectorPanel(EditorApplication& application, int instanceIndex) : EditorPanel(EditorWindow::Inspector, instanceIndex), m_application(application), m_object(application), m_asset(application), m_level(application.GetContext())
     {
     }
 
@@ -127,10 +126,10 @@ namespace BrightBox3D::Editor
             m_asset.Draw(target.asset);
             break;
         case SelectionFocus::Collection:
-            LevelInspector::DrawCollection(context, target.collection);
+            m_level.DrawCollection(target.collection);
             break;
         case SelectionFocus::Level:
-            LevelInspector::DrawLevel(context);
+            m_level.DrawLevel();
             break;
         default:
             ImGui::TextDisabled("%s", Text(EditorText::SelectObjectOrAsset));

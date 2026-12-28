@@ -458,6 +458,7 @@ namespace BrightBox3D::Editor
             { "AssignTileSetHint", "Assign a Tile Set to the Tilemap in the Inspector.", 0 },
             { "AssignSheetHint", "Assign a Sprite Sheet to the Tile Set.", 0 },
             { "UndoPaintTiles", "Paint Tiles", 0 },
+            { "UndoAddCollection", "Add {}", 1 },
             { "TileAreaTooLarge", "The area is too large to paint at once", 0 },
             { "CreateMenu2DObject", "2D Object", 0 },
             { "SpriteName", "Sprite", 0 },

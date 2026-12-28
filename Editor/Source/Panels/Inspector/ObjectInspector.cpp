@@ -33,12 +33,9 @@ namespace BrightBox3D::Editor
     {
         EditorContext& context = m_application.GetContext();
         uint64_t revision = context.GetUndoService().GetUndo().GetRevision() + context.GetLevelService().GetLevelRevision();
-        if (m_cachedObject != object.GetId() || (!ImGui::IsAnyItemActive() && !m_editInProgress && m_cachedRevision != revision))
+        if (m_edit.NeedsSnapshot(object.GetId(), revision))
         {
-            m_before.SetNull();
-            ObjectEditService::Snapshot(object, m_before);
-            m_cachedObject = object.GetId();
-            m_cachedRevision = revision;
+            ObjectEditService::Snapshot(object, m_edit.GetBefore());
         }
     }
 
@@ -195,30 +192,16 @@ namespace BrightBox3D::Editor
         return changed;
     }
 
-    void ObjectInspector::RecordEdit(LevelObject& object)
-    {
-        m_application.GetContext().GetUndoService().RecordObjectChange(object.GetId(), m_before, Text(EditorText::UndoEditProperty));
-        m_editInProgress = false;
-        m_cachedObject = {};
-    }
-
     void ObjectInspector::TrackEdit(LevelObject& object, bool changed)
     {
+        EditorContext& context = m_application.GetContext();
         if (changed)
         {
-            m_application.GetContext().GetLevelService().MarkDirty(object);
-            if (ImGui::IsAnyItemActive())
-            {
-                m_editInProgress = true;
-            }
-            else
-            {
-                RecordEdit(object);
-            }
+            context.GetLevelService().MarkDirty(object);
         }
-        else if (m_editInProgress && !ImGui::IsAnyItemActive())
+        if (m_edit.Finishes(changed))
         {
-            RecordEdit(object);
+            context.GetUndoService().RecordObjectChange(object.GetId(), m_edit.GetBefore(), Text(EditorText::UndoEditProperty));
         }
     }
 
@@ -254,7 +237,7 @@ namespace BrightBox3D::Editor
         {
             if (m_components.DrawAddComponent(object))
             {
-                m_cachedObject = {};
+                m_edit.Reset();
             }
         }
         else

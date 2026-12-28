@@ -2,6 +2,7 @@
 
 #include "EditorContext.h"
 #include "EditorText.h"
+#include "Services/LevelCommands.h"
 
 namespace BrightBox3D::Editor
 {
@@ -101,6 +102,22 @@ namespace BrightBox3D::Editor
         {
             m_stack.Push(std::move(change));
         }
+    }
+
+    void UndoService::RecordLevelSettingsChange(const Serialization::JsonValue& before)
+    {
+        LevelService& levels = m_context.GetLevelService();
+        Level::Level* level = levels.GetEditLevel();
+        if (levels.IsPlaying() || !level || before == level->GetSettings())
+        {
+            return;
+        }
+        auto beforeDocument = std::make_shared<Serialization::JsonDocument>();
+        beforeDocument->CopyFrom(before, beforeDocument->GetAllocator());
+        auto afterDocument = std::make_shared<Serialization::JsonDocument>();
+        afterDocument->CopyFrom(level->GetSettings(), afterDocument->GetAllocator());
+        m_stack.Push(std::make_unique<LevelSettingsCommand>(beforeDocument, afterDocument));
+        levels.MarkDirty(level->GetDefaultCollection());
     }
 
     void UndoService::RecordAppliedOverrides(const Core::Guid& asset, const std::string& sourceBefore, const std::string& sourceAfter, const Core::Guid& instance, const Serialization::JsonValue& instanceBefore)

@@ -4,6 +4,7 @@
 #include "Reflection/GameCall.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <mutex>
 
 namespace BrightBox3D::Level
@@ -87,11 +88,12 @@ namespace BrightBox3D::Level
         }
     }
 
-    LevelCollection* Level::AddCollection(const std::string& name, const Core::Guid& asset)
+    LevelCollection* Level::AddCollection(const std::string& name, const Core::Guid& asset, std::optional<size_t> position)
     {
-        m_collections.push_back(std::make_unique<LevelCollection>(*this, name, asset));
+        size_t index = std::min(position.value_or(m_collections.size()), m_collections.size());
+        auto added = m_collections.insert(m_collections.begin() + static_cast<std::ptrdiff_t>(index), std::make_unique<LevelCollection>(*this, name, asset));
         MarkHierarchyChanged();
-        return m_collections.back().get();
+        return added->get();
     }
 
     void Level::RemoveCollection(LevelCollection* collection)

@@ -2,6 +2,7 @@
 
 #include "Core/Guid.h"
 #include "Panels/Inspector/ComponentInspector.h"
+#include "Panels/Inspector/InspectorEdit.h"
 #include "Serialization/Json.h"
 
 #include <cstdint>
@@ -30,13 +31,9 @@ namespace BrightBox3D::Editor
         bool DrawObjectProperties(Level::LevelObject& object);
         bool DrawComponents(Level::LevelObject& object, ComponentEditing editing);
         void TrackEdit(Level::LevelObject& object, bool changed);
-        void RecordEdit(Level::LevelObject& object);
 
         EditorApplication& m_application;
         ComponentInspector m_components;
-        Core::Guid m_cachedObject;
-        uint64_t m_cachedRevision = 0;
-        Serialization::JsonDocument m_before;
-        bool m_editInProgress = false;
+        InspectorEdit m_edit;
     };
 }

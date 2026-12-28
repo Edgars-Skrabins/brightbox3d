@@ -511,3 +511,7 @@ Decisions made during implementation that the earlier sections did not pin down.
 - FBX geometry transforms are applied to the vertices, meshes used with different materials are imported once per material set, and a model with a single node keeps that node's transform when placed.
 - A dynamic `Rigidbody` whose colliders are all triggers moves under gravity but collides with nothing.
 - `UnloadCollection` cancels a load that has not finished; its callbacks receive `nullptr`.
+
+### 17.17 Editing, shadows and startup fixes
+
+- Gameplay settings and creating, adding, renaming and removing a `LevelCollection` can be undone. Undoing the creation of a collection keeps its file. One drag in the Inspector is one undo step (`InspectorEdit`).

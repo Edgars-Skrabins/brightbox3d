@@ -461,6 +461,7 @@ namespace BrightBox3D::Editor
         AssignTileSetHint,
         AssignSheetHint,
         UndoPaintTiles,
+        UndoAddCollection,
         TileAreaTooLarge,
         CreateMenu2DObject,
         SpriteName,

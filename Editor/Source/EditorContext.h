@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Services/AssetCreationService.h"
+#include "Services/CollectionEditService.h"
 #include "Services/LevelObjectEditService.h"
 #include "Services/LevelService.h"
 #include "Services/ObjectEditService.h"
@@ -32,6 +33,7 @@ namespace BrightBox3D::Editor
         const LevelObjectEditService& GetLevelObjectEditService() const { return m_levelObjectEditing; }
         AssetCreationService& GetAssetCreationService() { return m_assetCreation; }
         ObjectEditService& GetObjectEditService() { return m_objectEditing; }
+        CollectionEditService& GetCollectionEditService() { return m_collectionEditing; }
         ScriptLibrary& GetScriptLibrary() { return m_scripts; }
         RecoveryService& GetRecoveryService() { return m_recovery; }
 
@@ -43,6 +45,7 @@ namespace BrightBox3D::Editor
         LevelObjectEditService m_levelObjectEditing;
         AssetCreationService m_assetCreation;
         ObjectEditService m_objectEditing;
+        CollectionEditService m_collectionEditing;
         ScriptLibrary m_scripts;
         RecoveryService m_recovery;
     };
