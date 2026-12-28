@@ -71,14 +71,17 @@ namespace BrightBox3D::Core
                 return wide;
             }
             std::wstring quoted = L"\"";
+            size_t backslashes = 0;
             for (wchar_t c : wide)
             {
                 if (c == L'"')
                 {
-                    quoted += L'\\';
+                    quoted.append(backslashes + 1, L'\\');
                 }
+                backslashes = c == L'\\' ? backslashes + 1 : 0;
                 quoted += c;
             }
+            quoted.append(backslashes, L'\\');
             quoted += L"\"";
             return quoted;
         }

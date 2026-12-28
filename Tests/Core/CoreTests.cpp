@@ -158,6 +158,18 @@ TEST(ProcessTests, GivenEnvironmentReplacesTheInheritedOne)
     EXPECT_EQ(replaced.output.find("TEMP="), std::string::npos) << replaced.output;
 }
 
+#if defined(_WIN32)
+TEST(ProcessTests, QuotedArgumentsKeepTrailingBackslashes)
+{
+    std::filesystem::path script = BrightBox3D::Tests::MakeTempDirectory("Arguments") / "Count.ps1";
+    ASSERT_TRUE(FileSystem::WriteText(script, "Write-Output \"$($args.Count) $($args[0])\""));
+    ProcessResult result = Process::Run({ "powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script.string(), "C:\\My Folder\\", "second" });
+    EXPECT_EQ(result.exitCode, 0) << result.output;
+    EXPECT_EQ(Trim(result.output), "2 C:\\My Folder\\");
+    std::filesystem::remove_all(script.parent_path());
+}
+#endif
+
 #if !defined(_WIN32)
 TEST(ProcessTests, CapturesOutputAndExitCode)
 {
