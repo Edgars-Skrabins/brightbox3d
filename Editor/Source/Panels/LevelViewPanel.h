@@ -4,6 +4,7 @@
 #include "EditorCamera.h"
 #include "Math/Geometry.h"
 #include "Panels/EditorPanel.h"
+#include "Panels/LevelView/GizmoEdit.h"
 #include "Panels/LevelView/TilePainter.h"
 #include "Rendering/RenderView.h"
 #include "RHI/Resources.h"
@@ -70,10 +71,8 @@ namespace BrightBox3D::Editor
         GizmoOperation m_gizmoOperation = GizmoOperation::Translate;
         bool m_gizmoLocal = false;
         bool m_snapping = false;
-        bool m_gizmoActive = false;
+        GizmoEdit m_gizmoEdit;
         bool m_iconHovered = false;
-        Serialization::JsonDocument m_gizmoBefore;
-        Core::Guid m_gizmoObject;
         Math::Vector3 m_lastSpawnPoint;
     };
 }

@@ -5,6 +5,10 @@
 #include "Core/Log.h"
 #include "EditorContext.h"
 
+#include <algorithm>
+#include <iterator>
+#include <unordered_set>
+
 namespace BrightBox3D::Editor
 {
     ObjectLocation LocateObject(EditorContext& context, const Level::LevelObject& object, LocationSnapshot snapshot)
@@ -14,6 +18,9 @@ namespace BrightBox3D::Editor
         location.parent = object.GetParent() ? object.GetParent()->GetId() : Core::Guid{};
         location.collection = context.GetLevelService().GetCollectionIndex(object.GetCollection());
         location.sibling = object.GetSiblingIndex();
+        location.position = object.GetTransform().GetLocalPosition();
+        location.rotation = object.GetTransform().GetLocalRotation();
+        location.scale = object.GetTransform().GetLocalScale();
         if (snapshot == LocationSnapshot::Capture)
         {
             location.snapshot = std::make_shared<Serialization::JsonDocument>();
@@ -93,12 +100,23 @@ namespace BrightBox3D::Editor
 
     void ExistenceCommand::Restore(EditorContext& context)
     {
+        std::vector<const ObjectLocation*> bySibling;
+        std::ranges::transform(m_objects, std::back_inserter(bySibling), [](const ObjectLocation& location) { return &location; });
+        std::ranges::stable_sort(bySibling, {}, &ObjectLocation::sibling);
+        std::unordered_set<Core::Guid> restored;
+        for (const ObjectLocation* location : bySibling)
+        {
+            if (Level::LevelObject* object = context.GetObjectEditService().RestoreSnapshot(*location->snapshot, location->parent, location->collection, location->sibling))
+            {
+                restored.insert(object->GetId());
+            }
+        }
         context.GetSelectionService().ClearSelection();
         for (const ObjectLocation& location : m_objects)
         {
-            if (Level::LevelObject* object = context.GetObjectEditService().RestoreSnapshot(*location.snapshot, location.parent, location.collection, location.sibling))
+            if (restored.count(location.id))
             {
-                context.GetSelectionService().Select(object->GetId(), SelectionMode::Toggle);
+                context.GetSelectionService().Select(location.id, SelectionMode::Toggle);
             }
         }
         context.GetLevelService().BumpLevelRevision();
@@ -117,13 +135,16 @@ namespace BrightBox3D::Editor
         Level::LevelObject* parent = location.parent.IsValid() ? level->FindObject(location.parent) : nullptr;
         if (parent)
         {
-            object->SetParent(parent, Level::ParentTransform::KeepWorld, location.sibling);
+            object->SetParent(parent, Level::ParentTransform::KeepLocal, location.sibling);
         }
         else
         {
-            object->SetParent(nullptr, Level::ParentTransform::KeepWorld);
+            object->SetParent(nullptr, Level::ParentTransform::KeepLocal);
             level->SetRootCollection(*object, levels.GetCollectionByIndex(location.collection), location.sibling);
         }
+        object->GetTransform().SetLocalPosition(location.position);
+        object->GetTransform().SetLocalRotation(location.rotation);
+        object->GetTransform().SetLocalScale(location.scale);
         levels.MarkDirty(*object);
         levels.BumpLevelRevision();
     }

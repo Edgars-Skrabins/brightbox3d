@@ -265,9 +265,12 @@ namespace BrightBox3D::Editor
         ImGuizmo::SetOrthographic(m_camera.IsFlat());
         ImGuizmo::SetDrawlist();
         ImGuizmo::SetRect(origin.x, origin.y, size.x, size.y);
+        if (!m_gizmoEdit.IsEditing(object))
+        {
+            m_gizmoEdit.Finish(context);
+        }
         if (!object)
         {
-            m_gizmoActive = false;
             return;
         }
         if (context.GetObjectEditService().IsInstanceChild(*object) && !context.GetLevelObjectEditService().IsEditingLevelObject())
@@ -282,24 +285,17 @@ namespace BrightBox3D::Editor
         bool snap = m_snapping != ImGui::GetIO().KeyCtrl;
         bool changed = ImGuizmo::Manipulate(view.Data(), projection.Data(), operation, mode, &world.m[0][0], nullptr, snap ? snapValues : nullptr);
         bool using_ = ImGuizmo::IsUsing();
-        if (using_ && !m_gizmoActive)
+        if (using_ && !m_gizmoEdit.IsActive())
         {
-            m_gizmoActive = true;
-            m_gizmoObject = object->GetId();
-            m_gizmoBefore.SetNull();
-            ObjectEditService::Snapshot(*object, m_gizmoBefore);
+            m_gizmoEdit.Begin(*object);
         }
         if (changed)
         {
             object->GetTransform().SetWorldMatrix(world);
         }
-        if (!using_ && m_gizmoActive)
+        if (!using_)
         {
-            m_gizmoActive = false;
-            if (!context.GetLevelService().IsPlaying())
-            {
-                context.GetUndoService().RecordObjectChange(m_gizmoObject, m_gizmoBefore, Text(EditorText::UndoTransform));
-            }
+            m_gizmoEdit.Finish(context);
         }
     }
 

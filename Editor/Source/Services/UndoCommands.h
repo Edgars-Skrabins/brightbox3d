@@ -2,6 +2,8 @@
 
 #include "Core/Guid.h"
 #include "EditorText.h"
+#include "Math/Quaternion.h"
+#include "Math/Vector3.h"
 #include "Serialization/Json.h"
 #include "UndoStack.h"
 
@@ -35,6 +37,9 @@ namespace BrightBox3D::Editor
         Core::Guid parent;
         std::optional<size_t> collection;
         size_t sibling = 0;
+        Math::Vector3 position;
+        Math::Quaternion rotation;
+        Math::Vector3 scale{ 1.0f, 1.0f, 1.0f };
         std::shared_ptr<Serialization::JsonDocument> snapshot;
     };
 

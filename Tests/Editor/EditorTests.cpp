@@ -9,6 +9,7 @@
 #include "Level/LevelSerializer.h"
 #include "Level/LevelTestTypes.h"
 #include "Panels/Assets/AssetActions.h"
+#include "Panels/LevelView/GizmoEdit.h"
 #include "PlaySession.h"
 #include "Reflection/TypeRegistry.h"
 #include "Rendering/BuiltinAssets.h"
@@ -971,6 +972,103 @@ TEST_F(ProjectFixture, AssetThatCannotBeTrashedKeepsItsMeta)
     ASSERT_FALSE(deleted);
     EXPECT_EQ(deleted.GetError().GetId(), Core::EngineText::TrashFailed);
     EXPECT_TRUE(std::filesystem::exists(m_root / "Assets" / "Style.css.meta"));
+}
+
+TEST_F(ProjectFixture, UndoingAChangeToAnInstanceChildKeepsItPartOfTheInstance)
+{
+    Editor::LevelService& levels = m_context.GetLevelService();
+    Editor::ObjectEditService& objects = m_context.GetObjectEditService();
+    LevelObject* tower = objects.CreateObject(LevelObject::StaticType(), "Tower");
+    Core::Guid towerId = tower->GetId();
+    objects.CreateObject(LevelObject::StaticType(), "Barrel", tower);
+    ASSERT_TRUE(m_context.GetAssetCreationService().CreateVariantAsset(*levels.GetEditLevel()->FindObject(towerId), "").IsValid());
+    LevelObject* barrel = levels.GetEditLevel()->FindObject(towerId)->GetChildren()[0];
+    Core::Guid barrelId = barrel->GetId();
+    Core::Guid sourceId = barrel->GetLink().sourceId;
+    Serialization::JsonDocument before;
+    Editor::ObjectEditService::Snapshot(*barrel, before);
+    barrel->SetName("Changed");
+    m_context.GetUndoService().RecordObjectChange(barrelId, before, "Rename");
+    m_context.GetUndoService().Undo();
+
+    barrel = levels.GetEditLevel()->FindObject(barrelId);
+    ASSERT_NE(barrel, nullptr);
+    EXPECT_EQ(barrel->GetName(), "Barrel");
+    EXPECT_EQ(barrel->GetLink().sourceId, sourceId);
+    EXPECT_EQ(barrel->GetLinkRoot(), levels.GetEditLevel()->FindObject(towerId));
+    Core::Guid asset = levels.GetEditLevel()->GetAsset();
+    ASSERT_TRUE(levels.SaveLevel());
+    ASSERT_TRUE(levels.OpenLevel(asset));
+    ASSERT_EQ(levels.GetEditLevel()->FindObject(towerId)->GetChildren().size(), 1u);
+    EXPECT_EQ(levels.GetEditLevel()->FindObject(towerId)->GetChildren()[0]->GetId(), barrelId);
+}
+
+TEST_F(ProjectFixture, UndoingADeletionRestoresTheOrderOfSiblings)
+{
+    Editor::ObjectEditService& objects = m_context.GetObjectEditService();
+    Level::Level* level = m_context.GetLevelService().GetEditLevel();
+    LevelObject* group = objects.CreateObject(LevelObject::StaticType(), "Group");
+    Core::Guid groupId = group->GetId();
+    std::vector<Core::Guid> before;
+    for (const char* name : { "A", "B", "C", "D" })
+    {
+        before.push_back(objects.CreateObject(LevelObject::StaticType(), name, group)->GetId());
+    }
+    Editor::SelectionService& selection = m_context.GetSelectionService();
+    selection.SetSelection({ before[2], before[0], before[1] });
+    objects.DeleteSelection();
+    ASSERT_EQ(level->FindObject(groupId)->GetChildren().size(), 1u);
+    m_context.GetUndoService().Undo();
+    std::vector<Core::Guid> after;
+    for (const LevelObject* child : level->FindObject(groupId)->GetChildren())
+    {
+        after.push_back(child->GetId());
+    }
+    EXPECT_EQ(after, before);
+}
+
+TEST_F(ProjectFixture, UndoingAReparentRestoresTheExactLocalTransform)
+{
+    Editor::ObjectEditService& objects = m_context.GetObjectEditService();
+    Level::Level* level = m_context.GetLevelService().GetEditLevel();
+    LevelObject* parent = objects.CreateObject(LevelObject::StaticType(), "Parent");
+    parent->GetTransform().SetLocalScale({ 3.0f, 0.5f, 2.0f });
+    LevelObject* child = objects.CreateObject(LevelObject::StaticType(), "Child", parent);
+    child->GetTransform().SetLocalPosition({ 1.0f, 2.0f, 3.0f });
+    child->GetTransform().SetLocalRotation(Math::Quaternion::Euler(30.0f, 45.0f, 10.0f));
+    child->GetTransform().SetLocalScale({ 1.0f, 2.0f, 1.0f });
+    Math::Vector3 position = child->GetTransform().GetLocalPosition();
+    Math::Vector3 scale = child->GetTransform().GetLocalScale();
+    Core::Guid childId = child->GetId();
+    objects.Reparent(*child, nullptr, nullptr, std::nullopt);
+    m_context.GetUndoService().Undo();
+    child = level->FindObject(childId);
+    ASSERT_NE(child->GetParent(), nullptr);
+    EXPECT_EQ(child->GetTransform().GetLocalPosition(), position);
+    EXPECT_EQ(child->GetTransform().GetLocalScale(), scale);
+}
+
+TEST_F(ProjectFixture, AGizmoDragIsRecordedEvenWhenItsObjectIsDeselected)
+{
+    Editor::ObjectEditService& objects = m_context.GetObjectEditService();
+    Level::Level* level = m_context.GetLevelService().GetEditLevel();
+    LevelObject* object = objects.CreateObject(LevelObject::StaticType(), "Dragged");
+    Core::Guid id = object->GetId();
+    LevelObject* other = objects.CreateObject(LevelObject::StaticType(), "Other");
+    Editor::GizmoEdit edit;
+    EXPECT_FALSE(edit.IsEditing(object));
+    edit.Begin(*object);
+    EXPECT_TRUE(edit.IsEditing(object));
+    EXPECT_FALSE(edit.IsEditing(other));
+    EXPECT_FALSE(edit.IsEditing(nullptr));
+    object->GetTransform().SetLocalPosition({ 5.0f, 0.0f, 0.0f });
+    m_context.GetSelectionService().ClearSelection();
+    edit.Finish(m_context);
+    EXPECT_FALSE(edit.IsActive());
+    edit.Finish(m_context);
+    m_context.GetUndoService().Undo();
+    ASSERT_NE(level->FindObject(id), nullptr);
+    EXPECT_EQ(level->FindObject(id)->GetTransform().GetLocalPosition(), Math::Vector3());
 }
 
 TEST_F(ProjectFixture, ScriptsThatComeBackRestoreTheirObjects)

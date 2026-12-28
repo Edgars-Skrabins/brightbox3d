@@ -28,6 +28,7 @@ namespace BrightBox3D::Editor
 
     namespace
     {
+        constexpr char SourceLinksKey[] = "$sourceLinks";
         constexpr float DirectionalLightIntensity = 2.5f;
         constexpr float LocalLightIntensity = 10.0f;
         constexpr Math::Vector3 DirectionalLightAngles{ 50.0f, -30.0f, 0.0f };
@@ -47,11 +48,52 @@ namespace BrightBox3D::Editor
             }
             return EditorText::PointLight;
         }
+
+        bool IsInSubtree(const LevelObject& object, const LevelObject& root)
+        {
+            return &object == &root || object.IsDescendantOf(&root);
+        }
+
+        void WriteSourceLinks(const LevelObject& object, const LevelObject& root, JsonValue& links, Serialization::JsonAllocator& allocator)
+        {
+            const Level::LevelObjectLink& link = object.GetLink();
+            const LevelObject* linkRoot = object.GetLinkRoot();
+            if (!link.isRoot && link.sourceId.IsValid() && !(linkRoot && IsInSubtree(*linkRoot, root)))
+            {
+                Serialization::SetMember(links, object.GetId().ToString().c_str(), Serialization::MakeString(link.sourceId.ToString(), allocator), allocator);
+            }
+            for (const LevelObject* child : object.GetChildren())
+            {
+                WriteSourceLinks(*child, root, links, allocator);
+            }
+        }
+
+        void ReadSourceLinks(Level::Level& level, const JsonValue& snapshot)
+        {
+            const JsonValue* links = Serialization::FindMember(snapshot, SourceLinksKey);
+            if (!links || !links->IsObject())
+            {
+                return;
+            }
+            for (auto entry = links->MemberBegin(); entry != links->MemberEnd(); ++entry)
+            {
+                if (LevelObject* object = level.FindObject(Core::Guid::Parse(entry->name.GetString())))
+                {
+                    object->SetLink({ {}, Core::Guid::Parse(entry->value.GetString()), false });
+                }
+            }
+        }
     }
 
     void ObjectEditService::Snapshot(const LevelObject& object, JsonDocument& document)
     {
         LevelSerializer::WriteObject(object, document, document.GetAllocator(), Level::LinkWriting::Preserve);
+        JsonValue links(rapidjson::kObjectType);
+        WriteSourceLinks(object, object, links, document.GetAllocator());
+        if (!links.ObjectEmpty())
+        {
+            Serialization::SetMember(document, SourceLinksKey, std::move(links), document.GetAllocator());
+        }
     }
 
     LevelObject* ObjectEditService::RestoreSnapshot(const JsonValue& snapshot, const Core::Guid& parentId, std::optional<size_t> collectionIndex, size_t siblingIndex)
@@ -68,9 +110,13 @@ namespace BrightBox3D::Editor
         }
         LevelObject* parent = parentId.IsValid() ? level->FindObject(parentId) : nullptr;
         LevelCollection* collection = m_context.GetLevelService().GetCollectionByIndex(collectionIndex);
-        LevelObject* restored = LevelSerializer::ReadObject(*level, collection, parent, snapshot, Level::Initialization::Immediate);
+        JsonDocument node;
+        node.CopyFrom(snapshot, node.GetAllocator());
+        node.RemoveMember(SourceLinksKey);
+        LevelObject* restored = LevelSerializer::ReadObject(*level, collection, parent, node, Level::Initialization::Immediate);
         if (restored)
         {
+            ReadSourceLinks(*level, snapshot);
             restored->SetSiblingIndex(siblingIndex);
             m_context.GetLevelService().MarkDirty(*restored);
         }
@@ -357,7 +403,7 @@ namespace BrightBox3D::Editor
         for (LevelObject* object : GetSelectedRoots())
         {
             JsonDocument snapshot;
-            Snapshot(*object, snapshot);
+            LevelSerializer::WriteObject(*object, snapshot, snapshot.GetAllocator(), Level::LinkWriting::Preserve);
             LevelObject* copy = LevelSerializer::InstantiateNode(*level, snapshot, object->GetCollection(), object->GetParent(), Level::Initialization::Immediate);
             if (copy)
             {
