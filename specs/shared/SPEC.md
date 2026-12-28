@@ -405,8 +405,7 @@ Decisions made during implementation that the earlier sections did not pin down.
 
 ### 17.6 Verification status
 
-- Everything is built and tested on macOS/Metal (unit, rendering, editor, hot reload and end-to-end packaging tests).
-- The DirectX 11 backend and Windows-specific code (file watcher, process launching, DLL loading) are written but have not been compiled or run.
+- `.github/workflows/ci.yml` builds the engine and runs `BrightTests` on Windows/DX11 and macOS/Metal for every push to `main` and every pull request.
 
 ### 17.7 Architecture (spec 0002)
 
@@ -420,6 +419,7 @@ Decisions made during implementation that the earlier sections did not pin down.
 - Game code compiles with Ninja (built with the editor) so saves right after a build are always picked up. A compile can be cancelled; the module is built into `Binaries/Staging` and copied into place only after success.
 - The editor finds the tools itself (`Toolchain`), in the background: CMake next to the editor, on `PATH` or from Visual Studio, and the compiler with `vswhere` and `vcvars64` on Windows or `xcrun` on macOS. Without a compiler the toolbar links to the download, and everything except compiling works.
 - `cmake/EnginePackage.cmake` installs a portable engine folder (component `BrightEngine`). Its `BrightBox3DSDK.cmake` finds everything relative to itself. On Windows it includes the C++ runtime libraries, and Build Game copies them into the game, together with `ThirdPartyLicenses.txt`. A new library must be added to `cmake/ThirdPartyLicenses.cmake`.
+- `.github/workflows/ci.yml` builds and tests every push to `main` and every pull request.
 - Pushing a tag `v<EngineVersion>` runs `.github/workflows/release.yml`, which builds, tests and packages the engine on Windows and creates a draft release.
 - Without a graphics card, DirectX 11 falls back to the Windows software renderer (WARP).
 - `Binaries/` and the compile cache record the engine version (`EngineStamp`). Game code from another version is not loaded, played or built until it is compiled again. The compile cache is also discarded when the project, engine, CMake or compiler has moved (`CompileCache`).
