@@ -31,6 +31,12 @@ namespace BrightBox3D::Core
             return available;
         }
 
+        const void* EngineImage()
+        {
+            Dl_info info{};
+            return dladdr(reinterpret_cast<const void*>(&FindSourceLocations), &info) ? info.dli_fbase : nullptr;
+        }
+
         std::string ToHex(uintptr_t address)
         {
             return std::format("{:#x}", address);
@@ -59,9 +65,10 @@ namespace BrightBox3D::Core
                 {
                     return;
                 }
-                if (std::regex_match(line, match, pattern))
+                int number = std::regex_match(line, match, pattern) ? std::stoi(match[3].str()) : 0;
+                if (number > 0)
                 {
-                    locations[index] = { match[1].str(), match[2].str(), std::stoi(match[3].str()) };
+                    locations[index] = { match[1].str(), match[2].str(), number };
                 }
             }
         }
@@ -71,6 +78,7 @@ namespace BrightBox3D::Core
     {
         std::vector<SourceLocation> locations(frames.size());
         std::map<std::string, Image> images;
+        const void* engine = EngineImage();
         for (size_t index = 0; index < frames.size(); ++index)
         {
             Dl_info info{};
@@ -80,7 +88,7 @@ namespace BrightBox3D::Core
             }
             locations[index].function = info.dli_sname ? info.dli_sname : "";
             std::error_code error;
-            if (info.dli_fname && std::filesystem::exists(info.dli_fname, error))
+            if (info.dli_fname && info.dli_fbase != engine && std::filesystem::exists(info.dli_fname, error))
             {
                 Image& image = images[info.dli_fname];
                 image.base = reinterpret_cast<uintptr_t>(info.dli_fbase);

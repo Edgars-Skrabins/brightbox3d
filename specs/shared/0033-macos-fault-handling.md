@@ -21,7 +21,9 @@ A crash in game code is contained every time on macOS, with the right name and t
 - An invalid access inside the thread's stack or the 1 MB below it is a stack overflow.
 - `FaultGuardApple` installs a terminate handler and defines `__cxa_pure_virtual`. Both raise their own `FaultKind`.
 - `SymbolLookupApple` asks `atos` for files and lines when the developer tools are installed. Game code can only be compiled with them. `xcode-select -p` is asked first, because `atos` opens an installer without them.
+- Frames of the engine library keep only their function name, because reading its debug data takes seconds and errors only point to game code.
 - `GameErrors` looks up source lines only when a source root is set, so shipped games never start `atos`.
+- CI prints the macOS crash report when the test program ends unexpectedly.
 - Apple processors do not fault when an integer is divided by zero, so there is nothing to contain.
 
 ## 4. Tests
