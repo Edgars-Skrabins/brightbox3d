@@ -91,7 +91,10 @@ namespace BrightBox3D::Editor
             ImGui::SameLine();
             if (ImGui::SmallButton(Text(linkedToTemplate ? EditorText::ApplyToTemplate : EditorText::ApplyAll)))
             {
-                LevelSerializer::ApplyAllToAsset(*linkRoot);
+                context.GetObjectEditService().ApplyAllToAsset(*linkRoot);
+                ImGui::EndChild();
+                ImGui::PopStyleColor();
+                return true;
             }
             ImGui::SameLine();
             if (ImGui::SmallButton(Text(linkedToTemplate ? EditorText::RevertToTemplate : EditorText::RevertAll)))
@@ -159,7 +162,7 @@ namespace BrightBox3D::Editor
         }
         if (object.IsLinked() && !context.GetLevelObjectEditService().IsEditingLevelObject())
         {
-            AddOverrideHandlers(options, context, object, nullptr);
+            m_components.AddOverrideHandlers(options, object, nullptr);
         }
         ImGui::Indent(ScaledMetric(EditorMetric::PropertyIndent));
         if (hasStopped)
@@ -262,5 +265,6 @@ namespace BrightBox3D::Editor
         {
             TrackEdit(object, changed);
         }
+        m_components.RunRequestedApply();
     }
 }

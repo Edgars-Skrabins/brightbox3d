@@ -1,6 +1,7 @@
 #include "Services/ObjectEditService.h"
 
 #include "Assets/AssetDatabase.h"
+#include "Core/FileSystem.h"
 #include "Core/Log.h"
 #include "EditorContext.h"
 #include "EditorText.h"
@@ -75,6 +76,42 @@ namespace BrightBox3D::Editor
         }
         m_context.GetLevelService().BumpLevelRevision();
         return restored;
+    }
+
+    bool ObjectEditService::ApplyPropertyToAsset(LevelObject& object, Level::LevelObjectComponent* component, const std::string& property)
+    {
+        LevelObject* linkRoot = object.GetLinkRoot();
+        return linkRoot && ApplyUndoably(*linkRoot, [&] { return LevelSerializer::ApplyPropertyToAsset(object, component, property); });
+    }
+
+    bool ObjectEditService::ApplyAllToAsset(LevelObject& linkRoot)
+    {
+        return ApplyUndoably(linkRoot, [&] { return LevelSerializer::ApplyAllToAsset(linkRoot); });
+    }
+
+    bool ObjectEditService::ApplyUndoably(LevelObject& linkRoot, const std::function<bool()>& apply)
+    {
+        Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
+        Core::Guid asset = linkRoot.GetLink().asset;
+        Core::Guid instance = linkRoot.GetId();
+        const Assets::AssetRecord* record = database.FindRecord(asset);
+        if (!record)
+        {
+            return false;
+        }
+        std::filesystem::path source = database.GetAbsolutePath(*record);
+        std::optional<std::string> sourceBefore = Core::FileSystem::ReadText(source);
+        Serialization::JsonDocument instanceBefore;
+        Snapshot(linkRoot, instanceBefore);
+        if (!sourceBefore || !apply())
+        {
+            return false;
+        }
+        if (std::optional<std::string> sourceAfter = Core::FileSystem::ReadText(source))
+        {
+            m_context.GetUndoService().RecordAppliedOverrides(asset, *sourceBefore, *sourceAfter, instance, instanceBefore);
+        }
+        return true;
     }
 
     LevelObject* ObjectEditService::CreateObject(const Reflection::TypeInfo& type, const std::string& name, LevelObject* parent)

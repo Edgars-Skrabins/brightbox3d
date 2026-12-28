@@ -70,18 +70,18 @@ namespace BrightBox3D::Editor
         }
     }
 
-    void UndoService::RecordObjectChange(const Core::Guid& id, const Serialization::JsonValue& before, const std::string& name)
+    std::unique_ptr<ObjectChangeCommand> UndoService::MakeObjectChange(const Core::Guid& id, const Serialization::JsonValue& before, const std::string& name)
     {
         LevelService& levels = m_context.GetLevelService();
         Level::Level* level = levels.GetEditLevel();
         if (levels.IsPlaying() || !level)
         {
-            return;
+            return nullptr;
         }
         Level::LevelObject* object = level->FindObject(id);
         if (!object)
         {
-            return;
+            return nullptr;
         }
         auto beforeDocument = std::make_shared<Serialization::JsonDocument>();
         beforeDocument->CopyFrom(before, beforeDocument->GetAllocator());
@@ -89,9 +89,25 @@ namespace BrightBox3D::Editor
         ObjectEditService::Snapshot(*object, *afterDocument);
         if (*beforeDocument == *afterDocument)
         {
-            return;
+            return nullptr;
         }
-        m_stack.Push(std::make_unique<ObjectChangeCommand>(name, LocateObject(m_context, *object, LocationSnapshot::Skip), beforeDocument, afterDocument));
         levels.MarkDirty(*object);
+        return std::make_unique<ObjectChangeCommand>(name, LocateObject(m_context, *object, LocationSnapshot::Skip), beforeDocument, afterDocument);
+    }
+
+    void UndoService::RecordObjectChange(const Core::Guid& id, const Serialization::JsonValue& before, const std::string& name)
+    {
+        if (std::unique_ptr<ObjectChangeCommand> change = MakeObjectChange(id, before, name))
+        {
+            m_stack.Push(std::move(change));
+        }
+    }
+
+    void UndoService::RecordAppliedOverrides(const Core::Guid& asset, const std::string& sourceBefore, const std::string& sourceAfter, const Core::Guid& instance, const Serialization::JsonValue& instanceBefore)
+    {
+        if (!m_context.GetLevelService().IsPlaying() && sourceBefore != sourceAfter)
+        {
+            m_stack.Push(std::make_unique<ApplyOverridesCommand>(asset, sourceBefore, sourceAfter, MakeObjectChange(instance, instanceBefore, Text(EditorText::UndoApplyOverrides))));
+        }
     }
 }

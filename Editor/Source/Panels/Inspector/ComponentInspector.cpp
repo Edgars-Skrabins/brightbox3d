@@ -20,6 +20,7 @@
 #include <misc/cpp/imgui_stdlib.h>
 
 #include <map>
+#include <utility>
 #include <vector>
 
 namespace BrightBox3D::Editor
@@ -53,13 +54,26 @@ namespace BrightBox3D::Editor
         }
     }
 
-    void AddOverrideHandlers(PropertyDrawOptions& options, EditorContext& context, LevelObject& object, LevelObjectComponent* component)
+    ComponentInspector::ComponentInspector(EditorApplication& application) : m_application(application)
     {
+    }
+
+    void ComponentInspector::RunRequestedApply()
+    {
+        if (std::function<void()> apply = std::exchange(m_requestedApply, nullptr))
+        {
+            apply();
+        }
+    }
+
+    void ComponentInspector::AddOverrideHandlers(PropertyDrawOptions& options, LevelObject& object, LevelObjectComponent* component)
+    {
+        EditorContext& context = m_application.GetContext();
         options.isOverridden = [&object, component](const Reflection::PropertyInfo& property)
         {
             return LevelSerializer::IsPropertyOverridden(object, component, property.name);
         };
-        options.onContextAction = [&context, &object, component](const Reflection::PropertyInfo& property, PropertyContextAction action)
+        options.onContextAction = [this, &context, &object, component](const Reflection::PropertyInfo& property, PropertyContextAction action)
         {
             if (action == PropertyContextAction::Revert)
             {
@@ -70,13 +84,9 @@ namespace BrightBox3D::Editor
             }
             else
             {
-                LevelSerializer::ApplyPropertyToAsset(object, component, property.name);
+                m_requestedApply = [&context, &object, component, name = property.name] { context.GetObjectEditService().ApplyPropertyToAsset(object, component, name); };
             }
         };
-    }
-
-    ComponentInspector::ComponentInspector(EditorApplication& application) : m_application(application)
-    {
     }
 
     bool ComponentInspector::DrawContextMenu(LevelObject& object, LevelObjectComponent& component, size_t index, size_t count, ComponentEditing editing, bool& removed)
@@ -140,7 +150,7 @@ namespace BrightBox3D::Editor
         options.level = context.GetLevelService().GetActiveLevel();
         if (object.IsLinked() && !context.GetLevelObjectEditService().IsEditingLevelObject())
         {
-            AddOverrideHandlers(options, context, object, &component);
+            AddOverrideHandlers(options, object, &component);
         }
         if (&component == &object.GetTransform())
         {

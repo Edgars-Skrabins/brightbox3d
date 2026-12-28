@@ -168,6 +168,8 @@ namespace BrightBox3D::Editor
             { "RevertToTemplate", "Revert to Template", 0 },
             { "RevertAll", "Revert All", 0 },
             { "UndoRevertOverrides", "Revert Overrides", 0 },
+            { "UndoApplyOverrides", "Apply Overrides", 0 },
+            { "AssetChangedSinceApply", "'{}' was changed afterwards, so applying the overrides cannot be undone or redone", 1 },
             { "DetachFromTemplate", "Detach from Template", 0 },
             { "Unlink", "Unlink", 0 },
             { "KeepPlayModeChanges", "Keep changes after PlayMode", 0 },

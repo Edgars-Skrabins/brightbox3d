@@ -171,6 +171,8 @@ namespace BrightBox3D::Editor
         RevertToTemplate,
         RevertAll,
         UndoRevertOverrides,
+        UndoApplyOverrides,
+        AssetChangedSinceApply,
         DetachFromTemplate,
         Unlink,
         KeepPlayModeChanges,

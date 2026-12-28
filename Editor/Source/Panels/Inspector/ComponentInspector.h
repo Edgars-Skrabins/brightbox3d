@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include <functional>
 #include <string>
 
 namespace BrightBox3D::Level
@@ -12,7 +13,6 @@ namespace BrightBox3D::Level
 namespace BrightBox3D::Editor
 {
     class EditorApplication;
-    class EditorContext;
     struct PropertyDrawOptions;
 
     enum class ComponentEditing
@@ -21,8 +21,6 @@ namespace BrightBox3D::Editor
         ValuesOnly
     };
 
-    void AddOverrideHandlers(PropertyDrawOptions& options, EditorContext& context, Level::LevelObject& object, Level::LevelObjectComponent* component);
-
     class ComponentInspector
     {
     public:
@@ -30,6 +28,8 @@ namespace BrightBox3D::Editor
 
         bool Draw(Level::LevelObject& object, Level::LevelObjectComponent& component, size_t index, size_t count, ComponentEditing editing);
         bool DrawAddComponent(Level::LevelObject& object);
+        void AddOverrideHandlers(PropertyDrawOptions& options, Level::LevelObject& object, Level::LevelObjectComponent* component);
+        void RunRequestedApply();
 
     private:
         bool DrawContextMenu(Level::LevelObject& object, Level::LevelObjectComponent& component, size_t index, size_t count, ComponentEditing editing, bool& removed);
@@ -38,5 +38,6 @@ namespace BrightBox3D::Editor
 
         EditorApplication& m_application;
         std::string m_filter;
+        std::function<void()> m_requestedApply;
     };
 }

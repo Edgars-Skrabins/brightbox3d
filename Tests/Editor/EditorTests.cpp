@@ -12,6 +12,7 @@
 #include "PlaySession.h"
 #include "Reflection/TypeRegistry.h"
 #include "Rendering/BuiltinAssets.h"
+#include "Rendering/Light.h"
 #include "Runtime/BuildLayout.h"
 #include "Runtime/EngineStamp.h"
 #include "Runtime/ProjectUpgrade.h"
@@ -873,6 +874,40 @@ TEST_F(ProjectFixture, ABuildThatCannotFinishKeepsThePreviousOne)
     EXPECT_EQ(std::distance(std::filesystem::directory_iterator(output.parent_path()), std::filesystem::directory_iterator()), 1);
 }
 #endif
+
+TEST_F(ProjectFixture, ApplyingOverridesToAnAssetCanBeUndone)
+{
+    Level::Level* level = m_context.GetLevelService().GetEditLevel();
+    Editor::ObjectEditService& objects = m_context.GetObjectEditService();
+    LevelObject* lamp = objects.CreateObject(LevelObject::StaticType(), "Lamp");
+    ASSERT_TRUE(objects.AddComponent(*lamp, Rendering::Light::StaticType()));
+    Core::Guid id = lamp->GetId();
+    Core::Guid variant = m_context.GetAssetCreationService().CreateVariantAsset(*lamp, "");
+    Core::Guid otherId = objects.InstantiateLevelObject(variant, { 5.0f, 0.0f, 0.0f })->GetId();
+    auto intensity = [&](const Core::Guid& object) { return level->FindObject(object)->GetComponent<Rendering::Light>()->GetIntensity(); };
+    auto isOverridden = [&] { return Level::LevelSerializer::IsPropertyOverridden(*level->FindObject(id), level->FindObject(id)->GetComponent<Rendering::Light>(), "m_intensity"); };
+    float original = intensity(id);
+
+    level->FindObject(id)->GetComponent<Rendering::Light>()->SetIntensity(9.0f);
+    ASSERT_TRUE(isOverridden());
+    ASSERT_TRUE(objects.ApplyAllToAsset(*level->FindObject(id)));
+    EXPECT_FLOAT_EQ(intensity(otherId), 9.0f);
+    EXPECT_FALSE(isOverridden());
+
+    m_context.GetUndoService().Undo();
+    EXPECT_FLOAT_EQ(intensity(otherId), original);
+    EXPECT_FLOAT_EQ(intensity(id), 9.0f);
+    EXPECT_TRUE(isOverridden());
+
+    m_context.GetUndoService().Redo();
+    EXPECT_FLOAT_EQ(intensity(otherId), 9.0f);
+    EXPECT_FALSE(isOverridden());
+
+    level->FindObject(otherId)->GetComponent<Rendering::Light>()->SetIntensity(4.0f);
+    ASSERT_TRUE(Level::LevelSerializer::ApplyAllToAsset(*level->FindObject(otherId)));
+    m_context.GetUndoService().Undo();
+    EXPECT_FLOAT_EQ(intensity(otherId), 4.0f) << "a later change to the asset must not be overwritten";
+}
 
 TEST_F(ProjectFixture, BuildSavesTheLevelBehindTheObjectEditor)
 {

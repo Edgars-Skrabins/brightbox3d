@@ -58,6 +58,24 @@ namespace BrightBox3D::Editor
         std::shared_ptr<Serialization::JsonDocument> m_after;
     };
 
+    class ApplyOverridesCommand : public UndoCommand
+    {
+    public:
+        ApplyOverridesCommand(const Core::Guid& asset, std::string before, std::string after, std::unique_ptr<ObjectChangeCommand> instance);
+
+        void Undo(EditorContext& context) override;
+        void Redo(EditorContext& context) override;
+        std::string GetName() const override { return Text(EditorText::UndoApplyOverrides); }
+
+    private:
+        bool ReplaceSource(const std::string& expected, const std::string& content) const;
+
+        Core::Guid m_asset;
+        std::string m_before;
+        std::string m_after;
+        std::unique_ptr<ObjectChangeCommand> m_instance;
+    };
+
     class ExistenceCommand : public UndoCommand
     {
     public:

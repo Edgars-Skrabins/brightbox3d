@@ -1,5 +1,8 @@
 #include "Services/UndoCommands.h"
 
+#include "Assets/AssetDatabase.h"
+#include "Core/FileSystem.h"
+#include "Core/Log.h"
 #include "EditorContext.h"
 
 namespace BrightBox3D::Editor
@@ -38,6 +41,39 @@ namespace BrightBox3D::Editor
             sibling = existing->GetSiblingIndex();
         }
         context.GetObjectEditService().RestoreSnapshot(state, parent, collection, sibling);
+    }
+
+    ApplyOverridesCommand::ApplyOverridesCommand(const Core::Guid& asset, std::string before, std::string after, std::unique_ptr<ObjectChangeCommand> instance)
+        : m_asset(asset), m_before(std::move(before)), m_after(std::move(after)), m_instance(std::move(instance))
+    {
+    }
+
+    void ApplyOverridesCommand::Undo(EditorContext& context)
+    {
+        if (ReplaceSource(m_after, m_before) && m_instance)
+        {
+            m_instance->Undo(context);
+        }
+    }
+
+    void ApplyOverridesCommand::Redo(EditorContext& context)
+    {
+        if (ReplaceSource(m_before, m_after) && m_instance)
+        {
+            m_instance->Redo(context);
+        }
+    }
+
+    bool ApplyOverridesCommand::ReplaceSource(const std::string& expected, const std::string& content) const
+    {
+        Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
+        const Assets::AssetRecord* record = database.FindRecord(m_asset);
+        if (!record || Core::FileSystem::ReadText(database.GetAbsolutePath(*record)) != expected)
+        {
+            Core::Log::Warning(Text(EditorText::AssetChangedSinceApply, record ? record->name : m_asset.ToString()));
+            return false;
+        }
+        return database.WriteSourceFile(m_asset, content);
     }
 
     void ExistenceCommand::Remove(EditorContext& context)

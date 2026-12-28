@@ -28,7 +28,8 @@ namespace BrightBox3D::Editor::LevelContentsContextMenu
             }
             if (ImGui::MenuItem(Text(EditorText::ApplyAllOverrides)))
             {
-                Level::LevelSerializer::ApplyAllToAsset(object);
+                context.GetObjectEditService().ApplyAllToAsset(object);
+                return;
             }
             if (ImGui::MenuItem(Text(EditorText::RevertAllOverrides)))
             {

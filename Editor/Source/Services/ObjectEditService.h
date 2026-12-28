@@ -6,6 +6,7 @@
 #include "Rendering/Light.h"
 #include "Serialization/Json.h"
 
+#include <functional>
 #include <optional>
 #include <string>
 #include <vector>
@@ -30,6 +31,9 @@ namespace BrightBox3D::Editor
         void DuplicateSelection();
         void Reparent(Level::LevelObject& object, Level::LevelObject* parent, Level::LevelCollection* collection, std::optional<size_t> siblingPosition);
 
+        bool ApplyPropertyToAsset(Level::LevelObject& object, Level::LevelObjectComponent* component, const std::string& property);
+        bool ApplyAllToAsset(Level::LevelObject& linkRoot);
+
         bool IsInstanceChild(const Level::LevelObject& object) const;
 
         static void Snapshot(const Level::LevelObject& object, Serialization::JsonDocument& document);
@@ -39,6 +43,7 @@ namespace BrightBox3D::Editor
         Level::LevelObject* CreateEmpty(const std::string& name, const Math::Vector3& position, Level::LevelObject* parent);
         void FinishCreation(Level::LevelObject& object);
         std::vector<Level::LevelObject*> GetSelectedRoots() const;
+        bool ApplyUndoably(Level::LevelObject& linkRoot, const std::function<bool()>& apply);
 
         EditorContext& m_context;
     };
