@@ -33,9 +33,11 @@ namespace BrightBox3D::Reflection
         WidgetClicked,
         WidgetValueChanged,
         WidgetDestroyed,
+        StreamingFinished,
         Count
     };
 
     const char* GameCallbackName(GameCallback callback);
     bool RunsAfterFailure(GameCallback callback);
+    bool DisablesObjectOnFailure(GameCallback callback);
 }

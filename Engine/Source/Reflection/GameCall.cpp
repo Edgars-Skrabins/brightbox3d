@@ -88,7 +88,10 @@ namespace BrightBox3D::Reflection
 
     void GameCall::Fail(EngineObject& object, GameCallback callback, const std::string& message)
     {
-        object.m_engineState.hasFailed = true;
+        if (DisablesObjectOnFailure(callback))
+        {
+            object.m_engineState.hasFailed = true;
+        }
         ReportException({ &object, nullptr, callback }, message);
     }
 

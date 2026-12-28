@@ -4,11 +4,13 @@
 #include "Level/LevelSerializer.h"
 #include "Level/LevelStreaming.h"
 #include "Level/LevelTestTypes.h"
+#include "Reflection/GameErrors.h"
 
 #include <gtest/gtest.h>
 
 #include <chrono>
 #include <filesystem>
+#include <stdexcept>
 #include <thread>
 
 using namespace BrightBox3D;
@@ -114,4 +116,47 @@ TEST(StreamingTests, ReloadingAnUnloadedCollectionInTheSameFrameKeepsIt)
     level.EndPlay();
     Assets::AssetDatabase::Get().Close();
     std::filesystem::remove_all(root);
+}
+
+TEST(StreamingTests, AThrowingCallbackDoesNotStopLaterLoads)
+{
+    std::filesystem::path root = Tests::MakeTempDirectory("StreamingThrow");
+    Assets::AssetDatabase::Get().Open(root);
+    Level::Level authoring;
+    Serialization::JsonDocument document;
+    Level::LevelSerializer::WriteCollection(*authoring.AddCollection("Hall"), document, document.GetAllocator());
+    Core::Guid first = Assets::AssetDatabase::Get().CreateJsonAsset("First.collection", document);
+    Core::Guid second = Assets::AssetDatabase::Get().CreateJsonAsset("Second.collection", document);
+
+    Level::Level level;
+    level.BeginPlay();
+    Reflection::GameErrors::Take();
+    Reflection::GameErrors::ForgetReported();
+    Level::LevelStreaming* streaming = Level::LevelStreaming::Get(&level);
+    int callbacks = 0;
+    streaming->LoadCollectionAsync(first, [](Level::LevelCollection*) { throw std::runtime_error("callback failed"); });
+    streaming->LoadCollectionAsync(first, [&](Level::LevelCollection*) { ++callbacks; });
+    auto updateUntilLoaded = [&](const Core::Guid& collection)
+    {
+        auto start = std::chrono::steady_clock::now();
+        while (!streaming->IsLoaded(collection) && std::chrono::steady_clock::now() - start < std::chrono::seconds(3))
+        {
+            level.Update(1.0f / 60.0f);
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        }
+        return streaming->IsLoaded(collection);
+    };
+    EXPECT_TRUE(updateUntilLoaded(first));
+    EXPECT_EQ(callbacks, 1);
+    std::vector<Reflection::GameError> errors = Reflection::GameErrors::Take();
+    ASSERT_EQ(errors.size(), 1u);
+    EXPECT_EQ(errors[0].callback, Reflection::GameCallback::StreamingFinished);
+    EXPECT_EQ(errors[0].message, "callback failed");
+
+    streaming->LoadCollectionAsync(second);
+    EXPECT_TRUE(updateUntilLoaded(second));
+    level.EndPlay();
+    Assets::AssetDatabase::Get().Close();
+    std::error_code error;
+    std::filesystem::remove_all(root, error);
 }

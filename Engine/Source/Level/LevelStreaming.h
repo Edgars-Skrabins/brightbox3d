@@ -47,6 +47,7 @@ namespace BrightBox3D::Level
 
         bool IsUnloading(const Core::Guid& collection) const;
         void RemoveUnloaded();
+        void Notify(const Callback& callback, LevelCollection* collection);
         void Complete(Request& request, const Core::Result<std::shared_ptr<LevelCollectionAsset>>& asset);
 
         std::vector<std::unique_ptr<Request>> m_requests;

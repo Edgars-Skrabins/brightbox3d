@@ -7,6 +7,7 @@
 #include "Level/LevelAssets.h"
 #include "Level/LevelFileSchema.h"
 #include "Level/LevelSerializer.h"
+#include "Reflection/GameCall.h"
 
 #include <algorithm>
 #include <chrono>
@@ -75,7 +76,7 @@ namespace BrightBox3D::Level
         {
             if (callback)
             {
-                callback(GetLevel()->FindCollection(collection));
+                Notify(callback, GetLevel()->FindCollection(collection));
             }
             return;
         }
@@ -116,10 +117,15 @@ namespace BrightBox3D::Level
             LevelSerializer::ReadCollection(*GetLevel(), *collection, asset->GetDocument());
             collection->SetDirty(false);
         }
-        for (Callback& callback : request.callbacks)
+        for (const Callback& callback : request.callbacks)
         {
-            callback(collection);
+            Notify(callback, collection);
         }
+    }
+
+    void LevelStreaming::Notify(const Callback& callback, LevelCollection* collection)
+    {
+        Reflection::GameCall::Invoke(*this, Reflection::GameCallback::StreamingFinished, [&] { callback(collection); });
     }
 
     void LevelStreaming::RemoveUnloaded()

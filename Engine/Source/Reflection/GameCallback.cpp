@@ -36,7 +36,8 @@ namespace BrightBox3D::Reflection
             "OnUpdate",
             "OnClicked",
             "OnValueChanged",
-            "OnDestroyed"
+            "OnDestroyed",
+            "LoadAsync callback"
         };
     }
 
@@ -61,5 +62,10 @@ namespace BrightBox3D::Reflection
         default:
             return false;
         }
+    }
+
+    bool DisablesObjectOnFailure(GameCallback callback)
+    {
+        return callback != GameCallback::StreamingFinished;
     }
 }
