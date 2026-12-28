@@ -9,6 +9,12 @@ using Tests::FailureKind;
 
 namespace
 {
+#if defined(__aarch64__)
+    constexpr bool DividingByZeroFaults = false;
+#else
+    constexpr bool DividingByZeroFaults = true;
+#endif
+
     struct FaultCase
     {
         FailureKind failure;
@@ -27,6 +33,10 @@ namespace
 
 TEST_P(FaultGuardTests, ContainsTheFaultEveryTime)
 {
+    if (GetParam().failure == FailureKind::DivisionByZero && !DividingByZeroFaults)
+    {
+        GTEST_SKIP() << "This processor does not fault when an integer is divided by zero";
+    }
     for (int repeat = 0; repeat < 3; ++repeat)
     {
         std::optional<Core::Fault> fault = Core::FaultGuard::Run([] { Tests::Fail(GetParam().failure); });

@@ -217,10 +217,8 @@ TEST_F(GameErrorFixture, FaultInAStepNamesTheInterruptedCall)
     ASSERT_EQ(errors.size(), 1u);
     EXPECT_EQ(errors[0].object.id, id);
     EXPECT_EQ(errors[0].callback, GameCallback::GameUpdate);
-#if defined(_WIN32)
     EXPECT_NE(errors[0].file.find("GameErrorTestTypes.cpp"), std::string::npos) << errors[0].file;
     EXPECT_GT(errors[0].line, 0);
-#endif
     Level::Level::Abandon(*level);
     static_cast<void>(level.release());
 }

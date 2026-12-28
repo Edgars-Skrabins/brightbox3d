@@ -86,7 +86,7 @@ namespace BrightBox3D::Reflection
         }
         error.kind = GameErrorKind::Fault;
         error.message = Core::DescribeFault(fault);
-        std::vector<Core::SourceLocation> locations = Core::FindSourceLocations(fault.frames);
+        std::vector<Core::SourceLocation> locations = root.empty() ? std::vector<Core::SourceLocation>() : Core::FindSourceLocations(fault.frames);
         if (const Core::SourceLocation* location = FindGameSource(locations, root))
         {
             error.file = location->file;
