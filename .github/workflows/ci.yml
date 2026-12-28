@@ -48,3 +48,9 @@ jobs:
 
       - name: Test
         run: ./build/bin/BrightTests
+
+      - name: Crash report
+        if: failure()
+        run: |
+          sleep 15
+          find ~/Library/Logs/DiagnosticReports -name "BrightTests*" -exec cat {} +
