@@ -166,8 +166,10 @@ namespace BrightBox3D::Level
         ExtractEngineObjects(level, isReplaced, batch);
         std::vector<ReplacedObject>& records = batch.objects;
         std::vector<LevelObject*> affected;
+        std::vector<Core::Guid>& order = batch.objectOrder[&level];
         for (const auto& object : level.GetObjects())
         {
+            order.push_back(object->GetId());
             const auto& components = object->GetComponents();
             bool brain = isReplaced(object->GetType());
             bool component = std::any_of(components.begin(), components.end(), [&](const auto& entry) { return isReplaced(entry->GetType()); });
@@ -338,6 +340,10 @@ namespace BrightBox3D::Level
             level.MarkHierarchyChanged();
             levels.insert(&level);
         }
+        for (const auto& [level, order] : batch.objectOrder)
+        {
+            level->RestoreObjectOrder(order);
+        }
         std::unordered_set<const Reflection::EngineObject*> restored;
         for (const PendingReferences& entry : pending)
         {
@@ -354,5 +360,6 @@ namespace BrightBox3D::Level
         }
         batch.objects.clear();
         batch.engineObjects.clear();
+        batch.objectOrder.clear();
     }
 }

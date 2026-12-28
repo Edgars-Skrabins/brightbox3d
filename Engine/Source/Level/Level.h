@@ -255,6 +255,7 @@ namespace BrightBox3D::Level
         std::unique_ptr<LevelObjectComponent> ReleaseComponentForReplacement(LevelObject& object, size_t index);
         void InstallComponentReplacement(LevelObject& object, std::unique_ptr<LevelObjectComponent> component, size_t index);
         std::unique_ptr<Reflection::EngineObject> ReleaseEngineObjectForReplacement(size_t index);
+        void RestoreObjectOrder(const std::vector<Core::Guid>& order);
         void InstallEngineObjectReplacement(std::unique_ptr<Reflection::EngineObject> replacement, size_t index);
         void RemapReferences(const Reflection::ReferenceRemap& remap, const std::unordered_set<const Reflection::EngineObject*>& skip);
         void RemoveEmptyEngineObjects();

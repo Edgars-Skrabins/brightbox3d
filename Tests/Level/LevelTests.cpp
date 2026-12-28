@@ -373,6 +373,25 @@ TEST(ReplacementTests, DestroyedObjectReplacedBeforeUpdateIsRemovedSafely)
     level.EndPlay();
 }
 
+TEST(ReplacementTests, ReplacedObjectsKeepTheirUpdateOrder)
+{
+    RuntimeLevel level;
+    std::vector<Core::Guid> before;
+    LevelObject* parent = nullptr;
+    for (const Reflection::TypeInfo* type : { &TestPlayer::StaticType(), &LevelObject::StaticType(), &TestPlayer::StaticType(), &LevelObject::StaticType() })
+    {
+        parent = *level.CreateObject(*type, nullptr, parent);
+        before.push_back(parent->GetId());
+    }
+    ReplaceTypes(level, { &TestPlayer::StaticType() });
+    std::vector<Core::Guid> after;
+    for (const auto& object : level.GetObjects())
+    {
+        after.push_back(object->GetId());
+    }
+    EXPECT_EQ(after, before);
+}
+
 TEST(ReplacementTests, DestroyedComponentReplacedBeforeUpdateIsRemovedSafely)
 {
     RuntimeLevel level;

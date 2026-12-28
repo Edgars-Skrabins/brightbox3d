@@ -3,6 +3,7 @@
 #include "Reflection/GameCall.h"
 
 #include <algorithm>
+#include <unordered_map>
 
 namespace BrightBox3D::Level
 {
@@ -128,6 +129,20 @@ namespace BrightBox3D::Level
         m_index[raw->GetId()] = raw;
         m_objects.push_back(std::move(replacement));
         MarkHierarchyChanged();
+    }
+
+    void Level::RestoreObjectOrder(const std::vector<Core::Guid>& order)
+    {
+        std::unordered_map<Core::Guid, size_t> positions;
+        for (const Core::Guid& id : order)
+        {
+            positions.emplace(id, positions.size());
+        }
+        std::ranges::stable_sort(m_objects, {}, [&](const std::unique_ptr<LevelObject>& object)
+        {
+            auto it = positions.find(object->GetId());
+            return it == positions.end() ? positions.size() : it->second;
+        });
     }
 
     std::unique_ptr<LevelObjectComponent> Level::ReleaseComponentForReplacement(LevelObject& object, size_t index)
