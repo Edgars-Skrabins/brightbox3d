@@ -92,11 +92,11 @@ namespace BrightBox3D::Math
 
         float determinant = a[0] * inverse[0] + a[1] * inverse[4] + a[2] * inverse[8] + a[3] * inverse[12];
         Matrix4 result;
-        if (std::abs(determinant) < 1.0e-12f)
+        float inverseDeterminant = 1.0f / determinant;
+        if (!std::isfinite(inverseDeterminant))
         {
             return result;
         }
-        float inverseDeterminant = 1.0f / determinant;
         for (int i = 0; i < 16; ++i)
         {
             result.m[i / 4][i % 4] = inverse[i] * inverseDeterminant;

@@ -146,3 +146,15 @@ TEST(ColorSpaceTests, RoundTripsAndStaysContinuousAndIncreasing)
     EXPECT_NEAR(SrgbLinearThreshold / SrgbLinearSlope, std::pow((SrgbLinearThreshold + SrgbOffset) / SrgbScale, SrgbGamma), 1.0e-6f);
     EXPECT_NEAR(LinearSrgbThreshold * SrgbLinearSlope, SrgbScale * std::pow(LinearSrgbThreshold, 1.0f / SrgbGamma) - SrgbOffset, 1.0e-5f);
 }
+
+TEST(Matrix4Tests, TinyScalesStillInvert)
+{
+    Matrix4 matrix = Matrix4::Scale({ 5.0e-5f, 5.0e-5f, 5.0e-5f }) * Matrix4::Translation({ 1.0f, 2.0f, 3.0f });
+    ExpectVectorNear(matrix.Inverse().TransformPoint(matrix.TransformPoint({ 4.0f, 5.0f, 6.0f })), { 4.0f, 5.0f, 6.0f }, 0.05f);
+}
+
+TEST(Matrix4Tests, SingularMatricesInvertToIdentity)
+{
+    Matrix4 inverse = Matrix4::Scale({ 0.0f, 1.0f, 1.0f }).Inverse();
+    ExpectVectorNear(inverse.TransformPoint({ 1.0f, 2.0f, 3.0f }), { 1.0f, 2.0f, 3.0f });
+}
