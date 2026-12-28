@@ -1,6 +1,6 @@
 #include "Common/TestUtilities.h"
 
-#include "Core/Guid.h"
+#include "Common/TempDirectories.h"
 
 #include <cstdlib>
 
@@ -8,15 +8,12 @@ namespace BrightBox3D::Tests
 {
     namespace
     {
-        constexpr const char* TempPrefix = "BrightTests_";
         constexpr const char* OutputVariable = "BRIGHT_TEST_OUTPUT";
     }
 
     std::filesystem::path MakeTempDirectory(const std::string& name)
     {
-        std::filesystem::path directory = std::filesystem::temp_directory_path() / (TempPrefix + name + "_" + Core::Guid::Generate().ToString());
-        std::filesystem::create_directories(directory);
-        return directory;
+        return TempDirectories::Get().Create(name);
     }
 
     std::filesystem::path TestOutputPath(const std::string& fileName)
