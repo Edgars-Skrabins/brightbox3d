@@ -154,7 +154,6 @@ namespace BrightBox3D::Editor
         m_iniPath = (GetUserDirectory() / EditorLayout::LayoutFileName).string();
         MigrateEditorLayout(m_iniPath);
         io.IniFilename = m_iniPath.c_str();
-        m_resetLayout = !std::filesystem::exists(m_iniPath);
         float contentScale = m_window->GetContentScale().x;
         RegisterEditorCommands(*this);
         RegisterEditorCreateMenu();
@@ -693,7 +692,7 @@ namespace BrightBox3D::Editor
         ImGui::Begin("##DockHost", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNavFocus);
         ImGui::PopStyleVar();
         ImGuiID dockspace = ImGui::GetID("MainDockSpace");
-        if (m_resetLayout)
+        if (m_resetLayout || !ImGui::DockBuilderGetNode(dockspace))
         {
             m_resetLayout = false;
             DockLayout::ApplyDefault(dockspace, ImGui::GetWindowSize());
