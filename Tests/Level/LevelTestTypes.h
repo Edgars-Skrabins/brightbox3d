@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Level/LevelObject.h"
+#include "Level/ObjectReference.h"
 #include "TestCategories.h"
 
 #include <gtest/gtest.h>
@@ -40,6 +41,18 @@ namespace BrightBox3D::Tests
 
     private:
         void Record(const std::string& event) { LifecycleLog().push_back(m_label + ":" + event); }
+    };
+
+    BrightClass()
+    class ReferencingComponent : public Level::LevelObjectComponent
+    {
+        BrightBody()
+    public:
+        BrightProperty(.edit = Edit::Anywhere)
+        Level::ObjectReference<Level::LevelObject> m_target;
+
+        BrightProperty(.edit = Edit::Anywhere)
+        std::vector<Level::ObjectReference<Level::LevelObject>> m_targets;
     };
 
     BrightClass()

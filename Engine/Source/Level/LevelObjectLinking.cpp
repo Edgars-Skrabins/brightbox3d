@@ -5,7 +5,7 @@
 #include "Level/LevelOverrides.h"
 #include "Level/LevelSerializer.h"
 #include "Level/LevelWriter.h"
-#include "Serialization/ObjectSerializer.h"
+#include "Level/ReferenceMapping.h"
 
 #include <memory>
 
@@ -24,7 +24,7 @@ namespace BrightBox3D::Level
             {
                 return;
             }
-            index[object.GetLink().sourceId] = &object;
+            index[object.GetLink().sourceId.IsValid() ? object.GetLink().sourceId : object.GetId()] = &object;
             for (LevelObject* child : object.GetChildren())
             {
                 IndexInto(*child, index, linkRoot);
@@ -65,7 +65,7 @@ namespace BrightBox3D::Level
             LevelOverrides::ReadPseudoProperty(to, toComponent, property, value);
         }
 
-        bool CopyValueInto(const LevelObject& liveObject, const LevelObjectComponent* liveComponent, LevelObject& targetObject, const std::string& property)
+        bool CopyValueInto(const LevelObject& liveObject, const LevelObjectComponent* liveComponent, LevelObject& targetObject, const LevelObjectLinking::SourceIndex& targets, const std::string& property)
         {
             LevelObjectComponent* targetComponent = nullptr;
             if (liveComponent)
@@ -88,8 +88,20 @@ namespace BrightBox3D::Level
             {
                 return false;
             }
-            Serialization::CopyPropertyValue(*info, live, target);
+            ReferenceMapping::CopyValue(*info, live, liveObject, target, targets);
             return true;
+        }
+
+        bool IsInsideInstanceOf(const LevelObject& object, const Core::Guid& asset)
+        {
+            for (const LevelObject* parent = object.GetParent(); parent; parent = parent->GetParent())
+            {
+                if (parent->GetLink().isRoot && parent->GetLink().asset == asset)
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         LevelObject* ReplaceLinkedInstance(LevelObject& linkRoot, const JsonDocument& document)
@@ -196,7 +208,7 @@ namespace BrightBox3D::Level
         Reflection::EngineObject& reference = other ? static_cast<Reflection::EngineObject&>(*other) : static_cast<Reflection::EngineObject&>(*prototype);
         if (const Reflection::PropertyInfo* info = live.GetType().FindProperty(property))
         {
-            Serialization::CopyPropertyValue(*info, reference, live);
+            ReferenceMapping::CopyValue(*info, reference, *prototype, live, LevelObjectLinking::IndexLinkedBySource(*linkRoot));
         }
     }
 
@@ -214,7 +226,7 @@ namespace BrightBox3D::Level
             return false;
         }
         auto it = copy.bySource.find(object.GetLink().sourceId);
-        if (it == copy.bySource.end() || !CopyValueInto(object, component, *it->second, property))
+        if (it == copy.bySource.end() || !CopyValueInto(object, component, *it->second, copy.bySource, property))
         {
             return false;
         }
@@ -246,7 +258,7 @@ namespace BrightBox3D::Level
             {
                 if (!equal)
                 {
-                    CopyValueInto(*object, component, *target->second, property);
+                    CopyValueInto(*object, component, *target->second, copy.bySource, property);
                 }
             });
         }
@@ -260,7 +272,7 @@ namespace BrightBox3D::Level
             return;
         }
         JsonDocument document;
-        LevelWriter::WriteLinkedNode(linkRoot, document, document.GetAllocator());
+        LevelWriter::WriteLinkedNode(linkRoot, document, document.GetAllocator(), NodeWriting::Level);
         document[LevelFileSchema::Overrides].SetArray();
         ReplaceLinkedInstance(linkRoot, document);
     }
@@ -268,7 +280,7 @@ namespace BrightBox3D::Level
     LevelObject* LevelSerializer::RefreshLinkedInstance(LevelObject& linkRoot)
     {
         JsonDocument document;
-        LevelWriter::WriteLinkedNode(linkRoot, document, document.GetAllocator());
+        LevelWriter::WriteLinkedNode(linkRoot, document, document.GetAllocator(), NodeWriting::Level);
         return ReplaceLinkedInstance(linkRoot, document);
     }
 
@@ -284,7 +296,7 @@ namespace BrightBox3D::Level
         std::vector<LevelObject*> roots;
         for (const auto& object : level.GetObjects())
         {
-            if (object->GetLink().isRoot && object->GetLink().asset == levelObjectAsset && !object->IsPendingDestroy())
+            if (object->GetLink().isRoot && object->GetLink().asset == levelObjectAsset && !object->IsPendingDestroy() && !IsInsideInstanceOf(*object, levelObjectAsset))
             {
                 roots.push_back(object.get());
             }
@@ -293,7 +305,7 @@ namespace BrightBox3D::Level
         for (LevelObject* root : roots)
         {
             auto entry = std::make_unique<Pending>();
-            LevelWriter::WriteLinkedNode(*root, entry->document, entry->document.GetAllocator());
+            LevelWriter::WriteLinkedNode(*root, entry->document, entry->document.GetAllocator(), NodeWriting::Level);
             entry->collection = root->GetCollection();
             entry->sibling = root->GetSiblingIndex();
             entry->parentId = root->GetParent() ? root->GetParent()->GetId() : Core::Guid{};

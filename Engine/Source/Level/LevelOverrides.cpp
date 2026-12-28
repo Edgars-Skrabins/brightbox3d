@@ -4,6 +4,7 @@
 #include "Level/LevelFileSchema.h"
 #include "Level/LevelSerializer.h"
 #include "Level/MissingComponent.h"
+#include "Level/ReferenceMapping.h"
 #include "Reflection/GameCall.h"
 #include "Serialization/ObjectSerializer.h"
 
@@ -101,13 +102,15 @@ namespace BrightBox3D::Level
             visitor(liveComponent, prototypeComponent, info.key, info.equals(live, liveComponent, prototype, prototypeComponent));
         }
 
-        void VisitSerializedProperties(const Reflection::EngineObject& live, const Reflection::EngineObject& prototype, const LevelObjectComponent* liveComponent, const LevelObjectComponent* prototypeComponent, const LevelOverrides::OverrideVisitor& visitor)
+        void VisitSerializedProperties(const LevelObject& liveObject, const LevelObjectComponent* liveComponent, const LevelObject& prototypeObject, const LevelObjectComponent* prototypeComponent, const LevelOverrides::OverrideVisitor& visitor)
         {
+            const Reflection::EngineObject& live = liveComponent ? static_cast<const Reflection::EngineObject&>(*liveComponent) : static_cast<const Reflection::EngineObject&>(liveObject);
+            const Reflection::EngineObject& prototype = prototypeComponent ? static_cast<const Reflection::EngineObject&>(*prototypeComponent) : static_cast<const Reflection::EngineObject&>(prototypeObject);
             for (const Reflection::PropertyInfo* property : live.GetType().GetAllProperties())
             {
                 if (property->IsSerialized())
                 {
-                    visitor(liveComponent, prototypeComponent, property->name, Serialization::PropertyValuesEqual(*property, live, prototype));
+                    visitor(liveComponent, prototypeComponent, property->name, ReferenceMapping::ValuesEqual(*property, live, liveObject, prototype, prototypeObject));
                 }
             }
         }
@@ -225,7 +228,7 @@ namespace BrightBox3D::Level
         }
         if (&live.GetType() == &prototype.GetType() && live.GetMissingTypeName().empty())
         {
-            VisitSerializedProperties(live, prototype, nullptr, nullptr, visitor);
+            VisitSerializedProperties(live, nullptr, prototype, nullptr, visitor);
         }
         for (const auto& component : live.GetComponents())
         {
@@ -235,7 +238,7 @@ namespace BrightBox3D::Level
                 continue;
             }
             VisitPseudoProperty(PseudoProperty::Enabled, live, component.get(), prototype, other, visitor);
-            VisitSerializedProperties(*component, *other, component.get(), other, visitor);
+            VisitSerializedProperties(live, component.get(), prototype, other, visitor);
         }
     }
 
@@ -328,6 +331,6 @@ namespace BrightBox3D::Level
         const Reflection::EngineObject& live = component ? static_cast<const Reflection::EngineObject&>(*component) : static_cast<const Reflection::EngineObject&>(object);
         const Reflection::EngineObject& reference = other ? static_cast<const Reflection::EngineObject&>(*other) : static_cast<const Reflection::EngineObject&>(*prototype);
         const Reflection::PropertyInfo* info = live.GetType().FindProperty(property);
-        return info && !Serialization::PropertyValuesEqual(*info, live, reference);
+        return info && !ReferenceMapping::ValuesEqual(*info, live, object, reference, *prototype);
     }
 }

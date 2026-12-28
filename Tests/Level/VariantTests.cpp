@@ -163,11 +163,27 @@ TEST(VariantTests, TemplatesAndVariantsOfVariantsAreRefused)
     Core::Result<LevelObject*> spawnedTemplate = level.Spawn(Assets::AssetReference<LevelObjectVariantAsset>(templateAsset), {}, Math::Quaternion());
     ASSERT_FALSE(spawnedTemplate);
     EXPECT_EQ(spawnedTemplate.GetError().GetId(), Core::EngineText::TemplateNotPlaceable);
-    Core::Guid nested = CreateVariant(variant, 7, "Nested.variant");
+    Serialization::JsonDocument document;
+    document.Parse(("{\"$asset\":\"LevelObjectVariant\",\"root\":{\"levelObject\":\"" + variant.ToString() + "\"}}").c_str());
+    ASSERT_FALSE(document.HasParseError());
+    Core::Guid nested = Assets::AssetDatabase::Get().CreateJsonAsset("Nested.variant", document);
     ASSERT_TRUE(nested.IsValid());
     Core::Result<LevelObject*> placedNested = LevelSerializer::Instantiate(level, nested, nullptr, nullptr);
     ASSERT_FALSE(placedNested);
     EXPECT_EQ(placedNested.GetError().GetId(), Core::EngineText::LevelObjectAssetUnreadable);
+}
+
+TEST(VariantTests, AVariantMadeFromAVariantStandsOnItsOwn)
+{
+    VariantProject project;
+    project.Open();
+    Core::Guid copy = CreateVariant(CreateVariant(CreateTemplate(3, 600.0f), 5, "Brute.variant"), 7, "Copy.variant");
+    ASSERT_TRUE(copy.IsValid());
+    EXPECT_FALSE(Assets::AssetDatabase::Get().Load<LevelObjectVariantAsset>(copy)->GetParentTemplate().IsValid());
+    RuntimeLevel level;
+    Core::Result<LevelObject*> placed = LevelSerializer::Instantiate(level, copy, nullptr, nullptr);
+    ASSERT_TRUE(Tests::Succeeded(placed));
+    EXPECT_EQ(static_cast<TestPlayer*>(*placed)->m_lives, 7);
 }
 
 TEST(VariantTests, OldLevelObjectFilesBecomeVariants)

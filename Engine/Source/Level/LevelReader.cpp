@@ -9,6 +9,7 @@
 #include "Level/LevelOverrides.h"
 #include "Level/LevelSerializer.h"
 #include "Level/MissingComponent.h"
+#include "Level/ReferenceMapping.h"
 #include "Reflection/TypeRegistry.h"
 #include "Serialization/ObjectSerializer.h"
 
@@ -80,7 +81,7 @@ namespace BrightBox3D::Level
             return level.AdoptObject(std::move(placeholder), collection, parent, Initialization::Deferred);
         }
 
-        void ReadForeignChildren(Level& level, LevelCollection* collection, LevelObject& root, const JsonValue& node, const LevelObjectLinking::SourceIndex& bySource, bool freshIds)
+        void ReadForeignChildren(Level& level, LevelCollection* collection, LevelObject& root, const JsonValue& node, const LevelObjectLinking::SourceIndex& bySource, const LevelReader::ReadContext& context)
         {
             const JsonValue* children = FindMember(node, LevelFileSchema::Children);
             if (!children || !children->IsArray())
@@ -91,13 +92,20 @@ namespace BrightBox3D::Level
             {
                 auto it = bySource.find(Core::Guid::Parse(GetString(child, LevelFileSchema::AttachTo)));
                 LevelObject* attach = it == bySource.end() ? &root : it->second;
-                LevelReader::ReadContext childContext;
-                childContext.freshIds = freshIds;
+                LevelReader::ReadContext childContext = context;
                 LevelReader::ReadNode(level, collection, attach, child, childContext, false);
             }
         }
 
-        LevelObject* ReadLinkedNode(Level& level, LevelCollection* collection, LevelObject* parent, const JsonValue& node, const Core::Guid& id, bool freshIds)
+        void RecordSavedIds(const LevelObject& root, const Core::Guid& savedRootId, const LevelObjectLinking::SourceIndex& linked, LevelObjectLinking::SourceIndex& bySavedId)
+        {
+            for (const auto& [sourceId, object] : linked)
+            {
+                bySavedId[object == &root ? savedRootId : LevelSerializer::DeriveId(savedRootId, sourceId)] = object;
+            }
+        }
+
+        LevelObject* ReadLinkedNode(Level& level, LevelCollection* collection, LevelObject* parent, const JsonValue& node, const Core::Guid& id, const LevelReader::ReadContext& context)
         {
             Core::Guid asset = Core::Guid::Parse(GetString(node, LevelFileSchema::LevelObjectAsset));
             LevelObjectLibrary::Get().GetPrototype(asset);
@@ -115,7 +123,11 @@ namespace BrightBox3D::Level
             {
                 LevelOverrides::ApplyOverrides(*overrides, bySource);
             }
-            ReadForeignChildren(level, collection, *root, node, bySource, freshIds);
+            if (context.bySource)
+            {
+                RecordSavedIds(*root, Core::Guid::Parse(GetString(node, LevelFileSchema::Id)), bySource, *context.bySource);
+            }
+            ReadForeignChildren(level, collection, *root, node, bySource, context);
             return root;
         }
 
@@ -128,7 +140,7 @@ namespace BrightBox3D::Level
                 Core::Log::Error(Core::Text(Core::EngineText::VariantParentInvalid, Assets::AssetTypeName(Assets::AssetType::LevelObjectVariant), Assets::AssetTypeName(Assets::AssetType::LevelObjectTemplate)));
                 return nullptr;
             }
-            LevelObject* root = ReadLinkedNode(level, collection, parent, node, context.derivedRoot, false);
+            LevelObject* root = ReadLinkedNode(level, collection, parent, node, context.derivedRoot, context);
             if (root)
             {
                 root->SetLink({ context.asset, root->GetLink().sourceId, true });
@@ -210,15 +222,16 @@ namespace BrightBox3D::Level
         }
         if (FindMember(node, LevelFileSchema::LevelObjectAsset))
         {
-            if (!context.asset.IsValid())
-            {
-                Core::Guid id = context.freshIds ? Core::Guid::Generate() : Core::Guid::Parse(GetString(node, LevelFileSchema::Id));
-                return ReadLinkedNode(level, collection, parent, node, id, context.freshIds);
-            }
             if (isAssetRoot)
             {
                 return ReadVariantOfTemplate(level, collection, parent, node, context);
             }
+            Core::Guid savedId = Core::Guid::Parse(GetString(node, LevelFileSchema::Id));
+            Core::Guid id = context.asset.IsValid() ? LevelSerializer::DeriveId(context.derivedRoot, savedId) : context.freshIds ? Core::Guid::Generate() : savedId;
+            ReadContext instanceContext;
+            instanceContext.freshIds = context.freshIds;
+            instanceContext.bySource = context.bySource;
+            return ReadLinkedNode(level, collection, parent, node, id, instanceContext);
         }
 
         std::string typeName = GetString(node, Serialization::TypeKey, LevelObject::StaticType().GetName());
@@ -290,12 +303,15 @@ namespace BrightBox3D::Level
         ReadContext context;
         context.asset = asset;
         context.derivedRoot = instanceId.IsValid() ? instanceId : Core::Guid::Generate();
-        LevelObject* object = InitializeIfRequested(level, ReadNode(level, collection, parent, **root, context, true), initialization);
+        LevelObjectLinking::SourceIndex bySource;
+        context.bySource = &bySource;
+        LevelObject* object = ReadNode(level, collection, parent, **root, context, true);
         if (!object)
         {
             return Core::Error(Core::EngineText::LevelObjectAssetUnreadable, Assets::AssetTypeName(holder->GetAssetType()), asset.ToString());
         }
-        return object;
+        ReferenceMapping::Remap(*object, bySource);
+        return InitializeIfRequested(level, object, initialization);
     }
 
     void LevelReader::TagForEditing(LevelObject& node)
@@ -319,7 +335,14 @@ namespace BrightBox3D::Level
     {
         LevelReader::ReadContext context;
         context.freshIds = true;
-        return InitializeIfRequested(level, LevelReader::ReadNode(level, collection, parent, root, context, false), initialization);
+        LevelObjectLinking::SourceIndex bySource;
+        context.bySource = &bySource;
+        LevelObject* object = LevelReader::ReadNode(level, collection, parent, root, context, false);
+        if (object)
+        {
+            ReferenceMapping::Remap(*object, bySource);
+        }
+        return InitializeIfRequested(level, object, initialization);
     }
 
     Core::Result<LevelObject*> LevelSerializer::Instantiate(Level& level, const Core::Guid& variant, LevelCollection* collection, LevelObject* parent, const Core::Guid& instanceId, Initialization initialization)

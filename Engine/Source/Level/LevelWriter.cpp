@@ -1,5 +1,6 @@
 #include "Level/LevelWriter.h"
 
+#include "Assets/AssetDatabase.h"
 #include "Level/Level.h"
 #include "Level/LevelFileSchema.h"
 #include "Level/LevelObjectLinking.h"
@@ -56,7 +57,7 @@ namespace BrightBox3D::Level
             return transform;
         }
 
-        JsonValue WriteForeignChildren(const LevelObject& root, JsonAllocator& allocator)
+        JsonValue WriteForeignChildren(const LevelObject& root, JsonAllocator& allocator, NodeWriting nodes)
         {
             std::vector<const LevelObject*> linked;
             std::vector<std::pair<const LevelObject*, const LevelObject*>> foreign;
@@ -69,16 +70,16 @@ namespace BrightBox3D::Level
                     continue;
                 }
                 JsonValue node;
-                LevelWriter::WriteNode(*child, node, allocator, LinkWriting::Preserve, NodeWriting::Level);
+                LevelWriter::WriteNode(*child, node, allocator, nodes == NodeWriting::Asset ? LinkWriting::Flatten : LinkWriting::Preserve, nodes);
                 node.AddMember(LevelFileSchema::AttachTo, MakeString(attachTo->GetLink().sourceId.ToString(), allocator), allocator);
                 children.PushBack(node, allocator);
             }
             return children;
         }
 
-        void WriteObjectFields(const LevelObject& object, const Core::Guid& id, JsonValue& out, JsonAllocator& allocator)
+        void WriteObjectFields(const LevelObject& object, JsonValue& out, JsonAllocator& allocator)
         {
-            out.AddMember(LevelFileSchema::Id, MakeString(id.ToString(), allocator), allocator);
+            out.AddMember(LevelFileSchema::Id, MakeString(object.GetId().ToString(), allocator), allocator);
             out.AddMember(LevelFileSchema::Name, MakeString(object.GetName(), allocator), allocator);
             JsonValue properties(rapidjson::kObjectType);
             if (!object.GetMissingTypeName().empty())
@@ -127,9 +128,15 @@ namespace BrightBox3D::Level
             }
             return children;
         }
+
+        bool IsBasedOnTemplate(const LevelObject& root)
+        {
+            const Assets::AssetRecord* record = root.GetLink().isRoot ? Assets::AssetDatabase::Get().FindRecord(root.GetLink().asset) : nullptr;
+            return record && record->type == Assets::AssetType::LevelObjectTemplate;
+        }
     }
 
-    void LevelWriter::WriteLinkedNode(const LevelObject& root, JsonValue& out, JsonAllocator& allocator)
+    void LevelWriter::WriteLinkedNode(const LevelObject& root, JsonValue& out, JsonAllocator& allocator, NodeWriting nodes)
     {
         out.SetObject();
         out.AddMember(LevelFileSchema::Id, MakeString(root.GetId().ToString(), allocator), allocator);
@@ -140,7 +147,7 @@ namespace BrightBox3D::Level
         JsonValue overrides;
         LevelOverrides::WriteOverrides(root, overrides, allocator);
         out.AddMember(LevelFileSchema::Overrides, overrides, allocator);
-        out.AddMember(LevelFileSchema::Children, WriteForeignChildren(root, allocator), allocator);
+        out.AddMember(LevelFileSchema::Children, WriteForeignChildren(root, allocator, nodes), allocator);
     }
 
     void LevelWriter::WriteNode(const LevelObject& object, JsonValue& out, JsonAllocator& allocator, LinkWriting links, NodeWriting nodes)
@@ -152,12 +159,11 @@ namespace BrightBox3D::Level
         }
         if (links == LinkWriting::Preserve && nodes == NodeWriting::Level && object.GetLink().isRoot && object.GetLink().asset.IsValid())
         {
-            WriteLinkedNode(object, out, allocator);
+            WriteLinkedNode(object, out, allocator, nodes);
             return;
         }
         out.SetObject();
-        Core::Guid id = nodes == NodeWriting::Asset && object.GetLink().sourceId.IsValid() ? object.GetLink().sourceId : object.GetId();
-        WriteObjectFields(object, id, out, allocator);
+        WriteObjectFields(object, out, allocator);
         out.AddMember(LevelFileSchema::Components, WriteComponents(object, allocator), allocator);
         out.AddMember(LevelFileSchema::Children, WriteChildren(object, allocator, links, nodes), allocator);
     }
@@ -179,9 +185,9 @@ namespace BrightBox3D::Level
         document.AddMember(LevelFileSchema::AssetKind, JsonValue(Assets::AssetTypeName(type), allocator), allocator);
         document.AddMember(LevelFileSchema::Version, LevelFileSchema::CurrentVersion, allocator);
         JsonValue node;
-        if (type == Assets::AssetType::LevelObjectVariant && root.GetLink().isRoot && root.GetLink().asset.IsValid())
+        if (type == Assets::AssetType::LevelObjectVariant && IsBasedOnTemplate(root))
         {
-            LevelWriter::WriteLinkedNode(root, node, allocator);
+            LevelWriter::WriteLinkedNode(root, node, allocator, NodeWriting::Asset);
         }
         else
         {

@@ -147,6 +147,21 @@ TEST_F(ProjectFixture, DuplicatingAParentAndItsChildCopiesTheChildOnce)
     EXPECT_EQ(parent->GetChildren().size(), 1u);
 }
 
+TEST_F(ProjectFixture, AVariantCanBeMadeFromAPlacedInstance)
+{
+    Level::Level* level = m_context.GetLevelService().GetEditLevel();
+    LevelObject* crate = m_context.GetObjectEditService().CreateObject(LevelObject::StaticType(), "Crate");
+    m_context.GetObjectEditService().CreateObject(LevelObject::StaticType(), "Lid", crate);
+    Core::Guid id = crate->GetId();
+    Core::Guid first = m_context.GetAssetCreationService().CreateVariantAsset(*crate, "");
+    Core::Guid second = m_context.GetAssetCreationService().CreateVariantAsset(*level->FindObject(id), "");
+    LevelObject* placed = level->FindObject(id);
+    ASSERT_NE(placed, nullptr);
+    EXPECT_NE(first, second);
+    EXPECT_EQ(placed->GetLink().asset, second);
+    EXPECT_EQ(placed->GetChildren().size(), 1u);
+}
+
 TEST_F(ProjectFixture, SaveAndReloadLevel)
 {
     LevelObject* cube = m_context.GetObjectEditService().CreateModelObject(Rendering::BuiltinAssets::Cube(), "SavedCube", { 0, 1, 0 });

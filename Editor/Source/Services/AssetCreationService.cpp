@@ -40,7 +40,7 @@ namespace BrightBox3D::Editor
         {
             Level::LevelObjectLink info;
             info.asset = isRoot ? asset : Core::Guid{};
-            info.sourceId = node.GetLink().sourceId.IsValid() ? node.GetLink().sourceId : node.GetId();
+            info.sourceId = node.GetId();
             info.isRoot = isRoot;
             node.SetLink(info);
             for (LevelObject* child : node.GetChildren())
