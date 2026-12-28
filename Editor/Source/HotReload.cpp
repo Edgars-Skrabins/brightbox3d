@@ -145,6 +145,11 @@ namespace BrightBox3D::Editor
     void HotReload::OnProjectOpened()
     {
         GenerateProjectFiles();
+        if (!HasSources(m_context.GetProjectService().GetProject()))
+        {
+            m_statusText = Text(EditorText::NoGameCode);
+            return;
+        }
         std::filesystem::path module = GetModulePath();
         if (std::filesystem::exists(module) && !Runtime::EngineStamp::IsCurrent(module.parent_path()))
         {
@@ -163,10 +168,7 @@ namespace BrightBox3D::Editor
                 m_statusText = Text(EditorText::GameCodeLoadFailed);
             }
         }
-        if (HasSources(m_context.GetProjectService().GetProject()))
-        {
-            RequestCompile();
-        }
+        RequestCompile();
     }
 
     void HotReload::OnProjectClosed()
@@ -252,12 +254,27 @@ namespace BrightBox3D::Editor
         }
     }
 
+    void HotReload::UnloadRemovedGameCode()
+    {
+        if (!m_module.IsLoaded())
+        {
+            return;
+        }
+        m_context.GetRecoveryService().Write();
+        m_module.Unload();
+        if (OnReloaded)
+        {
+            OnReloaded();
+        }
+    }
+
     void HotReload::StartCompile()
     {
         if (!HasSources(m_context.GetProjectService().GetProject()))
         {
             m_state = CompileState::Idle;
             m_statusText = Text(EditorText::NoGameCode);
+            UnloadRemovedGameCode();
             return;
         }
         if (!GenerateProjectFiles())

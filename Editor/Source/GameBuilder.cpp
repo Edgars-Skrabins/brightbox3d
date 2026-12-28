@@ -17,6 +17,15 @@ namespace BrightBox3D::Editor
 {
     namespace
     {
+        constexpr const char* StagingSuffix = ".staging";
+        constexpr const char* PreviousSuffix = ".previous";
+
+        std::filesystem::path WithSuffix(std::filesystem::path path, const char* suffix)
+        {
+            path += suffix;
+            return path;
+        }
+
         Core::Result<void, EditorError> CopyPath(const std::filesystem::path& from, const std::filesystem::path& to)
         {
             std::error_code code;
@@ -34,6 +43,76 @@ namespace BrightBox3D::Editor
             {
                 return EditorError(EditorText::CopyFailed, from.generic_string(), code.message());
             }
+            return {};
+        }
+
+        Core::Result<void, EditorError> StageGame(const Runtime::Project& project, const std::filesystem::path& output)
+        {
+            std::filesystem::path engineBinaries = Core::FileSystem::ExecutableDirectory();
+            std::filesystem::path executable = output / Runtime::BuildLayout::PlayerExecutableFileName(project.GetGameModuleName());
+            std::vector<std::pair<std::filesystem::path, std::filesystem::path>> copies = {
+                { engineBinaries / Runtime::BuildLayout::PlayerExecutableFileName(), executable },
+                { engineBinaries / Runtime::BuildLayout::EngineLibraryFileName(), output / Runtime::BuildLayout::EngineLibraryFileName() },
+                { Assets::AssetDatabase::Get().GetCookedDirectory(), Runtime::BuildLayout::GetCookedDirectory(output) },
+                { Core::FileSystem::EngineContentDirectory(), Runtime::BuildLayout::GetEngineContentDirectory(output) }
+            };
+            for (const std::filesystem::path& library : Runtime::BuildLayout::FindSystemLibraries(engineBinaries))
+            {
+                copies.emplace_back(library, output / library.filename());
+            }
+            if (std::filesystem::path licenses = engineBinaries / Runtime::BuildLayout::LicensesFileName; std::filesystem::exists(licenses))
+            {
+                copies.emplace_back(licenses, output / Runtime::BuildLayout::LicensesFileName);
+            }
+            bool hasGameCode = HotReload::HasSources(project);
+            if (hasGameCode)
+            {
+                copies.emplace_back(project.GetGameModulePath(), Runtime::BuildLayout::GetGameModulePath(output, project.GetGameModuleName()));
+            }
+            for (const auto& [from, to] : copies)
+            {
+                if (Core::Result<void, EditorError> copied = CopyPath(from, to); !copied)
+                {
+                    return copied;
+                }
+            }
+            std::error_code code;
+            std::filesystem::permissions(executable, std::filesystem::perms::owner_exec | std::filesystem::perms::group_exec | std::filesystem::perms::others_exec, std::filesystem::perm_options::add, code);
+
+            Runtime::GameManifest manifest;
+            manifest.AssignFromProject(project);
+            if (!hasGameCode)
+            {
+                manifest.gameModule.clear();
+            }
+            if (!manifest.Save(Runtime::BuildLayout::GetManifestPath(output)))
+            {
+                return EditorError(EditorText::ManifestWriteFailed);
+            }
+            return {};
+        }
+
+        Core::Result<void, EditorError> ReplaceOutput(const std::filesystem::path& staging, const std::filesystem::path& output)
+        {
+            std::filesystem::path previous = WithSuffix(output, PreviousSuffix);
+            std::error_code code;
+            std::filesystem::remove_all(previous, code);
+            if (std::filesystem::exists(output))
+            {
+                std::filesystem::rename(output, previous, code);
+                if (code)
+                {
+                    return EditorError(EditorText::BuildReplaceFailed, output.generic_string(), code.message());
+                }
+            }
+            std::filesystem::rename(staging, output, code);
+            if (code)
+            {
+                std::string message = code.message();
+                std::filesystem::rename(previous, output, code);
+                return EditorError(EditorText::BuildReplaceFailed, output.generic_string(), message);
+            }
+            std::filesystem::remove_all(previous, code);
             return {};
         }
     }
@@ -57,21 +136,20 @@ namespace BrightBox3D::Editor
             return EditorError(EditorText::SavingLevelFailed);
         }
         std::filesystem::path module = project.GetGameModulePath();
-        if (std::filesystem::exists(module) && !Runtime::EngineStamp::IsCurrent(project.GetBinariesDirectory()))
+        bool hasGameCode = HotReload::HasSources(project);
+        if (hasGameCode && std::filesystem::exists(module) && !Runtime::EngineStamp::IsCurrent(project.GetBinariesDirectory()))
         {
             return EditorError(EditorText::BuildNeedsCompile);
         }
-        if (!std::filesystem::exists(module) && HotReload::HasSources(project))
+        if (hasGameCode && !std::filesystem::exists(module))
         {
             return EditorError(EditorText::BuildWithoutGameCode);
         }
-        if (HotReload::HasSources(project) && !HotReload::IsModuleCurrent(project))
+        if (hasGameCode && !HotReload::IsModuleCurrent(project))
         {
             return EditorError(EditorText::BuildWithUncompiledChanges);
         }
-        std::filesystem::path engineBinaries = Core::FileSystem::ExecutableDirectory();
-        std::filesystem::path player = engineBinaries / Runtime::BuildLayout::PlayerExecutableFileName();
-        if (!std::filesystem::exists(player))
+        if (!std::filesystem::exists(Core::FileSystem::ExecutableDirectory() / Runtime::BuildLayout::PlayerExecutableFileName()))
         {
             return EditorError(EditorText::PlayerNotFound);
         }
@@ -89,48 +167,21 @@ namespace BrightBox3D::Editor
             return EditorError(EditorText::CookFailed, cookErrors);
         }
 
+        std::filesystem::path staging = WithSuffix(output, StagingSuffix);
         std::error_code code;
-        std::filesystem::remove_all(output, code);
-        std::filesystem::create_directories(output, code);
-        std::string executableName = Runtime::BuildLayout::PlayerExecutableFileName(project.GetGameModuleName());
-        std::vector<std::pair<std::filesystem::path, std::filesystem::path>> copies = {
-            { player, output / executableName },
-            { engineBinaries / Runtime::BuildLayout::EngineLibraryFileName(), output / Runtime::BuildLayout::EngineLibraryFileName() },
-            { database.GetCookedDirectory(), Runtime::BuildLayout::GetCookedDirectory(output) },
-            { Core::FileSystem::EngineContentDirectory(), Runtime::BuildLayout::GetEngineContentDirectory(output) }
-        };
-        for (const std::filesystem::path& library : Runtime::BuildLayout::FindSystemLibraries(engineBinaries))
+        std::filesystem::remove_all(staging, code);
+        Core::Result<void, EditorError> built = StageGame(project, staging);
+        if (built)
         {
-            copies.emplace_back(library, output / library.filename());
+            built = ReplaceOutput(staging, output);
         }
-        if (std::filesystem::path licenses = engineBinaries / Runtime::BuildLayout::LicensesFileName; std::filesystem::exists(licenses))
+        if (!built)
         {
-            copies.emplace_back(licenses, output / Runtime::BuildLayout::LicensesFileName);
+            std::filesystem::remove_all(staging, code);
+            return built;
         }
-        if (std::filesystem::exists(module))
-        {
-            copies.emplace_back(module, Runtime::BuildLayout::GetGameModulePath(output, project.GetGameModuleName()));
-        }
-        for (const auto& [from, to] : copies)
-        {
-            if (Core::Result<void, EditorError> copied = CopyPath(from, to); !copied)
-            {
-                return copied;
-            }
-        }
-        std::filesystem::permissions(output / executableName, std::filesystem::perms::owner_exec | std::filesystem::perms::group_exec | std::filesystem::perms::others_exec, std::filesystem::perm_options::add, code);
-
-        Runtime::GameManifest manifest;
-        manifest.AssignFromProject(project);
-        if (!std::filesystem::exists(module))
-        {
-            manifest.gameModule.clear();
-        }
-        if (!manifest.Save(Runtime::BuildLayout::GetManifestPath(output)))
-        {
-            return EditorError(EditorText::ManifestWriteFailed);
-        }
-        Core::Log::Info(Text(EditorText::BuildFinished, (output / executableName).generic_string()));
+        std::filesystem::path executable = output / Runtime::BuildLayout::PlayerExecutableFileName(project.GetGameModuleName());
+        Core::Log::Info(Text(EditorText::BuildFinished, executable.generic_string()));
         return {};
     }
 }

@@ -56,6 +56,7 @@ namespace BrightBox3D::Editor
     private:
         bool GenerateProjectFiles();
         void StartCompile();
+        void UnloadRemovedGameCode();
         void FinishToolchainSearch();
         void RunCompiler(const Toolchain& toolchain);
         void FinishCompile();

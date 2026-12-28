@@ -313,6 +313,7 @@ namespace BrightBox3D::Editor
             { "NoGameCode", "No game code", 0 },
             { "ReloadFailed", "Reload failed", 0 },
             { "CopyFailed", "copy '{}' failed: {}", 2 },
+            { "BuildReplaceFailed", "the previous build in '{}' could not be replaced; close the game if it is running: {}", 2 },
             { "ScriptPathExists", "'{}' already exists", 1 },
             { "ScriptFileFailed", "'{}' failed: {}", 2 },
             { "ScriptWriteFailed", "Cannot write '{}'", 1 },

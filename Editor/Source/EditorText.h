@@ -316,6 +316,7 @@ namespace BrightBox3D::Editor
         NoGameCode,
         ReloadFailed,
         CopyFailed,
+        BuildReplaceFailed,
         ScriptPathExists,
         ScriptFileFailed,
         ScriptWriteFailed,

@@ -12,6 +12,7 @@
 #include "PlaySession.h"
 #include "Reflection/TypeRegistry.h"
 #include "Rendering/BuiltinAssets.h"
+#include "Runtime/BuildLayout.h"
 #include "Runtime/EngineStamp.h"
 #include "Runtime/ProjectUpgrade.h"
 #include "Scripts/PendingScriptComponent.h"
@@ -24,6 +25,7 @@
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <thread>
 
 using namespace BrightBox3D;
@@ -636,6 +638,12 @@ public:
     EXPECT_EQ(module.GetLoadedCopy(), previous);
     EXPECT_TRUE(std::filesystem::exists(module.GetLoadedCopy()));
     EXPECT_NE(Reflection::TypeRegistry::Find("Keeper"), nullptr);
+
+    std::filesystem::remove(source / "Keeper.h");
+    std::filesystem::remove(source / "Keeper.cpp");
+    reload.RequestCompile();
+    reload.Update();
+    EXPECT_FALSE(module.IsLoaded());
     reload.OnProjectClosed();
 }
 
@@ -671,6 +679,7 @@ TEST_F(ProjectFixture, LegacyProjectGameModeMovesIntoLevels)
 TEST_F(ProjectFixture, GameCodeFromAnotherEngineVersionIsNotLoadedOrBuilt)
 {
     Runtime::Project& project = m_context.GetProjectService().GetProject();
+    WriteFile(project.GetScriptsDirectory() / "Spinner.cpp", "");
     ASSERT_TRUE(Core::FileSystem::WriteText(project.GetGameModulePath(), "not a library"));
     ASSERT_TRUE(Core::FileSystem::WriteText(project.GetBinariesDirectory() / Runtime::EngineStamp::FileName, "0.0.1"));
     Editor::HotReload reload(m_context);
@@ -831,6 +840,39 @@ TEST_F(ProjectFixture, FailedCookStopsTheBuildAndKeepsThePreviousOne)
     EXPECT_NE(built.GetError().GetText().find("Broken.png"), std::string::npos);
     EXPECT_TRUE(std::filesystem::exists(output / "Previous.txt"));
 }
+
+TEST_F(ProjectFixture, GameCodeIsNotLoadedOrShippedOnceItsScriptsAreGone)
+{
+    Runtime::Project& project = m_context.GetProjectService().GetProject();
+    WriteFile(project.GetGameModulePath(), "compiled earlier");
+    ASSERT_TRUE(Runtime::EngineStamp::Write(project.GetBinariesDirectory()));
+    Editor::HotReload reload(m_context);
+    reload.OnProjectOpened();
+    EXPECT_FALSE(reload.GetModule().IsLoaded());
+    EXPECT_EQ(reload.GetStatusText(), Editor::Text(Editor::EditorText::NoGameCode));
+
+    std::filesystem::path output = Editor::GameBuilder::DefaultOutput(m_context);
+    WriteFile(output / "Previous.txt", "previous build");
+    ASSERT_TRUE(Tests::Succeeded(Editor::GameBuilder::Build(m_context, output)));
+    EXPECT_FALSE(std::filesystem::exists(output / "Previous.txt"));
+    EXPECT_FALSE(std::filesystem::exists(Runtime::BuildLayout::GetGameModulePath(output, project.GetGameModuleName())));
+    EXPECT_EQ(std::distance(std::filesystem::directory_iterator(output.parent_path()), std::filesystem::directory_iterator()), 1);
+}
+
+#if defined(_WIN32)
+TEST_F(ProjectFixture, ABuildThatCannotFinishKeepsThePreviousOne)
+{
+    std::filesystem::path output = Editor::GameBuilder::DefaultOutput(m_context);
+    WriteFile(output / "Previous.txt", "previous build");
+    std::ifstream running(output / "Previous.txt");
+    Core::Result<void, Editor::EditorError> built = Editor::GameBuilder::Build(m_context, output);
+    running.close();
+    ASSERT_FALSE(built);
+    EXPECT_EQ(built.GetError().GetId(), Editor::EditorText::BuildReplaceFailed);
+    EXPECT_TRUE(std::filesystem::exists(output / "Previous.txt"));
+    EXPECT_EQ(std::distance(std::filesystem::directory_iterator(output.parent_path()), std::filesystem::directory_iterator()), 1);
+}
+#endif
 
 TEST_F(ProjectFixture, BuildSavesTheLevelBehindTheObjectEditor)
 {
