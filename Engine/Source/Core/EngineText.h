@@ -81,6 +81,7 @@ namespace BrightBox3D::Core
         ModuleRestored,
         ModuleRestoreFailed,
         GameModuleReloaded,
+        MissingAssetNoComponents,
         ModuleMissing,
         ProjectExists,
         ProjectFoldersFailed,

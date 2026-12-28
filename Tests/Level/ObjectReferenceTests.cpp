@@ -279,7 +279,11 @@ TEST_F(ObjectReferenceTests, AMissingLinkKeepsItsDataAndIdWhenTheLevelIsSaved)
     EXPECT_EQ(placeholder->GetId().ToString(), id);
     Serialization::JsonDocument written;
     LevelSerializer::WriteObject(*placeholder, written, written.GetAllocator(), Level::LinkWriting::Preserve);
-    EXPECT_TRUE(written == document);
+    for (const char* key : { "id", "levelObject", "name", "overrides" })
+    {
+        ASSERT_TRUE(written.HasMember(key)) << key;
+        EXPECT_TRUE(written[key] == document[key]) << key;
+    }
 
     LevelObject* copy = LevelSerializer::InstantiateNode(level, written, nullptr, nullptr, Level::Initialization::Immediate);
     Serialization::JsonDocument copied;

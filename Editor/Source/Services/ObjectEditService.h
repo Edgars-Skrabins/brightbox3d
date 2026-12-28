@@ -26,6 +26,7 @@ namespace BrightBox3D::Editor
         Level::LevelObject* CreateTilemapObject(const std::string& name, const Math::Vector3& position, Level::LevelObject* parent = nullptr);
         Level::LevelObject* InstantiateLevelObject(const Core::Guid& asset, const Math::Vector3& position, Level::LevelObject* parent = nullptr);
         Level::LevelObject* CreateLight(Rendering::LightType type);
+        static bool CanAddComponents(const Level::LevelObject& object);
         Core::Result<Level::LevelObjectComponent*> AddComponent(Level::LevelObject& object, const Reflection::TypeInfo& type);
         void DeleteSelection();
         void DuplicateSelection();

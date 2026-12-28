@@ -78,6 +78,7 @@ namespace BrightBox3D::Core
             { "ModuleRestored", "Hot reload failed to load the new module; the previous module was restored", 0 },
             { "ModuleRestoreFailed", "Hot reload failed to load the new module, and the previous module could not be restored: {}", 1 },
             { "GameModuleReloaded", "Hot reloaded '{}' (generation {}, {} objects preserved)", 3 },
+            { "MissingAssetNoComponents", "The {} asset is missing. Components can be added when it returns", 1 },
             { "ModuleMissing", "module '{}' does not exist", 1 },
             { "ProjectExists", "A project already exists in this folder", 0 },
             { "ProjectFoldersFailed", "Cannot create the project folders", 0 },

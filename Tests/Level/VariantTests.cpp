@@ -186,6 +186,40 @@ TEST(VariantTests, AVariantMadeFromAVariantStandsOnItsOwn)
     EXPECT_EQ(static_cast<TestPlayer*>(*placed)->m_lives, 7);
 }
 
+TEST(VariantTests, EditsToAnInstanceOfAMissingVariantAreWritten)
+{
+    const char* json = R"({"id":"0123456789abcdef0123456789abcdef","levelObject":"fedcba9876543210fedcba9876543210","name":"Ghost","active":false,"transform":{"m_localPosition":[1,2,3]},"overrides":[{"property":"m_lives","value":4}],"attachTo":"00000000000000010000000000000001","children":[{"id":"00000000000000020000000000000002","name":"Unknown Place","attachTo":"00000000000000030000000000000003"},{"id":"00000000000000040000000000000004","name":"Own"}]})";
+    Serialization::JsonDocument document;
+    ASSERT_TRUE(Serialization::ParseJson(json, document));
+    RuntimeLevel level;
+    LevelObject* ghost = LevelSerializer::ReadObject(level, nullptr, nullptr, document);
+    ASSERT_NE(ghost, nullptr);
+    EXPECT_FALSE(ghost->IsActiveSelf());
+    ASSERT_EQ(ghost->GetChildren().size(), 1u);
+    EXPECT_EQ(ghost->GetChildren()[0]->GetName(), "Own");
+    ghost->SetName("Renamed");
+    ghost->SetActive(true);
+    ghost->GetTransform().SetLocalPosition({ 987, 0, 0 });
+    (*level.CreateObject(LevelObject::StaticType(), nullptr, ghost))->SetName("Added");
+
+    Serialization::JsonDocument written;
+    LevelSerializer::WriteObject(*ghost, written, written.GetAllocator());
+    EXPECT_EQ(Serialization::GetString(written, "name"), "Renamed");
+    EXPECT_TRUE(Serialization::GetBool(written, "active"));
+    EXPECT_FALSE(written.HasMember("attachTo"));
+    ASSERT_EQ(written["overrides"].Size(), 1u);
+    ASSERT_EQ(written["children"].Size(), 3u);
+    EXPECT_EQ(Serialization::GetString(written["children"][0], "name"), "Own");
+    EXPECT_EQ(Serialization::GetString(written["children"][1], "name"), "Added");
+    EXPECT_EQ(Serialization::GetString(written["children"][2], "attachTo"), "00000000000000030000000000000003");
+
+    RuntimeLevel again;
+    LevelObject* restored = LevelSerializer::ReadObject(again, nullptr, nullptr, written);
+    ASSERT_NE(restored, nullptr);
+    EXPECT_FLOAT_EQ(restored->GetTransform().GetLocalPosition().x, 987.0f);
+    EXPECT_EQ(restored->GetChildren().size(), 2u);
+}
+
 TEST(VariantTests, OldLevelObjectFilesBecomeVariants)
 {
     VariantProject project;

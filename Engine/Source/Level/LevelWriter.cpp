@@ -129,6 +129,27 @@ namespace BrightBox3D::Level
             return children;
         }
 
+        void WriteMissingLinkedNode(const LevelObject& object, JsonValue& out, JsonAllocator& allocator, LinkWriting links, NodeWriting nodes)
+        {
+            WriteRawJson(object.GetMissingTypeData(), out, allocator);
+            out.RemoveMember(LevelFileSchema::AttachTo);
+            Serialization::SetMember(out, LevelFileSchema::Id, MakeString(object.GetId().ToString(), allocator), allocator);
+            Serialization::SetMember(out, LevelFileSchema::Name, MakeString(object.GetName(), allocator), allocator);
+            Serialization::SetMember(out, LevelFileSchema::Active, JsonValue(object.IsActiveSelf()), allocator);
+            Serialization::SetMember(out, LevelFileSchema::Transform, WriteTransform(object, allocator), allocator);
+            JsonValue children = WriteChildren(object, allocator, links, nodes);
+            if (const JsonValue* saved = Serialization::FindMember(out, LevelFileSchema::Children); saved && saved->IsArray())
+            {
+                for (const JsonValue& child : saved->GetArray())
+                {
+                    JsonValue kept;
+                    kept.CopyFrom(child, allocator);
+                    children.PushBack(kept, allocator);
+                }
+            }
+            Serialization::SetMember(out, LevelFileSchema::Children, std::move(children), allocator);
+        }
+
         bool IsBasedOnTemplate(const LevelObject& root)
         {
             const Assets::AssetRecord* record = root.GetLink().isRoot ? Assets::AssetDatabase::Get().FindRecord(root.GetLink().asset) : nullptr;
@@ -154,8 +175,7 @@ namespace BrightBox3D::Level
     {
         if (object.GetMissingTypeName() == LevelFileSchema::MissingLevelObjectType)
         {
-            WriteRawJson(object.GetMissingTypeData(), out, allocator);
-            Serialization::SetMember(out, LevelFileSchema::Id, MakeString(object.GetId().ToString(), allocator), allocator);
+            WriteMissingLinkedNode(object, out, allocator, links, nodes);
             return;
         }
         if (links == LinkWriting::Preserve && nodes == NodeWriting::Level && object.GetLink().isRoot && object.GetLink().asset.IsValid())

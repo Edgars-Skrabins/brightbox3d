@@ -241,7 +241,11 @@ namespace BrightBox3D::Editor
         ImGui::Spacing();
         ImGui::Separator();
         ImGui::Spacing();
-        if (editing == ComponentEditing::Structure)
+        if (!ObjectEditService::CanAddComponents(object))
+        {
+            ImGui::TextWrapped("%s", Core::Text(Core::EngineText::MissingAssetNoComponents, TypeName<Level::LevelObject>()).c_str());
+        }
+        else if (editing == ComponentEditing::Structure)
         {
             if (m_components.DrawAddComponent(object))
             {

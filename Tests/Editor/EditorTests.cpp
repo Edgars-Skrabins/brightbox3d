@@ -1423,6 +1423,65 @@ TEST_F(ProjectFixture, ObjectsMadeWhileEditingAVariantBelongToItsRoot)
     EXPECT_EQ(names, (std::vector<std::string>{ "Lid", "Empty", "Cube", "Sprite", "Tiles", "Point Light", "Nested" }));
 }
 
+TEST_F(ProjectFixture, EditsToAnInstanceSurviveWhileItsVariantIsMissing)
+{
+    Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
+    Editor::LevelService& levels = m_context.GetLevelService();
+    Editor::ObjectEditService& objects = m_context.GetObjectEditService();
+    Core::Guid level = levels.GetEditLevel()->GetAsset();
+    LevelObject* source = objects.CreateObject(LevelObject::StaticType(), "Source");
+    objects.CreateObject(LevelObject::StaticType(), "Lid", source);
+    Core::Guid variant = m_context.GetAssetCreationService().CreateVariantAsset(*source, "");
+    LevelObject* instance = objects.InstantiateLevelObject(variant, { 1, 2, 3 });
+    Core::Guid id = instance->GetId();
+    instance->GetChildren()[0]->SetName("Changed Lid");
+    objects.CreateObject(LevelObject::StaticType(), "On Lid", instance->GetChildren()[0]);
+    ASSERT_TRUE(levels.SaveLevel());
+
+    std::filesystem::path file = database.GetAbsolutePath(*database.FindRecord(variant));
+    std::filesystem::path meta = database.MetaPathFor(file);
+    std::filesystem::rename(file, m_root / "Away");
+    std::filesystem::rename(meta, m_root / "Away.meta");
+    database.Refresh();
+    ASSERT_TRUE(levels.OpenLevel(level));
+    LevelObject* placeholder = levels.GetEditLevel()->FindObject(id);
+    ASSERT_NE(placeholder, nullptr);
+    ASSERT_FALSE(placeholder->GetMissingTypeName().empty());
+    EXPECT_FALSE(objects.AddComponent(*placeholder, Rendering::Light::StaticType()));
+    placeholder->SetName("Renamed");
+    placeholder->SetActive(false);
+    placeholder->GetTransform().SetLocalPosition({ 7, 8, 9 });
+    Core::Guid added = objects.CreateObject(LevelObject::StaticType(), "Added", placeholder)->GetId();
+    ASSERT_TRUE(levels.SaveLevel());
+
+    ASSERT_TRUE(levels.OpenLevel(level));
+    placeholder = levels.GetEditLevel()->FindObject(id);
+    ASSERT_NE(placeholder, nullptr);
+    EXPECT_EQ(placeholder->GetName(), "Renamed");
+    EXPECT_FALSE(placeholder->IsActiveSelf());
+    ASSERT_NE(levels.GetEditLevel()->FindObject(added), nullptr);
+    EXPECT_EQ(levels.GetEditLevel()->FindObject(added)->GetParent(), placeholder);
+    ASSERT_TRUE(levels.SaveLevel());
+
+    std::filesystem::rename(m_root / "Away", file);
+    std::filesystem::rename(m_root / "Away.meta", meta);
+    database.Refresh();
+    ASSERT_TRUE(levels.OpenLevel(level));
+    LevelObject* returned = levels.GetEditLevel()->FindObject(id);
+    ASSERT_NE(returned, nullptr);
+    EXPECT_TRUE(returned->GetMissingTypeName().empty());
+    EXPECT_EQ(returned->GetName(), "Renamed");
+    EXPECT_FALSE(returned->IsActiveSelf());
+    EXPECT_EQ(returned->GetTransform().GetLocalPosition(), Math::Vector3(7, 8, 9));
+    LevelObject* lid = levels.GetEditLevel()->FindObjectByName("Changed Lid");
+    ASSERT_NE(lid, nullptr);
+    EXPECT_EQ(lid->GetParent(), returned);
+    ASSERT_EQ(lid->GetChildren().size(), 1u);
+    EXPECT_EQ(lid->GetChildren()[0]->GetName(), "On Lid");
+    ASSERT_NE(levels.GetEditLevel()->FindObject(added), nullptr);
+    EXPECT_EQ(levels.GetEditLevel()->FindObject(added)->GetParent(), returned);
+}
+
 TEST_F(ProjectFixture, LeavingAnEditedVariantAsksFirst)
 {
     Editor::LevelObjectEditService& editing = m_context.GetLevelObjectEditService();

@@ -1,6 +1,7 @@
 #include "Services/ObjectEditService.h"
 
 #include "Assets/AssetDatabase.h"
+#include "Core/EngineText.h"
 #include "Core/FileSystem.h"
 #include "Core/Log.h"
 #include "EditorContext.h"
@@ -312,8 +313,17 @@ namespace BrightBox3D::Editor
         return object;
     }
 
+    bool ObjectEditService::CanAddComponents(const LevelObject& object)
+    {
+        return object.GetMissingTypeName() != Level::LevelFileSchema::MissingLevelObjectType;
+    }
+
     Core::Result<Level::LevelObjectComponent*> ObjectEditService::AddComponent(LevelObject& object, const Reflection::TypeInfo& type)
     {
+        if (!CanAddComponents(object))
+        {
+            return Core::Error(Core::EngineText::MissingAssetNoComponents, TypeName<LevelObject>());
+        }
         JsonDocument before;
         Snapshot(object, before);
         Core::Result<Level::LevelObjectComponent*> component = object.AddComponent(type);

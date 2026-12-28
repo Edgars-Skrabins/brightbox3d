@@ -18,6 +18,7 @@ namespace BrightBox3D::Level
     using Serialization::FindMember;
     using Serialization::GetBool;
     using Serialization::GetString;
+    using Serialization::JsonDocument;
     using Serialization::JsonValue;
 
     namespace
@@ -77,13 +78,45 @@ namespace BrightBox3D::Level
             }
         }
 
+        struct MissingLinkedNode
+        {
+            JsonDocument saved;
+            JsonDocument ownChildren;
+        };
+
+        MissingLinkedNode SplitMissingLinkedNode(const JsonValue& node)
+        {
+            MissingLinkedNode split;
+            split.saved.CopyFrom(node, split.saved.GetAllocator());
+            split.ownChildren.SetArray();
+            const JsonValue* children = FindMember(node, LevelFileSchema::Children);
+            if (!children || !children->IsArray())
+            {
+                return split;
+            }
+            JsonValue attached(rapidjson::kArrayType);
+            for (const JsonValue& child : children->GetArray())
+            {
+                bool isAttached = child.IsObject() && FindMember(child, LevelFileSchema::AttachTo);
+                JsonDocument& owner = isAttached ? split.saved : split.ownChildren;
+                JsonValue& target = isAttached ? attached : split.ownChildren;
+                JsonValue copy;
+                copy.CopyFrom(child, owner.GetAllocator());
+                target.PushBack(copy, owner.GetAllocator());
+            }
+            Serialization::SetMember(split.saved, LevelFileSchema::Children, std::move(attached), split.saved.GetAllocator());
+            return split;
+        }
+
         LevelObject* AdoptMissingLinkedNode(Level& level, LevelCollection* collection, LevelObject* parent, const JsonValue& node, const Core::Guid& id, const LevelReader::ReadContext& context, const Core::Error& error)
         {
             Core::Log::Warning(Core::Text(Core::EngineText::LinkedAssetMissing, LevelObject::StaticType().GetName(), GetString(node, LevelFileSchema::LevelObjectAsset), error.GetText()));
             Core::Guid savedId = Core::Guid::Parse(GetString(node, LevelFileSchema::Id));
             std::unique_ptr<LevelObject> placeholder = std::make_unique<LevelObject>();
             placeholder->SetName(GetString(node, LevelFileSchema::Name, Core::Text(Core::EngineText::MissingNamed, LevelObject::StaticType().GetName())));
-            placeholder->SetMissingType(LevelFileSchema::MissingLevelObjectType, Serialization::WriteJson(node, Serialization::JsonFormat::Compact));
+            placeholder->SetActive(GetBool(node, LevelFileSchema::Active, true));
+            MissingLinkedNode split = SplitMissingLinkedNode(node);
+            placeholder->SetMissingType(LevelFileSchema::MissingLevelObjectType, Serialization::WriteJson(split.saved, Serialization::JsonFormat::Compact));
             ReadTransform(*placeholder, node);
             if (context.asset.IsValid())
             {
@@ -96,6 +129,11 @@ namespace BrightBox3D::Level
             if (context.bySource && savedId.IsValid())
             {
                 (*context.bySource)[savedId] = adopted;
+            }
+            LevelReader::ReadContext childContext = context;
+            for (const JsonValue& child : split.ownChildren.GetArray())
+            {
+                LevelReader::ReadNode(level, collection, adopted, child, childContext, false);
             }
             return adopted;
         }
