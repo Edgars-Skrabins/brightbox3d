@@ -1334,6 +1334,52 @@ TEST_F(ProjectFixture, RedoingTheRemovalOfACollectionKeepsItsObjects)
     EXPECT_NE(levels.GetEditLevel()->FindObject(torch), nullptr);
 }
 
+TEST_F(ProjectFixture, ADuplicatedLevelIsIndependentOfTheOriginal)
+{
+    Editor::LevelService& levels = m_context.GetLevelService();
+    Core::Guid original = levels.GetEditLevel()->GetAsset();
+    size_t objects = levels.GetEditLevel()->GetObjects().size();
+    Core::Guid copy = LevelSerializer::DuplicateAsset(original);
+    ASSERT_TRUE(copy.IsValid());
+    ASSERT_TRUE(levels.OpenLevel(copy));
+    EXPECT_EQ(levels.GetEditLevel()->GetObjects().size(), objects);
+    m_context.GetObjectEditService().CreateObject(LevelObject::StaticType(), "OnlyInCopy");
+    ASSERT_TRUE(levels.SaveLevel());
+
+    ASSERT_TRUE(levels.OpenLevel(original));
+    EXPECT_EQ(levels.GetEditLevel()->FindObjectByName("OnlyInCopy"), nullptr);
+    ASSERT_TRUE(levels.OpenLevel(copy));
+    EXPECT_NE(levels.GetEditLevel()->FindObjectByName("OnlyInCopy"), nullptr);
+}
+
+TEST_F(ProjectFixture, LevelsInADuplicatedFolderUseTheCopiedCollections)
+{
+    Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
+    Editor::LevelService& levels = m_context.GetLevelService();
+    Core::Guid original = levels.GetEditLevel()->GetAsset();
+    Core::Guid lost = m_context.GetCollectionEditService().Create()->GetAsset();
+    ASSERT_TRUE(levels.SaveLevel());
+    std::filesystem::path lostFile = database.GetAbsolutePath(*database.FindRecord(lost));
+    std::filesystem::remove(lostFile);
+    std::filesystem::remove(database.MetaPathFor(lostFile));
+    database.Refresh();
+    std::string levelPath = database.FindRecord(original)->path;
+    std::string folder = std::filesystem::path(levelPath).parent_path().generic_string();
+    size_t collections = database.GetRecords(Assets::AssetType::LevelCollection).size();
+
+    Core::Guid folderCopy = LevelSerializer::DuplicateAsset(database.FindRecordByPath(folder)->guid);
+    ASSERT_TRUE(folderCopy.IsValid());
+    std::string copyFolder = database.FindRecord(folderCopy)->path;
+    EXPECT_EQ(database.GetRecords(Assets::AssetType::LevelCollection).size(), collections * 2);
+    const Assets::AssetRecord* copied = database.FindRecordByPath(copyFolder + levelPath.substr(folder.size()));
+    ASSERT_NE(copied, nullptr);
+    ASSERT_TRUE(levels.OpenLevel(copied->guid));
+    const auto& loaded = levels.GetEditLevel()->GetCollections();
+    ASSERT_EQ(loaded.size(), 2u);
+    EXPECT_TRUE(database.FindRecord(loaded[0]->GetAsset())->path.starts_with(copyFolder + "/"));
+    EXPECT_EQ(loaded[1]->GetAsset(), lost);
+}
+
 TEST_F(ProjectFixture, ObjectsMadeWhileEditingAVariantBelongToItsRoot)
 {
     Editor::ObjectEditService& objects = m_context.GetObjectEditService();

@@ -7,6 +7,7 @@
 #include "DragDrop.h"
 #include "EditorApplication.h"
 #include "EditorText.h"
+#include "Level/LevelSerializer.h"
 #include "Panels/Assets/AssetsFolderTree.h"
 #include "Platform/Shell.h"
 
@@ -155,7 +156,7 @@ namespace BrightBox3D::Editor::AssetActions
 
     void Duplicate(EditorApplication& application, const AssetsTarget& target)
     {
-        Core::Guid copy = Assets::AssetDatabase::Get().DuplicateAsset(target.asset);
+        Core::Guid copy = Level::LevelSerializer::DuplicateAsset(target.asset);
         if (copy.IsValid())
         {
             application.GetContext().GetSelectionService().SelectAsset(copy);

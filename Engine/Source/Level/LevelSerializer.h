@@ -35,6 +35,7 @@ namespace BrightBox3D::Level
         static bool SaveCollection(LevelCollection& collection);
         static bool LoadCollectionInto(Level& level, const Core::Guid& collectionAsset, LevelCollection** loaded = nullptr);
         static Core::Result<Core::Guid> CreateLevelAsset(const std::string& relativePath);
+        static Core::Guid DuplicateAsset(const Core::Guid& asset);
         static std::unique_ptr<Level> CloneLevel(const Level& source);
 
         static Core::Result<LevelObject*> Instantiate(Level& level, const Core::Guid& variant, LevelCollection* collection, LevelObject* parent, const Core::Guid& instanceId = {}, Initialization initialization = Initialization::Immediate);
