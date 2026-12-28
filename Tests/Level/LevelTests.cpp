@@ -392,6 +392,75 @@ TEST(ReplacementTests, ReplacedObjectsKeepTheirUpdateOrder)
     EXPECT_EQ(after, before);
 }
 
+TEST(ReplacementTests, ReplacedSiblingsKeepTheirOrder)
+{
+    RuntimeLevel level;
+    LevelObject* parent = *level.CreateObject(LevelObject::StaticType());
+    std::vector<Core::Guid> before;
+    for (const Reflection::TypeInfo* type : { &TestPlayer::StaticType(), &LevelObject::StaticType(), &TestPlayer::StaticType(), &TestPlayer::StaticType() })
+    {
+        before.push_back((*level.CreateObject(*type, nullptr, parent))->GetId());
+    }
+    parent->GetChildren().back()->SetSiblingIndex(0);
+    std::rotate(before.begin(), before.end() - 1, before.end());
+    ReplaceTypes(level, { &TestPlayer::StaticType() });
+    std::vector<Core::Guid> after;
+    for (const LevelObject* child : parent->GetChildren())
+    {
+        after.push_back(child->GetId());
+    }
+    EXPECT_EQ(after, before);
+}
+
+TEST(ReplacementTests, ReplacedParentsKeepTheirReplacedAndOrdinaryChildren)
+{
+    RuntimeLevel level;
+    LevelObject* parent = *level.CreateObject(TestPlayer::StaticType());
+    Core::Guid parentId = parent->GetId();
+    Core::Guid replacedChild = (*level.CreateObject(TestPlayer::StaticType(), nullptr, parent))->GetId();
+    Core::Guid ordinaryChild = (*level.CreateObject(LevelObject::StaticType(), nullptr, parent))->GetId();
+    ReplaceTypes(level, { &TestPlayer::StaticType() });
+    LevelObject* restored = level.FindObject(parentId);
+    ASSERT_NE(restored, nullptr);
+    ASSERT_EQ(restored->GetChildren().size(), 2u);
+    EXPECT_EQ(restored->GetChildren()[0], level.FindObject(replacedChild));
+    EXPECT_EQ(restored->GetChildren()[1], level.FindObject(ordinaryChild));
+    EXPECT_EQ(level.FindObject(ordinaryChild)->GetParent(), restored);
+}
+
+TEST(ReplacementTests, MissingTypesReturnWithTheirData)
+{
+    RuntimeLevel level;
+    LevelObject* object = *level.CreateObject(LevelObject::StaticType());
+    Core::Guid id = object->GetId();
+    object->SetName("Hero");
+    object->SetMissingType("TestPlayer", "{\"m_lives\": 9}");
+    auto missing = std::make_unique<BrightBox3D::Level::MissingComponent>();
+    missing->SetMissing("RecordingComponent", "{\"m_label\": \"kept\", \"m_power\": 4.0}");
+    RuntimeLevel::AttachComponent(*object, std::move(missing));
+    LevelObject* unknown = *level.CreateObject(LevelObject::StaticType(), nullptr, object);
+    Core::Guid unknownId = unknown->GetId();
+    unknown->SetMissingType("StillGone", "{}");
+
+    BrightBox3D::Level::ReplacementBatch batch;
+    BrightBox3D::Level::ObjectReplacer::ExtractReturned(level, batch);
+    BrightBox3D::Level::ObjectReplacer::DestroyExtracted(batch);
+    BrightBox3D::Level::ObjectReplacer::Restore(batch);
+
+    LevelObject* restored = level.FindObject(id);
+    ASSERT_NE(restored, nullptr);
+    ASSERT_EQ(&restored->GetType(), &TestPlayer::StaticType());
+    EXPECT_TRUE(restored->GetMissingTypeName().empty());
+    EXPECT_EQ(restored->GetName(), "Hero");
+    EXPECT_EQ(static_cast<TestPlayer*>(restored)->m_lives, 9);
+    ASSERT_NE(restored->GetComponent<RecordingComponent>(), nullptr);
+    EXPECT_EQ(restored->GetComponent<RecordingComponent>()->m_label, "kept");
+    EXPECT_FLOAT_EQ(restored->GetComponent<RecordingComponent>()->m_power, 4.0f);
+    ASSERT_EQ(restored->GetChildren().size(), 1u);
+    EXPECT_EQ(restored->GetChildren()[0]->GetId(), unknownId);
+    EXPECT_EQ(restored->GetChildren()[0]->GetMissingTypeName(), "StillGone");
+}
+
 TEST(ReplacementTests, DestroyedComponentReplacedBeforeUpdateIsRemovedSafely)
 {
     RuntimeLevel level;

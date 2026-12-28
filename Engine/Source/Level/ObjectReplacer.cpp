@@ -8,12 +8,16 @@
 #include "Serialization/ObjectSerializer.h"
 
 #include <algorithm>
+#include <iterator>
+#include <tuple>
 #include <unordered_set>
 
 namespace BrightBox3D::Level
 {
     namespace
     {
+        using ObjectFilter = std::function<bool(const Reflection::EngineObject&)>;
+
         const Reflection::ReferenceRemap NoRemap;
 
         Reflection::ReferenceList SaveReferences(Reflection::EngineObject& object)
@@ -56,11 +60,41 @@ namespace BrightBox3D::Level
             }
         }
 
+        const Reflection::TypeInfo* FindCreatable(const std::string& typeName, const Reflection::TypeInfo& base)
+        {
+            const Reflection::TypeInfo* type = Reflection::TypeRegistry::Find(typeName);
+            return type && type->IsA(base) && !type->IsAbstract() ? type : nullptr;
+        }
+
+        bool HasReturned(const Reflection::EngineObject& object)
+        {
+            if (const auto* component = Reflection::Cast<MissingComponent>(&object))
+            {
+                return FindCreatable(component->GetMissingTypeName(), LevelObjectComponent::StaticType());
+            }
+            const auto* levelObject = Reflection::Cast<LevelObject>(&object);
+            return levelObject && !levelObject->GetMissingTypeName().empty() && FindCreatable(levelObject->GetMissingTypeName(), LevelObject::StaticType());
+        }
+
+        void SaveType(const LevelObjectComponent& component, ReplacedComponent& entry)
+        {
+            const auto* missing = Reflection::Cast<MissingComponent>(&component);
+            entry.typeName = missing ? missing->GetMissingTypeName() : component.GetType().GetName();
+            entry.data = missing ? missing->GetData() : SerializeToString(component);
+        }
+
+        void SaveType(const LevelObject& object, ReplacedObject& record)
+        {
+            bool missing = !object.GetMissingTypeName().empty();
+            record.typeName = missing ? object.GetMissingTypeName() : object.GetType().GetName();
+            record.brainData = missing ? object.GetMissingTypeData() : SerializeToString(object);
+        }
+
         std::unique_ptr<LevelObjectComponent> CreateComponent(const ReplacedComponent& entry)
         {
-            const Reflection::TypeInfo* type = Reflection::TypeRegistry::Find(entry.typeName);
+            const Reflection::TypeInfo* type = FindCreatable(entry.typeName, LevelObjectComponent::StaticType());
             std::unique_ptr<LevelObjectComponent> component;
-            if (type && type->IsA(LevelObjectComponent::StaticType()) && !type->IsAbstract())
+            if (type)
             {
                 component.reset(static_cast<LevelObjectComponent*>(type->CreateInstance()));
             }
@@ -81,8 +115,8 @@ namespace BrightBox3D::Level
 
         std::unique_ptr<LevelObject> CreateObject(const ReplacedObject& record)
         {
-            const Reflection::TypeInfo* type = Reflection::TypeRegistry::Find(record.typeName);
-            bool missing = !type || !type->IsA(LevelObject::StaticType()) || type->IsAbstract();
+            const Reflection::TypeInfo* type = FindCreatable(record.typeName, LevelObject::StaticType());
+            bool missing = !type;
             std::unique_ptr<LevelObject> object(missing ? nullptr : static_cast<LevelObject*>(type->CreateInstance()));
             if (!object)
             {
@@ -159,97 +193,109 @@ namespace BrightBox3D::Level
                 batch.engineObjects.push_back(std::move(record));
             }
         }
+
+        void ExtractObjects(Level& level, const ObjectFilter& isReplaced, ReplacementBatch& batch)
+        {
+            std::vector<ReplacedObject>& records = batch.objects;
+            std::vector<LevelObject*> affected;
+            std::vector<Core::Guid>& order = batch.objectOrder[&level];
+            for (const auto& object : level.GetObjects())
+            {
+                order.push_back(object->GetId());
+                const auto& components = object->GetComponents();
+                bool brain = isReplaced(*object);
+                bool component = std::any_of(components.begin(), components.end(), [&](const auto& entry) { return isReplaced(*entry); });
+                if (brain || component)
+                {
+                    affected.push_back(object.get());
+                }
+            }
+
+            size_t first = records.size();
+            for (LevelObject* object : affected)
+            {
+                ReplacedObject record;
+                record.level = &level;
+                record.id = object->GetId();
+                record.parentId = object->GetParent() ? object->GetParent()->GetId() : Core::Guid{};
+                record.collection = object->GetCollection();
+                record.siblingIndex = object->GetSiblingIndex();
+                record.depth = Depth(*object);
+                record.replaceBrain = isReplaced(*object);
+                record.oldAddress = object;
+                records.push_back(std::move(record));
+            }
+
+            for (size_t i = first; i < records.size(); ++i)
+            {
+                ReplacedObject& record = records[i];
+                LevelObject* object = level.FindObject(record.id);
+                if (!object)
+                {
+                    continue;
+                }
+                const auto& components = object->GetComponents();
+                for (size_t index = 0; index < components.size(); ++index)
+                {
+                    LevelObjectComponent& component = *components[index];
+                    bool replaced = isReplaced(component);
+                    if (!replaced && !record.replaceBrain)
+                    {
+                        continue;
+                    }
+                    ReplacedComponent entry;
+                    entry.state = Level::GetRuntimeState(component);
+                    entry.index = index;
+                    entry.oldAddress = &component;
+                    if (replaced)
+                    {
+                        entry.state.engine.hasFailed = false;
+                        SaveType(component, entry);
+                        entry.references = SaveReferences(component);
+                    }
+                    record.components.push_back(std::move(entry));
+                }
+
+                if (record.replaceBrain)
+                {
+                    SaveType(*object, record);
+                    record.references = SaveReferences(*object);
+                    record.state = Level::GetRuntimeState(*object);
+                    record.state.engine.hasFailed = false;
+                    record.state.object.missingTypeName.clear();
+                    record.state.object.missingTypeData.clear();
+                    Serialization::CopyProperties(object->GetTransform(), record.transform);
+                    record.transformState = Level::GetRuntimeState(object->GetTransform());
+                    std::vector<LevelObject*> children;
+                    std::vector<std::unique_ptr<LevelObjectComponent>> released;
+                    record.oldBrain = level.ReleaseObjectForReplacement(*object, children, released);
+                    std::ranges::transform(children, std::back_inserter(record.children), [](const LevelObject* child) { return child->GetId(); });
+                    for (size_t index = 0; index < released.size(); ++index)
+                    {
+                        ReplacedComponent& entry = record.components[index];
+                        (isReplaced(*released[index]) ? entry.doomed : entry.kept) = std::move(released[index]);
+                    }
+                }
+                else
+                {
+                    for (auto it = record.components.rbegin(); it != record.components.rend(); ++it)
+                    {
+                        it->doomed = level.ReleaseComponentForReplacement(*object, it->index);
+                    }
+                }
+            }
+        }
     }
 
     void ObjectReplacer::Extract(Level& level, const Predicate& isReplaced, ReplacementBatch& batch)
     {
         ExtractEngineObjects(level, isReplaced, batch);
-        std::vector<ReplacedObject>& records = batch.objects;
-        std::vector<LevelObject*> affected;
-        std::vector<Core::Guid>& order = batch.objectOrder[&level];
-        for (const auto& object : level.GetObjects())
-        {
-            order.push_back(object->GetId());
-            const auto& components = object->GetComponents();
-            bool brain = isReplaced(object->GetType());
-            bool component = std::any_of(components.begin(), components.end(), [&](const auto& entry) { return isReplaced(entry->GetType()); });
-            if (brain || component)
-            {
-                affected.push_back(object.get());
-            }
-        }
+        ExtractObjects(level, [&](const Reflection::EngineObject& object) { return isReplaced(object.GetType()); }, batch);
+    }
 
-        size_t first = records.size();
-        for (LevelObject* object : affected)
-        {
-            ReplacedObject record;
-            record.level = &level;
-            record.id = object->GetId();
-            record.parentId = object->GetParent() ? object->GetParent()->GetId() : Core::Guid{};
-            record.collection = object->GetCollection();
-            record.siblingIndex = object->GetSiblingIndex();
-            record.depth = Depth(*object);
-            record.replaceBrain = isReplaced(object->GetType());
-            record.oldAddress = object;
-            records.push_back(std::move(record));
-        }
-
-        for (size_t i = first; i < records.size(); ++i)
-        {
-            ReplacedObject& record = records[i];
-            LevelObject* object = level.FindObject(record.id);
-            if (!object)
-            {
-                continue;
-            }
-            const auto& components = object->GetComponents();
-            for (size_t index = 0; index < components.size(); ++index)
-            {
-                LevelObjectComponent& component = *components[index];
-                bool replaced = isReplaced(component.GetType());
-                if (!replaced && !record.replaceBrain)
-                {
-                    continue;
-                }
-                ReplacedComponent entry;
-                entry.typeName = component.GetType().GetName();
-                entry.state = Level::GetRuntimeState(component);
-                entry.index = index;
-                entry.oldAddress = &component;
-                if (replaced)
-                {
-                    entry.state.engine.hasFailed = false;
-                    entry.data = SerializeToString(component);
-                    entry.references = SaveReferences(component);
-                }
-                record.components.push_back(std::move(entry));
-            }
-
-            if (record.replaceBrain)
-            {
-                record.typeName = object->GetType().GetName();
-                record.brainData = SerializeToString(*object);
-                record.references = SaveReferences(*object);
-                record.state = Level::GetRuntimeState(*object);
-                record.state.engine.hasFailed = false;
-                Serialization::CopyProperties(object->GetTransform(), record.transform);
-                record.transformState = Level::GetRuntimeState(object->GetTransform());
-                std::vector<std::unique_ptr<LevelObjectComponent>> released;
-                record.oldBrain = level.ReleaseObjectForReplacement(*object, record.children, released);
-                for (size_t index = 0; index < released.size(); ++index)
-                {
-                    ReplacedComponent& entry = record.components[index];
-                    (isReplaced(released[index]->GetType()) ? entry.doomed : entry.kept) = std::move(released[index]);
-                }
-            }
-            else
-            {
-                for (auto it = record.components.rbegin(); it != record.components.rend(); ++it)
-                {
-                    it->doomed = level.ReleaseComponentForReplacement(*object, it->index);
-                }
-            }
-        }
+    void ObjectReplacer::ExtractReturned(Level& level, ReplacementBatch& batch)
+    {
+        ExtractObjects(level, HasReturned, batch);
     }
 
     void ObjectReplacer::DestroyExtracted(ReplacementBatch& batch)
@@ -287,16 +333,7 @@ namespace BrightBox3D::Level
         }
 
         std::vector<ReplacedObject>& records = batch.objects;
-        std::stable_sort(records.begin(), records.end(), [](const ReplacedObject& a, const ReplacedObject& b) { return a.depth < b.depth; });
-        std::unordered_set<Core::Guid> replacedIds;
-        for (const ReplacedObject& record : records)
-        {
-            if (record.replaceBrain)
-            {
-                replacedIds.insert(record.id);
-            }
-        }
-
+        std::stable_sort(records.begin(), records.end(), [](const ReplacedObject& a, const ReplacedObject& b) { return std::tie(a.depth, a.siblingIndex) < std::tie(b.depth, b.siblingIndex); });
         for (ReplacedObject& record : records)
         {
             Level& level = *record.level;
@@ -317,9 +354,9 @@ namespace BrightBox3D::Level
                 remap[record.oldAddress] = object.get();
                 pending.push_back({ object.get(), &record.references });
                 std::vector<LevelObject*> children;
-                for (LevelObject* child : record.children)
+                for (const Core::Guid& id : record.children)
                 {
-                    if (!replacedIds.count(child->GetId()))
+                    if (LevelObject* child = level.FindObject(id))
                     {
                         children.push_back(child);
                     }

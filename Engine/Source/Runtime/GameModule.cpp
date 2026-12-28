@@ -96,6 +96,7 @@ namespace BrightBox3D::Runtime
         {
             return loaded;
         }
+        RestoreReturnedObjects();
         size_t count = Reflection::TypeRegistry::GetFromModule(m_name).size();
         Core::Log::Info(Core::Text(Core::EngineText::GameModuleLoaded, m_name, count));
         return {};
@@ -112,6 +113,18 @@ namespace BrightBox3D::Runtime
             Level::ObjectReplacer::Extract(*level, predicate, batch);
         }
         Level::ObjectReplacer::DestroyExtracted(batch);
+    }
+
+    void GameModule::RestoreReturnedObjects()
+    {
+        Level::LevelObjectLibrary::Get().Clear();
+        Level::ReplacementBatch batch;
+        for (Level::Level* level : Level::Level::GetAllLevels())
+        {
+            Level::ObjectReplacer::ExtractReturned(*level, batch);
+        }
+        Level::ObjectReplacer::DestroyExtracted(batch);
+        Level::ObjectReplacer::Restore(batch);
     }
 
     void GameModule::RestorePreviousModule(const std::filesystem::path& previous, const Reflection::RegisteredTypes& registered)
@@ -166,6 +179,7 @@ namespace BrightBox3D::Runtime
         Level::ObjectReplacer::Restore(batch);
         if (loaded)
         {
+            RestoreReturnedObjects();
             Core::Log::Info(Core::Text(Core::EngineText::GameModuleReloaded, m_name, m_generation, restored));
         }
         return loaded;

@@ -27,7 +27,10 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <optional>
+#include <string>
 #include <thread>
+#include <vector>
 
 using namespace BrightBox3D;
 using BrightBox3D::Editor::EditorContext;
@@ -968,4 +971,60 @@ TEST_F(ProjectFixture, AssetThatCannotBeTrashedKeepsItsMeta)
     ASSERT_FALSE(deleted);
     EXPECT_EQ(deleted.GetError().GetId(), Core::EngineText::TrashFailed);
     EXPECT_TRUE(std::filesystem::exists(m_root / "Assets" / "Style.css.meta"));
+}
+
+TEST_F(ProjectFixture, ScriptsThatComeBackRestoreTheirObjects)
+{
+    if (Editor::Toolchain::FindCMake().empty())
+    {
+        GTEST_SKIP() << "CMake is not available";
+    }
+    std::filesystem::path scripts = m_context.GetProjectService().GetProject().GetScriptsDirectory();
+    for (const char* name : { "Keeper", "Visitor" })
+    {
+        ASSERT_TRUE(Tests::Succeeded(Editor::ScriptFiles::CreateScript(scripts, "", name, Editor::ScriptTemplate::LevelObject)));
+    }
+    Editor::HotReload reload(m_context);
+    auto compile = [&]()
+    {
+        reload.RequestCompile();
+        auto start = std::chrono::steady_clock::now();
+        do
+        {
+            reload.Update();
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        } while ((reload.IsCompiling() || reload.GetState() == Editor::CompileState::Idle) && std::chrono::steady_clock::now() - start < std::chrono::minutes(5));
+        return reload.GetState() == Editor::CompileState::Succeeded;
+    };
+    ASSERT_TRUE(compile()) << reload.GetStatusText();
+    Level::Level* level = m_context.GetLevelService().GetEditLevel();
+    LevelObject* visitor = *level->CreateObject(*Reflection::TypeRegistry::Find("Visitor"));
+    Core::Guid parentId = visitor->GetId();
+    Core::Guid childId = (*level->CreateObject(*Reflection::TypeRegistry::Find("Visitor"), nullptr, visitor))->GetId();
+    visitor->GetTransform().SetLocalPosition({ 7.0f, 0.0f, 0.0f });
+
+    std::filesystem::path away = m_root / "Away";
+    std::filesystem::create_directories(away);
+    for (const char* file : { "Visitor.h", "Visitor.cpp" })
+    {
+        std::filesystem::rename(scripts / file, away / file);
+    }
+    ASSERT_TRUE(compile()) << reload.GetStatusText();
+    ASSERT_NE(level->FindObject(parentId), nullptr);
+    EXPECT_EQ(level->FindObject(parentId)->GetMissingTypeName(), "Visitor");
+    for (const char* file : { "Visitor.h", "Visitor.cpp" })
+    {
+        std::filesystem::rename(away / file, scripts / file);
+        std::filesystem::last_write_time(scripts / file, std::filesystem::file_time_type::clock::now());
+    }
+    ASSERT_TRUE(compile()) << reload.GetStatusText();
+    LevelObject* restored = level->FindObject(parentId);
+    ASSERT_NE(restored, nullptr);
+    EXPECT_EQ(restored->GetType().GetName(), "Visitor");
+    EXPECT_TRUE(restored->GetMissingTypeName().empty());
+    EXPECT_FLOAT_EQ(restored->GetTransform().GetLocalPosition().x, 7.0f);
+    ASSERT_EQ(restored->GetChildren().size(), 1u);
+    EXPECT_EQ(restored->GetChildren()[0], level->FindObject(childId));
+    EXPECT_EQ(restored->GetChildren()[0]->GetType().GetName(), "Visitor");
+    level->DestroyObjectImmediate(restored);
 }

@@ -501,3 +501,4 @@ Decisions made during implementation that the earlier sections did not pin down.
 ### 17.16 Data safety and import fixes
 
 - An instance stored inside a Template or Variant file is read as ordinary objects of that asset, with ids derived from its place in the file. When its own asset is missing, a placeholder keeps the saved data and id until the asset returns.
+- Missing types are looked up again after every module load and reload (`ObjectReplacer::ExtractReturned`).

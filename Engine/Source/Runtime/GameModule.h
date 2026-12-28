@@ -33,6 +33,7 @@ namespace BrightBox3D::Runtime
         Core::Result<void> LoadLibraryGuarded(const std::filesystem::path& library);
         void UnloadLibrary();
         void ExtractModuleObjects(Level::ReplacementBatch& batch);
+        void RestoreReturnedObjects();
         void RestorePreviousModule(const std::filesystem::path& previous, const Reflection::RegisteredTypes& registered);
 
         Core::SharedLibrary m_library;

@@ -44,7 +44,7 @@ namespace BrightBox3D::Level
         LevelObjectRuntimeState state;
         Transform transform;
         ComponentRuntimeState transformState;
-        std::vector<LevelObject*> children;
+        std::vector<Core::Guid> children;
         std::vector<ReplacedComponent> components;
     };
 
@@ -75,6 +75,7 @@ namespace BrightBox3D::Level
         using Predicate = std::function<bool(const Reflection::TypeInfo&)>;
 
         static void Extract(Level& level, const Predicate& isReplaced, ReplacementBatch& batch);
+        static void ExtractReturned(Level& level, ReplacementBatch& batch);
         static void DestroyExtracted(ReplacementBatch& batch);
         static void Restore(ReplacementBatch& batch);
     };
