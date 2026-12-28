@@ -9,6 +9,7 @@
 #include "PlaySession.h"
 #include "Reflection/TypeRegistry.h"
 #include "Rendering/BuiltinAssets.h"
+#include "Runtime/ProjectUpgrade.h"
 #include "Scripts/PendingScriptComponent.h"
 #include "Scripts/ScriptFiles.h"
 #include "Serialization/ObjectSerializer.h"
@@ -615,8 +616,12 @@ TEST_F(ProjectFixture, LegacyProjectGameModeMovesIntoLevels)
     legacy.AddMember("$type", "GameMode", project.GetAllocator());
     legacy.AddMember("m_playerCount", 3, project.GetAllocator());
     Serialization::SetMember(project, "gameMode", std::move(legacy), project.GetAllocator());
+    Serialization::SetMember(project, "engineVersion", Serialization::MakeString("0.1.0", project.GetAllocator()), project.GetAllocator());
     ASSERT_TRUE(Serialization::SaveJsonFile(projectFile, project));
 
+    Core::Result<std::filesystem::path> backup = Runtime::ProjectUpgrade::Upgrade(m_root);
+    ASSERT_TRUE(Tests::Succeeded(backup));
+    std::filesystem::remove_all(*backup);
     ASSERT_TRUE(Tests::Succeeded(m_context.GetProjectService().OpenProject(m_root)));
     const Serialization::JsonValue* entry = Framework::LevelGameplaySettings::FindEntry(m_context.GetLevelService().GetEditLevel()->GetSettings(), Framework::GameplaySlot::GameMode);
     ASSERT_NE(entry, nullptr);

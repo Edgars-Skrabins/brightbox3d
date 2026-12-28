@@ -9,5 +9,5 @@ int main(int argc, char** argv)
     }
     application.Run();
     application.Shutdown();
-    return 0;
+    return application.GetExitCode();
 }

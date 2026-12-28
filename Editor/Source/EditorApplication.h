@@ -10,6 +10,7 @@
 #include "Panels/EditorPanel.h"
 #include "Platform/Window.h"
 #include "ProjectLauncher.h"
+#include "ProjectUpgradeDialog.h"
 #include "RecentProjects.h"
 #include "RecoveryDialog.h"
 #include "Runtime/RenderContext.h"
@@ -53,6 +54,7 @@ namespace BrightBox3D::Editor
         bool Initialize(int argc, char** argv);
         void Run();
         void Shutdown();
+        int GetExitCode() const { return m_exitCode; }
 
         EditorContext& GetContext() { return m_context; }
         RHI::Device& GetDevice() { return m_renderContext->GetDevice(); }
@@ -169,6 +171,7 @@ namespace BrightBox3D::Editor
         UnsavedChangesDialog m_unsavedChangesDialog;
         RecoveryDialog m_recoveryDialog;
         GameFaultDialog m_gameFaultDialog;
+        ProjectUpgradeDialog m_projectUpgradeDialog;
         PendingScriptComponent m_pendingScriptComponent;
         std::string m_lastTitle;
         bool m_resetLayout = false;
@@ -179,6 +182,7 @@ namespace BrightBox3D::Editor
         std::string m_iniPath;
         EditorOptions m_options;
         int m_exitAfterFrames = -1;
+        int m_exitCode = 0;
         bool m_hasStartupActions = false;
         int m_frameCount = 0;
     };

@@ -16,9 +16,8 @@
 #include "Rendering/TextureCapture.h"
 #include "Runtime/BuildLayout.h"
 #include "Runtime/FrameClock.h"
-#include "Runtime/GameplayMigration.h"
-#include "Runtime/LevelObjectAssetMigration.h"
 #include "Runtime/Project.h"
+#include "Runtime/ProjectUpgrade.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -102,7 +101,12 @@ namespace BrightBox3D::Player
     bool PlayerApplication::OpenProject()
     {
         Runtime::Project project;
-        if (Core::Result<void> opened = project.Open(m_options.project); !opened)
+        Core::Result<void> opened = Runtime::ProjectUpgrade::RequireCompatible(m_options.project);
+        if (opened)
+        {
+            opened = project.Open(m_options.project);
+        }
+        if (!opened)
         {
             Core::Log::Error(Core::Text(Core::EngineText::PlayerCannotOpenProject, opened.GetError().GetText()));
             return false;
@@ -111,9 +115,7 @@ namespace BrightBox3D::Player
         m_manifest.ApplyProfile();
         m_root = project.GetRoot();
         m_modulePath = project.GetGameModulePath();
-        Runtime::MigrateLegacyLevelObjectAssets(project);
         Assets::AssetDatabase::Get().Open(m_root, Assets::AssetDatabaseMode::Editor);
-        Runtime::MigrateLegacyGameplaySettings(project);
         return true;
     }
 

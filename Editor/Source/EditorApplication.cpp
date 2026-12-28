@@ -58,6 +58,7 @@ namespace BrightBox3D::Editor
     {
         constexpr int DefaultWindowWidth = 1600;
         constexpr int DefaultWindowHeight = 960;
+        constexpr int FailedExitCode = 1;
         constexpr float PlayButtonWidth = 84.0f;
         constexpr float CompileAreaWidth = 300.0f;
 
@@ -370,7 +371,12 @@ namespace BrightBox3D::Editor
         }
         if (!projectPath.empty())
         {
-            OpenProject(projectPath);
+            if (!OpenProject(projectPath) && (m_options.build || m_options.play))
+            {
+                m_exitCode = FailedExitCode;
+                m_running = false;
+                return;
+            }
         }
         if (!m_options.select.empty() && m_context.GetLevelService().GetEditLevel())
         {
@@ -476,7 +482,15 @@ namespace BrightBox3D::Editor
         }
         if (Core::Result<void> opened = m_context.GetProjectService().OpenProject(path); !opened)
         {
-            m_launcher.SetError(opened.GetError().GetText());
+            Core::Result<Runtime::ProjectVersionStatus> status = Runtime::ProjectUpgrade::Inspect(path);
+            if (status && (status->compatibility == Runtime::ProjectCompatibility::Older || status->compatibility == Runtime::ProjectCompatibility::Interrupted))
+            {
+                m_projectUpgradeDialog.Open(path, *status);
+            }
+            else
+            {
+                m_launcher.SetError(opened.GetError().GetText());
+            }
             Core::Log::Error(Text(EditorText::OpenProjectFailed, opened.GetError().GetText()));
             return false;
         }
@@ -723,6 +737,10 @@ namespace BrightBox3D::Editor
             if (std::optional<std::filesystem::path> project = m_launcher.Draw())
             {
                 OpenProject(*project);
+            }
+            if (std::optional<std::filesystem::path> upgraded = m_projectUpgradeDialog.Draw())
+            {
+                OpenProject(*upgraded);
             }
         }
         else

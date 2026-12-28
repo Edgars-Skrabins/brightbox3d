@@ -34,6 +34,7 @@ namespace BrightBox3D::Editor
         CreateScriptDialogWidth,
         SpriteSheetViewMaxHeight,
         SpritePreviewSize,
+        DialogTextWidth,
         Count
     };
 

@@ -135,6 +135,22 @@ TEST_F(ProjectUpgradeTests, ComparesProjectAndEngineVersions)
     }
 }
 
+TEST_F(ProjectUpgradeTests, RefusingAProjectLeavesEveryFileUnchanged)
+{
+    Editor::EditorContext context;
+    for (const auto& [version, error] : { std::pair("0.0.9", Core::EngineText::ProjectNeedsUpgrade), std::pair("99.0.0", Core::EngineText::ProjectNeedsNewerEngine) })
+    {
+        SetVersion(version);
+        std::map<std::string, std::string> before = Files(m_parent);
+        Core::Result<void> opened = context.GetProjectService().OpenProject(m_root);
+        ASSERT_FALSE(opened);
+        EXPECT_EQ(opened.GetError().GetId(), error);
+        EXPECT_FALSE(context.GetProjectService().HasProject());
+        EXPECT_EQ(Files(m_parent), before);
+    }
+    ASSERT_FALSE(ProjectUpgrade::Upgrade(m_root));
+}
+
 TEST_F(ProjectUpgradeTests, SavingKeepsTheVersionTheProjectWasMadeWith)
 {
     std::string patch = Core::Version{ Core::Version::Engine().major, Core::Version::Engine().minor, 42 }.ToString();
