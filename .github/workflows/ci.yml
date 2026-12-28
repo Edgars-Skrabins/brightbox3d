@@ -51,6 +51,15 @@ jobs:
 
       - name: Crash report
         if: failure()
+        timeout-minutes: 10
         run: |
-          sleep 15
-          find ~/Library/Logs/DiagnosticReports -name "BrightTests*" -exec cat {} +
+          filter='--gtest_filter=*FaultGuard*:*PlayModeFault*'
+          ./build/bin/BrightTests "$filter" > /dev/null 2>&1 || echo "Without the debugger: exit code $?"
+          lldb --batch \
+            -o 'settings set platform.plugin.darwin.ignored-exceptions EXC_BAD_ACCESS|EXC_BAD_INSTRUCTION|EXC_ARITHMETIC|EXC_BREAKPOINT|EXC_SOFTWARE' \
+            -o 'process launch --stop-at-entry' \
+            -o 'process handle SIGSEGV SIGBUS SIGFPE SIGTRAP SIGABRT --stop false --notify true --pass true' \
+            -o 'process handle SIGILL --stop true --notify true --pass true' \
+            -o 'continue' \
+            -o 'thread list' -o 'thread backtrace all -c 24' -o 'register read' -o 'disassemble --pc --count 8' -o 'memory region $sp' \
+            -- ./build/bin/BrightTests "$filter" | tail -n 400
