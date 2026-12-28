@@ -48,6 +48,7 @@ namespace BrightBox3D::Editor
         Runtime::GameModule& GetModule() { return m_module; }
         std::filesystem::path GetModulePath() const;
         static bool HasSources(const Runtime::Project& project);
+        static bool IsModuleCurrent(const Runtime::Project& project);
 
         std::function<void()> OnCompileFailed;
         std::function<void()> OnReloaded;
@@ -74,5 +75,6 @@ namespace BrightBox3D::Editor
         bool m_pendingChange = false;
         std::chrono::steady_clock::time_point m_changeTime;
         std::chrono::steady_clock::time_point m_compileStart;
+        std::filesystem::file_time_type m_compiledSourceTime;
     };
 }

@@ -50,7 +50,9 @@ namespace BrightBox3D::Editor
         {
             return EditorError(EditorText::NoStartupLevel);
         }
-        if (context.GetLevelService().IsDirty() && !context.GetLevelService().SaveLevel())
+        LevelService& levels = context.GetLevelService();
+        bool saved = !levels.IsDirty() || levels.SaveLevel();
+        if (!saved || (levels.HasUnsavedChanges() && !levels.SaveUnsavedChanges()))
         {
             return EditorError(EditorText::SavingLevelFailed);
         }
@@ -63,6 +65,16 @@ namespace BrightBox3D::Editor
         {
             return EditorError(EditorText::BuildWithoutGameCode);
         }
+        if (HotReload::HasSources(project) && !HotReload::IsModuleCurrent(project))
+        {
+            return EditorError(EditorText::BuildWithUncompiledChanges);
+        }
+        std::filesystem::path engineBinaries = Core::FileSystem::ExecutableDirectory();
+        std::filesystem::path player = engineBinaries / Runtime::BuildLayout::PlayerExecutableFileName();
+        if (!std::filesystem::exists(player))
+        {
+            return EditorError(EditorText::PlayerNotFound);
+        }
         Core::Log::Info(Text(EditorText::BuildingGame, project.GetName(), output.generic_string()));
         Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
         database.Refresh();
@@ -74,19 +86,13 @@ namespace BrightBox3D::Editor
             {
                 cookErrors += failure.GetText() + "\n";
             }
-            Core::Log::Warning(Text(EditorText::CookFailed, cookErrors));
+            return EditorError(EditorText::CookFailed, cookErrors);
         }
 
         std::error_code code;
         std::filesystem::remove_all(output, code);
         std::filesystem::create_directories(output, code);
-        std::filesystem::path engineBinaries = Core::FileSystem::ExecutableDirectory();
         std::string executableName = Runtime::BuildLayout::PlayerExecutableFileName(project.GetGameModuleName());
-        std::filesystem::path player = engineBinaries / Runtime::BuildLayout::PlayerExecutableFileName();
-        if (!std::filesystem::exists(player))
-        {
-            return EditorError(EditorText::PlayerNotFound);
-        }
         std::vector<std::pair<std::filesystem::path, std::filesystem::path>> copies = {
             { player, output / executableName },
             { engineBinaries / Runtime::BuildLayout::EngineLibraryFileName(), output / Runtime::BuildLayout::EngineLibraryFileName() },

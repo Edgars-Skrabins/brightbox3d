@@ -1,5 +1,6 @@
 #include "Assets/AssetDatabase.h"
 #include "Common/TestUtilities.h"
+#include "Core/EngineText.h"
 #include "Core/Log.h"
 #include "EditorContext.h"
 #include "Framework/LevelGameplaySettings.h"
@@ -7,6 +8,7 @@
 #include "HotReload.h"
 #include "Level/LevelSerializer.h"
 #include "Level/LevelTestTypes.h"
+#include "Panels/Assets/AssetActions.h"
 #include "PlaySession.h"
 #include "Reflection/TypeRegistry.h"
 #include "Rendering/BuiltinAssets.h"
@@ -221,6 +223,7 @@ TEST_F(ProjectFixture, EveryScriptTemplateCompilesAndRegisters)
         std::this_thread::sleep_for(std::chrono::milliseconds(50));
     } while ((reload.IsCompiling() || reload.GetState() == Editor::CompileState::Idle) && std::chrono::steady_clock::now() - start < std::chrono::minutes(5));
     ASSERT_EQ(reload.GetState(), Editor::CompileState::Succeeded) << reload.GetStatusText();
+    EXPECT_TRUE(Editor::HotReload::IsModuleCurrent(m_context.GetProjectService().GetProject()));
     for (size_t index = 0; index < static_cast<size_t>(Editor::ScriptTemplate::Count); ++index)
     {
         const Editor::ScriptTemplateInfo& info = Editor::GetScriptTemplateInfo(static_cast<Editor::ScriptTemplate>(index));
@@ -759,4 +762,105 @@ TEST_F(ProjectFixture, UnsavedLevelBehindTheObjectEditorIsNoticedAndSaved)
     EXPECT_FALSE(levels.HasUnsavedChanges());
     ASSERT_TRUE(levels.OpenLevel(levelAsset));
     EXPECT_NE(levels.GetEditLevel()->FindObject(id), nullptr);
+}
+
+TEST_F(ProjectFixture, ChildrenOfAPlacedInstanceCannotBeDeleted)
+{
+    Level::Level* level = m_context.GetLevelService().GetEditLevel();
+    Editor::ObjectEditService& objects = m_context.GetObjectEditService();
+    LevelObject* crate = objects.CreateObject(LevelObject::StaticType(), "Crate");
+    objects.CreateObject(LevelObject::StaticType(), "Lid", crate);
+    Core::Guid crateId = crate->GetId();
+    Core::Guid variant = m_context.GetAssetCreationService().CreateVariantAsset(*crate, "");
+    ASSERT_TRUE(variant.IsValid());
+    Core::Guid lidId = level->FindObject(crateId)->GetChildren()[0]->GetId();
+
+    m_context.GetSelectionService().Select(lidId);
+    objects.DeleteSelection();
+    EXPECT_NE(level->FindObject(lidId), nullptr);
+
+    ASSERT_TRUE(m_context.GetLevelObjectEditService().OpenLevelObjectEditor(variant));
+    Level::Level* edited = m_context.GetLevelService().GetEditLevel();
+    LevelObject* root = edited->GetCollections().front()->GetRoots().front();
+    m_context.GetSelectionService().Select(root->GetChildren()[0]->GetId());
+    objects.DeleteSelection();
+    EXPECT_TRUE(root->GetChildren().empty());
+    m_context.GetLevelObjectEditService().CloseLevelObjectEditor(Editor::EditorChanges::Discard);
+
+    m_context.GetSelectionService().Select(crateId);
+    objects.DeleteSelection();
+    EXPECT_EQ(level->FindObject(crateId), nullptr);
+}
+
+TEST_F(ProjectFixture, FailedCookStopsTheBuildAndKeepsThePreviousOne)
+{
+    WriteFile(m_root / "Assets" / "Broken.png", "not an image");
+    std::filesystem::path output = Editor::GameBuilder::DefaultOutput(m_context);
+    WriteFile(output / "Previous.txt", "previous build");
+    Core::Result<void, Editor::EditorError> built = Editor::GameBuilder::Build(m_context, output);
+    ASSERT_FALSE(built);
+    EXPECT_EQ(built.GetError().GetId(), Editor::EditorText::CookFailed);
+    EXPECT_NE(built.GetError().GetText().find("Broken.png"), std::string::npos);
+    EXPECT_TRUE(std::filesystem::exists(output / "Previous.txt"));
+}
+
+TEST_F(ProjectFixture, BuildSavesTheLevelBehindTheObjectEditor)
+{
+    LevelObject* object = m_context.GetObjectEditService().CreateObject(LevelObject::StaticType(), "Source");
+    Core::Guid variant = m_context.GetAssetCreationService().CreateVariantAsset(*object, "");
+    ASSERT_TRUE(m_context.GetLevelObjectEditService().OpenLevelObjectEditor(variant));
+    ASSERT_TRUE(m_context.GetLevelService().HasUnsavedChanges());
+    ASSERT_TRUE(Tests::Succeeded(Editor::GameBuilder::Build(m_context, Editor::GameBuilder::DefaultOutput(m_context))));
+    EXPECT_FALSE(m_context.GetLevelService().HasUnsavedChanges());
+}
+
+TEST_F(ProjectFixture, ScriptsChangedAfterCompilingStopTheBuild)
+{
+    Runtime::Project& project = m_context.GetProjectService().GetProject();
+    std::filesystem::path module = project.GetGameModulePath();
+    std::filesystem::path scripts = project.GetScriptsDirectory();
+    WriteFile(scripts / "Enemies" / "Spinner.cpp", "");
+    WriteFile(scripts / "Enemies" / "Walker.cpp", "");
+    WriteFile(module, "compiled");
+    ASSERT_TRUE(Runtime::EngineStamp::Write(module.parent_path()));
+    auto compileNow = [&] { std::filesystem::last_write_time(module, std::filesystem::file_time_type::clock::now()); };
+    compileNow();
+    EXPECT_TRUE(Editor::HotReload::IsModuleCurrent(project));
+
+    std::filesystem::last_write_time(scripts / "Enemies" / "Spinner.cpp", std::filesystem::file_time_type::clock::now() + std::chrono::seconds(1));
+    EXPECT_FALSE(Editor::HotReload::IsModuleCurrent(project));
+    Core::Result<void, Editor::EditorError> built = Editor::GameBuilder::Build(m_context, Editor::GameBuilder::DefaultOutput(m_context));
+    ASSERT_FALSE(built);
+    EXPECT_EQ(built.GetError().GetId(), Editor::EditorText::BuildWithUncompiledChanges);
+
+    std::filesystem::remove(scripts / "Enemies" / "Spinner.cpp");
+    std::filesystem::last_write_time(module, std::filesystem::last_write_time(scripts / "Enemies") - std::chrono::seconds(1));
+    EXPECT_FALSE(Editor::HotReload::IsModuleCurrent(project)) << "a deleted script counts as a change";
+}
+
+TEST_F(ProjectFixture, ChildrenFromATemplateCannotBeDeletedInItsVariant)
+{
+    LevelObject* source = m_context.GetObjectEditService().CreateObject(LevelObject::StaticType(), "Base");
+    m_context.GetObjectEditService().CreateObject(LevelObject::StaticType(), "Part", source);
+    Core::Guid templateAsset = m_context.GetAssetCreationService().CreateTemplateAsset(source, "");
+    Core::Guid variant = m_context.GetAssetCreationService().CreateVariantFromTemplate(templateAsset);
+    ASSERT_TRUE(m_context.GetLevelObjectEditService().OpenLevelObjectEditor(variant));
+    LevelObject* root = m_context.GetLevelService().GetEditLevel()->GetCollections().front()->GetRoots().front();
+    ASSERT_EQ(root->GetChildren().size(), 1u);
+    m_context.GetSelectionService().Select(root->GetChildren()[0]->GetId());
+    m_context.GetObjectEditService().DeleteSelection();
+    EXPECT_EQ(root->GetChildren().size(), 1u);
+}
+
+TEST_F(ProjectFixture, AssetThatCannotBeTrashedKeepsItsMeta)
+{
+    WriteFile(m_root / "Assets" / "Style.css", "a {}");
+    Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
+    database.Refresh();
+    Core::Guid asset = database.FindRecordByPath("Style.css")->guid;
+    std::filesystem::remove(m_root / "Assets" / "Style.css");
+    Core::Result<void> deleted = Editor::AssetActions::Delete(asset);
+    ASSERT_FALSE(deleted);
+    EXPECT_EQ(deleted.GetError().GetId(), Core::EngineText::TrashFailed);
+    EXPECT_TRUE(std::filesystem::exists(m_root / "Assets" / "Style.css.meta"));
 }

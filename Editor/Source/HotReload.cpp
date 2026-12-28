@@ -74,6 +74,7 @@ namespace BrightBox3D::Editor
         {
             return EditorError(EditorText::CopyFailed, staged.generic_string(), code.message());
         }
+        std::filesystem::last_write_time(module, m_compiledSourceTime, code);
         if (!Runtime::EngineStamp::Write(module.parent_path()))
         {
             return EditorError(EditorText::ScriptWriteFailed, stamp.generic_string());
@@ -93,6 +94,26 @@ namespace BrightBox3D::Editor
             }
         }
         return false;
+    }
+
+    bool HotReload::IsModuleCurrent(const Runtime::Project& project)
+    {
+        std::error_code error;
+        std::filesystem::file_time_type compiled = std::filesystem::last_write_time(project.GetGameModulePath(), error);
+        std::filesystem::path scripts = project.GetScriptsDirectory();
+        if (error || std::filesystem::last_write_time(scripts, error) > compiled)
+        {
+            return false;
+        }
+        for (std::filesystem::recursive_directory_iterator it(scripts, error), end; !error && it != end; it.increment(error))
+        {
+            bool isSource = it->is_directory(error) || IsOneOf(Core::ToLower(it->path().extension().string()), WatchedExtensions);
+            if (isSource && it->last_write_time(error) > compiled)
+            {
+                return false;
+            }
+        }
+        return true;
     }
 
     bool HotReload::GenerateProjectFiles()
@@ -300,6 +321,7 @@ namespace BrightBox3D::Editor
         }
         unsigned int jobs = std::max(1u, std::thread::hardware_concurrency());
         commands.push_back({ toolchain.cmake.string(), "--build", buildDirectory.string(), "--target", project.GetGameModuleName(), "--config", EditorLayout::GameBuildConfiguration, "-j", std::to_string(jobs) });
+        m_compiledSourceTime = std::filesystem::file_time_type::clock::now();
         m_process.Start(commands, project.GetRoot(), Core::ProcessConsole::Utf8, toolchain.environment);
         m_state = CompileState::Compiling;
         m_statusText = Text(EditorText::Compiling);
