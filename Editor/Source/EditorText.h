@@ -354,6 +354,7 @@ namespace BrightBox3D::Editor
         UndoPlace,
         CannotMoveInstanceChild,
         CreateMenuLight,
+        CannotDeleteInstanceChild,
         TextFileNotObject,
         TextFileLoadFailed,
         TextOverrideArgumentMismatch,

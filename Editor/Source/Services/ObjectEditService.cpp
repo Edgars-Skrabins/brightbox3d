@@ -255,6 +255,11 @@ namespace BrightBox3D::Editor
         return object;
     }
 
+    bool ObjectEditService::IsInstanceChild(const LevelObject& object) const
+    {
+        return object.IsLinked() && !object.GetLink().isRoot && object.GetLinkRoot() && !m_context.GetLevelService().IsPlaying();
+    }
+
     void ObjectEditService::DeleteSelection()
     {
         Level::Level* level = m_context.GetLevelService().GetActiveLevel();
@@ -286,6 +291,11 @@ namespace BrightBox3D::Editor
         if (m_context.GetLevelObjectEditService().IsEditingLevelObject())
         {
             roots.erase(std::remove_if(roots.begin(), roots.end(), [](LevelObject* object) { return object->GetParent() == nullptr; }), roots.end());
+        }
+        if (std::ranges::any_of(roots, [this](const LevelObject* object) { return IsInstanceChild(*object); }))
+        {
+            Core::Log::Warning(Text(EditorText::CannotDeleteInstanceChild, TypeName<Level::LevelObject>(), TypeName<Level::LevelObject>()));
+            return;
         }
         m_context.GetUndoService().RecordDeletion(roots);
         for (LevelObject* object : roots)
@@ -342,7 +352,7 @@ namespace BrightBox3D::Editor
         {
             return;
         }
-        if (object.IsLinked() && !object.GetLink().isRoot && !m_context.GetLevelObjectEditService().IsEditingLevelObject())
+        if (IsInstanceChild(object))
         {
             Core::Log::Warning(Text(EditorText::CannotMoveInstanceChild, TypeName<Level::LevelObject>(), TypeName<Level::LevelObject>()));
             return;

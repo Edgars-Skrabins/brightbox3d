@@ -11,6 +11,7 @@
 #include "IconGlyphs.h"
 #include "Panels/LevelContents/LevelContentsContextMenu.h"
 #include "Panels/LevelViewPanel.h"
+#include "Widgets/ClickSelection.h"
 
 #include <algorithm>
 #include <vector>
@@ -299,7 +300,7 @@ namespace BrightBox3D::Editor
         }
         if (ImGui::IsItemClicked(ImGuiMouseButton_Left) && !ImGui::IsItemToggledOpen())
         {
-            m_application.GetContext().GetSelectionService().Select(object.GetId(), ImGui::GetIO().KeyShift || ImGui::GetIO().KeySuper || ImGui::GetIO().KeyCtrl ? SelectionMode::Toggle : SelectionMode::Replace);
+            m_application.GetContext().GetSelectionService().Select(object.GetId(), ClickSelectionMode());
         }
         if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
         {

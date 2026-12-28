@@ -351,6 +351,7 @@ namespace BrightBox3D::Editor
             { "UndoPlace", "Place {}", 1 },
             { "CannotMoveInstanceChild", "Objects inside a {} instance cannot be moved; unlink the instance or edit the {}", 2 },
             { "CreateMenuLight", "Light", 0 },
+            { "CannotDeleteInstanceChild", "Objects inside a {} instance cannot be deleted; unlink the instance or edit the {}", 2 },
             { "TextFileNotObject", "the text file is not a JSON object", 0 },
             { "TextFileLoadFailed", "cannot load the text file: {}", 1 },
             { "TextOverrideArgumentMismatch", "Ignoring text override '{}': it must contain {} placeholders", 2 },

@@ -29,6 +29,8 @@ namespace BrightBox3D::Editor
         void DuplicateSelection();
         void Reparent(Level::LevelObject& object, Level::LevelObject* parent, Level::LevelCollection* collection, std::optional<size_t> siblingPosition);
 
+        bool IsInstanceChild(const Level::LevelObject& object) const;
+
         static void Snapshot(const Level::LevelObject& object, Serialization::JsonDocument& document);
         Level::LevelObject* RestoreSnapshot(const Serialization::JsonValue& snapshot, const Core::Guid& parentId, std::optional<size_t> collectionIndex, size_t siblingIndex);
 

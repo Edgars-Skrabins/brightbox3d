@@ -20,6 +20,7 @@
 #include "Picking.h"
 #include "Reflection/PropertyTraits.h"
 #include "Rendering/Light.h"
+#include "Widgets/ClickSelection.h"
 
 #include <ImGuizmo.h>
 
@@ -251,7 +252,7 @@ namespace BrightBox3D::Editor
                 m_iconHovered = true;
                 if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGuizmo::IsOver())
                 {
-                    context.GetSelectionService().Select(object.GetId(), ImGui::GetIO().KeyShift || ImGui::GetIO().KeySuper ? SelectionMode::Toggle : SelectionMode::Replace);
+                    context.GetSelectionService().Select(object.GetId(), ClickSelectionMode());
                 }
             }
         });
@@ -269,8 +270,7 @@ namespace BrightBox3D::Editor
             m_gizmoActive = false;
             return;
         }
-        bool lockedChild = object->IsLinked() && !object->GetLink().isRoot && !context.GetLevelObjectEditService().IsEditingLevelObject() && !context.GetLevelService().IsPlaying();
-        if (lockedChild)
+        if (context.GetObjectEditService().IsInstanceChild(*object) && !context.GetLevelObjectEditService().IsEditingLevelObject())
         {
             return;
         }
@@ -321,7 +321,7 @@ namespace BrightBox3D::Editor
             return;
         }
         PickResult hit = PickObject(*level, ScreenRay(view, projection, origin, size, mouse));
-        SelectionMode mode = ImGui::GetIO().KeyShift || ImGui::GetIO().KeySuper ? SelectionMode::Toggle : SelectionMode::Replace;
+        SelectionMode mode = ClickSelectionMode();
         if (!hit.object)
         {
             if (mode == SelectionMode::Replace)
