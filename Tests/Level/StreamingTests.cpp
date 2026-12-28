@@ -160,3 +160,50 @@ TEST(StreamingTests, AThrowingCallbackDoesNotStopLaterLoads)
     std::error_code error;
     std::filesystem::remove_all(root, error);
 }
+
+TEST(StreamingTests, UnloadingCancelsAPendingLoad)
+{
+    std::filesystem::path root = Tests::MakeTempDirectory("StreamingCancel");
+    Assets::AssetDatabase::Get().Open(root);
+    Level::Level authoring;
+    Serialization::JsonDocument document;
+    Level::LevelSerializer::WriteCollection(*authoring.AddCollection("Vault"), document, document.GetAllocator());
+    Core::Guid vault = Assets::AssetDatabase::Get().CreateJsonAsset("Vault.collection", document);
+
+    Level::Level level;
+    level.BeginPlay();
+    Level::LevelStreaming* streaming = Level::LevelStreaming::Get(&level);
+    int cancelled = 0;
+    auto countCancelled = [&](Level::LevelCollection* collection) { cancelled += collection ? 0 : 1; };
+    streaming->LoadCollectionAsync(vault, countCancelled);
+    EXPECT_TRUE(streaming->UnloadCollection(vault));
+    EXPECT_EQ(cancelled, 1);
+    EXPECT_FALSE(streaming->IsLoading(vault));
+    EXPECT_FALSE(streaming->UnloadCollection(vault));
+    streaming->FlushPending();
+    EXPECT_FALSE(streaming->IsLoaded(vault));
+
+    streaming->LoadCollectionAsync(vault);
+    streaming->FlushPending();
+    ASSERT_TRUE(streaming->IsLoaded(vault));
+    EXPECT_TRUE(streaming->UnloadCollection(vault));
+    streaming->LoadCollectionAsync(vault, countCancelled);
+    EXPECT_TRUE(streaming->UnloadCollection(vault));
+    EXPECT_EQ(cancelled, 2);
+    level.Update(1.0f / 60.0f);
+    streaming->FlushPending();
+    EXPECT_FALSE(streaming->IsLoaded(vault));
+
+    int loaded = 0;
+    streaming->LoadCollectionAsync(vault, countCancelled);
+    streaming->UnloadCollection(vault);
+    streaming->LoadCollectionAsync(vault, [&](Level::LevelCollection* collection) { loaded += collection ? 1 : 0; });
+    streaming->FlushPending();
+    EXPECT_TRUE(streaming->IsLoaded(vault));
+    EXPECT_EQ(loaded, 1);
+    EXPECT_EQ(cancelled, 3);
+    level.EndPlay();
+    Assets::AssetDatabase::Get().Close();
+    std::error_code error;
+    std::filesystem::remove_all(root, error);
+}

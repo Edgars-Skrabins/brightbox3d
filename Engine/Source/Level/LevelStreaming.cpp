@@ -60,14 +60,31 @@ namespace BrightBox3D::Level
 
     bool LevelStreaming::IsLoading(const Core::Guid& collection) const
     {
-        for (const auto& request : m_requests)
+        const Request* request = FindRequest(collection);
+        return request && !request->isCancelled;
+    }
+
+    LevelStreaming::Request* LevelStreaming::FindRequest(const Core::Guid& collection) const
+    {
+        auto it = std::ranges::find_if(m_requests, [&](const std::unique_ptr<Request>& request) { return request->collection == collection; });
+        return it == m_requests.end() ? nullptr : it->get();
+    }
+
+    bool LevelStreaming::CancelRequest(const Core::Guid& collection)
+    {
+        Request* request = FindRequest(collection);
+        if (!request || request->isCancelled)
         {
-            if (request->collection == collection)
-            {
-                return true;
-            }
+            return false;
         }
-        return false;
+        request->isCancelled = true;
+        std::vector<Callback> callbacks = std::move(request->callbacks);
+        request->callbacks.clear();
+        for (const Callback& callback : callbacks)
+        {
+            Notify(callback, nullptr);
+        }
+        return true;
     }
 
     void LevelStreaming::LoadCollectionAsync(const Core::Guid& collection, Callback callback)
@@ -80,16 +97,14 @@ namespace BrightBox3D::Level
             }
             return;
         }
-        for (auto& request : m_requests)
+        if (Request* pending = FindRequest(collection))
         {
-            if (request->collection == collection)
+            pending->isCancelled = false;
+            if (callback)
             {
-                if (callback)
-                {
-                    request->callbacks.push_back(std::move(callback));
-                }
-                return;
+                pending->callbacks.push_back(std::move(callback));
             }
+            return;
         }
         auto request = std::make_unique<Request>();
         request->collection = collection;
@@ -106,6 +121,10 @@ namespace BrightBox3D::Level
 
     void LevelStreaming::Complete(Request& request, const Core::Result<std::shared_ptr<LevelCollectionAsset>>& asset)
     {
+        if (request.isCancelled)
+        {
+            return;
+        }
         LevelCollection* collection = nullptr;
         if (!asset)
         {
@@ -186,7 +205,7 @@ namespace BrightBox3D::Level
         LevelCollection* loaded = GetLevel()->FindCollection(collection);
         if (!loaded || IsUnloading(collection))
         {
-            return false;
+            return CancelRequest(collection);
         }
         if (!GetLevel()->IsPlaying())
         {

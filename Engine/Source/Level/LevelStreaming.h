@@ -43,9 +43,12 @@ namespace BrightBox3D::Level
             Core::Guid collection;
             std::future<Core::Result<std::shared_ptr<LevelCollectionAsset>>> asset;
             std::vector<Callback> callbacks;
+            bool isCancelled = false;
         };
 
         bool IsUnloading(const Core::Guid& collection) const;
+        Request* FindRequest(const Core::Guid& collection) const;
+        bool CancelRequest(const Core::Guid& collection);
         void RemoveUnloaded();
         void Notify(const Callback& callback, LevelCollection* collection);
         void Complete(Request& request, const Core::Result<std::shared_ptr<LevelCollectionAsset>>& asset);
