@@ -2,6 +2,7 @@
 #include "Assets/JsonAsset.h"
 #include "Common/TestUtilities.h"
 #include "Core/FileSystem.h"
+#include "UI/UIAssets.h"
 
 #include <gtest/gtest.h>
 
@@ -396,4 +397,65 @@ TEST(AssetDatabaseTests, DamagedMetaIsKeptAndRecoversItsGuid)
         AssetDatabase::Get().Refresh();
         EXPECT_EQ(project.GuidOf("Main.css"), guid);
     }
+}
+
+TEST(AssetDatabaseTests, ACopyMadeWhileTheProjectWasClosedGetsItsOwnGuid)
+{
+    AssetProject project;
+    ASSERT_TRUE(project.Write("Zebra.css", "a {}"));
+    ASSERT_TRUE(project.Write("Styles/Moved.css", "b {}"));
+    ASSERT_TRUE(project.Open());
+    Core::Guid original = project.GuidOf("Zebra.css");
+    Core::Guid moved = project.GuidOf("Styles/Moved.css");
+    AssetDatabase::Get().Close();
+
+    std::filesystem::copy_file(project.Assets() / "Zebra.css", project.Assets() / "Apple.css");
+    std::filesystem::copy_file(project.Assets() / "Zebra.css.meta", project.Assets() / "Apple.css.meta");
+    std::filesystem::rename(project.Assets() / "Styles/Moved.css", project.Assets() / "Moved.css");
+    std::filesystem::rename(project.Assets() / "Styles/Moved.css.meta", project.Assets() / "Moved.css.meta");
+    ASSERT_TRUE(project.Open());
+    EXPECT_EQ(project.GuidOf("Zebra.css"), original);
+    EXPECT_EQ(project.GuidOf("Moved.css"), moved);
+    Core::Guid copy = project.GuidOf("Apple.css");
+    EXPECT_TRUE(copy.IsValid());
+    EXPECT_NE(copy, original);
+
+    AssetDatabase::Get().Close();
+    ASSERT_TRUE(project.Open());
+    EXPECT_EQ(project.GuidOf("Zebra.css"), original);
+    EXPECT_EQ(project.GuidOf("Apple.css"), copy);
+}
+
+namespace
+{
+    class ChangesItsSourceWhileLoading : public TextAssetImporter
+    {
+    public:
+        Core::Result<std::shared_ptr<Asset>> Load(const AssetRecord& record, const uint8_t* data, size_t size) override
+        {
+            ++loads;
+            if (loads == 1)
+            {
+                EXPECT_TRUE(AssetDatabase::Get().WriteSourceFile(record.guid, "new"));
+            }
+            return TextAssetImporter::Load(record, data, size);
+        }
+
+        int loads = 0;
+    };
+}
+
+TEST(AssetDatabaseTests, AnAssetChangedDuringItsLoadIsLoadedAgain)
+{
+    AssetProject project;
+    ASSERT_TRUE(project.Write("Main.css", "old"));
+    ASSERT_TRUE(project.Open());
+    AssetDatabase& database = AssetDatabase::Get();
+    auto importer = std::make_shared<ChangesItsSourceWhileLoading>();
+    database.RegisterImporter(AssetType::StyleSheet, importer);
+    auto loaded = database.Load<TextAsset>(project.GuidOf("Main.css"));
+    UI::RegisterUIAssets();
+    ASSERT_TRUE(Tests::Succeeded(loaded));
+    EXPECT_EQ(importer->loads, 2);
+    EXPECT_EQ((*loaded)->GetText(), "new");
 }

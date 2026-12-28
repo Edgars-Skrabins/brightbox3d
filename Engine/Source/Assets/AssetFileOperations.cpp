@@ -104,6 +104,7 @@ namespace BrightBox3D::Assets
             std::error_code error;
             stored.sourceSize = static_cast<uint64_t>(std::filesystem::file_size(GetAbsolutePath(record), error));
             stored.sourceHash = 0;
+            ++stored.contentVersion;
             m_loaded.erase(guid);
             ++m_revision;
         }

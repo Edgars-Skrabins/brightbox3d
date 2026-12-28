@@ -141,6 +141,7 @@ namespace BrightBox3D::Core
             { "CorruptCookedJson", "corrupt cooked JSON data", 0 },
             { "DuplicateAssetGuid", "Duplicate asset guid in '{}'; assigning a new guid", 1 },
             { "AssetMetaDamaged", "'{}' is damaged, so its asset is unavailable; repair the file, or delete it to assign a new guid", 1 },
+            { "AssetScanIncomplete", "Some assets could not be read, so none were removed: {}", 1 },
             { "NoImporter", "no importer for asset type {}", 1 },
             { "CookedWriteFailed", "cannot write cooked file", 0 },
             { "AssetLoadFailed", "Failed to load asset '{}': {}", 2 },

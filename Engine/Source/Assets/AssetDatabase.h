@@ -16,6 +16,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <system_error>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -31,6 +32,7 @@ namespace BrightBox3D::Assets
         int64_t sourceTime = 0;
         uint64_t sourceSize = 0;
         uint64_t sourceHash = 0;
+        uint64_t contentVersion = 0;
     };
 
     enum class AssetDatabaseMode
@@ -46,6 +48,7 @@ namespace BrightBox3D::Assets
         static constexpr const char* CacheFolder = "Cache";
         static constexpr const char* CookedFolder = "Cooked";
         static constexpr const char* CookedManifestFileName = "Manifest.json";
+        static constexpr const char* PathHistoryFileName = "AssetPaths.json";
         static constexpr const char* MetaExtension = ".meta";
         static constexpr const char* TempExtension = Core::FileSystem::TempExtension;
         static constexpr const char* CookedExtension = ".bin";
@@ -122,6 +125,13 @@ namespace BrightBox3D::Assets
         uint64_t GetRevision() const { return m_revision; }
 
     private:
+        struct AssetScan
+        {
+            std::vector<Core::Guid> changed;
+            std::unordered_set<Core::Guid> seen;
+            std::error_code error;
+        };
+
         AssetDatabase();
 
         void ReportDamagedMeta(const std::filesystem::path& metaPath);
@@ -134,9 +144,15 @@ namespace BrightBox3D::Assets
         const AssetRecord* FindRecordUnlocked(const Core::Guid& guid) const;
         AssetRecord DescribeAsset(const std::filesystem::path& path, AssetType type, const Core::Guid& guid) const;
         bool RegisterScanned(AssetRecord record);
-        std::vector<Core::Guid> ScanAssets(std::unordered_set<Core::Guid>& seen);
+        AssetScan ScanAssets();
+        void LoadPathHistory();
+        void UpdatePathHistory();
+        const std::string* FindRecordedPath(const Core::Guid& guid) const;
+        bool IsCopyOfRecorded(const std::filesystem::path& absolutePath, const Core::Guid& guid) const;
         std::vector<Core::Guid> RemoveMissing(const std::unordered_set<Core::Guid>& seen);
         std::shared_ptr<Asset> LoadBuiltin(const Core::Guid& guid);
+        Core::Result<std::shared_ptr<Asset>> LoadRecord(const AssetRecord& record);
+        void StoreSourceHash(const AssetRecord& record, uint64_t hash);
         bool ReadCookedPayload(const AssetRecord& record, const AssetImporter& importer, std::vector<uint8_t>& payload);
         void LoadCookedManifest();
         void SaveCookedManifest() const;
@@ -149,6 +165,7 @@ namespace BrightBox3D::Assets
         std::filesystem::path m_projectRoot;
         std::unordered_map<Core::Guid, AssetRecord> m_records;
         std::unordered_map<std::string, Core::Guid> m_pathIndex;
+        std::unordered_map<Core::Guid, std::string> m_pathHistory;
         std::set<std::filesystem::path> m_damagedMetas;
         std::unordered_map<Core::Guid, std::shared_ptr<Asset>> m_loaded;
         std::unordered_map<int, std::shared_ptr<AssetImporter>> m_importers;

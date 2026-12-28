@@ -24,6 +24,8 @@ namespace BrightBox3D::Core
         static std::optional<std::filesystem::path> EngineSourceDirectory();
         static std::optional<std::filesystem::path> FindContentDirectory(const std::filesystem::path& installedFolder, const std::filesystem::path& sourceTreeFolder);
         static std::string ToGenericString(const std::filesystem::path& path);
+        static bool IsSameFile(const std::filesystem::path& a, const std::filesystem::path& b);
+        static bool IsValidFileName(const std::string& name);
         static int64_t LastWriteTime(const std::filesystem::path& path);
     };
 }

@@ -7,6 +7,8 @@ namespace BrightBox3D::Assets
 {
     namespace
     {
+        constexpr int MaximumLoadAttempts = 3;
+
         std::string AssetStem(const std::string& name)
         {
             size_t dot = name.find('.');
@@ -45,25 +47,42 @@ namespace BrightBox3D::Assets
         {
             return Core::Error(Core::EngineText::AssetNotSet);
         }
-        AssetRecord record;
+        for (int attempt = 1;; ++attempt)
         {
+            AssetRecord record;
+            {
+                std::lock_guard<std::mutex> lock(m_mutex);
+                if (auto loaded = m_loaded.find(guid); loaded != m_loaded.end())
+                {
+                    return loaded->second;
+                }
+                if (m_builtins.count(guid))
+                {
+                    return LoadBuiltin(guid);
+                }
+                auto it = m_records.find(guid);
+                if (it == m_records.end())
+                {
+                    return Core::Error(Core::EngineText::AssetNotFound, guid.ToString());
+                }
+                record = it->second;
+            }
+            Core::Result<std::shared_ptr<Asset>> loaded = LoadRecord(record);
             std::lock_guard<std::mutex> lock(m_mutex);
-            if (auto loaded = m_loaded.find(guid); loaded != m_loaded.end())
+            auto current = m_records.find(guid);
+            if (current != m_records.end() && current->second.contentVersion == record.contentVersion)
             {
-                return loaded->second;
+                return loaded ? m_loaded.try_emplace(guid, *loaded).first->second : loaded;
             }
-            if (m_builtins.count(guid))
+            if (attempt == MaximumLoadAttempts)
             {
-                return LoadBuiltin(guid);
+                return loaded;
             }
-            auto it = m_records.find(guid);
-            if (it == m_records.end())
-            {
-                return Core::Error(Core::EngineText::AssetNotFound, guid.ToString());
-            }
-            record = it->second;
         }
+    }
 
+    Core::Result<std::shared_ptr<Asset>> AssetDatabase::LoadRecord(const AssetRecord& record)
+    {
         AssetImporter* importer = GetImporter(record.type);
         if (!importer)
         {
@@ -94,9 +113,8 @@ namespace BrightBox3D::Assets
             return Core::Error(Core::EngineText::AssetLoadFailed, record.path, loaded.GetError().GetText());
         }
         std::shared_ptr<Asset> asset = std::move(*loaded);
-        asset->SetIdentity(guid, AssetStem(std::filesystem::path(record.path).filename().string()), record.path, record.type);
-        std::lock_guard<std::mutex> lock(m_mutex);
-        return m_loaded.try_emplace(guid, asset).first->second;
+        asset->SetIdentity(record.guid, AssetStem(std::filesystem::path(record.path).filename().string()), record.path, record.type);
+        return asset;
     }
 
     std::shared_ptr<Asset> AssetDatabase::FindLoaded(const Core::Guid& guid) const
@@ -110,6 +128,10 @@ namespace BrightBox3D::Assets
     {
         std::lock_guard<std::mutex> lock(m_mutex);
         m_loaded.erase(guid);
+        if (auto record = m_records.find(guid); record != m_records.end())
+        {
+            ++record->second.contentVersion;
+        }
     }
 
     void AssetDatabase::UnloadAll()

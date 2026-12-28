@@ -1,6 +1,8 @@
 #include "Assets/AssetDatabase.h"
 
+#include "Core/EngineText.h"
 #include "Core/FileSystem.h"
+#include "Core/Log.h"
 #include "Core/StringUtils.h"
 
 #include <algorithm>
@@ -87,6 +89,7 @@ namespace BrightBox3D::Assets
                 LoadCookedManifest();
                 return true;
             }
+            LoadPathHistory();
         }
         Core::FileSystem::EnsureDirectory(GetAssetsDirectory());
         Core::FileSystem::EnsureDirectory(GetCookedDirectory());
@@ -103,6 +106,7 @@ namespace BrightBox3D::Assets
         }
         m_records.clear();
         m_pathIndex.clear();
+        m_pathHistory.clear();
         m_damagedMetas.clear();
         m_isOpen = false;
         m_projectRoot.clear();
@@ -166,6 +170,10 @@ namespace BrightBox3D::Assets
         {
             record.sourceHash = existing->second.sourceHash;
         }
+        if (wasKnown)
+        {
+            record.contentVersion = existing->second.contentVersion + (isChanged ? 1 : 0);
+        }
         Core::Guid guid = record.guid;
         RegisterRecord(std::move(record));
         if (isChanged && wasKnown)
@@ -176,10 +184,10 @@ namespace BrightBox3D::Assets
         return false;
     }
 
-    std::vector<Core::Guid> AssetDatabase::ScanAssets(std::unordered_set<Core::Guid>& seen)
+    AssetDatabase::AssetScan AssetDatabase::ScanAssets()
     {
-        std::vector<Core::Guid> changed;
-        std::error_code error;
+        AssetScan scan;
+        std::error_code& error = scan.error;
         std::filesystem::recursive_directory_iterator iterator(GetAssetsDirectory(), std::filesystem::directory_options::skip_permission_denied, error);
         for (; !error && iterator != std::filesystem::recursive_directory_iterator(); iterator.increment(error))
         {
@@ -198,13 +206,13 @@ namespace BrightBox3D::Assets
             {
                 continue;
             }
-            seen.insert(guid);
+            scan.seen.insert(guid);
             if (RegisterScanned(DescribeAsset(path, type, guid)))
             {
-                changed.push_back(guid);
+                scan.changed.push_back(guid);
             }
         }
-        return changed;
+        return scan;
     }
 
     std::vector<Core::Guid> AssetDatabase::RemoveMissing(const std::unordered_set<Core::Guid>& seen)
@@ -231,7 +239,7 @@ namespace BrightBox3D::Assets
 
     void AssetDatabase::Refresh()
     {
-        std::vector<Core::Guid> changed;
+        AssetScan scan;
         std::vector<Core::Guid> removed;
         {
             std::lock_guard<std::mutex> lock(m_mutex);
@@ -239,12 +247,19 @@ namespace BrightBox3D::Assets
             {
                 return;
             }
-            std::unordered_set<Core::Guid> seen;
-            changed = ScanAssets(seen);
-            removed = RemoveMissing(seen);
+            scan = ScanAssets();
+            if (!scan.error)
+            {
+                removed = RemoveMissing(scan.seen);
+            }
+            UpdatePathHistory();
             ++m_revision;
         }
-        for (const Core::Guid& guid : changed)
+        if (scan.error)
+        {
+            Core::Log::Warning(Core::Text(Core::EngineText::AssetScanIncomplete, scan.error.message()));
+        }
+        for (const Core::Guid& guid : scan.changed)
         {
             OnAssetChanged.Broadcast(guid);
         }

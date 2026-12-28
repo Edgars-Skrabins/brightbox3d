@@ -58,6 +58,7 @@ namespace BrightBox3D::Assets
             return Core::Error(Core::EngineText::NoImporter, AssetTypeName(record.type));
         }
         std::lock_guard<std::recursive_mutex> cooking(m_cookMutex);
+        uint64_t hash = ComputeSourceHash(record);
         std::unique_ptr<Reflection::EngineObject> settings = LoadImportSettings(record);
         Core::Result<std::vector<uint8_t>> payload = importer->Cook(record, GetAbsolutePath(record), settings.get());
         if (!payload)
@@ -65,16 +66,7 @@ namespace BrightBox3D::Assets
             return payload;
         }
 
-        uint64_t hash = ComputeSourceHash(record);
-        {
-            std::lock_guard<std::mutex> lock(m_mutex);
-            auto it = m_records.find(record.guid);
-            if (it != m_records.end())
-            {
-                it->second.sourceHash = hash;
-            }
-        }
-
+        StoreSourceHash(record, hash);
         CookedHeader header;
         header.importerVersion = importer->GetVersion();
         header.assetType = static_cast<uint32_t>(record.type);
@@ -87,6 +79,16 @@ namespace BrightBox3D::Assets
             return Core::Error(Core::EngineText::CookedWriteFailed);
         }
         return payload;
+    }
+
+    void AssetDatabase::StoreSourceHash(const AssetRecord& record, uint64_t hash)
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        auto it = m_records.find(record.guid);
+        if (it != m_records.end() && it->second.contentVersion == record.contentVersion)
+        {
+            it->second.sourceHash = hash;
+        }
     }
 
     bool AssetDatabase::ReadCookedPayload(const AssetRecord& record, const AssetImporter& importer, std::vector<uint8_t>& payload)
@@ -105,8 +107,7 @@ namespace BrightBox3D::Assets
             if (hash == 0)
             {
                 hash = ComputeSourceHash(record);
-                std::lock_guard<std::mutex> lock(m_mutex);
-                m_records[record.guid].sourceHash = hash;
+                StoreSourceHash(record, hash);
             }
             valid = header.sourceHash == hash;
         }

@@ -39,13 +39,7 @@ namespace BrightBox3D::Assets
                 return false;
             }
             m_damagedMetas.erase(metaPath);
-            auto existing = m_records.find(guid);
-            if (existing == m_records.end())
-            {
-                return true;
-            }
-            std::filesystem::path existingPath = GetAbsolutePath(existing->second);
-            if (existingPath == absolutePath || !std::filesystem::exists(existingPath))
+            if (!IsCopyOfRecorded(absolutePath, guid))
             {
                 return true;
             }
@@ -124,7 +118,9 @@ namespace BrightBox3D::Assets
         }
         {
             std::lock_guard<std::mutex> lock(m_mutex);
-            m_records[guid].sourceHash = 0;
+            AssetRecord& stored = m_records[guid];
+            stored.sourceHash = 0;
+            ++stored.contentVersion;
             m_loaded.erase(guid);
         }
         OnAssetChanged.Broadcast(guid);

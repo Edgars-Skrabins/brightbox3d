@@ -2,7 +2,9 @@
 
 #include "Core/EngineLayout.h"
 
+#include <algorithm>
 #include <fstream>
+#include <string_view>
 #include <system_error>
 
 #if defined(_WIN32)
@@ -18,6 +20,8 @@ namespace BrightBox3D::Core
     namespace
     {
         constexpr int MaxContentSearchDepth = 6;
+        constexpr std::string_view InvalidFileNameCharacters = "<>:\"/\\|?*";
+        constexpr char FirstPrintableCharacter = ' ';
 
         void RemoveQuietly(const std::filesystem::path& path)
         {
@@ -176,6 +180,24 @@ namespace BrightBox3D::Core
     std::string FileSystem::ToGenericString(const std::filesystem::path& path)
     {
         return path.generic_string();
+    }
+
+    bool FileSystem::IsSameFile(const std::filesystem::path& a, const std::filesystem::path& b)
+    {
+        std::error_code error;
+        return std::filesystem::equivalent(a, b, error) && !error;
+    }
+
+    bool FileSystem::IsValidFileName(const std::string& name)
+    {
+        if (name.empty() || name.back() == '.' || name.back() == ' ')
+        {
+            return false;
+        }
+        return std::ranges::none_of(name, [](char character)
+        {
+            return (character >= 0 && character < FirstPrintableCharacter) || InvalidFileNameCharacters.find(character) != std::string_view::npos;
+        });
     }
 
     int64_t FileSystem::LastWriteTime(const std::filesystem::path& path)

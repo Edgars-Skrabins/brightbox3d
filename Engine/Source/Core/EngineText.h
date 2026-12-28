@@ -144,6 +144,7 @@ namespace BrightBox3D::Core
         CorruptCookedJson,
         DuplicateAssetGuid,
         AssetMetaDamaged,
+        AssetScanIncomplete,
         NoImporter,
         CookedWriteFailed,
         AssetLoadFailed,

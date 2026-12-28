@@ -503,4 +503,6 @@ Decisions made during implementation that the earlier sections did not pin down.
 - An instance stored inside a Template or Variant file is read as ordinary objects of that asset, with ids derived from its place in the file. When its own asset is missing, a placeholder keeps the saved data and id until the asset returns.
 - Undo snapshots keep the link of every object they contain, so undoing a change to an instance child leaves it part of the instance. Undo, hot reload and instance refresh keep the order of siblings.
 - Missing types are looked up again after every module load and reload (`ObjectReplacer::ExtractReturned`).
+- `Cache/AssetPaths.json` remembers where each GUID was last seen. When two metas share a GUID, the file at the remembered path keeps it and the other gets a new one, also when the copy was made while the project was closed.
+- An asset that changes while a worker loads it is loaded again (`AssetRecord::contentVersion`). When part of `Assets/` cannot be read, a refresh removes nothing.
 - A Variant or Template that cannot be saved stays open; opening another one or starting PlayMode is refused, and **Back to Level** asks before discarding the changes.
