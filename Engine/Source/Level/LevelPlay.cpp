@@ -142,7 +142,7 @@ namespace BrightBox3D::Level
         {
             for (auto& subsystem : m_subsystems)
             {
-                subsystem->OnPreFixedUpdate(m_fixedDeltaTime);
+                GameCall::Invoke(*subsystem, GameCallback::PreFixedUpdate, [&] { subsystem->OnPreFixedUpdate(m_fixedDeltaTime); });
             }
             DispatchUpdate(GameCallback::GameUpdateFixed, m_fixedDeltaTime);
             m_fixedAccumulator -= m_fixedDeltaTime;

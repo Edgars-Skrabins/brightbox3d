@@ -59,10 +59,7 @@ namespace BrightBox3D::Level
         {
             for (const auto& component : object->GetComponents())
             {
-                for (auto& subsystem : m_subsystems)
-                {
-                    subsystem->OnComponentRemoved(*component);
-                }
+                NotifyComponentRemoved(*component);
             }
         }
         m_index.clear();

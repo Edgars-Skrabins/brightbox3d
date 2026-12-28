@@ -2,6 +2,7 @@
 
 #include "Framework/GameModeBase.h"
 #include "Level/LevelObject.h"
+#include "Level/LevelSubsystem.h"
 #include "Reflection/GameCallback.h"
 
 #include <vector>
@@ -68,5 +69,17 @@ namespace BrightBox3D::Tests
         BrightBody()
     public:
         void SpawnPlayer(Framework::PlayerController& controller) override;
+    };
+
+    BrightClass()
+    class FailingSubsystem : public Level::LevelSubsystem
+    {
+        BrightBody()
+    public:
+        using LevelSubsystem::LevelSubsystem;
+
+        void OnPreFixedUpdate(float fixedDeltaTime) override;
+        void OnComponentAdded(Level::LevelObjectComponent& component) override;
+        void OnComponentRemoved(Level::LevelObjectComponent& component) override;
     };
 }

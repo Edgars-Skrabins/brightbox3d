@@ -216,6 +216,8 @@ namespace BrightBox3D::Level
 
         void RefreshEnabledState(LevelObject& object);
         void OnComponentAttached(LevelObjectComponent& component);
+        void NotifyComponentAdded(LevelObjectComponent& component);
+        void NotifyComponentRemoved(LevelObjectComponent& component);
         void MoveToCollection(LevelObject& object, LevelCollection* collection);
         void SetRootCollection(LevelObject& root, LevelCollection* collection, std::optional<size_t> siblingPosition = std::nullopt);
 

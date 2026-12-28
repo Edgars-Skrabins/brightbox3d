@@ -43,10 +43,7 @@ namespace BrightBox3D::Level
     {
         for (const auto& component : object.m_components)
         {
-            for (auto& subsystem : m_subsystems)
-            {
-                subsystem->OnComponentRemoved(*component);
-            }
+            NotifyComponentRemoved(*component);
         }
         auto queued = std::find(m_pendingDestroy.begin(), m_pendingDestroy.end(), &object);
         if (queued != m_pendingDestroy.end())
@@ -116,10 +113,7 @@ namespace BrightBox3D::Level
             {
                 m_pendingComponentDestroy.push_back(component.get());
             }
-            for (auto& subsystem : m_subsystems)
-            {
-                subsystem->OnComponentAdded(*component);
-            }
+            NotifyComponentAdded(*component);
         }
         if (m_replacedPendingDestroy.erase(raw->GetId()))
         {
@@ -148,10 +142,7 @@ namespace BrightBox3D::Level
     std::unique_ptr<LevelObjectComponent> Level::ReleaseComponentForReplacement(LevelObject& object, size_t index)
     {
         LevelObjectComponent* component = object.m_components[index].get();
-        for (auto& subsystem : m_subsystems)
-        {
-            subsystem->OnComponentRemoved(*component);
-        }
+        NotifyComponentRemoved(*component);
         m_pendingComponentDestroy.erase(std::remove(m_pendingComponentDestroy.begin(), m_pendingComponentDestroy.end(), component), m_pendingComponentDestroy.end());
         std::unique_ptr<LevelObjectComponent> released = std::move(object.m_components[index]);
         object.m_components.erase(object.m_components.begin() + static_cast<std::ptrdiff_t>(index));
@@ -168,10 +159,7 @@ namespace BrightBox3D::Level
         {
             m_pendingComponentDestroy.push_back(raw);
         }
-        for (auto& subsystem : m_subsystems)
-        {
-            subsystem->OnComponentAdded(*raw);
-        }
+        NotifyComponentAdded(*raw);
         MarkHierarchyChanged();
     }
 

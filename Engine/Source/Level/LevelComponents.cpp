@@ -76,12 +76,25 @@ namespace BrightBox3D::Level
         }
     }
 
-    void Level::OnComponentAttached(LevelObjectComponent& component)
+    void Level::NotifyComponentAdded(LevelObjectComponent& component)
     {
         for (auto& subsystem : m_subsystems)
         {
-            subsystem->OnComponentAdded(component);
+            GameCall::Invoke(*subsystem, GameCallback::ComponentAdded, [&] { subsystem->OnComponentAdded(component); });
         }
+    }
+
+    void Level::NotifyComponentRemoved(LevelObjectComponent& component)
+    {
+        for (auto& subsystem : m_subsystems)
+        {
+            GameCall::Invoke(*subsystem, GameCallback::ComponentRemoved, [&] { subsystem->OnComponentRemoved(component); });
+        }
+    }
+
+    void Level::OnComponentAttached(LevelObjectComponent& component)
+    {
+        NotifyComponentAdded(component);
         GameCall::Run(component, GameCallback::Initialize);
         if (m_isPlaying && component.m_owner)
         {
@@ -102,10 +115,7 @@ namespace BrightBox3D::Level
             return;
         }
         LevelObject* owner = component.m_owner;
-        for (auto& subsystem : m_subsystems)
-        {
-            subsystem->OnComponentRemoved(component);
-        }
+        NotifyComponentRemoved(component);
         GameCall::Delete(owner->DetachComponent(&component));
     }
 

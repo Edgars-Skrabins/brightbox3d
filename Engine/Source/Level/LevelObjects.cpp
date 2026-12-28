@@ -72,10 +72,7 @@ namespace BrightBox3D::Level
         for (const auto& component : raw->m_components)
         {
             component->m_owner = raw;
-            for (auto& subsystem : m_subsystems)
-            {
-                subsystem->OnComponentAdded(*component);
-            }
+            NotifyComponentAdded(*component);
         }
 
         MarkHierarchyChanged();
@@ -95,20 +92,14 @@ namespace BrightBox3D::Level
         }
         for (const auto& component : object.m_components)
         {
-            for (auto& subsystem : m_subsystems)
-            {
-                subsystem->OnComponentRemoved(*component);
-            }
+            NotifyComponentRemoved(*component);
         }
         m_index.erase(object.GetId());
         object.m_state.id = id;
         m_index[id] = &object;
         for (const auto& component : object.m_components)
         {
-            for (auto& subsystem : m_subsystems)
-            {
-                subsystem->OnComponentAdded(*component);
-            }
+            NotifyComponentAdded(*component);
         }
         MarkHierarchyChanged();
     }
@@ -208,10 +199,7 @@ namespace BrightBox3D::Level
             OnObjectDestroyed.Broadcast(*object);
             for (const auto& component : object->m_components)
             {
-                for (auto& subsystem : m_subsystems)
-                {
-                    subsystem->OnComponentRemoved(*component);
-                }
+                NotifyComponentRemoved(*component);
             }
             if (object->m_parent)
             {
@@ -281,10 +269,7 @@ namespace BrightBox3D::Level
         components.swap(m_pendingComponentDestroy);
         for (LevelObjectComponent* component : components)
         {
-            for (auto& subsystem : m_subsystems)
-            {
-                subsystem->OnComponentRemoved(*component);
-            }
+            NotifyComponentRemoved(*component);
             GameCall::Delete(component->m_owner->DetachComponent(component));
         }
         std::vector<LevelObject*> order;
@@ -337,10 +322,7 @@ namespace BrightBox3D::Level
                     GameCall::Run(*component, GameCallback::Disable);
                 }
                 GameCall::Run(*component, GameCallback::Destroy);
-                for (auto& subsystem : m_subsystems)
-                {
-                    subsystem->OnComponentRemoved(*component);
-                }
+                NotifyComponentRemoved(*component);
                 GameCall::Delete(owner->DetachComponent(component));
             }
         }

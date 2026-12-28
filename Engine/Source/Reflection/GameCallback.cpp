@@ -37,7 +37,10 @@ namespace BrightBox3D::Reflection
             "OnClicked",
             "OnValueChanged",
             "OnDestroyed",
-            "LoadAsync callback"
+            "LoadAsync callback",
+            "OnPreFixedUpdate",
+            "OnComponentAdded",
+            "OnComponentRemoved"
         };
     }
 
@@ -58,6 +61,7 @@ namespace BrightBox3D::Reflection
         case GameCallback::PropertyVisible:
         case GameCallback::CarryReferences:
         case GameCallback::WidgetDestroyed:
+        case GameCallback::ComponentRemoved:
             return true;
         default:
             return false;

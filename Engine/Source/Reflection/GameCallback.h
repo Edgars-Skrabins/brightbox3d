@@ -34,6 +34,9 @@ namespace BrightBox3D::Reflection
         WidgetValueChanged,
         WidgetDestroyed,
         StreamingFinished,
+        PreFixedUpdate,
+        ComponentAdded,
+        ComponentRemoved,
         Count
     };
 

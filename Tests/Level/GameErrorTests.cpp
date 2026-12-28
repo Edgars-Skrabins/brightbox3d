@@ -2,6 +2,7 @@
 #include "Level/GameErrorTestTypes.h"
 #include "Level/Level.h"
 #include "Level/LevelSerializer.h"
+#include "Level/LevelSubsystem.h"
 #include "Level/LevelTestTypes.h"
 #include "Level/MissingComponent.h"
 #include "Reflection/GameCall.h"
@@ -12,6 +13,7 @@
 #include <chrono>
 #include <filesystem>
 #include <thread>
+#include <tuple>
 
 using namespace BrightBox3D;
 using Level::LevelObject;
@@ -55,6 +57,22 @@ namespace
     class ThrowingCallbackTests : public GameErrorFixture, public ::testing::WithParamInterface<GameCallback>
     {
     };
+
+    class FailingSubsystemTests : public GameErrorFixture, public ::testing::WithParamInterface<std::tuple<GameCallback, FailureKind>>
+    {
+    protected:
+        void SetUp() override
+        {
+            GameErrorFixture::SetUp();
+            Level::LevelSubsystemRegistry::Register<Tests::FailingSubsystem>();
+        }
+
+        void TearDown() override
+        {
+            Level::LevelSubsystemRegistry::Unregister(Tests::FailingSubsystem::StaticType());
+            GameErrorFixture::TearDown();
+        }
+    };
 }
 
 TEST_P(ThrowingCallbackTests, NamesTheObjectAndKeepsTheOthersRunning)
@@ -90,6 +108,35 @@ TEST_P(ThrowingCallbackTests, NamesTheObjectAndKeepsTheOthersRunning)
 
 INSTANTIATE_TEST_SUITE_P(EveryCallback, ThrowingCallbackTests, ::testing::Values(GameCallback::GameLoad, GameCallback::Enable, GameCallback::GameStart, GameCallback::GameUpdate, GameCallback::GameUpdateFixed, GameCallback::GameUpdateLate, GameCallback::Disable, GameCallback::GameEnd, GameCallback::Destroy),
     [](const ::testing::TestParamInfo<GameCallback>& info) { return std::string(Reflection::GameCallbackName(info.param)); });
+
+TEST_P(FailingSubsystemTests, IsContainedAndTheOthersKeepRunning)
+{
+    auto [callback, kind] = GetParam();
+    Level::Level level;
+    LevelObject* object = *level.CreateObject(LevelObject::StaticType());
+    Tests::RecordingComponent* recorder = *object->AddComponent<Tests::RecordingComponent>();
+    FailurePlan::Get().Arm(kind, callback);
+    level.BeginPlay();
+    LevelObject* extra = *level.CreateObject(LevelObject::StaticType());
+    ASSERT_TRUE(extra->AddComponent<Tests::RecordingComponent>());
+    level.DestroyObject(extra);
+    for (int frame = 0; frame < 3; ++frame)
+    {
+        level.Update(level.GetFixedDeltaTime() * 1.5f);
+    }
+    EXPECT_GT(recorder->m_fixedUpdates, 1);
+    std::vector<Reflection::GameError> errors = GameErrors::Take();
+    ASSERT_FALSE(errors.empty());
+    EXPECT_EQ(errors[0].callback, callback);
+    EXPECT_EQ(errors[0].typeName, "FailingSubsystem");
+    if (!Reflection::RunsAfterFailure(callback))
+    {
+        EXPECT_EQ(CallsTo(callback), 1u);
+    }
+    FailurePlan::Get().Reset();
+}
+
+INSTANTIATE_TEST_SUITE_P(EveryHook, FailingSubsystemTests, ::testing::Combine(::testing::Values(GameCallback::PreFixedUpdate, GameCallback::ComponentAdded, GameCallback::ComponentRemoved), ::testing::Values(FailureKind::StandardException, FailureKind::NullPointer)));
 
 TEST_F(GameErrorFixture, FailedConstructorReturnsAnError)
 {

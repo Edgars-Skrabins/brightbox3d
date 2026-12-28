@@ -118,6 +118,10 @@ namespace BrightBox3D::Tests
         }
     }
 
+    void FailingSubsystem::OnPreFixedUpdate(float fixedDeltaTime) { FailurePlan::Get().Visit(GameCallback::PreFixedUpdate); }
+    void FailingSubsystem::OnComponentAdded(Level::LevelObjectComponent& component) { FailurePlan::Get().Visit(GameCallback::ComponentAdded); }
+    void FailingSubsystem::OnComponentRemoved(Level::LevelObjectComponent& component) { FailurePlan::Get().Visit(GameCallback::ComponentRemoved); }
+
     void FailingComponent::OnInitialize() { FailurePlan::Get().Visit(GameCallback::Initialize); }
     void FailingComponent::OnGameLoad() { FailurePlan::Get().Visit(GameCallback::GameLoad); }
     void FailingComponent::OnGameStart() { FailurePlan::Get().Visit(GameCallback::GameStart); }
