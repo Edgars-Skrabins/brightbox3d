@@ -31,7 +31,14 @@ if(APPLE)
     bright_add_license("SPIRV-Cross" ${spirv_cross_SOURCE_DIR}/LICENSE)
 endif()
 
-file(GLOB BRIGHT_CMAKE_LICENSES ${CMAKE_ROOT}/../../doc/cmake*/Copyright.txt ${CMAKE_ROOT}/../../doc/cmake*/LICENSE.rst)
+file(REAL_PATH ${CMAKE_ROOT}/Modules/CMakeDetermineSystem.cmake BRIGHT_CMAKE_ROOT)
+cmake_path(GET BRIGHT_CMAKE_ROOT PARENT_PATH BRIGHT_CMAKE_ROOT)
+cmake_path(GET BRIGHT_CMAKE_ROOT PARENT_PATH BRIGHT_CMAKE_ROOT)
+file(GLOB BRIGHT_CMAKE_LICENSES
+    ${BRIGHT_CMAKE_ROOT}/../../doc/cmake*/Copyright.txt
+    ${BRIGHT_CMAKE_ROOT}/../../doc/cmake*/LICENSE.rst
+    ${BRIGHT_CMAKE_ROOT}/../doc/cmake*/LICENSE.rst
+    ${BRIGHT_CMAKE_ROOT}/../../LICENSE.rst)
 if(BRIGHT_CMAKE_LICENSES)
     list(GET BRIGHT_CMAKE_LICENSES 0 BRIGHT_CMAKE_LICENSE)
     bright_add_license("CMake" ${BRIGHT_CMAKE_LICENSE})
