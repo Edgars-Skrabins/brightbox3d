@@ -38,6 +38,8 @@ namespace BrightBox3D::Editor
         void Redo(EditorContext& context) override { m_change == ExistenceChange::Created ? Restore(context) : Remove(context); }
         std::string GetName() const override { return m_name; }
 
+        static bool SaveUnsaved(Level::LevelCollection& collection);
+
     private:
         struct RemovedCollection
         {

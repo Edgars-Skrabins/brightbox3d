@@ -73,7 +73,7 @@ namespace BrightBox3D::Editor
         {
             return false;
         }
-        if (collection.IsDirty() && !collection.IsUnreadable() && !Level::LevelSerializer::SaveCollection(collection))
+        if (!CollectionExistenceCommand::SaveUnsaved(collection))
         {
             Core::Log::Error(Text(EditorText::SaveLevelObjectFailed, collection.GetName()));
             return false;

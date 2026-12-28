@@ -1,5 +1,6 @@
 #include "Services/LevelCommands.h"
 
+#include "Core/Log.h"
 #include "EditorContext.h"
 #include "Level/LevelSerializer.h"
 
@@ -13,11 +14,20 @@ namespace BrightBox3D::Editor
         levels.MarkDirty(level.GetDefaultCollection());
     }
 
+    bool CollectionExistenceCommand::SaveUnsaved(Level::LevelCollection& collection)
+    {
+        return !collection.IsDirty() || collection.IsUnreadable() || Level::LevelSerializer::SaveCollection(collection);
+    }
+
     void CollectionExistenceCommand::Remove(EditorContext& context)
     {
         LevelService& levels = context.GetLevelService();
         Level::Level& level = *levels.GetEditLevel();
         Level::LevelCollection& collection = *level.GetCollections()[m_index];
+        if (m_change == ExistenceChange::Deleted && !SaveUnsaved(collection))
+        {
+            Core::Log::Error(Text(EditorText::SaveLevelObjectFailed, collection.GetName()));
+        }
         m_removed.name = collection.GetName();
         m_removed.asset = collection.GetAsset();
         m_removed.content = collection.GetContent();

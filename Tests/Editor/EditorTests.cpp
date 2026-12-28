@@ -1311,6 +1311,29 @@ TEST_F(ProjectFixture, CollectionEditsAreUndoable)
     EXPECT_NE(level->FindObject(torch), nullptr);
 }
 
+TEST_F(ProjectFixture, RedoingTheRemovalOfACollectionKeepsItsObjects)
+{
+    Editor::LevelService& levels = m_context.GetLevelService();
+    Editor::CollectionEditService& editing = m_context.GetCollectionEditService();
+    Editor::UndoService& undo = m_context.GetUndoService();
+    Level::LevelCollection* cave = editing.Create();
+    ASSERT_NE(cave, nullptr);
+    Core::Guid asset = cave->GetAsset();
+    levels.SetActiveCollection(cave);
+    Core::Guid torch = m_context.GetObjectEditService().CreateObject(LevelObject::StaticType(), "Torch")->GetId();
+    ASSERT_TRUE(editing.Remove(*cave));
+    undo.Undo();
+    undo.Undo();
+    ASSERT_TRUE(levels.SaveLevel());
+    undo.Redo();
+    undo.Redo();
+    ASSERT_EQ(levels.GetEditLevel()->FindCollection(asset), nullptr);
+    ASSERT_TRUE(levels.SaveLevel());
+
+    ASSERT_NE(editing.AddExisting(asset), nullptr);
+    EXPECT_NE(levels.GetEditLevel()->FindObject(torch), nullptr);
+}
+
 TEST_F(ProjectFixture, ObjectsMadeWhileEditingAVariantBelongToItsRoot)
 {
     Editor::ObjectEditService& objects = m_context.GetObjectEditService();
