@@ -114,6 +114,14 @@ TEST_F(PortableEngineTests, MovedEngineCompilesScriptsAndBuildsAGame)
     EXPECT_EQ(run.exitCode, 0) << run.output;
     EXPECT_EQ(run.output.find("[Error]"), std::string::npos) << run.output;
 
+    std::filesystem::path script = m_project / "Scripts" / "Spinner.cpp";
+    std::optional<std::string> source = Core::FileSystem::ReadText(script);
+    ASSERT_TRUE(source);
+    ASSERT_TRUE(Core::FileSystem::WriteText(script, *source + "\nbroken\n"));
+    Core::ProcessResult broken = BuildGame();
+    EXPECT_EQ(broken.exitCode, 1) << broken.output;
+    ASSERT_TRUE(Core::FileSystem::WriteText(script, *source));
+
     MoveEngine("Moved Again");
     std::filesystem::remove_all(GetOutput());
     Core::ProcessResult rebuilt = BuildGame();

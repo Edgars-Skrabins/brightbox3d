@@ -131,6 +131,7 @@ namespace BrightBox3D::Editor
             return FindPanel<T>(type);
         }
         void SubscribeWindowEvents();
+        Core::Result<void, EditorError> WriteGame();
         void ApplyCommandLine();
         void Frame(float deltaTime);
         void DrawMainMenu();

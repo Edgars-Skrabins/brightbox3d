@@ -299,6 +299,8 @@ namespace BrightBox3D::Editor
             { "GameModuleOutdated", "The game code was compiled with another engine version and will be compiled again", 0 },
             { "GameCodeOutdated", "Game code needs compiling", 0 },
             { "BuildNeedsCompile", "the game code was compiled with another engine version; compile it first", 0 },
+            { "BuildWithoutGameCode", "the project's scripts have not been compiled", 0 },
+            { "BuildWithFailedCompile", "the project's scripts do not compile", 0 },
             { "CMakeListsWriteFailed", "Could not write the project CMakeLists.txt", 0 },
             { "Compiling", "Compiling...", 0 },
             { "CompilingGameCode", "Compiling game code...", 0 },

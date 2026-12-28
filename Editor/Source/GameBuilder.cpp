@@ -5,6 +5,7 @@
 #include "Core/Log.h"
 #include "EditorContext.h"
 #include "EditorText.h"
+#include "HotReload.h"
 #include "Runtime/BuildLayout.h"
 #include "Runtime/EngineStamp.h"
 #include "Runtime/GameManifest.h"
@@ -57,6 +58,10 @@ namespace BrightBox3D::Editor
         if (std::filesystem::exists(module) && !Runtime::EngineStamp::IsCurrent(project.GetBinariesDirectory()))
         {
             return EditorError(EditorText::BuildNeedsCompile);
+        }
+        if (!std::filesystem::exists(module) && HotReload::HasSources(project))
+        {
+            return EditorError(EditorText::BuildWithoutGameCode);
         }
         Core::Log::Info(Text(EditorText::BuildingGame, project.GetName(), output.generic_string()));
         Assets::AssetDatabase& database = Assets::AssetDatabase::Get();

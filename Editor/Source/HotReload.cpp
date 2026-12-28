@@ -81,9 +81,8 @@ namespace BrightBox3D::Editor
         return {};
     }
 
-    bool HotReload::HasSources() const
+    bool HotReload::HasSources(const Runtime::Project& project)
     {
-        const Runtime::Project& project = m_context.GetProjectService().GetProject();
         std::error_code error;
         for (std::filesystem::recursive_directory_iterator it(project.GetScriptsDirectory(), error), end; !error && it != end; it.increment(error))
         {
@@ -143,7 +142,7 @@ namespace BrightBox3D::Editor
                 m_statusText = Text(EditorText::GameCodeLoadFailed);
             }
         }
-        if (HasSources())
+        if (HasSources(m_context.GetProjectService().GetProject()))
         {
             RequestCompile();
         }
@@ -234,8 +233,9 @@ namespace BrightBox3D::Editor
 
     void HotReload::StartCompile()
     {
-        if (!HasSources())
+        if (!HasSources(m_context.GetProjectService().GetProject()))
         {
+            m_state = CompileState::Idle;
             m_statusText = Text(EditorText::NoGameCode);
             return;
         }

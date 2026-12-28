@@ -302,6 +302,8 @@ namespace BrightBox3D::Editor
         GameModuleOutdated,
         GameCodeOutdated,
         BuildNeedsCompile,
+        BuildWithoutGameCode,
+        BuildWithFailedCompile,
         CMakeListsWriteFailed,
         Compiling,
         CompilingGameCode,

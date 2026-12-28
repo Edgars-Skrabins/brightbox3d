@@ -4,6 +4,7 @@
 #include "Core/Process.h"
 #include "EditorText.h"
 #include "Runtime/GameModule.h"
+#include "Runtime/Project.h"
 #include "Toolchain.h"
 
 #include <chrono>
@@ -46,6 +47,7 @@ namespace BrightBox3D::Editor
         const std::string& GetStatusText() const { return m_statusText; }
         Runtime::GameModule& GetModule() { return m_module; }
         std::filesystem::path GetModulePath() const;
+        static bool HasSources(const Runtime::Project& project);
 
         std::function<void()> OnCompileFailed;
         std::function<void()> OnReloaded;
@@ -57,7 +59,6 @@ namespace BrightBox3D::Editor
         void RunCompiler(const Toolchain& toolchain);
         void FinishCompile();
         void ReportCompilerOutput(const std::string& output);
-        bool HasSources() const;
         std::filesystem::path GetStagingModulePath() const;
         Core::Result<void, EditorError> PromoteStagedModule();
 

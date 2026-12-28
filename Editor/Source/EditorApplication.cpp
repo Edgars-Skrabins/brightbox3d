@@ -401,9 +401,10 @@ namespace BrightBox3D::Editor
         m_hasStartupActions = false;
         if (m_options.build && m_context.GetProjectService().HasProject())
         {
-            if (Core::Result<void, EditorError> built = GameBuilder::Build(m_context, GameBuilder::DefaultOutput(m_context)); !built)
+            if (Core::Result<void, EditorError> built = WriteGame(); !built)
             {
                 Core::Log::Error(Text(EditorText::BuildFailed, built.GetError().GetText()));
+                m_exitCode = FailedExitCode;
             }
             m_exitAfterFrames = 1;
         }
@@ -542,9 +543,18 @@ namespace BrightBox3D::Editor
         m_newLevelDialog.Open();
     }
 
+    Core::Result<void, EditorError> EditorApplication::WriteGame()
+    {
+        if (m_hotReload->GetState() == CompileState::Failed)
+        {
+            return EditorError(EditorText::BuildWithFailedCompile);
+        }
+        return GameBuilder::Build(m_context, GameBuilder::DefaultOutput(m_context));
+    }
+
     void EditorApplication::BuildGame()
     {
-        if (Core::Result<void, EditorError> built = GameBuilder::Build(m_context, GameBuilder::DefaultOutput(m_context)); !built)
+        if (Core::Result<void, EditorError> built = WriteGame(); !built)
         {
             Core::Log::Error(Text(EditorText::BuildFailed, built.GetError().GetText()));
             return;

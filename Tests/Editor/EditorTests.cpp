@@ -654,6 +654,17 @@ TEST_F(ProjectFixture, GameCodeFromAnotherEngineVersionIsNotLoadedOrBuilt)
     EXPECT_FALSE(std::filesystem::exists(output));
 }
 
+TEST_F(ProjectFixture, ScriptsThatWereNeverCompiledStopTheBuild)
+{
+    std::filesystem::path scripts = m_context.GetProjectService().GetProject().GetScriptsDirectory();
+    ASSERT_TRUE(Tests::Succeeded(Editor::ScriptFiles::CreateScript(scripts, "", "Spinner", Editor::ScriptTemplate::Component)));
+    std::filesystem::path output = Editor::GameBuilder::DefaultOutput(m_context);
+    Core::Result<void, Editor::EditorError> built = Editor::GameBuilder::Build(m_context, output);
+    ASSERT_FALSE(built);
+    EXPECT_EQ(built.GetError().GetId(), Editor::EditorText::BuildWithoutGameCode);
+    EXPECT_FALSE(std::filesystem::exists(output));
+}
+
 TEST_F(ProjectFixture, LeavingWithUnsavedChangesAsksFirst)
 {
     Editor::LevelService& levels = m_context.GetLevelService();
