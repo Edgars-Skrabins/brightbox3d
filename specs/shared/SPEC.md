@@ -523,7 +523,7 @@ Decisions made during implementation that the earlier sections did not pin down.
 - Font textures are freed with the graphics device they were made for.
 - Folders made with `Tests::MakeTempDirectory` are deleted when their test ends. One that still holds a loaded game module is marked and deleted by the next run.
 
-### 17.18 Audit fixes (specs 0019 to 0028)
+### 17.18 Audit fixes (specs 0019 to 0031)
 
 - An Inspector edit belongs to the target it was started on. Each target has its own ImGui ids, the old target is drawn for one more frame when the selection changes, and an unfinished edit is recorded or saved before the next target is drawn.
 - While a Variant or Template is open, everything created or moved without a parent becomes a child of its root.
@@ -535,3 +535,6 @@ Decisions made during implementation that the earlier sections did not pin down.
 - Objects with an odd number of negative scale axes use pipelines with counter-clockwise front faces. `ObjectParams.y` carries the sign for the bitangent.
 - A placeholder for a missing Variant saves its name, active state, transform and own children. Its overrides and children attached to unknown parts are kept as saved. Components cannot be added to it.
 - `AssetDatabase` forgets a path only when the path still belongs to the asset that left it.
+- The hooks of a `LevelSubsystem` run through `GameCall`. A failed subsystem still gets `OnComponentRemoved`.
+- Moving a script moves its header and source or neither.
+- The main loops of the editor and the player open a `Platform::AutoreleasePool` for every iteration.
