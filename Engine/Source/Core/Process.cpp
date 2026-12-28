@@ -82,9 +82,21 @@ namespace BrightBox3D::Core
             quoted += L"\"";
             return quoted;
         }
+
+        std::wstring EnvironmentBlock(const std::vector<std::string>& environment)
+        {
+            std::wstring block;
+            for (const std::string& variable : environment)
+            {
+                block += Widen(variable);
+                block += L'\0';
+            }
+            block += L'\0';
+            return block;
+        }
     }
 
-    ProcessResult Process::Run(const std::vector<std::string>& arguments, const std::filesystem::path& workingDirectory, ProcessHandle* handle, ProcessConsole console)
+    ProcessResult Process::Run(const std::vector<std::string>& arguments, const std::filesystem::path& workingDirectory, ProcessHandle* handle, ProcessConsole console, const std::vector<std::string>& environment)
     {
         ProcessResult result;
         if (arguments.empty() || (handle && handle->IsTerminated()))
@@ -127,7 +139,9 @@ namespace BrightBox3D::Core
         PROCESS_INFORMATION information{};
         std::wstring directory = workingDirectory.empty() ? std::wstring() : workingDirectory.wstring();
 
-        BOOL created = CreateProcessW(nullptr, commandLine.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW | CREATE_SUSPENDED, nullptr, directory.empty() ? nullptr : directory.c_str(), &startup, &information);
+        std::wstring environmentBlock = EnvironmentBlock(environment);
+
+        BOOL created = CreateProcessW(nullptr, commandLine.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW | CREATE_SUSPENDED | CREATE_UNICODE_ENVIRONMENT, environment.empty() ? nullptr : environmentBlock.data(), directory.empty() ? nullptr : directory.c_str(), &startup, &information);
         CloseHandle(writePipe);
         if (!created)
         {
@@ -192,7 +206,7 @@ namespace BrightBox3D::Core
         }
     }
 
-    ProcessResult Process::Run(const std::vector<std::string>& arguments, const std::filesystem::path& workingDirectory, ProcessHandle* handle, ProcessConsole console)
+    ProcessResult Process::Run(const std::vector<std::string>& arguments, const std::filesystem::path& workingDirectory, ProcessHandle* handle, ProcessConsole console, const std::vector<std::string>& environment)
     {
         ProcessResult result;
         if (arguments.empty() || (handle && handle->IsTerminated()))
@@ -228,6 +242,12 @@ namespace BrightBox3D::Core
             argv.push_back(const_cast<char*>(argument.c_str()));
         }
         argv.push_back(nullptr);
+        std::vector<char*> variables;
+        for (const std::string& variable : environment)
+        {
+            variables.push_back(const_cast<char*>(variable.c_str()));
+        }
+        variables.push_back(nullptr);
 
         posix_spawnattr_t attributes;
         posix_spawnattr_init(&attributes);
@@ -235,7 +255,7 @@ namespace BrightBox3D::Core
         posix_spawnattr_setpgroup(&attributes, 0);
 
         pid_t pid = 0;
-        int status = posix_spawnp(&pid, argv[0], &actions, &attributes, argv.data(), environ);
+        int status = posix_spawnp(&pid, argv[0], &actions, &attributes, argv.data(), environment.empty() ? environ : variables.data());
         posix_spawnattr_destroy(&attributes);
         posix_spawn_file_actions_destroy(&actions);
         close(pipeDescriptors[1]);
@@ -289,7 +309,7 @@ namespace BrightBox3D::Core
         }
     }
 
-    void AsyncProcess::Start(std::vector<std::vector<std::string>> commands, const std::filesystem::path& workingDirectory, ProcessConsole console)
+    void AsyncProcess::Start(std::vector<std::vector<std::string>> commands, const std::filesystem::path& workingDirectory, ProcessConsole console, std::vector<std::string> environment)
     {
         if (m_thread.joinable())
         {
@@ -298,14 +318,14 @@ namespace BrightBox3D::Core
         m_handle = std::make_unique<ProcessHandle>();
         m_running = true;
         m_finished = false;
-        m_thread = std::thread([this, commands = std::move(commands), workingDirectory, console]
+        m_thread = std::thread([this, commands = std::move(commands), workingDirectory, console, environment = std::move(environment)]
         {
             ProcessResult combined;
             combined.started = true;
             combined.exitCode = 0;
             for (const std::vector<std::string>& command : commands)
             {
-                ProcessResult result = Process::Run(command, workingDirectory, m_handle.get(), console);
+                ProcessResult result = Process::Run(command, workingDirectory, m_handle.get(), console, environment);
                 combined.output += result.output;
                 combined.terminated = result.terminated;
                 if (result.terminated || !result.started || result.exitCode != 0)

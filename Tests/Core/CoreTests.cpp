@@ -143,6 +143,21 @@ TEST(FileSystemTests, WritesAndReadsText)
     std::filesystem::remove_all(path.parent_path());
 }
 
+TEST(ProcessTests, GivenEnvironmentReplacesTheInheritedOne)
+{
+#if defined(_WIN32)
+    const std::vector<std::string> command = { "cmd", "/c", "set" };
+#else
+    const std::vector<std::string> command = { "/usr/bin/env" };
+#endif
+    ProcessResult inherited = Process::Run(command);
+    EXPECT_EQ(inherited.output.find("BRIGHT_ONLY="), std::string::npos);
+    ProcessResult replaced = Process::Run(command, {}, nullptr, ProcessConsole::Default, { "BRIGHT_ONLY=value with spaces", "SystemRoot=C:/Windows" });
+    EXPECT_EQ(replaced.exitCode, 0) << replaced.output;
+    EXPECT_NE(replaced.output.find("BRIGHT_ONLY=value with spaces"), std::string::npos) << replaced.output;
+    EXPECT_EQ(replaced.output.find("TEMP="), std::string::npos) << replaced.output;
+}
+
 #if !defined(_WIN32)
 TEST(ProcessTests, CapturesOutputAndExitCode)
 {
