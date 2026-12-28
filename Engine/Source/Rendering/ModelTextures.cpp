@@ -1,14 +1,75 @@
 #include "Rendering/ModelTextures.h"
 
 #include "Assets/AssetDatabase.h"
+#include "Core/EngineText.h"
+#include "Core/Log.h"
 
 #include <algorithm>
+#include <compare>
 #include <filesystem>
+#include <iterator>
+#include <vector>
 
 namespace BrightBox3D::Rendering
 {
     namespace
     {
+        struct TextureCloseness
+        {
+            size_t sharedFolders = 0;
+            size_t matchingParents = 0;
+
+            auto operator<=>(const TextureCloseness& other) const = default;
+        };
+
+        size_t CountSharedFolders(const std::filesystem::path& a, const std::filesystem::path& b)
+        {
+            return static_cast<size_t>(std::distance(a.begin(), std::ranges::mismatch(a, b).in1));
+        }
+
+        size_t CountMatchingParents(std::filesystem::path a, std::filesystem::path b)
+        {
+            size_t count = 0;
+            while (a.has_filename() && b.has_filename() && a.filename() == b.filename())
+            {
+                ++count;
+                a = a.parent_path();
+                b = b.parent_path();
+            }
+            return count;
+        }
+
+        Core::Guid FindClosestTexture(const std::string& modelPath, const std::filesystem::path& file)
+        {
+            std::filesystem::path modelFolder = std::filesystem::path(modelPath).parent_path();
+            TextureCloseness closest;
+            std::vector<Assets::AssetRecord> matches;
+            for (const Assets::AssetRecord& record : Assets::AssetDatabase::Get().GetRecords(Assets::AssetType::Texture))
+            {
+                std::filesystem::path path(record.path);
+                if (path.filename() != file.filename())
+                {
+                    continue;
+                }
+                TextureCloseness closeness{ CountSharedFolders(modelFolder, path.parent_path()), CountMatchingParents(file.parent_path(), path.parent_path()) };
+                if (matches.empty() || closeness > closest)
+                {
+                    closest = closeness;
+                    matches.clear();
+                }
+                if (closeness == closest)
+                {
+                    matches.push_back(record);
+                }
+            }
+            if (matches.size() > 1)
+            {
+                Core::Log::Warning(Core::Text(Core::EngineText::ModelTextureAmbiguous, modelPath, file.filename().generic_string(), matches[0].path, matches[1].path));
+                return {};
+            }
+            return matches.empty() ? Core::Guid{} : matches.front().guid;
+        }
+
         Core::Guid FindTextureAsset(const std::string& modelPath, std::string textureFile)
         {
             std::ranges::replace(textureFile, '\\', '/');
@@ -23,14 +84,7 @@ namespace BrightBox3D::Rendering
                     return record->guid;
                 }
             }
-            for (const Assets::AssetRecord& record : database.GetRecords(Assets::AssetType::Texture))
-            {
-                if (std::filesystem::path(record.path).filename() == file.filename())
-                {
-                    return record.guid;
-                }
-            }
-            return {};
+            return FindClosestTexture(modelPath, file);
         }
     }
 

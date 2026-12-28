@@ -10,6 +10,7 @@
 #include "Rendering/Light.h"
 #include "Rendering/MaterialAsset.h"
 #include "Rendering/MeshRenderer.h"
+#include "Rendering/ModelTextures.h"
 #include "Rendering/RenderConstants.h"
 #include "Rendering/RenderTargets.h"
 #include "Rendering/RenderView.h"
@@ -198,6 +199,34 @@ TEST_F(DrawCollectorTests, ModelsUseTheTexturesNamedInTheirFile)
     database.Close();
     std::error_code ignored;
     std::filesystem::remove_all(root, ignored);
+}
+
+TEST_F(DrawCollectorTests, SameNamedTexturesAreChosenByPlace)
+{
+    std::filesystem::path root = Tests::MakeTempDirectory("SameNamedTextures");
+    std::filesystem::path assets = root / "Assets";
+    const uint8_t pixel[] = { 255, 0, 0, 255 };
+    auto writeTexture = [&](const std::filesystem::path& path)
+    {
+        std::filesystem::create_directories((assets / path).parent_path());
+        stbi_write_png((assets / path).string().c_str(), 1, 1, 4, pixel, 4);
+    };
+    writeTexture("Enemy/Textures/Skin.png");
+    writeTexture("Hero/Art/Skin.png");
+    writeTexture("Shared/One/Wall.png");
+    writeTexture("Shared/Two/Wall.png");
+    writeTexture("Shared/Only.png");
+    Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
+    ASSERT_TRUE(database.Open(root));
+    auto guidOf = [&](const char* path) { return database.FindRecordByPath(path)->guid; };
+    ModelTextures textures;
+
+    EXPECT_EQ(textures.Find("Hero/Models/Hero.fbx", "Textures\\Skin.png"), guidOf("Hero/Art/Skin.png"));
+    EXPECT_EQ(textures.Find("Enemy/Models/Enemy.fbx", "Skin.png"), guidOf("Enemy/Textures/Skin.png"));
+    EXPECT_EQ(textures.Find("Models/Any.fbx", "C:/Work/Hero/Art/Skin.png"), guidOf("Hero/Art/Skin.png"));
+    EXPECT_EQ(textures.Find("Models/House.fbx", "Only.png"), guidOf("Shared/Only.png"));
+    EXPECT_FALSE(textures.Find("Models/House.fbx", "Wall.png").IsValid());
+    database.Close();
 }
 
 TEST_F(DrawCollectorTests, EveryMaterialMapKeepsItsOwnSampler)
