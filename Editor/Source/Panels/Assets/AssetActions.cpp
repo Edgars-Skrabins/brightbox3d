@@ -66,7 +66,7 @@ namespace BrightBox3D::Editor::AssetActions
             break;
         case Assets::AssetType::LevelObjectVariant:
         case Assets::AssetType::LevelObjectTemplate:
-            context.GetLevelObjectEditService().OpenLevelObjectEditor(guid);
+            application.RequestOpenLevelObject(guid);
             break;
         case Assets::AssetType::Screen:
         case Assets::AssetType::Widget:

@@ -1310,3 +1310,51 @@ TEST_F(ProjectFixture, CollectionEditsAreUndoable)
     EXPECT_NE(level->FindObject(torch), nullptr);
 }
 
+TEST_F(ProjectFixture, LeavingAnEditedVariantAsksFirst)
+{
+    Editor::LevelObjectEditService& editing = m_context.GetLevelObjectEditService();
+    LevelObject* source = m_context.GetObjectEditService().CreateObject(LevelObject::StaticType(), "Source");
+    Core::Guid variant = m_context.GetAssetCreationService().CreateVariantAsset(*source, "");
+    std::filesystem::path file = Assets::AssetDatabase::Get().GetAbsolutePath(*Assets::AssetDatabase::Get().FindRecord(variant));
+    ASSERT_TRUE(m_context.GetLevelService().IsDirty());
+    Editor::UnsavedChangesDialog dialog;
+    auto edit = [&](const char* name)
+    {
+        ASSERT_TRUE(editing.OpenLevelObjectEditor(variant));
+        m_context.GetLevelService().GetEditLevel()->GetCollections()[0]->GetRoots()[0]->SetName(name);
+        editing.MarkDirty();
+    };
+    auto request = [&]
+    {
+        dialog.Request([&] { editing.CloseLevelObjectEditor(Editor::EditorChanges::Discard); }, Editor::UnsavedChangesScope::EditedLevelObject);
+        dialog.Update(m_context);
+    };
+    auto fileHas = [&](const char* name) { return Core::FileSystem::ReadText(file)->find(name) != std::string::npos; };
+
+    ASSERT_TRUE(editing.OpenLevelObjectEditor(variant));
+    request();
+    EXPECT_FALSE(dialog.IsAsking());
+    EXPECT_FALSE(editing.IsEditingLevelObject());
+
+    edit("Dropped");
+    request();
+    ASSERT_TRUE(dialog.IsAsking());
+    EXPECT_FALSE(fileHas("Dropped"));
+    dialog.Choose(Editor::UnsavedChangesChoice::Cancel);
+    dialog.Update(m_context);
+    EXPECT_TRUE(editing.IsEditingLevelObject());
+    EXPECT_TRUE(editing.IsDirty());
+    request();
+    dialog.Choose(Editor::UnsavedChangesChoice::Discard);
+    dialog.Update(m_context);
+    EXPECT_FALSE(editing.IsEditingLevelObject());
+    EXPECT_FALSE(fileHas("Dropped"));
+
+    edit("Saved");
+    request();
+    dialog.Choose(Editor::UnsavedChangesChoice::Save);
+    dialog.Update(m_context);
+    EXPECT_FALSE(editing.IsEditingLevelObject());
+    EXPECT_TRUE(fileHas("Saved"));
+    EXPECT_TRUE(m_context.GetLevelService().IsDirty());
+}

@@ -69,7 +69,7 @@ namespace BrightBox3D::Editor
         EditorContext& context = m_application.GetContext();
         if (ImGui::Button(Text(EditorText::OpenLevelObject, TypeName<Level::LevelObject>()).c_str()))
         {
-            context.GetLevelObjectEditService().OpenLevelObjectEditor(guid);
+            m_application.RequestOpenLevelObject(guid);
         }
         ImGui::SameLine();
         if (ImGui::Button(Text(EditorText::PlaceInLevel)))
@@ -84,7 +84,7 @@ namespace BrightBox3D::Editor
         ImGui::TextWrapped("%s", Text(EditorText::TemplateExplanation, Assets::AssetTypeName(Assets::AssetType::LevelObjectTemplate), TypeName<Level::LevelObject>()).c_str());
         if (ImGui::Button(Text(EditorText::EditTemplate)))
         {
-            context.GetLevelObjectEditService().OpenLevelObjectEditor(guid);
+            m_application.RequestOpenLevelObject(guid);
         }
         ImGui::SameLine();
         if (ImGui::Button(Text(EditorText::CreateVariant)))

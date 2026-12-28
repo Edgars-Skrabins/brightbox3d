@@ -107,6 +107,7 @@ namespace BrightBox3D::Editor
         SavedScreenshot,
         UnsavedChangesTitle,
         UnsavedChangesQuestion,
+        UnsavedLevelObjectQuestion,
         DontSave,
         SaveLevelObjectFailed,
         CollectionProtected,

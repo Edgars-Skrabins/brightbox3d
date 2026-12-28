@@ -1,10 +1,18 @@
 #pragma once
 
 #include <functional>
+#include <string>
 
 namespace BrightBox3D::Editor
 {
     class EditorContext;
+    class LevelService;
+
+    enum class UnsavedChangesScope
+    {
+        Everything,
+        EditedLevelObject
+    };
 
     enum class UnsavedChangesChoice
     {
@@ -16,7 +24,7 @@ namespace BrightBox3D::Editor
     class UnsavedChangesDialog
     {
     public:
-        void Request(std::function<void()> action);
+        void Request(std::function<void()> action, UnsavedChangesScope scope = UnsavedChangesScope::Everything);
         void Update(EditorContext& context);
         void Draw();
         void Choose(UnsavedChangesChoice choice);
@@ -33,8 +41,13 @@ namespace BrightBox3D::Editor
         };
 
         void Run();
+        bool HasUnsavedChanges(const LevelService& levels) const;
+        bool Save(LevelService& levels) const;
+        std::string MakeQuestion(const LevelService& levels) const;
 
         std::function<void()> m_action;
+        UnsavedChangesScope m_scope = UnsavedChangesScope::Everything;
+        std::string m_question;
         Stage m_stage = Stage::Idle;
         bool m_openRequested = false;
     };

@@ -29,7 +29,7 @@ namespace BrightBox3D::Editor
         m_dirty = false;
     }
 
-    bool LevelObjectEditService::OpenLevelObjectEditor(const Core::Guid& asset)
+    bool LevelObjectEditService::OpenLevelObjectEditor(const Core::Guid& asset, EditorChanges changes)
     {
         if (m_context.GetLevelService().IsPlaying())
         {
@@ -41,7 +41,7 @@ namespace BrightBox3D::Editor
             Core::Log::Error(Text(EditorText::CannotOpenAssetForEditing));
             return false;
         }
-        if (!CloseLevelObjectEditor(EditorChanges::Save))
+        if (!CloseLevelObjectEditor(changes))
         {
             return false;
         }

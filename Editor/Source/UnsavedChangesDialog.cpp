@@ -17,9 +17,10 @@ namespace BrightBox3D::Editor
         constexpr const char* PopupId = "UnsavedChanges";
     }
 
-    void UnsavedChangesDialog::Request(std::function<void()> action)
+    void UnsavedChangesDialog::Request(std::function<void()> action, UnsavedChangesScope scope)
     {
         m_action = std::move(action);
+        m_scope = scope;
         m_stage = Stage::Requested;
     }
 
@@ -47,6 +48,21 @@ namespace BrightBox3D::Editor
         action();
     }
 
+    bool UnsavedChangesDialog::HasUnsavedChanges(const LevelService& levels) const
+    {
+        return m_scope == UnsavedChangesScope::EditedLevelObject ? levels.IsDirty() : levels.HasUnsavedChanges();
+    }
+
+    bool UnsavedChangesDialog::Save(LevelService& levels) const
+    {
+        return m_scope == UnsavedChangesScope::EditedLevelObject ? levels.SaveLevel() : levels.SaveUnsavedChanges();
+    }
+
+    std::string UnsavedChangesDialog::MakeQuestion(const LevelService& levels) const
+    {
+        return m_scope == UnsavedChangesScope::EditedLevelObject ? Text(EditorText::UnsavedLevelObjectQuestion, levels.GetEditLevel()->GetName()) : std::string(Text(EditorText::UnsavedChangesQuestion));
+    }
+
     void UnsavedChangesDialog::Update(EditorContext& context)
     {
         LevelService& levels = context.GetLevelService();
@@ -57,8 +73,9 @@ namespace BrightBox3D::Editor
             {
                 levels.GetPlaySession()->Stop();
             }
-            if (levels.HasUnsavedChanges())
+            if (HasUnsavedChanges(levels))
             {
+                m_question = MakeQuestion(levels);
                 m_stage = Stage::Asking;
                 m_openRequested = true;
             }
@@ -68,7 +85,7 @@ namespace BrightBox3D::Editor
             }
             break;
         case Stage::Saving:
-            if (levels.SaveUnsavedChanges())
+            if (Save(levels))
             {
                 Run();
             }
@@ -106,7 +123,7 @@ namespace BrightBox3D::Editor
                 ImGui::CloseCurrentPopup();
             }
         };
-        ImGui::TextUnformatted(Text(EditorText::UnsavedChangesQuestion));
+        ImGui::TextUnformatted(m_question.c_str());
         drawChoice(EditorText::Save, UnsavedChangesChoice::Save);
         ImGui::SameLine();
         drawChoice(EditorText::DontSave, UnsavedChangesChoice::Discard);

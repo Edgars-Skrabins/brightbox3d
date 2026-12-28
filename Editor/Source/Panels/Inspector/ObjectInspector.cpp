@@ -82,7 +82,7 @@ namespace BrightBox3D::Editor
                 Core::Guid asset = linkRoot->GetLink().asset;
                 ImGui::EndChild();
                 ImGui::PopStyleColor();
-                context.GetLevelObjectEditService().OpenLevelObjectEditor(asset);
+                m_application.RequestOpenLevelObject(asset);
                 return true;
             }
             ImGui::SameLine();

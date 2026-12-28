@@ -104,6 +104,7 @@ namespace BrightBox3D::Editor
             { "SavedScreenshot", "Saved screenshot '{}'", 1 },
             { "UnsavedChangesTitle", "Unsaved Changes", 0 },
             { "UnsavedChangesQuestion", "Save your changes before continuing?", 0 },
+            { "UnsavedLevelObjectQuestion", "Save your changes to '{}' before continuing?", 1 },
             { "DontSave", "Don't Save", 0 },
             { "SaveLevelObjectFailed", "Saving '{}' failed", 1 },
             { "CollectionProtected", "'{}' could not be read, so it is never overwritten; move its objects to another collection to save them", 1 },

@@ -15,15 +15,16 @@ namespace BrightBox3D::Editor::LevelContentsContextMenu
 {
     namespace
     {
-        void DrawLinkedRootItems(EditorContext& context, Level::LevelObject& object)
+        void DrawLinkedRootItems(EditorApplication& application, Level::LevelObject& object)
         {
+            EditorContext& context = application.GetContext();
             if (ImGui::MenuItem(Text(EditorText::SelectLevelObjectAsset, TypeName<Level::LevelObject>()).c_str()))
             {
                 context.GetSelectionService().SelectAsset(object.GetLink().asset);
             }
             if (ImGui::MenuItem(Text(EditorText::OpenLevelObject, TypeName<Level::LevelObject>()).c_str()))
             {
-                context.GetLevelObjectEditService().OpenLevelObjectEditor(object.GetLink().asset);
+                application.RequestOpenLevelObject(object.GetLink().asset);
                 return;
             }
             if (ImGui::MenuItem(Text(EditorText::ApplyAllOverrides)))
@@ -112,7 +113,7 @@ namespace BrightBox3D::Editor::LevelContentsContextMenu
         ImGui::Separator();
         if (object.GetLink().isRoot)
         {
-            DrawLinkedRootItems(context, object);
+            DrawLinkedRootItems(application, object);
         }
         else if (!object.IsLinked() && !context.GetLevelObjectEditService().IsEditingLevelObject())
         {

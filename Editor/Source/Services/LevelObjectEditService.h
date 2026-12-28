@@ -27,7 +27,7 @@ namespace BrightBox3D::Editor
         bool IsEditingLevelObject() const { return m_editedLevelObject.IsValid(); }
         const Core::Guid& GetEditedLevelObject() const { return m_editedLevelObject; }
         Level::Level* GetStashedLevel() const { return m_stashedLevel.get(); }
-        bool OpenLevelObjectEditor(const Core::Guid& asset);
+        bool OpenLevelObjectEditor(const Core::Guid& asset, EditorChanges changes = EditorChanges::Save);
         bool RestoreLevelObjectEditor(const Core::Guid& asset, const Serialization::JsonValue& document);
         bool CloseLevelObjectEditor(EditorChanges changes);
         bool SaveLevelObjectEditor();

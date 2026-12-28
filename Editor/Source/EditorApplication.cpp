@@ -587,12 +587,24 @@ namespace BrightBox3D::Editor
         m_unsavedChangesDialog.Request([this] { CloseProject(); });
     }
 
+    void EditorApplication::RequestOpenLevelObject(const Core::Guid& asset)
+    {
+        LevelObjectEditService& editing = m_context.GetLevelObjectEditService();
+        if (m_context.GetLevelService().IsPlaying() || editing.GetEditedLevelObject() == asset)
+        {
+            return;
+        }
+        if (!editing.IsEditingLevelObject())
+        {
+            editing.OpenLevelObjectEditor(asset);
+            return;
+        }
+        m_unsavedChangesDialog.Request([this, asset] { m_context.GetLevelObjectEditService().OpenLevelObjectEditor(asset, EditorChanges::Discard); }, UnsavedChangesScope::EditedLevelObject);
+    }
+
     void EditorApplication::RequestCloseLevelObjectEditor()
     {
-        if (!m_context.GetLevelObjectEditService().CloseLevelObjectEditor(EditorChanges::Save))
-        {
-            m_unsavedChangesDialog.Request([this] { m_context.GetLevelObjectEditService().CloseLevelObjectEditor(EditorChanges::Discard); });
-        }
+        m_unsavedChangesDialog.Request([this] { m_context.GetLevelObjectEditService().CloseLevelObjectEditor(EditorChanges::Discard); }, UnsavedChangesScope::EditedLevelObject);
     }
 
     void EditorApplication::RequestExit()
@@ -807,7 +819,15 @@ namespace BrightBox3D::Editor
             m_requestPlay = false;
             if (!m_context.GetLevelService().IsPlaying() && m_context.GetLevelService().GetEditLevel())
             {
-                if (m_context.GetLevelObjectEditService().CloseLevelObjectEditor(EditorChanges::Save))
+                if (m_context.GetLevelObjectEditService().IsEditingLevelObject())
+                {
+                    m_unsavedChangesDialog.Request([this]
+                    {
+                        m_context.GetLevelObjectEditService().CloseLevelObjectEditor(EditorChanges::Discard);
+                        RequestPlay();
+                    }, UnsavedChangesScope::EditedLevelObject);
+                }
+                else
                 {
                     m_playSession->Start();
                 }

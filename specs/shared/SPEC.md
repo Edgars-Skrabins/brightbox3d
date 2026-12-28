@@ -506,7 +506,7 @@ Decisions made during implementation that the earlier sections did not pin down.
 - `Cache/AssetPaths.json` remembers where each GUID was last seen. When two metas share a GUID, the file at the remembered path keeps it and the other gets a new one, also when the copy was made while the project was closed.
 - Assets and script folders cannot be renamed or moved out of their root. A rename may change only the case of a name.
 - An asset that changes while a worker loads it is loaded again (`AssetRecord::contentVersion`). When part of `Assets/` cannot be read, a refresh removes nothing.
-- A Variant or Template that cannot be saved stays open; opening another one or starting PlayMode is refused, and **Back to Level** asks before discarding the changes.
+- A Variant or Template that cannot be saved stays open.
 - **Build Game** ships only the cooked files of current assets and lists what it wrote in `BuiltFiles.txt`. A rebuild replaces those files and keeps everything else in the output folder. An output folder without that list keeps only `CrashLog.txt`.
 - FBX geometry transforms are applied to the vertices, meshes used with different materials are imported once per material set, and a model with a single node keeps that node's transform when placed.
 - A dynamic `Rigidbody` whose colliders are all triggers moves under gravity but collides with nothing.
@@ -515,3 +515,4 @@ Decisions made during implementation that the earlier sections did not pin down.
 ### 17.17 Editing, shadows and startup fixes
 
 - Gameplay settings and creating, adding, renaming and removing a `LevelCollection` can be undone. Undoing the creation of a collection keeps its file. One drag in the Inspector is one undo step (`InspectorEdit`).
+- Leaving an edited Variant or Template (**Back to Level**, Play, or opening another one) asks to save, not save or cancel. Only that asset is saved, not the Level.
