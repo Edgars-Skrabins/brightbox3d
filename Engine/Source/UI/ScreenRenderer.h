@@ -8,6 +8,7 @@
 #include "UI/DrawList.h"
 
 #include <memory>
+#include <optional>
 #include <unordered_map>
 
 namespace BrightBox3D::Platform
@@ -34,6 +35,7 @@ namespace BrightBox3D::UI
         bool IsInitialized() const { return m_device != nullptr; }
 
         void RenderScreen(RHI::CommandList& commands, const Core::Guid& view, const Core::Guid& screen, const BindingRoots& roots, RHI::Texture* target, Platform::Window* window);
+        void ReleaseDocumentsForReload();
         void RenderDocument(RHI::CommandList& commands, Document& document, RHI::Texture* target, float scale);
         Document* GetDocument(const Core::Guid& camera) const;
         void ClearDocuments();
@@ -45,6 +47,7 @@ namespace BrightBox3D::UI
         {
             Core::Guid screen;
             std::unique_ptr<Document> document;
+            std::optional<ElementState> savedState;
             bool failed = false;
         };
 

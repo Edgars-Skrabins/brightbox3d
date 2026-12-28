@@ -1,5 +1,8 @@
+#include "Assets/AssetDatabase.h"
 #include "Common/TestUtilities.h"
+#include "Core/FileSystem.h"
 #include "Level/Level.h"
+#include "Reflection/TypeRegistry.h"
 #include "Rendering/TextureCapture.h"
 #include "Runtime/RenderContext.h"
 #include "UI/CssValues.h"
@@ -149,6 +152,58 @@ TEST(UITests, BindingsLayoutInputAndRendering)
     Rendering::SavePng(device, *target, Tests::TestOutputPath("BrightBox3D_UITest.png"));
     size_t index = (static_cast<size_t>(cy) * 640 + static_cast<size_t>(cx - leave->GetWidth() * 0.45f)) * 4;
     EXPECT_GT(pixels[index], pixels[index + 2]);
+}
+
+TEST(UITests, ReloadingGameCodeKeepsTypedTextAndFocus)
+{
+    std::filesystem::path root = Tests::MakeTempDirectory("ReloadUI");
+    std::filesystem::create_directories(root / "Assets");
+    ASSERT_TRUE(Core::FileSystem::WriteText(root / "Assets" / "Menu.screen.xml", R"(<Screen><Panel><TextField name="field" /><Toggle name="toggle" /><Slider name="slider" /></Panel></Screen>)"));
+    Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
+    ASSERT_TRUE(database.Open(root));
+    Core::Guid screen = database.FindRecordByPath("Menu.screen.xml")->guid;
+    std::unique_ptr<Runtime::RenderContext> context = Tests::CreateTestRenderContext();
+    ASSERT_NE(context, nullptr);
+    RHI::TextureDesc desc;
+    desc.width = 64;
+    desc.height = 64;
+    desc.format = RHI::Format::BGRA8Unorm;
+    desc.usage = RHI::TextureUsageRenderTarget;
+    std::unique_ptr<RHI::Texture> target = context->GetDevice().CreateTexture(desc);
+    Core::Guid view = Core::Guid::Generate();
+    ScreenRenderer& renderer = ScreenRenderer::Get();
+    auto render = [&]
+    {
+        renderer.RenderScreen(context->GetDevice().BeginFrame(), view, screen, BindingRoots(), target.get(), nullptr);
+        context->GetDevice().EndFrame({});
+    };
+    render();
+    Document* document = renderer.GetDocument(view);
+    ASSERT_NE(document, nullptr);
+    Element* field = document->Find("field");
+    UIInput input;
+    input.mouse = { field->GetX() + 1.0f, field->GetY() + 1.0f };
+    input.mousePressed = input.mouseDown = true;
+    input.text = U"Ada";
+    document->Update(BindingRoots(), input, 64.0f, 64.0f, 0.0f);
+    document->Find("toggle")->SetBool(true);
+    document->Find("slider")->SetValue(0.75f);
+    ASSERT_TRUE(document->HasFocus());
+
+    Reflection::TypeRegistry::OnModuleUnloading().Broadcast("Game");
+    EXPECT_EQ(renderer.GetDocument(view), nullptr);
+    render();
+    document = renderer.GetDocument(view);
+    ASSERT_NE(document, nullptr);
+    EXPECT_EQ(document->Find("field")->GetText(), "Ada");
+    EXPECT_TRUE(document->Find("field")->IsFocused());
+    EXPECT_TRUE(document->HasFocus());
+    EXPECT_TRUE(document->Find("toggle")->GetBool());
+    EXPECT_FLOAT_EQ(document->Find("slider")->GetValue(), 0.75f);
+    context.reset();
+    database.Close();
+    std::error_code ignored;
+    std::filesystem::remove_all(root, ignored);
 }
 
 TEST(UITests, WrittenNumbersKeepTheirPrecisionAndStayInRange)

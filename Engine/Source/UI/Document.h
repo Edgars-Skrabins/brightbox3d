@@ -5,10 +5,12 @@
 #include "UI/Binding.h"
 #include "UI/BindingUpdater.h"
 #include "UI/DocumentInput.h"
+#include "UI/DocumentState.h"
 #include "UI/Element.h"
 #include "UI/StyleSheet.h"
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <unordered_set>
 #include <vector>
@@ -42,6 +44,9 @@ namespace BrightBox3D::UI
         void Update(const BindingRoots& roots, const UIInput& input, float width, float height, float deltaTime);
         void Draw(DrawList& drawList, RHI::Device& device, Rendering::GpuResourceCache& resources) const;
 
+        std::optional<ElementState> CaptureState() const;
+        void RestoreStateOnUpdate(std::optional<ElementState> state) { m_pendingState = std::move(state); }
+
         Element* GetRoot() const { return m_root.get(); }
         Element* Find(const std::string& name) const { return m_root ? m_root->FindByName(name) : nullptr; }
         const BindingRoots& GetRoots() const { return m_bindings.GetRoots(); }
@@ -56,6 +61,7 @@ namespace BrightBox3D::UI
         std::unordered_set<Core::Guid> m_dependencies;
         BindingUpdater m_bindings;
         DocumentInput m_input;
+        std::optional<ElementState> m_pendingState;
         bool m_created = false;
     };
 }

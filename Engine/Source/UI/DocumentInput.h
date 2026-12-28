@@ -25,6 +25,7 @@ namespace BrightBox3D::UI
     class DocumentInput
     {
     public:
+        void Focus(Element& element);
         void Handle(Element& root, const UIInput& input, BindingUpdater& bindings);
 
         bool IsPointerOverInteractive() const { return m_hovered != nullptr; }

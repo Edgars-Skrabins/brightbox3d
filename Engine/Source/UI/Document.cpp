@@ -13,6 +13,8 @@
 
 #include <pugixml.hpp>
 
+#include <utility>
+
 namespace BrightBox3D::UI
 {
     using Reflection::GameCall;
@@ -88,6 +90,11 @@ Image { width: 64px; height: 64px; }
         return LoadFromText(asset->GetText());
     }
 
+    std::optional<ElementState> Document::CaptureState() const
+    {
+        return m_root ? std::optional(DocumentState::Capture(*m_root)) : std::nullopt;
+    }
+
     void Document::Update(const BindingRoots& roots, const UIInput& input, float width, float height, float deltaTime)
     {
         if (!m_root)
@@ -101,6 +108,13 @@ Image { width: 64px; height: 64px; }
             for (const auto& controller : m_controllers)
             {
                 GameCall::Invoke(*controller, GameCallback::WidgetCreated, [&] { controller->OnCreated(); });
+            }
+        }
+        if (std::optional<ElementState> state = std::exchange(m_pendingState, std::nullopt))
+        {
+            if (Element* focused = DocumentState::Restore(*m_root, *state))
+            {
+                m_input.Focus(*focused);
             }
         }
         m_bindings.Update(*m_root);

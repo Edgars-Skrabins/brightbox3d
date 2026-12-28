@@ -107,9 +107,14 @@ namespace BrightBox3D::UI
         m_pressed->SetPressed(true);
         if (hovered->GetElementType() == ElementType::TextField)
         {
-            m_focused = hovered;
-            m_focused->SetFocused(true);
+            Focus(*hovered);
         }
+    }
+
+    void DocumentInput::Focus(Element& element)
+    {
+        m_focused = &element;
+        m_focused->SetFocused(true);
     }
 
     void DocumentInput::DragSlider(const UIInput& input, BindingUpdater& bindings)

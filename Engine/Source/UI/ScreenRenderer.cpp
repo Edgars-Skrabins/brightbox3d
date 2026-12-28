@@ -11,6 +11,7 @@
 #include "Shaders/ShaderBindings.h"
 
 #include <cstddef>
+#include <utility>
 
 namespace BrightBox3D::UI
 {
@@ -40,7 +41,7 @@ namespace BrightBox3D::UI
                 }
             }
         });
-        m_moduleHandle = Reflection::TypeRegistry::OnModuleUnloading().Subscribe([this](const std::string&) { ClearDocuments(); });
+        m_moduleHandle = Reflection::TypeRegistry::OnModuleUnloading().Subscribe([this](const std::string&) { ReleaseDocumentsForReload(); });
     }
 
     void ScreenRenderer::Shutdown()
@@ -56,6 +57,19 @@ namespace BrightBox3D::UI
         m_device = nullptr;
         m_shaders = nullptr;
         m_resources = nullptr;
+    }
+
+    void ScreenRenderer::ReleaseDocumentsForReload()
+    {
+        for (auto& [camera, entry] : m_entries)
+        {
+            if (entry.document)
+            {
+                entry.savedState = entry.document->CaptureState();
+                entry.document.reset();
+            }
+            entry.failed = false;
+        }
     }
 
     void ScreenRenderer::ClearDocuments()
@@ -88,15 +102,13 @@ namespace BrightBox3D::UI
         Entry& entry = m_entries[view];
         if (!screen.IsValid())
         {
-            entry.document.reset();
-            entry.screen = {};
+            entry = {};
             return;
         }
         if (entry.screen != screen)
         {
+            entry = {};
             entry.screen = screen;
-            entry.document.reset();
-            entry.failed = false;
         }
         if (!entry.document && !entry.failed)
         {
@@ -104,6 +116,7 @@ namespace BrightBox3D::UI
             if (Core::Result<void> loaded = document->LoadScreen(screen))
             {
                 entry.document = std::move(document);
+                entry.document->RestoreStateOnUpdate(std::exchange(entry.savedState, std::nullopt));
             }
             else
             {
