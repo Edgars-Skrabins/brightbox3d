@@ -283,3 +283,57 @@ TEST_F(ScriptLibraryTests, NewFoldersGetUniqueNamesInsideTheirParent)
     m_library.Refresh();
     EXPECT_EQ(m_library.ChildFolders("Gameplay").size(), 3u);
 }
+
+TEST_F(ScriptLibraryTests, RenamingBackAndForthKeepsOneRedirectPerOldName)
+{
+    ASSERT_TRUE(Tests::Succeeded(Editor::ScriptFiles::CreateScript(m_root, "", "Alpha", Editor::ScriptTemplate::Component)));
+    std::string name = "Alpha";
+    for (const char* next : { "Beta", "Alpha", "Beta", "Gamma" })
+    {
+        m_library.Refresh();
+        ASSERT_TRUE(Tests::Succeeded(Editor::ScriptFiles::RenameScript(*m_library.FindByClass(name), next, m_library)));
+        name = next;
+    }
+    m_library.Refresh();
+    std::string source = *Core::FileSystem::ReadText(m_library.FindByClass("Gamma")->source);
+    auto count = [&](const std::string& text)
+    {
+        size_t found = 0;
+        for (size_t at = source.find(text); at != std::string::npos; at = source.find(text, at + text.size()))
+        {
+            ++found;
+        }
+        return found;
+    };
+    EXPECT_EQ(count("TypeRedirectRegistration<Gamma>"), 2u) << source;
+    EXPECT_EQ(count("s_redirectFromAlpha(\"Alpha\")"), 1u) << source;
+    EXPECT_EQ(count("s_redirectFromBeta(\"Beta\")"), 1u) << source;
+    EXPECT_EQ(count("#include \"Reflection/TypeRedirects.h\""), 1u) << source;
+}
+
+TEST_F(ScriptLibraryTests, RenamesMayChangeOnlyTheCase)
+{
+    ASSERT_TRUE(Tests::Succeeded(Editor::ScriptFiles::CreateScript(m_root, "Enemies", "Bigboss", Editor::ScriptTemplate::Component)));
+    m_library.Refresh();
+    ASSERT_TRUE(Tests::Succeeded(Editor::ScriptFiles::RenameScript(*m_library.FindByClass("Bigboss"), "BigBoss", m_library)));
+    ASSERT_TRUE(Tests::Succeeded(Editor::ScriptFiles::RenameFolder(m_root, "Enemies", "enemies")));
+    m_library.Refresh();
+    EXPECT_EQ(m_library.FindByClass("Bigboss"), nullptr);
+    const ScriptEntry* renamed = m_library.FindByClass("BigBoss");
+    ASSERT_NE(renamed, nullptr);
+    EXPECT_EQ(renamed->folder, "enemies");
+    EXPECT_NE(Core::FileSystem::ReadText(renamed->header)->find("class BigBoss"), std::string::npos);
+    EXPECT_NE(Core::FileSystem::ReadText(renamed->source)->find("\"BigBoss.h\""), std::string::npos);
+}
+
+TEST_F(ScriptLibraryTests, FolderNamesCannotLeaveTheScriptsFolder)
+{
+    std::filesystem::create_directories(m_root / "Enemies");
+    for (const char* name : { "", ".", "..", "../Outside", "a/b", "a\\b", "C:", "Dot." })
+    {
+        Core::Result<std::string, Editor::EditorError> renamed = Editor::ScriptFiles::RenameFolder(m_root, "Enemies", name);
+        ASSERT_FALSE(renamed) << name;
+        EXPECT_EQ(renamed.GetError().GetId(), Editor::EditorText::FileNameInvalid) << name;
+    }
+    EXPECT_TRUE(std::filesystem::is_directory(m_root / "Enemies"));
+}

@@ -13,6 +13,11 @@ namespace BrightBox3D::Assets
 {
     namespace
     {
+        bool IsInsideAssets(const std::filesystem::path& relative)
+        {
+            return !relative.empty() && !relative.has_root_path() && *relative.begin() != "." && *relative.begin() != "..";
+        }
+
         void AssignNewGuid(const std::filesystem::path& metaPath)
         {
             Serialization::JsonDocument meta;
@@ -119,13 +124,22 @@ namespace BrightBox3D::Assets
         {
             return false;
         }
-        std::filesystem::path from = GetAbsolutePath(*record);
-        std::filesystem::path to = GetAssetsDirectory() / newRelativePath;
-        if (std::filesystem::exists(to))
+        std::filesystem::path relative = std::filesystem::path(newRelativePath).lexically_normal();
+        if (!IsInsideAssets(relative) || IsIgnoredPath(relative))
         {
             return false;
         }
+        std::filesystem::path from = GetAbsolutePath(*record);
+        std::filesystem::path to = GetAssetsDirectory() / relative;
+        if (from == to)
+        {
+            return true;
+        }
         std::error_code error;
+        if (std::filesystem::exists(to, error) && !Core::FileSystem::IsSameFile(from, to))
+        {
+            return false;
+        }
         std::filesystem::create_directories(to.parent_path(), error);
         std::filesystem::rename(from, to, error);
         if (error)

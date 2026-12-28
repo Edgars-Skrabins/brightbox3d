@@ -217,6 +217,7 @@ namespace BrightBox3D::Editor
             { "BuiltinAssets", "Built-in", 0 },
             { "FolderUp", "Up", 0 },
             { "MoveAssetFailed", "Could not move or rename to '{}': it already exists or cannot be written", 1 },
+            { "FileNameInvalid", "'{}' is not a valid file name", 1 },
             { "DeleteAssetQuestion", "Delete Asset?", 0 },
             { "DeleteAssetConfirm", "Move '{}' to the Trash?", 1 },
             { "DeleteScriptQuestion", "Delete Script?", 0 },

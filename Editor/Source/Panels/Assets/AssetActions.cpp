@@ -2,6 +2,7 @@
 
 #include "Assets/AssetDatabase.h"
 #include "Core/EngineText.h"
+#include "Core/FileSystem.h"
 #include "Core/Log.h"
 #include "DragDrop.h"
 #include "EditorApplication.h"
@@ -106,8 +107,13 @@ namespace BrightBox3D::Editor::AssetActions
     {
         std::string extension(Assets::MatchedExtension(record.type, record.name));
         std::string parent = ParentFolder(record.path);
-        std::string target = (parent.empty() ? "" : parent + "/") + name + extension;
-        Move(record.guid, target);
+        std::string fileName = name + extension;
+        if (!Core::FileSystem::IsValidFileName(fileName) || Assets::AssetDatabase::IsIgnoredPath(fileName))
+        {
+            Core::Log::Error(Text(EditorText::FileNameInvalid, name));
+            return;
+        }
+        Move(record.guid, (parent.empty() ? "" : parent + "/") + fileName);
     }
 
     void Move(const Core::Guid& asset, const std::string& target)

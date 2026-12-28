@@ -426,6 +426,40 @@ TEST(AssetDatabaseTests, ACopyMadeWhileTheProjectWasClosedGetsItsOwnGuid)
     EXPECT_EQ(project.GuidOf("Apple.css"), copy);
 }
 
+TEST(AssetDatabaseTests, RenamesMayChangeOnlyTheCaseAndKeepTheGuid)
+{
+    AssetProject project;
+    ASSERT_TRUE(project.Write("styles/main.css", "a {}"));
+    ASSERT_TRUE(project.Open());
+    AssetDatabase& database = AssetDatabase::Get();
+    Core::Guid asset = project.GuidOf("styles/main.css");
+    Core::Guid folder = project.GuidOf("styles");
+    ASSERT_TRUE(database.MoveAsset(asset, "styles/Main.css"));
+    ASSERT_TRUE(database.MoveAsset(folder, "Styles"));
+    EXPECT_TRUE(database.MoveAsset(folder, "Styles"));
+    EXPECT_EQ(project.GuidOf("Styles"), folder);
+    EXPECT_EQ(project.GuidOf("Styles/Main.css"), asset);
+    EXPECT_EQ(std::filesystem::directory_iterator(project.Assets() / "Styles")->path().filename().string().substr(0, 4), "Main");
+    database.Close();
+    ASSERT_TRUE(project.Open());
+    EXPECT_EQ(project.GuidOf("Styles/Main.css"), asset);
+}
+
+TEST(AssetDatabaseTests, AssetsCannotBeMovedOutOfTheProject)
+{
+    AssetProject project;
+    ASSERT_TRUE(project.Write("Main.css", "a {}"));
+    ASSERT_TRUE(project.Open());
+    Core::Guid asset = project.GuidOf("Main.css");
+    std::filesystem::path outside = project.Assets().parent_path() / "Escaped.css";
+    for (const std::string& target : { std::string("../Escaped.css"), std::string("Styles/../../Escaped.css"), outside.string(), std::string(), std::string(".") })
+    {
+        EXPECT_FALSE(AssetDatabase::Get().MoveAsset(asset, target)) << target;
+    }
+    EXPECT_FALSE(std::filesystem::exists(outside));
+    EXPECT_EQ(project.GuidOf("Main.css"), asset);
+}
+
 namespace
 {
     class ChangesItsSourceWhileLoading : public TextAssetImporter

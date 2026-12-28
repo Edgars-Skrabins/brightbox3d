@@ -975,6 +975,21 @@ TEST_F(ProjectFixture, AssetThatCannotBeTrashedKeepsItsMeta)
     EXPECT_TRUE(std::filesystem::exists(m_root / "Assets" / "Style.css.meta"));
 }
 
+TEST_F(ProjectFixture, RenamingAnAssetCannotMoveItOutOfItsFolder)
+{
+    WriteFile(m_root / "Assets" / "Style.css", "a {}");
+    Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
+    database.Refresh();
+    for (const char* name : { "../Escaped", "Sub/Style", "a\\b", "bad:name", "" })
+    {
+        Editor::AssetActions::CommitRename(*database.FindRecordByPath("Style.css"), name);
+        ASSERT_NE(database.FindRecordByPath("Style.css"), nullptr) << name;
+    }
+    EXPECT_FALSE(std::filesystem::exists(m_root / "Escaped.css"));
+    Editor::AssetActions::CommitRename(*database.FindRecordByPath("Style.css"), "STYLE");
+    EXPECT_NE(database.FindRecordByPath("STYLE.css"), nullptr);
+}
+
 TEST_F(ProjectFixture, UndoingAChangeToAnInstanceChildKeepsItPartOfTheInstance)
 {
     Editor::LevelService& levels = m_context.GetLevelService();

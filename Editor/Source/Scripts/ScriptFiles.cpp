@@ -2,6 +2,7 @@
 
 #include "Assets/AssetType.h"
 #include "Core/FileSystem.h"
+#include "Core/StringUtils.h"
 #include "Platform/Shell.h"
 #include "Reflection/TypeRegistry.h"
 #include "Services/ScriptLibrary.h"
@@ -18,7 +19,7 @@ namespace BrightBox3D::Editor::ScriptFiles
         Core::Result<void, EditorError> MovePath(const std::filesystem::path& from, const std::filesystem::path& to)
         {
             std::error_code error;
-            if (std::filesystem::exists(to, error))
+            if (std::filesystem::exists(to, error) && !Core::FileSystem::IsSameFile(from, to))
             {
                 return EditorError(EditorText::ScriptPathExists, to.filename().string());
             }
@@ -37,6 +38,9 @@ namespace BrightBox3D::Editor::ScriptFiles
             std::filesystem::path to;
             std::string before;
             std::string after;
+
+            bool IsMoved() const { return to != from; }
+            bool IsCaseChange() const { return IsMoved() && Core::FileSystem::IsSameFile(from, to); }
         };
 
         void UndoChanges(const std::vector<FileChange>& changes)
@@ -44,7 +48,11 @@ namespace BrightBox3D::Editor::ScriptFiles
             std::error_code error;
             for (const FileChange& change : changes)
             {
-                if (change.to != change.from)
+                if (change.IsCaseChange())
+                {
+                    std::filesystem::rename(change.to, change.from, error);
+                }
+                else if (change.IsMoved())
                 {
                     std::filesystem::remove(change.to, error);
                 }
@@ -60,13 +68,18 @@ namespace BrightBox3D::Editor::ScriptFiles
             std::error_code error;
             for (const FileChange& change : changes)
             {
-                if (change.to != change.from && std::filesystem::exists(change.to, error))
+                if (change.IsMoved() && !change.IsCaseChange() && std::filesystem::exists(change.to, error))
                 {
                     return EditorError(EditorText::ScriptPathExists, change.to.filename().string());
                 }
             }
             for (const FileChange& change : changes)
             {
+                if (change.IsCaseChange() && (std::filesystem::rename(change.from, change.to, error), error))
+                {
+                    UndoChanges(changes);
+                    return EditorError(EditorText::ScriptFileFailed, change.from.filename().string(), error.message());
+                }
                 if (!Core::FileSystem::WriteText(change.to, change.after))
                 {
                     UndoChanges(changes);
@@ -75,7 +88,7 @@ namespace BrightBox3D::Editor::ScriptFiles
             }
             for (const FileChange& change : changes)
             {
-                if (change.to != change.from && !change.from.empty() && !std::filesystem::remove(change.from, error))
+                if (change.IsMoved() && !change.IsCaseChange() && !change.from.empty() && !std::filesystem::remove(change.from, error))
                 {
                     UndoChanges(changes);
                     return EditorError(EditorText::ScriptFileFailed, change.from.filename().string(), error.message());
@@ -156,12 +169,45 @@ namespace BrightBox3D::Editor::ScriptFiles
             return changes;
         }
 
+        std::string LastLine(const std::string& text)
+        {
+            std::string trimmed = Core::Trim(text);
+            return trimmed.substr(trimmed.rfind('\n') + 1);
+        }
+
+        std::string WithoutLine(std::string text, const std::string& line)
+        {
+            for (size_t start = text.find(line); start != std::string::npos; start = text.find(line, start))
+            {
+                size_t end = text.find('\n', start);
+                text.erase(start, end == std::string::npos ? std::string::npos : end + 1 - start);
+            }
+            return text;
+        }
+
+        std::string WithRedirect(const std::string& text, const std::string& redirect, const std::string& selfRedirect)
+        {
+            std::string result = WithoutLine(text, LastLine(selfRedirect));
+            std::string statement = LastLine(redirect);
+            if (result.find(statement) != std::string::npos)
+            {
+                return result;
+            }
+            std::string include = Core::Trim(redirect.substr(0, redirect.find(statement)));
+            return result + (result.find(include) == std::string::npos ? redirect : statement + "\n");
+        }
+
         Core::Result<void, EditorError> AddRedirect(std::vector<FileChange>& changes, const ScriptEntry& script, const std::string& newName)
         {
             Core::Result<std::string, EditorError> redirect = RenderTypeRedirect(newName, script.className);
             if (!redirect)
             {
                 return redirect.GetError();
+            }
+            Core::Result<std::string, EditorError> selfRedirect = RenderTypeRedirect(newName, newName);
+            if (!selfRedirect)
+            {
+                return selfRedirect.GetError();
             }
             if (script.source.empty())
             {
@@ -173,7 +219,7 @@ namespace BrightBox3D::Editor::ScriptFiles
             {
                 if (change.from == script.source)
                 {
-                    change.after += *redirect;
+                    change.after = WithRedirect(change.after, *redirect, *selfRedirect);
                 }
             }
             return {};
@@ -219,6 +265,10 @@ namespace BrightBox3D::Editor::ScriptFiles
 
     Core::Result<std::string, EditorError> RenameFolder(const std::filesystem::path& root, const std::string& folder, const std::string& name)
     {
+        if (!Core::FileSystem::IsValidFileName(name))
+        {
+            return EditorError(EditorText::FileNameInvalid, name);
+        }
         std::string target = JoinFolder(ParentFolder(folder), name);
         if (target == folder)
         {

@@ -220,6 +220,7 @@ namespace BrightBox3D::Editor
         BuiltinAssets,
         FolderUp,
         MoveAssetFailed,
+        FileNameInvalid,
         DeleteAssetQuestion,
         DeleteAssetConfirm,
         DeleteScriptQuestion,
