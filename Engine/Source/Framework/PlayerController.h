@@ -2,6 +2,7 @@
 
 #include "Framework/Categories.h"
 #include "Level/Categories.h"
+#include "Level/ObjectReference.h"
 #include "Math/Vector2.h"
 #include "Math/Vector3.h"
 #include "Platform/Key.h"
@@ -29,7 +30,7 @@ namespace BrightBox3D::Framework
         PlayableLevelObject* GetPlayable() const { return m_playable; }
 
         void SetViewTarget(Camera* camera);
-        Camera* GetViewTarget() const { return m_viewTarget; }
+        Camera* GetViewTarget() const;
 
         bool IsKeyDown(Platform::Key key) const;
         bool WasKeyPressed(Platform::Key key) const;
@@ -63,7 +64,11 @@ namespace BrightBox3D::Framework
         bool m_lockCursorOnStart = false;
 
         PlayableLevelObject* m_playable = nullptr;
-        Camera* m_viewTarget = nullptr;
+        Level::ObjectReference<Camera> m_viewTarget;
+
+        BrightProperty()
+        int32_t m_viewTargetPriority = 0;
+
         float m_yaw = 0.0f;
         float m_pitch = 0.0f;
     };

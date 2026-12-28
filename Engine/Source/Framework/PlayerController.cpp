@@ -30,9 +30,10 @@ namespace BrightBox3D::Framework
 
     void PlayerController::OnGameUpdateLate(float deltaTime)
     {
-        if (m_viewTarget && m_cameraUsesLookRotation)
+        Camera* viewTarget = GetViewTarget();
+        if (viewTarget && m_cameraUsesLookRotation)
         {
-            m_viewTarget->GetTransform().SetRotation(Math::Quaternion::Euler(m_pitch, m_yaw, 0.0f));
+            viewTarget->GetTransform().SetRotation(Math::Quaternion::Euler(m_pitch, m_yaw, 0.0f));
         }
     }
 
@@ -48,7 +49,9 @@ namespace BrightBox3D::Framework
     void PlayerController::CarryReferences(Reflection::ReferenceCarrier& carrier)
     {
         carrier.Carry(m_playable);
-        carrier.Carry(m_viewTarget);
+        Camera* viewTarget = GetViewTarget();
+        carrier.Carry(viewTarget);
+        m_viewTarget = viewTarget;
     }
 
     void PlayerController::Possess(PlayableLevelObject& playable)
@@ -92,11 +95,26 @@ namespace BrightBox3D::Framework
 
     void PlayerController::SetViewTarget(Camera* camera)
     {
+        Camera* previous = GetViewTarget();
+        if (camera == previous)
+        {
+            return;
+        }
+        if (previous)
+        {
+            previous->SetPriority(m_viewTargetPriority);
+        }
         m_viewTarget = camera;
         if (camera)
         {
-            camera->SetPriority(std::max(camera->GetPriority(), ViewTargetPriority - m_playerIndex));
+            m_viewTargetPriority = camera->GetPriority();
+            camera->SetPriority(std::max(m_viewTargetPriority, ViewTargetPriority - m_playerIndex));
         }
+    }
+
+    Camera* PlayerController::GetViewTarget() const
+    {
+        return m_viewTarget.Get(GetLevel());
     }
 
     Camera* PlayerController::CreateViewCamera(PlayableLevelObject& playable)
@@ -121,11 +139,6 @@ namespace BrightBox3D::Framework
 
     void PlayerController::HandlePlayableDestroyed()
     {
-        PlayableLevelObject* playable = m_playable;
-        if (m_viewTarget && playable && (m_viewTarget == static_cast<Level::LevelObject*>(playable) || m_viewTarget->IsDescendantOf(playable)))
-        {
-            m_viewTarget = nullptr;
-        }
         UnPossess();
         if (Level::Level* level = GetLevel())
         {

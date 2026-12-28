@@ -69,6 +69,47 @@ TEST(FrameworkTests, PossessUnpossessAndSwitchBodies)
     EXPECT_EQ(first->m_unpossessions, 2);
 }
 
+TEST(FrameworkTests, ChangingTheViewTargetSwitchesTheActiveCamera)
+{
+    RuntimeLevel level;
+    auto* controller = level.CreateEngineObject<Framework::PlayerController>();
+    auto* authored = *level.CreateObject<Framework::Camera>();
+    authored->SetPriority(5);
+    auto* first = *level.CreateObject<Framework::Camera>();
+    first->SetPriority(1);
+    auto* second = *level.CreateObject<Framework::Camera>();
+    EXPECT_EQ(Framework::Camera::FindActive(level), authored);
+
+    controller->SetViewTarget(first);
+    EXPECT_EQ(Framework::Camera::FindActive(level), first);
+    controller->SetViewTarget(second);
+    EXPECT_EQ(Framework::Camera::FindActive(level), second);
+    EXPECT_EQ(first->GetPriority(), 1);
+    controller->SetViewTarget(first);
+    controller->SetViewTarget(first);
+    EXPECT_EQ(Framework::Camera::FindActive(level), first);
+    controller->SetViewTarget(nullptr);
+    EXPECT_EQ(Framework::Camera::FindActive(level), authored);
+    EXPECT_EQ(first->GetPriority(), 1);
+}
+
+TEST(FrameworkTests, DestroyedViewTargetIsForgotten)
+{
+    RuntimeLevel level;
+    auto* controller = level.CreateEngineObject<Framework::PlayerController>();
+    auto* camera = *level.CreateObject<Framework::Camera>();
+    controller->SetViewTarget(camera);
+    level.BeginPlay();
+    level.Update(0.016f);
+    EXPECT_EQ(controller->GetViewTarget(), camera);
+    camera->Destroy();
+    EXPECT_EQ(controller->GetViewTarget(), nullptr);
+    level.Update(0.016f);
+    level.Update(0.016f);
+    EXPECT_EQ(controller->GetViewTarget(), nullptr);
+    level.EndPlay();
+}
+
 TEST(FrameworkTests, DestroyedPlayableIsRespawnedByTheGameMode)
 {
     RuntimeLevel level;
@@ -112,6 +153,9 @@ TEST(FrameworkTests, HotReloadKeepsGameStateValuesAndPossession)
     level.Update(0.016f);
     static_cast<RecordingGameState*>(gameMode->GetGameState())->m_value = 42;
     Core::Guid playableId = gameMode->GetPlayerController(0)->GetPlayable()->GetId();
+    auto* viewTarget = *level.CreateObject<Framework::Camera>();
+    viewTarget->SetPriority(5);
+    gameMode->GetPlayerController(0)->SetViewTarget(viewTarget);
 
     std::vector<const Reflection::TypeInfo*> replaced = { &RecordingGameState::StaticType(), &RecordingGameMode::StaticType(), &TestPlayable::StaticType(), &Framework::PlayerController::StaticType() };
     BrightBox3D::Level::ReplacementBatch batch;
@@ -131,6 +175,9 @@ TEST(FrameworkTests, HotReloadKeepsGameStateValuesAndPossession)
     EXPECT_EQ(controller->GetPlayable()->GetId(), playableId);
     EXPECT_EQ(controller->GetPlayable()->GetController(), controller);
     EXPECT_EQ(controller->GetPlayable(), level.FindObject(playableId));
+    EXPECT_EQ(controller->GetViewTarget(), viewTarget);
+    controller->SetViewTarget(nullptr);
+    EXPECT_EQ(viewTarget->GetPriority(), 5);
     level.Update(0.016f);
     level.EndPlay();
 }
