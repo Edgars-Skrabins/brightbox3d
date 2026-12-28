@@ -419,7 +419,9 @@ Decisions made during implementation that the earlier sections did not pin down.
 - The editor's `EditorContext` owns services: Project, Level, Selection, Undo, LevelObjectEdit, AssetCreation and ObjectEdit.
 - Game code compiles with Ninja (built with the editor) so saves right after a build are always picked up. A compile can be cancelled; the module is built into `Binaries/Staging` and copied into place only after success.
 - The editor finds the tools itself (`Toolchain`), in the background: CMake next to the editor, on `PATH` or from Visual Studio, and the compiler with `vswhere` and `vcvars64` on Windows or `xcrun` on macOS. Without a compiler the toolbar links to the download, and everything except compiling works.
-- `cmake/EnginePackage.cmake` installs a portable engine folder (component `BrightEngine`). Its `BrightBox3DSDK.cmake` finds everything relative to itself. On Windows it includes the C++ runtime libraries, and Build Game copies them into the game.
+- `cmake/EnginePackage.cmake` installs a portable engine folder (component `BrightEngine`). Its `BrightBox3DSDK.cmake` finds everything relative to itself. On Windows it includes the C++ runtime libraries, and Build Game copies them into the game, together with `ThirdPartyLicenses.txt`. A new library must be added to `cmake/ThirdPartyLicenses.cmake`.
+- Pushing a tag `v<EngineVersion>` runs `.github/workflows/release.yml`, which builds, tests and packages the engine on Windows and creates a draft release.
+- Without a graphics card, DirectX 11 falls back to the Windows software renderer (WARP).
 - `Binaries/` and the compile cache record the engine version (`EngineStamp`). Game code from another version is not loaded, played or built until it is compiled again. The compile cache is also discarded when the project, engine, CMake or compiler has moved (`CompileCache`).
 
 ### 17.8 Code quality (spec 0004)

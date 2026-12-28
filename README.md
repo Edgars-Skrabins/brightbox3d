@@ -74,6 +74,14 @@ cmake --install build --prefix <folder> --component BrightEngine
 
 The folder contains the editor, the player and everything needed to compile game code except the C++ compiler. It can be moved or renamed, and does not need this repository. The editor finds the compiler itself; without one, everything except compiling game code still works.
 
+## Publishing a release
+
+1. Set `EngineVersion` in `Engine/Source/Core/EngineInfo.h` and push it.
+2. Push the matching tag, for example `v0.2.0`.
+3. GitHub builds, tests and packages the engine, then creates a **draft** release. Check it and publish it on the releases page.
+
+A tag that does not match `EngineVersion` fails. To try the build without a release, run the Release workflow by hand on the Actions page.
+
 ## Running tests
 
 ```
