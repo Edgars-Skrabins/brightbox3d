@@ -79,7 +79,7 @@ namespace BrightBox3D::Rendering
         }
     }
 
-    void DebugDraw::Circle(const Math::Vector3& center, const Math::Vector3& normal, float radius, const Math::Color& color, int segments, DepthTest depthTest)
+    void DebugDraw::Circle(const Math::Vector3& center, const Math::Vector3& normal, float radius, const Math::Color& color, int segments, DepthTest depthTest, float duration)
     {
         Math::Vector3 axis = std::abs(normal.y) < 0.99f ? Math::Vector3::Up() : Math::Vector3::Right();
         Math::Vector3 u = Math::Vector3::Cross(axis, normal).Normalized();
@@ -89,16 +89,17 @@ namespace BrightBox3D::Rendering
         {
             float angle = static_cast<float>(i) / static_cast<float>(segments) * Math::TwoPi;
             Math::Vector3 point = center + (u * std::cos(angle) + v * std::sin(angle)) * radius;
-            Line(previous, point, color, 0.0f, depthTest);
+            Line(previous, point, color, duration, depthTest);
             previous = point;
         }
     }
 
     void DebugDraw::Sphere(const Math::Vector3& center, float radius, const Math::Color& color, float duration)
     {
-        Circle(center, Math::Vector3::Up(), radius, color);
-        Circle(center, Math::Vector3::Right(), radius, color);
-        Circle(center, Math::Vector3::Forward(), radius, color);
+        for (const Math::Vector3& normal : { Math::Vector3::Up(), Math::Vector3::Right(), Math::Vector3::Forward() })
+        {
+            Circle(center, normal, radius, color, CircleSegments, DepthTest::On, duration);
+        }
     }
 
     void DebugDraw::Cone(const Math::Vector3& apex, const Math::Vector3& direction, float length, float angleDegrees, const Math::Color& color, DepthTest depthTest)
@@ -106,7 +107,7 @@ namespace BrightBox3D::Rendering
         Math::Vector3 forward = direction.Normalized();
         float radius = std::tan(angleDegrees * Math::DegreesToRadians) * length;
         Math::Vector3 center = apex + forward * length;
-        Circle(center, forward, radius, color, 32, depthTest);
+        Circle(center, forward, radius, color, CircleSegments, depthTest);
         Math::Vector3 axis = std::abs(forward.y) < 0.99f ? Math::Vector3::Up() : Math::Vector3::Right();
         Math::Vector3 u = Math::Vector3::Cross(axis, forward).Normalized();
         Math::Vector3 v = Math::Vector3::Cross(forward, u).Normalized();
