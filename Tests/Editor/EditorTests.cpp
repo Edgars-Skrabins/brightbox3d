@@ -233,6 +233,53 @@ TEST_F(ProjectFixture, PlaySessionRevertsUnlessKept)
     EXPECT_NEAR(m_context.GetLevelService().GetEditLevel()->FindObject(idB)->GetTransform().GetPosition().x, 7.0f, 1.0e-4f);
 }
 
+TEST_F(ProjectFixture, KeptPlayModeChangesAreSavedWithTheLevel)
+{
+    Editor::LevelService& levels = m_context.GetLevelService();
+    Core::Guid id = m_context.GetObjectEditService().CreateObject(LevelObject::StaticType(), "Kept")->GetId();
+    ASSERT_TRUE(levels.SaveLevel());
+    Core::Guid asset = levels.GetEditLevel()->GetAsset();
+    Level::LevelCollection* collection = levels.GetEditLevel()->FindObject(id)->GetCollection();
+    Editor::PlaySession session(m_context);
+    levels.SetPlaySession(&session);
+    ASSERT_TRUE(session.Start());
+    session.GetLevel()->FindObject(id)->GetTransform().SetLocalPosition({ 7, 7, 7 });
+    session.ToggleKeepChanges(id);
+    session.Stop();
+    levels.SetPlaySession(nullptr);
+    EXPECT_EQ(levels.GetEditLevel()->FindObject(id)->GetCollection(), collection);
+    EXPECT_TRUE(levels.IsDirty());
+    ASSERT_TRUE(levels.SaveLevel());
+    ASSERT_TRUE(levels.OpenLevel(asset));
+    LevelObject* reopened = levels.GetEditLevel()->FindObject(id);
+    ASSERT_NE(reopened, nullptr);
+    EXPECT_NEAR(reopened->GetTransform().GetLocalPosition().x, 7.0f, 1.0e-4f);
+}
+
+TEST_F(ProjectFixture, KeptPlayModeChangesCanBeUndone)
+{
+    LevelObject* parent = m_context.GetObjectEditService().CreateObject(LevelObject::StaticType(), "Parent");
+    Core::Guid rootId = parent->GetId();
+    Core::Guid childId = m_context.GetObjectEditService().CreateObject(LevelObject::StaticType(), "Child", parent)->GetId();
+    for (const Core::Guid& id : { rootId, childId })
+    {
+        Editor::PlaySession session(m_context);
+        m_context.GetLevelService().SetPlaySession(&session);
+        ASSERT_TRUE(session.Start());
+        session.GetLevel()->FindObject(id)->GetTransform().SetLocalPosition({ 7, 7, 7 });
+        session.ToggleKeepChanges(id);
+        session.Stop();
+        m_context.GetLevelService().SetPlaySession(nullptr);
+        EXPECT_NEAR(m_context.GetLevelService().GetEditLevel()->FindObject(id)->GetTransform().GetLocalPosition().x, 7.0f, 1.0e-4f);
+        m_context.GetUndoService().Undo();
+        LevelObject* undone = m_context.GetLevelService().GetEditLevel()->FindObject(id);
+        ASSERT_NE(undone, nullptr);
+        EXPECT_NEAR(undone->GetTransform().GetLocalPosition().x, 0.0f, 1.0e-4f);
+        m_context.GetUndoService().Redo();
+        EXPECT_NEAR(m_context.GetLevelService().GetEditLevel()->FindObject(id)->GetTransform().GetLocalPosition().x, 7.0f, 1.0e-4f);
+    }
+}
+
 TEST_F(ProjectFixture, EveryScriptTemplateCompilesAndRegisters)
 {
     if (Editor::Toolchain::FindCMake().empty())

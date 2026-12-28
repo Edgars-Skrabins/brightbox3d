@@ -119,17 +119,18 @@ namespace BrightBox3D::Editor
         {
             return;
         }
-        bool stopped = RunGuarded([&]
-        {
-            m_level->EndPlay();
-            ApplyKeptChanges(*m_level);
-        });
-        if (!stopped)
+        if (!RunGuarded([&] { m_level->EndPlay(); }))
         {
             Abandon();
             return;
         }
         std::unique_ptr<Level::Level> played = std::move(m_level);
+        if (!RunGuarded([&] { ApplyKeptChanges(*played); }))
+        {
+            m_level = std::move(played);
+            Abandon();
+            return;
+        }
         if (!RunGuarded([&] { played.reset(); }))
         {
             m_interruption = Text(EditorText::PlayModeStoppedByFault);
