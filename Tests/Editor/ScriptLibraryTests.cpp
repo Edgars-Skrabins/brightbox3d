@@ -131,6 +131,28 @@ TEST_F(ScriptLibraryTests, MovingAScriptMovesBothFiles)
     EXPECT_FALSE(m_library.FindByClass("Spinner")->source.empty());
 }
 
+TEST_F(ScriptLibraryTests, AFailedMoveLeavesBothFilesInPlace)
+{
+    Write("Spinner.h");
+    Write("Spinner.cpp");
+    m_library.Refresh();
+    ScriptEntry spinner = *m_library.FindByClass("Spinner");
+    Write("Gameplay/Spinner.cpp");
+    Core::Result<void, Editor::EditorError> moved = Editor::ScriptFiles::MoveScript(m_root, spinner, "Gameplay");
+    ASSERT_FALSE(moved);
+    EXPECT_EQ(moved.GetError().GetId(), Editor::EditorText::ScriptPathExists);
+    EXPECT_TRUE(std::filesystem::exists(m_root / "Spinner.h"));
+    EXPECT_TRUE(std::filesystem::exists(m_root / "Spinner.cpp"));
+    EXPECT_FALSE(std::filesystem::exists(m_root / "Gameplay" / "Spinner.h"));
+
+#if defined(_WIN32)
+    std::ifstream locked(m_root / "Spinner.cpp");
+    ASSERT_FALSE(Editor::ScriptFiles::MoveScript(m_root, spinner, "Other"));
+    EXPECT_TRUE(std::filesystem::exists(m_root / "Spinner.h"));
+    EXPECT_FALSE(std::filesystem::exists(m_root / "Other" / "Spinner.h"));
+#endif
+}
+
 TEST_F(ScriptLibraryTests, RenamingRewritesTheClassAndAddsARedirect)
 {
     ASSERT_TRUE(Tests::Succeeded(Editor::ScriptFiles::CreateScript(m_root, "", "Rotator", Editor::ScriptTemplate::Component)));

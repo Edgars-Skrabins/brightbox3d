@@ -32,6 +32,21 @@ namespace BrightBox3D::Editor::ScriptFiles
             return {};
         }
 
+        struct FileMove
+        {
+            std::filesystem::path from;
+            std::filesystem::path to;
+        };
+
+        void UndoMoves(const std::vector<FileMove>& moves)
+        {
+            std::error_code error;
+            for (const FileMove& move : moves)
+            {
+                std::filesystem::rename(move.to, move.from, error);
+            }
+        }
+
         struct FileChange
         {
             std::filesystem::path from;
@@ -301,16 +316,20 @@ namespace BrightBox3D::Editor::ScriptFiles
         {
             return {};
         }
+        std::vector<FileMove> finished;
         for (const std::filesystem::path& file : { script.header, script.source })
         {
             if (file.empty())
             {
                 continue;
             }
-            if (Core::Result<void, EditorError> moved = MovePath(file, root / JoinFolder(targetFolder, file.filename().string())); !moved)
+            FileMove move{ file, root / JoinFolder(targetFolder, file.filename().string()) };
+            if (Core::Result<void, EditorError> moved = MovePath(move.from, move.to); !moved)
             {
+                UndoMoves(finished);
                 return moved;
             }
+            finished.push_back(std::move(move));
         }
         return {};
     }
