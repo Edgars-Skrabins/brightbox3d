@@ -4,6 +4,7 @@
 
 #include <filesystem>
 #include <string>
+#include <vector>
 
 namespace BrightBox3D::Runtime::BuildLayout
 {
@@ -13,6 +14,7 @@ namespace BrightBox3D::Runtime::BuildLayout
     const char* PlatformFolderName();
     std::string PlayerExecutableFileName(const std::string& baseName = PlayerExecutableName);
     std::string EngineLibraryFileName();
+    std::vector<std::filesystem::path> FindSystemLibraries(const std::filesystem::path& directory);
     std::filesystem::path GetCookedDirectory(const std::filesystem::path& buildRoot);
     std::filesystem::path GetEngineContentDirectory(const std::filesystem::path& buildRoot);
     std::filesystem::path GetGameModulePath(const std::filesystem::path& buildRoot, const std::string& gameModule);

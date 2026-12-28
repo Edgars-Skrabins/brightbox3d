@@ -88,6 +88,10 @@ namespace BrightBox3D::Editor
             { database.GetCookedDirectory(), Runtime::BuildLayout::GetCookedDirectory(output) },
             { Core::FileSystem::EngineContentDirectory(), Runtime::BuildLayout::GetEngineContentDirectory(output) }
         };
+        for (const std::filesystem::path& library : Runtime::BuildLayout::FindSystemLibraries(engineBinaries))
+        {
+            copies.emplace_back(library, output / library.filename());
+        }
         if (std::filesystem::exists(module))
         {
             copies.emplace_back(module, Runtime::BuildLayout::GetGameModulePath(output, project.GetGameModuleName()));
