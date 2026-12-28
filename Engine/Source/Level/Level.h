@@ -291,6 +291,8 @@ namespace BrightBox3D::Level
             Stepping
         };
 
+        static constexpr int MaxLateDestroyCallbackPasses = 8;
+
         void ActivateForPlay(LevelObject& object);
         void ApplyEnabledState(LevelObject& object, EnabledNotification notification);
         void LoadComponent(LevelObjectComponent& component);
@@ -299,6 +301,7 @@ namespace BrightBox3D::Level
         void DiscardDestroyed();
         std::vector<LevelObject*> TopmostPendingDestroy() const;
         std::vector<std::unique_ptr<Reflection::EngineObject>> TakeDestroyedEngineObjects();
+        void DestroyRoots(const LevelCollection& collection);
         void DestroyHierarchies(const std::vector<LevelObject*>& roots, DestroyCallbacks callbacks);
         void DestroyRecursive(LevelObject& object, DestroyCallbacks callbacks, std::vector<LevelObject*>& order);
         void DestroyLateChildren(DestroyCallbacks callbacks, std::vector<LevelObject*>& order);

@@ -135,6 +135,16 @@ namespace BrightBox3D::Tests
     };
 
     BrightClass()
+    class CreatesRootOnDestroy : public Level::LevelObjectComponent
+    {
+        BrightBody()
+    public:
+        void OnDestroy() override;
+
+        bool m_isRepeating = false;
+    };
+
+    BrightClass()
     class CreatesObjectsAtGameEnd : public Reflection::EngineObject
     {
         BrightBody()

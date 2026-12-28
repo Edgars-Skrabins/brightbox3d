@@ -14,11 +14,6 @@ namespace BrightBox3D::Level
     using Reflection::GameCall;
     using Reflection::GameCallback;
 
-    namespace
-    {
-        constexpr int MaxLateDestroyCallbackPasses = 8;
-    }
-
     Core::Result<LevelObject*> Level::CreateObject(const Reflection::TypeInfo& type, LevelCollection* collection, LevelObject* parent, const Core::Guid& id, Initialization initialization)
     {
         if (!type.IsA(LevelObject::StaticType()))
@@ -276,6 +271,22 @@ namespace BrightBox3D::Level
             return;
         }
         DestroyHierarchies({ object }, m_isPlaying ? DestroyCallbacks::Call : DestroyCallbacks::Skip);
+    }
+
+    void Level::DestroyRoots(const LevelCollection& collection)
+    {
+        for (int pass = 0; !collection.GetRoots().empty(); ++pass)
+        {
+            DestroyCallbacks callbacks = m_isPlaying && pass < MaxLateDestroyCallbackPasses ? DestroyCallbacks::Call : DestroyCallbacks::Skip;
+            std::vector<LevelObject*> roots = collection.GetRoots();
+            for (LevelObject* root : roots)
+            {
+                if (std::ranges::find(collection.GetRoots(), root) != collection.GetRoots().end())
+                {
+                    DestroyHierarchies({ root }, callbacks);
+                }
+            }
+        }
     }
 
     std::vector<std::unique_ptr<Reflection::EngineObject>> Level::TakeDestroyedEngineObjects()

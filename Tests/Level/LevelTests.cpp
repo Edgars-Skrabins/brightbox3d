@@ -48,6 +48,16 @@ namespace BrightBox3D::Tests
         EXPECT_TRUE(child->AddComponent<RespawnsItselfOnDestroy>());
     }
 
+    void CreatesRootOnDestroy::OnDestroy()
+    {
+        LevelObject* root = *GetLevel()->CreateObject(LevelObject::StaticType(), GetOwner()->GetCollection());
+        EXPECT_TRUE(root->AddComponent<RecordingComponent>());
+        if (m_isRepeating)
+        {
+            (*root->AddComponent<CreatesRootOnDestroy>())->m_isRepeating = true;
+        }
+    }
+
     void CreatesObjectsAtGameEnd::OnGameEnd()
     {
         for (int i = 0; i < CreatedCount; ++i)
@@ -776,6 +786,27 @@ TEST(LevelTests, ObjectsThatRespawnThemselvesOnDestroyAreStillRemoved)
     level.BeginPlay();
     level.DestroyObjectImmediate(object);
     EXPECT_EQ(level.GetObjectCount(), 0u);
+}
+
+TEST(LevelTests, ObjectsCreatedWhileTheirCollectionIsRemovedAreRemovedWithIt)
+{
+    Tests::LifecycleLog().clear();
+    RuntimeLevel level;
+    LevelObject* survivor = *level.CreateObject(LevelObject::StaticType(), level.AddCollection("Main"));
+    LevelCollection* removed = level.AddCollection("Removed");
+    LevelObject* object = *level.CreateObject(LevelObject::StaticType(), removed);
+    ASSERT_TRUE(Tests::Succeeded(object->AddComponent<Tests::CreatesRootOnDestroy>()));
+    level.BeginPlay();
+    level.Update(1.0f / 60.0f);
+    level.RemoveCollection(removed);
+
+    const std::vector<std::string>& log = Tests::LifecycleLog();
+    EXPECT_EQ(level.GetCollections().size(), 1u);
+    ASSERT_EQ(level.GetObjectCount(), 1u);
+    EXPECT_EQ(level.GetObjects().front().get(), survivor);
+    EXPECT_EQ(std::count(log.begin(), log.end(), "component:Load"), 1);
+    EXPECT_EQ(std::count(log.begin(), log.end(), "component:Disable"), 1);
+    EXPECT_EQ(std::count(log.begin(), log.end(), "component:Destroy"), 1);
 }
 
 TEST(LevelTests, ComponentsMayAddComponentsWhileInitializing)

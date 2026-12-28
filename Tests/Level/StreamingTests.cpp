@@ -207,3 +207,21 @@ TEST(StreamingTests, UnloadingCancelsAPendingLoad)
     std::error_code error;
     std::filesystem::remove_all(root, error);
 }
+
+TEST(StreamingTests, ObjectsThatKeepRespawningDoNotOutliveTheirUnloadedCollection)
+{
+    Core::Guid asset = Core::Guid::Generate();
+    Level::Level level;
+    level.AddCollection("Main");
+    Level::LevelCollection* collection = level.AddCollection("Unloaded", asset);
+    Level::LevelObject* object = *level.CreateObject(Level::LevelObject::StaticType(), collection);
+    Core::Result<Tests::CreatesRootOnDestroy*> respawning = object->AddComponent<Tests::CreatesRootOnDestroy>();
+    ASSERT_TRUE(Tests::Succeeded(respawning));
+    (*respawning)->m_isRepeating = true;
+    level.BeginPlay();
+    ASSERT_TRUE(Level::LevelStreaming::Unload(level, asset));
+    level.Update(1.0f / 60.0f);
+    level.Update(1.0f / 60.0f);
+    EXPECT_EQ(level.FindCollection(asset), nullptr);
+    EXPECT_EQ(level.GetObjectCount(), 0u);
+}

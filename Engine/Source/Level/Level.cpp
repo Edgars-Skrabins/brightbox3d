@@ -99,11 +99,7 @@ namespace BrightBox3D::Level
         {
             return;
         }
-        std::vector<LevelObject*> roots = collection->GetRoots();
-        for (LevelObject* root : roots)
-        {
-            DestroyObjectImmediate(root);
-        }
+        DestroyRoots(*collection);
         m_collections.erase(std::remove_if(m_collections.begin(), m_collections.end(), [&](const auto& entry) { return entry.get() == collection; }), m_collections.end());
         MarkHierarchyChanged();
     }
