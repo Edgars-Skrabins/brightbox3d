@@ -117,6 +117,24 @@ namespace BrightBox3D::Tests
     };
 
     BrightClass()
+    class CreatesChildOnDestroy : public Level::LevelObjectComponent
+    {
+        BrightBody()
+    public:
+        void OnDestroy() override;
+
+        Level::LevelObject* m_childParent = nullptr;
+    };
+
+    BrightClass()
+    class RespawnsItselfOnDestroy : public Level::LevelObjectComponent
+    {
+        BrightBody()
+    public:
+        void OnDestroy() override;
+    };
+
+    BrightClass()
     class CreatesObjectsAtGameEnd : public Reflection::EngineObject
     {
         BrightBody()

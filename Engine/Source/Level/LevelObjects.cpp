@@ -6,11 +6,18 @@
 #include "Reflection/GameCall.h"
 
 #include <algorithm>
+#include <iterator>
+#include <unordered_set>
 
 namespace BrightBox3D::Level
 {
     using Reflection::GameCall;
     using Reflection::GameCallback;
+
+    namespace
+    {
+        constexpr int MaxLateDestroyCallbackPasses = 8;
+    }
 
     Core::Result<LevelObject*> Level::CreateObject(const Reflection::TypeInfo& type, LevelCollection* collection, LevelObject* parent, const Core::Guid& id, Initialization initialization)
     {
@@ -159,6 +166,17 @@ namespace BrightBox3D::Level
         m_pendingDestroy.push_back(object);
     }
 
+    void Level::DestroyHierarchies(const std::vector<LevelObject*>& roots, DestroyCallbacks callbacks)
+    {
+        std::vector<LevelObject*> order;
+        for (LevelObject* root : roots)
+        {
+            DestroyRecursive(*root, callbacks, order);
+        }
+        DestroyLateChildren(callbacks, order);
+        FinalizeDestroy(order);
+    }
+
     void Level::DestroyRecursive(LevelObject& object, DestroyCallbacks callbacks, std::vector<LevelObject*>& order)
     {
         object.m_engineState.isPendingDestroy = true;
@@ -190,6 +208,27 @@ namespace BrightBox3D::Level
             GameCall::Run(object, GameCallback::Destroy);
         }
         order.push_back(&object);
+    }
+
+    void Level::DestroyLateChildren(DestroyCallbacks callbacks, std::vector<LevelObject*>& order)
+    {
+        for (int pass = 0;; ++pass)
+        {
+            std::unordered_set<const LevelObject*> destroyed(order.begin(), order.end());
+            std::vector<LevelObject*> late;
+            for (const LevelObject* object : order)
+            {
+                std::ranges::copy_if(object->m_children, std::back_inserter(late), [&](const LevelObject* child) { return !destroyed.contains(child); });
+            }
+            if (late.empty())
+            {
+                return;
+            }
+            for (LevelObject* child : late)
+            {
+                DestroyRecursive(*child, pass < MaxLateDestroyCallbackPasses ? callbacks : DestroyCallbacks::Skip, order);
+            }
+        }
     }
 
     void Level::FinalizeDestroy(const std::vector<LevelObject*>& order)
@@ -236,9 +275,7 @@ namespace BrightBox3D::Level
         {
             return;
         }
-        std::vector<LevelObject*> order;
-        DestroyRecursive(*object, m_isPlaying ? DestroyCallbacks::Call : DestroyCallbacks::Skip, order);
-        FinalizeDestroy(order);
+        DestroyHierarchies({ object }, m_isPlaying ? DestroyCallbacks::Call : DestroyCallbacks::Skip);
     }
 
     std::vector<std::unique_ptr<Reflection::EngineObject>> Level::TakeDestroyedEngineObjects()
@@ -272,12 +309,7 @@ namespace BrightBox3D::Level
             NotifyComponentRemoved(*component);
             GameCall::Delete(component->m_owner->DetachComponent(component));
         }
-        std::vector<LevelObject*> order;
-        for (LevelObject* root : TopmostPendingDestroy())
-        {
-            DestroyRecursive(*root, DestroyCallbacks::Skip, order);
-        }
-        FinalizeDestroy(order);
+        DestroyHierarchies(TopmostPendingDestroy(), DestroyCallbacks::Skip);
     }
 
     std::vector<LevelObject*> Level::TopmostPendingDestroy() const
@@ -328,12 +360,7 @@ namespace BrightBox3D::Level
         }
         if (!m_pendingDestroy.empty())
         {
-            std::vector<LevelObject*> order;
-            for (LevelObject* root : TopmostPendingDestroy())
-            {
-                DestroyRecursive(*root, DestroyCallbacks::Call, order);
-            }
-            FinalizeDestroy(order);
+            DestroyHierarchies(TopmostPendingDestroy(), DestroyCallbacks::Call);
         }
     }
 

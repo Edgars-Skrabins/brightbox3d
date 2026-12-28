@@ -299,7 +299,9 @@ namespace BrightBox3D::Level
         void DiscardDestroyed();
         std::vector<LevelObject*> TopmostPendingDestroy() const;
         std::vector<std::unique_ptr<Reflection::EngineObject>> TakeDestroyedEngineObjects();
+        void DestroyHierarchies(const std::vector<LevelObject*>& roots, DestroyCallbacks callbacks);
         void DestroyRecursive(LevelObject& object, DestroyCallbacks callbacks, std::vector<LevelObject*>& order);
+        void DestroyLateChildren(DestroyCallbacks callbacks, std::vector<LevelObject*>& order);
         void FinalizeDestroy(const std::vector<LevelObject*>& order);
         void Tick(float deltaTime, TickMode mode);
         void DispatchUpdate(Reflection::GameCallback callback, float deltaTime);

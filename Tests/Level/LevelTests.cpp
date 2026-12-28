@@ -36,6 +36,18 @@ namespace BrightBox3D::Tests
         return log;
     }
 
+    void CreatesChildOnDestroy::OnDestroy()
+    {
+        LevelObject* child = *GetLevel()->CreateObject(LevelObject::StaticType(), nullptr, m_childParent ? m_childParent : GetOwner());
+        EXPECT_TRUE(child->AddComponent<RecordingComponent>());
+    }
+
+    void RespawnsItselfOnDestroy::OnDestroy()
+    {
+        LevelObject* child = *GetLevel()->CreateObject(LevelObject::StaticType(), nullptr, GetOwner());
+        EXPECT_TRUE(child->AddComponent<RespawnsItselfOnDestroy>());
+    }
+
     void CreatesObjectsAtGameEnd::OnGameEnd()
     {
         for (int i = 0; i < CreatedCount; ++i)
@@ -730,6 +742,40 @@ TEST(LevelTests, ObjectsMayDestroyThemselvesWhilePlayEnds)
     ASSERT_EQ(level.GetObjectCount(), 1u);
     EXPECT_EQ(level.GetObjects().front().get(), survivor);
     EXPECT_EQ(survivor->GetComponents().size(), 1u);
+}
+
+TEST(LevelTests, ChildrenCreatedWhileTheirParentIsDestroyedDieWithIt)
+{
+    Tests::LifecycleLog().clear();
+    RuntimeLevel level;
+    LevelObject* parent = *level.CreateObject(LevelObject::StaticType());
+    LevelObject* child = *level.CreateObject(LevelObject::StaticType(), nullptr, parent);
+    ASSERT_TRUE(Tests::Succeeded(parent->AddComponent<Tests::CreatesChildOnDestroy>()));
+    Core::Result<Tests::CreatesChildOnDestroy*> underChild = parent->AddComponent<Tests::CreatesChildOnDestroy>();
+    ASSERT_TRUE(Tests::Succeeded(underChild));
+    (*underChild)->m_childParent = child;
+    LevelObject* survivor = *level.CreateObject(LevelObject::StaticType());
+    level.BeginPlay();
+    level.Update(1.0f / 60.0f);
+    parent->Destroy();
+    level.Update(1.0f / 60.0f);
+
+    const std::vector<std::string>& log = Tests::LifecycleLog();
+    ASSERT_EQ(level.GetObjectCount(), 1u);
+    EXPECT_EQ(level.GetObjects().front().get(), survivor);
+    EXPECT_EQ(std::count(log.begin(), log.end(), "component:Load"), 2);
+    EXPECT_EQ(std::count(log.begin(), log.end(), "component:Disable"), 2);
+    EXPECT_EQ(std::count(log.begin(), log.end(), "component:Destroy"), 2);
+}
+
+TEST(LevelTests, ObjectsThatRespawnThemselvesOnDestroyAreStillRemoved)
+{
+    RuntimeLevel level;
+    LevelObject* object = *level.CreateObject(LevelObject::StaticType());
+    ASSERT_TRUE(Tests::Succeeded(object->AddComponent<Tests::RespawnsItselfOnDestroy>()));
+    level.BeginPlay();
+    level.DestroyObjectImmediate(object);
+    EXPECT_EQ(level.GetObjectCount(), 0u);
 }
 
 TEST(LevelTests, ComponentsMayAddComponentsWhileInitializing)
