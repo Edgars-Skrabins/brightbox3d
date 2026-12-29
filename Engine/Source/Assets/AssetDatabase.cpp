@@ -93,7 +93,8 @@ namespace BrightBox3D::Assets
         }
         Core::FileSystem::EnsureDirectory(GetAssetsDirectory());
         Core::FileSystem::EnsureDirectory(GetCookedDirectory());
-        Refresh();
+        RefreshRecords();
+        OnRefreshed.Broadcast();
         return true;
     }
 
@@ -185,12 +186,11 @@ namespace BrightBox3D::Assets
         }
         Core::Guid guid = record.guid;
         RegisterRecord(std::move(record));
-        if (isChanged && wasKnown)
+        if (isChanged)
         {
             m_loaded.erase(guid);
-            return true;
         }
-        return false;
+        return isChanged;
     }
 
     AssetDatabase::AssetScan AssetDatabase::ScanAssets()
@@ -246,7 +246,7 @@ namespace BrightBox3D::Assets
         return removed;
     }
 
-    void AssetDatabase::Refresh()
+    std::optional<AssetDatabase::AssetRefresh> AssetDatabase::RefreshRecords()
     {
         AssetScan scan;
         std::vector<Core::Guid> removed;
@@ -254,7 +254,7 @@ namespace BrightBox3D::Assets
             std::lock_guard<std::mutex> lock(m_mutex);
             if (!m_isOpen || m_mode != AssetDatabaseMode::Editor)
             {
-                return;
+                return std::nullopt;
             }
             scan = ScanAssets();
             if (!scan.error)
@@ -268,11 +268,21 @@ namespace BrightBox3D::Assets
         {
             Core::Log::Warning(Core::Text(Core::EngineText::AssetScanIncomplete, scan.error.message()));
         }
-        for (const Core::Guid& guid : scan.changed)
+        return AssetRefresh{ std::move(scan.changed), std::move(removed) };
+    }
+
+    void AssetDatabase::Refresh()
+    {
+        std::optional<AssetRefresh> refresh = RefreshRecords();
+        if (!refresh)
+        {
+            return;
+        }
+        for (const Core::Guid& guid : refresh->changed)
         {
             OnAssetChanged.Broadcast(guid);
         }
-        for (const Core::Guid& guid : removed)
+        for (const Core::Guid& guid : refresh->removed)
         {
             OnAssetRemoved.Broadcast(guid);
         }

@@ -133,6 +133,12 @@ namespace BrightBox3D::Assets
             std::error_code error;
         };
 
+        struct AssetRefresh
+        {
+            std::vector<Core::Guid> changed;
+            std::vector<Core::Guid> removed;
+        };
+
         AssetDatabase();
 
         void ReportDamagedMeta(const std::filesystem::path& metaPath);
@@ -147,6 +153,7 @@ namespace BrightBox3D::Assets
         AssetRecord DescribeAsset(const std::filesystem::path& path, AssetType type, const Core::Guid& guid) const;
         bool RegisterScanned(AssetRecord record);
         AssetScan ScanAssets();
+        std::optional<AssetRefresh> RefreshRecords();
         void LoadPathHistory();
         void UpdatePathHistory();
         const std::string* FindRecordedPath(const Core::Guid& guid) const;

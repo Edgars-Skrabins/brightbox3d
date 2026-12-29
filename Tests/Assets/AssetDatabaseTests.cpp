@@ -524,3 +524,34 @@ TEST(AssetDatabaseTests, AnAssetChangedDuringItsLoadIsLoadedAgain)
     EXPECT_EQ(importer->loads, 2);
     EXPECT_EQ((*loaded)->GetText(), "new");
 }
+
+TEST(AssetDatabaseTests, AssetsThatAppearAreAnnouncedOnce)
+{
+    AssetProject project;
+    ASSERT_TRUE(project.Write("Main.css", "a {}"));
+    AssetDatabase& database = AssetDatabase::Get();
+    std::vector<Core::Guid> events;
+    Core::EventHandle handle = database.OnAssetChanged.Subscribe([&](const Core::Guid& guid) { events.push_back(guid); });
+    ASSERT_TRUE(project.Open());
+    EXPECT_TRUE(events.empty());
+    Core::Guid main = project.GuidOf("Main.css");
+
+    std::filesystem::path file = project.Assets() / "Main.css";
+    std::filesystem::path meta = database.MetaPathFor(file);
+    std::filesystem::path away = project.Assets().parent_path();
+    std::filesystem::rename(file, away / "Main.css");
+    std::filesystem::rename(meta, away / "Main.css.meta");
+    database.Refresh();
+    EXPECT_TRUE(events.empty());
+    std::filesystem::rename(away / "Main.css.meta", meta);
+    std::filesystem::rename(away / "Main.css", file);
+    ASSERT_TRUE(project.Write("New.css", "a {}"));
+    database.Refresh();
+    EXPECT_EQ(events.size(), 2u);
+    EXPECT_TRUE(Contains(events, main));
+    EXPECT_TRUE(Contains(events, project.GuidOf("New.css")));
+    events.clear();
+    database.Refresh();
+    EXPECT_TRUE(events.empty());
+    database.OnAssetChanged.Unsubscribe(handle);
+}
