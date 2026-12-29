@@ -538,3 +538,8 @@ Decisions made during implementation that the earlier sections did not pin down.
 - The hooks of a `LevelSubsystem` run through `GameCall`. A failed subsystem still gets `OnComponentRemoved`.
 - Moving a script moves its header and source or neither.
 - The main loops of the editor and the player open a `Platform::AutoreleasePool` for every iteration.
+
+### 17.19 Editor application (spec 0034)
+
+- `EditorApplication` only starts the editor, runs its frames and shuts it down. `PanelHost` owns the panels, `EditorDockSpace` the window layout, `EditorGui` the ImGui context, `ProjectSession` the open project and the launcher, `PlayModeController` the play and stop requests, `StartupActions` the command line and `FrameCapture` the screenshots.
+- Panels and commands still reach all of it through `EditorApplication`.

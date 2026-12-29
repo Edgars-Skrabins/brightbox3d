@@ -1,42 +1,39 @@
 #pragma once
 
-#include "EditorCommandLine.h"
-#include "EditorContext.h"
-#include "FileChangeRouter.h"
-#include "GameFaultDialog.h"
 #include "CreateScriptDialog.h"
+#include "EditorContext.h"
+#include "FrameCapture.h"
+#include "GameFaultDialog.h"
 #include "NewLevelDialog.h"
 #include "Scripts/PendingScriptComponent.h"
 #include "Panels/EditorPanel.h"
 #include "Platform/Window.h"
-#include "ProjectLauncher.h"
-#include "ProjectUpgradeDialog.h"
-#include "RecentProjects.h"
 #include "RecoveryDialog.h"
 #include "Runtime/RenderContext.h"
 #include "UnsavedChangesDialog.h"
 
-#include <array>
 #include <memory>
 #include <string>
 #include <vector>
 
 namespace BrightBox3D::Editor
 {
-    class ImGuiPlatform;
-    class ImGuiRenderer;
-    class LevelViewPanel;
-    class LevelContentsPanel;
-    class InspectorPanel;
     class AssetsPanel;
-    class TerminalPanel;
-    class TexturePreviews;
-    class TilePalettePanel;
-    class ProjectSettingsPanel;
-    class PreferencesPanel;
-    class ThumbnailCache;
+    class EditorDockSpace;
+    class EditorGui;
     class EditorPlaySession;
     class HotReload;
+    class LevelContentsPanel;
+    class LevelViewPanel;
+    class PanelHost;
+    class PlayModeController;
+    class PreferencesPanel;
+    class ProjectSession;
+    class ProjectSettingsPanel;
+    class StartupActions;
+    class TexturePreviews;
+    class ThumbnailCache;
+    class TilePalettePanel;
 
     struct ViewRenderRequest
     {
@@ -84,6 +81,7 @@ namespace BrightBox3D::Editor
         void OpenCreateScriptDialog(const CreateScriptRequest& request);
         CreateScriptRequest DefaultScriptRequest();
         PendingScriptComponent& GetPendingScriptComponent() { return m_pendingScriptComponent; }
+        Core::Result<void, EditorError> WriteGame();
         void BuildGame();
         void RequestOpenLevel(const Core::Guid& level);
         void RequestNewLevel(const std::string& relativePath);
@@ -91,102 +89,53 @@ namespace BrightBox3D::Editor
         void RequestOpenLevelObject(const Core::Guid& asset);
         void RequestCloseLevelObjectEditor();
         void RequestExit();
+        void Close();
+        void ReportFailure();
         void ResetLayout();
         void OpenFileInEditor(const std::string& path, int line);
         void RevealInFileBrowser(const std::filesystem::path& path);
 
     private:
         bool CreateWindowAndDevice();
-        void InitializeImGui();
+        void CreateGui();
         void CreatePanels();
-        void AddCommandLinePanel();
-        void LoadPanels();
-        void SavePanels() const;
-        EditorPanel& CreatePanelWithIndex(EditorWindow type, int index);
-        int NextInstanceIndex(EditorWindow type) const;
-
-        template <typename T>
-        T* FindPanel(EditorWindow type) const
-        {
-            for (const std::unique_ptr<EditorPanel>& panel : m_panels)
-            {
-                if (panel->GetWindowType() == type && panel->IsOpen())
-                {
-                    return static_cast<T*>(panel.get());
-                }
-            }
-            return nullptr;
-        }
-
-        template <typename T>
-        T* FindActivePanel(EditorWindow type) const
-        {
-            int active = m_activePanels[static_cast<size_t>(type)];
-            for (const std::unique_ptr<EditorPanel>& panel : m_panels)
-            {
-                if (panel->GetWindowType() == type && panel->IsOpen() && panel->GetInstanceIndex() == active)
-                {
-                    return static_cast<T*>(panel.get());
-                }
-            }
-            return FindPanel<T>(type);
-        }
+        void CreateSessions();
+        void SubscribeHotReloadEvents();
         void SubscribeWindowEvents();
-        Core::Result<void, EditorError> WriteGame();
-        void ApplyCommandLine();
         void Frame(float deltaTime);
-        void DrawMainMenu();
-        void DrawToolbar();
-        void DrawDockSpace();
+        void Update(float deltaTime);
         void DrawEditor();
-        void CloseAfterDeviceLoss();
-        void UpdatePlayMode(float deltaTime);
-        void HandleEditingErrors();
-        void RunStartupActions();
+        void DrawDialogs();
         void RenderFrame();
-        void CloseProject();
-        bool OpenProject(const std::filesystem::path& path);
-        void ApplyProjectKind();
-        void AddRecentProject(const std::filesystem::path& path);
+        void HandleEditingErrors();
+        void CloseAfterDeviceLoss();
         void UpdateTitle();
-        void SaveScreenshot(RHI::CommandList& commands);
-        std::filesystem::path GetUserDirectory() const;
 
         std::unique_ptr<Platform::Window> m_window;
         std::unique_ptr<Runtime::RenderContext> m_renderContext;
-        std::unique_ptr<ImGuiPlatform> m_imguiPlatform;
-        std::unique_ptr<ImGuiRenderer> m_imguiRenderer;
+        std::unique_ptr<EditorGui> m_gui;
         std::unique_ptr<ThumbnailCache> m_thumbnails;
         std::unique_ptr<TexturePreviews> m_texturePreviews;
-        std::vector<std::unique_ptr<EditorPanel>> m_panels;
-        std::array<int, static_cast<size_t>(EditorWindow::Count)> m_activePanels{};
+        std::unique_ptr<PanelHost> m_panels;
+        std::unique_ptr<EditorDockSpace> m_dockSpace;
         std::unique_ptr<ProjectSettingsPanel> m_projectSettings;
         std::unique_ptr<PreferencesPanel> m_preferences;
         std::unique_ptr<EditorPlaySession> m_playSession;
+        std::unique_ptr<PlayModeController> m_playMode;
         std::unique_ptr<HotReload> m_hotReload;
-        FileChangeRouter m_fileChanges;
+        std::unique_ptr<ProjectSession> m_project;
+        std::unique_ptr<StartupActions> m_startupActions;
+        FrameCapture m_frameCapture;
         EditorContext m_context;
         std::vector<ViewRenderRequest> m_renderRequests;
-        RecentProjects m_recentProjects;
-        ProjectLauncher m_launcher{ m_recentProjects };
         NewLevelDialog m_newLevelDialog;
         CreateScriptDialog m_createScriptDialog;
         UnsavedChangesDialog m_unsavedChangesDialog;
         RecoveryDialog m_recoveryDialog;
         GameFaultDialog m_gameFaultDialog;
-        ProjectUpgradeDialog m_projectUpgradeDialog;
         PendingScriptComponent m_pendingScriptComponent;
         std::string m_lastTitle;
-        bool m_resetLayout = false;
-        uint32_t m_themeRevision = 0;
         bool m_running = true;
-        bool m_requestPlay = false;
-        bool m_requestStop = false;
-        std::string m_iniPath;
-        EditorOptions m_options;
-        int m_exitAfterFrames = -1;
         int m_exitCode = 0;
-        bool m_hasStartupActions = false;
-        int m_frameCount = 0;
     };
 }
