@@ -47,15 +47,12 @@ namespace BrightBox3D::Rendering
         m_filter = static_cast<TextureFilterMode>(filter);
         m_wrap = static_cast<TextureWrapMode>(wrap);
         m_isNormalMap = normal != 0;
-        uint64_t count = 0;
-        reader.ReadVarUInt(count);
-        m_mips.resize(static_cast<size_t>(count));
-        for (TextureMip& mip : m_mips)
+        reader.ReadList(m_mips, [&](TextureMip& mip)
         {
             reader.Read(mip.width);
             reader.Read(mip.height);
             reader.ReadVector(mip.pixels);
-        }
+        });
         return !reader.Failed();
     }
 }

@@ -69,7 +69,7 @@ namespace BrightBox3D::Serialization
 
         bool ReadBytes(void* destination, size_t size)
         {
-            if (m_offset + size > m_size)
+            if (size > Remaining())
             {
                 m_failed = true;
                 return false;
@@ -100,7 +100,7 @@ namespace BrightBox3D::Serialization
         bool ReadString(std::string& text)
         {
             uint64_t length = 0;
-            if (!ReadVarUInt(length) || m_offset + length > m_size)
+            if (!ReadVarUInt(length) || length > Remaining())
             {
                 m_failed = true;
                 return false;
@@ -115,13 +115,30 @@ namespace BrightBox3D::Serialization
         {
             static_assert(std::is_trivially_copyable_v<T>);
             uint64_t count = 0;
-            if (!ReadVarUInt(count) || m_offset + count * sizeof(T) > m_size)
+            if (!ReadVarUInt(count) || count > Remaining() / sizeof(T))
             {
                 m_failed = true;
                 return false;
             }
             values.resize(static_cast<size_t>(count));
             return ReadBytes(values.data(), static_cast<size_t>(count) * sizeof(T));
+        }
+
+        template <typename T, typename Function>
+        bool ReadList(std::vector<T>& values, Function&& readElement)
+        {
+            values.clear();
+            uint64_t count = 0;
+            if (!ReadVarUInt(count) || count > Remaining())
+            {
+                m_failed = true;
+                return false;
+            }
+            for (uint64_t index = 0; index < count && !m_failed; ++index)
+            {
+                readElement(values.emplace_back());
+            }
+            return !m_failed;
         }
 
         const uint8_t* Current() const { return m_data + m_offset; }

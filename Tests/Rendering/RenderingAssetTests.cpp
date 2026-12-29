@@ -2,9 +2,11 @@
 #include "Common/TestUtilities.h"
 #include "Geometry/ModelAsset.h"
 #include "Rendering/BuiltinAssets.h"
+#include "Rendering/GpuResourceCache.h"
 #include "Rendering/MaterialAsset.h"
 #include "Rendering/TextureAsset.h"
 #include "Rendering/TextureImportSettings.h"
+#include "Serialization/BinaryStream.h"
 #include "Serialization/ObjectSerializer.h"
 
 #include <gtest/gtest.h>
@@ -269,4 +271,57 @@ TEST(RenderingAssetTests, InstancesOfOneMeshKeepTheirOwnMaterials)
     }
     EXPECT_GT(drawn, 1u);
     EXPECT_EQ(materials.size(), drawn);
+}
+
+TEST(RenderingAssetTests, MissingTexturesAreLoadedWhenTheyAppear)
+{
+    std::unique_ptr<Runtime::RenderContext> context = Tests::CreateTestRenderContext();
+    ASSERT_NE(context, nullptr);
+    RenderingProject project;
+    std::vector<uint8_t> pixels(4 * 4 * 4, 255);
+    std::filesystem::path file = project.Assets() / "Box.png";
+    ASSERT_NE(stbi_write_png(file.string().c_str(), 4, 4, 4, pixels.data(), 16), 0);
+    project.Open();
+    Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
+    Core::Guid texture = database.FindRecordByPath("Box.png")->guid;
+    std::filesystem::path meta = database.MetaPathFor(file);
+    std::filesystem::path away = project.Assets().parent_path();
+    std::filesystem::rename(file, away / "Box.png");
+    std::filesystem::rename(meta, away / "Box.png.meta");
+    database.Refresh();
+    GpuResourceCache& resources = context->GetResources();
+    resources.ProcessInvalidations();
+    EXPECT_EQ(resources.GetTexture(texture), nullptr);
+
+    std::filesystem::rename(away / "Box.png.meta", meta);
+    std::filesystem::rename(away / "Box.png", file);
+    database.Refresh();
+    resources.ProcessInvalidations();
+    EXPECT_NE(resources.GetTexture(texture), nullptr);
+}
+
+TEST(RenderingAssetTests, DamagedCookedDataIsRefused)
+{
+    ModelAsset model;
+    model.GetMeshes().emplace_back().name = "Mesh";
+    TextureAsset texture;
+    auto expectRefused = [](auto& asset, const std::vector<uint8_t>& valid, size_t headerSize)
+    {
+        using AssetClass = std::remove_reference_t<decltype(asset)>;
+        for (size_t size = 0; size < std::min<size_t>(valid.size(), 256); ++size)
+        {
+            AssetClass cut;
+            EXPECT_FALSE(cut.Deserialize(valid.data(), size)) << size;
+        }
+        for (uint64_t count : { std::numeric_limits<uint64_t>::max(), uint64_t{ 1 } << 40 })
+        {
+            Serialization::BinaryWriter writer;
+            writer.WriteBytes(valid.data(), headerSize);
+            writer.WriteVarUInt(count);
+            AssetClass damaged;
+            EXPECT_FALSE(damaged.Deserialize(writer.GetBuffer().data(), writer.GetBuffer().size())) << count;
+        }
+    };
+    expectRefused(model, model.Serialize(), sizeof(uint32_t));
+    expectRefused(texture, texture.Serialize(), 5 * sizeof(uint32_t));
 }

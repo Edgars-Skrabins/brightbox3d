@@ -53,21 +53,15 @@ namespace BrightBox3D::Geometry
         {
             return false;
         }
-        uint64_t meshCount = 0;
-        reader.ReadVarUInt(meshCount);
-        m_meshes.resize(static_cast<size_t>(meshCount));
-        for (MeshData& mesh : m_meshes)
+        reader.ReadList(m_meshes, [&](MeshData& mesh)
         {
             reader.ReadString(mesh.name);
             reader.ReadVector(mesh.vertices);
             reader.ReadVector(mesh.indices);
             reader.ReadVector(mesh.subMeshes);
             reader.Read(mesh.bounds);
-        }
-        uint64_t nodeCount = 0;
-        reader.ReadVarUInt(nodeCount);
-        m_nodes.resize(static_cast<size_t>(nodeCount));
-        for (ModelNode& node : m_nodes)
+        });
+        reader.ReadList(m_nodes, [&](ModelNode& node)
         {
             reader.ReadString(node.name);
             reader.Read(node.parent);
@@ -75,11 +69,8 @@ namespace BrightBox3D::Geometry
             reader.Read(node.rotation);
             reader.Read(node.scale);
             reader.Read(node.mesh);
-        }
-        uint64_t materialCount = 0;
-        reader.ReadVarUInt(materialCount);
-        m_materials.resize(static_cast<size_t>(materialCount));
-        for (EmbeddedMaterial& material : m_materials)
+        });
+        reader.ReadList(m_materials, [&](EmbeddedMaterial& material)
         {
             reader.ReadString(material.name);
             reader.Read(material.baseColor);
@@ -87,7 +78,7 @@ namespace BrightBox3D::Geometry
             reader.Read(material.roughness);
             reader.ReadString(material.baseColorTexture);
             reader.ReadString(material.normalTexture);
-        }
+        });
         return !reader.Failed();
     }
 }
