@@ -189,11 +189,11 @@ TEST_F(ScriptLibraryTests, AnEmptyOrMissingRootHasNoScripts)
 
 TEST_F(ScriptLibraryTests, ClassNamesMustBeIdentifiers)
 {
-    for (const char* valid : { "Spinner", "_Hidden", "Player2", "a" })
+    for (const char* valid : { "Spinner", "_Hidden", "Player2", "a", "Int", "classic", "newer" })
     {
         EXPECT_TRUE(Editor::ScriptFiles::IsClassName(valid)) << valid;
     }
-    for (const char* invalid : { "", "2Fast", "My Script", "Bad-Name", "Dot.h" })
+    for (const char* invalid : { "", "2Fast", "My Script", "Bad-Name", "Dot.h", "class", "int", "new", "co_await", "xor_eq" })
     {
         EXPECT_FALSE(Editor::ScriptFiles::IsClassName(invalid)) << invalid;
     }

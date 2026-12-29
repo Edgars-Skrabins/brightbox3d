@@ -7,8 +7,11 @@
 #include "Reflection/TypeRegistry.h"
 #include "Services/ScriptLibrary.h"
 
+#include <algorithm>
 #include <cctype>
+#include <iterator>
 #include <regex>
+#include <string_view>
 #include <system_error>
 #include <vector>
 
@@ -16,6 +19,19 @@ namespace BrightBox3D::Editor::ScriptFiles
 {
     namespace
     {
+        constexpr std::string_view ReservedWords[] = {
+            "alignas", "alignof", "and", "and_eq", "asm", "auto", "bitand", "bitor", "bool", "break",
+            "case", "catch", "char", "char8_t", "char16_t", "char32_t", "class", "compl", "concept", "const",
+            "consteval", "constexpr", "constinit", "const_cast", "continue", "co_await", "co_return", "co_yield", "decltype", "default",
+            "delete", "do", "double", "dynamic_cast", "else", "enum", "explicit", "export", "extern", "false",
+            "float", "for", "friend", "goto", "if", "inline", "int", "long", "mutable", "namespace",
+            "new", "noexcept", "not", "not_eq", "nullptr", "operator", "or", "or_eq", "private", "protected",
+            "public", "register", "reinterpret_cast", "requires", "return", "short", "signed", "sizeof", "static", "static_assert",
+            "static_cast", "struct", "switch", "template", "this", "thread_local", "throw", "true", "try", "typedef",
+            "typeid", "typename", "union", "unsigned", "using", "virtual", "void", "volatile", "wchar_t", "while",
+            "xor", "xor_eq"
+        };
+
         Core::Result<void, EditorError> MovePath(const std::filesystem::path& from, const std::filesystem::path& to)
         {
             std::error_code error;
@@ -347,7 +363,7 @@ namespace BrightBox3D::Editor::ScriptFiles
                 return false;
             }
         }
-        return true;
+        return std::ranges::find(ReservedWords, name) == std::end(ReservedWords);
     }
 
     Core::Result<void, EditorError> ValidateNewClassName(const std::string& name, ScriptLibrary& library)
