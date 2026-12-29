@@ -78,7 +78,8 @@ namespace BrightBox3D::Math
         Vector3 edge2 = c - a;
         Vector3 p = Vector3::Cross(direction, edge2);
         float determinant = Vector3::Dot(edge1, p);
-        if (std::abs(determinant) < Epsilon)
+        float limit = Epsilon * direction.Length() * edge1.Length() * edge2.Length();
+        if (std::abs(determinant) <= limit)
         {
             return false;
         }

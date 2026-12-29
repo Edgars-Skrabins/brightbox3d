@@ -133,6 +133,21 @@ TEST(GeometryTests, RayHitsBounds)
     EXPECT_NEAR(distance, 9.0f, 1.0e-4f);
 }
 
+TEST(GeometryTests, RayHitsTrianglesOfAnySize)
+{
+    Ray ray{ { 0.0f, 0.0f, -10.0f }, { 0.0f, 0.0f, 1.0f } };
+    for (float size : { 1.0e4f, 1.0f, 1.0e-2f, 1.0e-3f, 1.0e-4f, 1.0e-5f })
+    {
+        float distance = 0.0f;
+        EXPECT_TRUE(ray.IntersectsTriangle({ -size, -size, 0.0f }, { size, -size, 0.0f }, { 0.0f, size, 0.0f }, distance)) << size;
+        EXPECT_NEAR(distance, 10.0f, 1.0e-3f);
+        EXPECT_FALSE(ray.IntersectsTriangle({ 0.0f, -size, 0.0f }, { 0.0f, size, 0.0f }, { 0.0f, 0.0f, size }, distance)) << size;
+    }
+    float distance = 0.0f;
+    EXPECT_FALSE(ray.IntersectsTriangle(Vector3::Zero(), Vector3::Zero(), Vector3::Zero(), distance));
+    EXPECT_FALSE(ray.IntersectsTriangle(Vector3::Zero(), { 1.0f, 0.0f, 0.0f }, { 2.0f, 0.0f, 0.0f }, distance));
+}
+
 TEST(ColorSpaceTests, MatchesKnownSrgbValues)
 {
     EXPECT_FLOAT_EQ(SrgbToLinear(0.0f), 0.0f);
