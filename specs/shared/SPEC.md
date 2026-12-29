@@ -553,3 +553,17 @@ Decisions made during implementation that the earlier sections did not pin down.
 - Lists in cooked files are read with `BinaryReader::ReadList`, which never trusts a stored count.
 - Reserved C++ words are not script names.
 - `Ray::IntersectsTriangle` ignores triangles by angle, never by size.
+
+### 17.21 Second audit fixes (specs 0042 to 0052)
+
+- The Level Contents menu is drawn after all rows and finds its object by id, because its commands may delete any object.
+- Whether an object or component is enabled is decided again after every start callback.
+- `BrightHeaderTool` follows a `\` at the end of a line with both line endings.
+- Files named after objects get their path from `AssetDatabase::MakeUniquePath(folder, name, type)`, which makes the name valid.
+- A changed `.meta` file counts as a changed asset (`FileStamp` holds time and size).
+- CSS properties measured in pixels refuse other units.
+- `WidgetController::OnDestroyed` is called only after `OnCreated`.
+- `DocumentInput` cancels a press whose release was never seen.
+- `Slider max` can be bound, like `ProgressBar max`.
+- `FontLibrary` drops fonts whose asset changed.
+- `Matrix4::Decompose` keeps the rotation of objects with a scale of 0 on an axis.
