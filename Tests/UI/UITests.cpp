@@ -305,3 +305,16 @@ TEST(UITests, APressWhoseReleaseIsNeverSeenIsNoClick)
     document.Update(roots, release, 640.0f, 360.0f, 0.016f);
     EXPECT_EQ(player->m_score, 1);
 }
+
+TEST(UITests, SlidersFollowABoundMaximum)
+{
+    Level::Level level;
+    auto* player = static_cast<Tests::UITestPlayer*>(*level.CreateObject(Tests::UITestPlayer::StaticType()));
+    Document document;
+    ASSERT_TRUE(Tests::Succeeded(document.LoadFromText(R"(<Screen><Slider name="slider" value="{Player.m_volume}" max="{Player.m_maxHealth}" /></Screen>)")));
+    BindingRoots roots;
+    roots.level = &level;
+    roots.Set(BindingRoot::Player, player);
+    document.Update(roots, UIInput(), 640.0f, 360.0f, 0.016f);
+    EXPECT_FLOAT_EQ(document.Find("slider")->GetMaximum(), 100.0f);
+}

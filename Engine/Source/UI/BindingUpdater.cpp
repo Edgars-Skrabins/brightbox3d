@@ -67,10 +67,13 @@ namespace BrightBox3D::UI
 
     void BindingUpdater::UpdateNumbers(Element& element)
     {
+        if (element.GetElementType() == ElementType::ProgressBar || element.GetElementType() == ElementType::Slider)
+        {
+            ReadNumber(element, BindingTarget::Max, BindingAccess::Read, [&](float number) { element.SetRange(element.GetMinimum(), number); });
+        }
         if (element.GetElementType() == ElementType::ProgressBar)
         {
             ReadNumber(element, BindingTarget::Value, BindingAccess::Read, [&](float number) { element.SetValue(number); });
-            ReadNumber(element, BindingTarget::Max, BindingAccess::Read, [&](float number) { element.SetRange(element.GetMinimum(), number); });
         }
         else if (element.GetElementType() == ElementType::Slider && !element.IsPressed())
         {
