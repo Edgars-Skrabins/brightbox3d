@@ -277,3 +277,31 @@ TEST(UITests, ControllersAreDestroyedOnlyAfterTheyWereCreated)
     EXPECT_EQ(CountingController::s_created, 1);
     EXPECT_EQ(CountingController::s_destroyed, 1);
 }
+
+TEST(UITests, APressWhoseReleaseIsNeverSeenIsNoClick)
+{
+    Level::Level level;
+    auto* player = static_cast<Tests::UITestPlayer*>(*level.CreateObject(Tests::UITestPlayer::StaticType()));
+    Document document;
+    ASSERT_TRUE(Tests::Succeeded(document.LoadFromText(R"(<Screen><Button name="coin" text="Coin" onClick="{Player.m_score}" /></Screen>)")));
+    BindingRoots roots;
+    roots.level = &level;
+    roots.Set(BindingRoot::Player, player);
+    UIInput idle;
+    document.Update(roots, idle, 640.0f, 360.0f, 0.016f);
+    Element* coin = document.Find("coin");
+    idle.mouse = { coin->GetX() + 1.0f, coin->GetY() + 1.0f };
+    UIInput press = idle;
+    press.mousePressed = press.mouseDown = true;
+    UIInput release = idle;
+    release.mouseReleased = true;
+
+    document.Update(roots, press, 640.0f, 360.0f, 0.016f);
+    EXPECT_TRUE(coin->IsPressed());
+    document.Update(roots, idle, 640.0f, 360.0f, 0.016f);
+    EXPECT_FALSE(coin->IsPressed());
+    document.Update(roots, press, 640.0f, 360.0f, 0.016f);
+    EXPECT_EQ(player->m_score, 0);
+    document.Update(roots, release, 640.0f, 360.0f, 0.016f);
+    EXPECT_EQ(player->m_score, 1);
+}

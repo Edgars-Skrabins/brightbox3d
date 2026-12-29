@@ -66,6 +66,10 @@ namespace BrightBox3D::UI
         {
             Release(hovered, bindings);
         }
+        if (m_pressed && !input.mouseDown && !input.mousePressed)
+        {
+            CancelPress();
+        }
         if (m_focused)
         {
             EditFocusedText(input, bindings);
@@ -130,11 +134,16 @@ namespace BrightBox3D::UI
         }
     }
 
+    void DocumentInput::CancelPress()
+    {
+        m_pressed->SetPressed(false);
+        m_pressed = nullptr;
+    }
+
     void DocumentInput::Release(Element* hovered, BindingUpdater& bindings)
     {
         Element* released = m_pressed;
-        released->SetPressed(false);
-        m_pressed = nullptr;
+        CancelPress();
         if (released != hovered)
         {
             return;

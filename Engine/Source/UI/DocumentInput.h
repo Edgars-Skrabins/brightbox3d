@@ -35,6 +35,7 @@ namespace BrightBox3D::UI
         void UpdateHover(Element* hovered);
         void Press(Element* hovered, BindingUpdater& bindings);
         void DragSlider(const UIInput& input, BindingUpdater& bindings);
+        void CancelPress();
         void Release(Element* hovered, BindingUpdater& bindings);
         void EditFocusedText(const UIInput& input, BindingUpdater& bindings);
         void CommitFocus(BindingUpdater& bindings);
