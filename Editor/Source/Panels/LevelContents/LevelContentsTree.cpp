@@ -25,6 +25,7 @@ namespace BrightBox3D::Editor
         constexpr float RowTagAlpha = 0.7f;
         constexpr float InactiveAlpha = 0.5f;
         constexpr const char* SuffixSeparator = "  ";
+        constexpr const char* ObjectMenuId = "ObjectContext";
 
         void DrawRowLabel(const ImVec2& position, const char* icon, const ImVec4& iconColor, const std::string& name, const ImVec4& nameColor, const std::string& suffix)
         {
@@ -147,6 +148,29 @@ namespace BrightBox3D::Editor
             }
             DrawCollection(*collection);
         }
+        DrawObjectMenu(level);
+    }
+
+    void LevelContentsTree::DrawObjectMenu(Level::Level& level)
+    {
+        if (m_isMenuRequested)
+        {
+            m_isMenuRequested = false;
+            ImGui::OpenPopup(ObjectMenuId);
+        }
+        if (!ImGui::BeginPopup(ObjectMenuId))
+        {
+            return;
+        }
+        if (Level::LevelObject* object = level.FindObject(m_menuObject))
+        {
+            LevelContentsContextMenu::DrawObjectMenu(m_application, *object);
+        }
+        else
+        {
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndPopup();
     }
 
     void LevelContentsTree::HandleCollectionDrop(Level::LevelCollection& collection)
@@ -385,10 +409,10 @@ namespace BrightBox3D::Editor
         bool open = DrawObjectRow(object, flags);
         HandleObjectInput(object);
         HandleObjectDrop(object);
-        if (ImGui::BeginPopupContextItem("ObjectContext"))
+        if (ImGui::IsMouseReleased(ImGuiMouseButton_Right) && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenBlockedByPopup))
         {
-            LevelContentsContextMenu::DrawObjectMenu(m_application, object);
-            ImGui::EndPopup();
+            m_menuObject = object.GetId();
+            m_isMenuRequested = true;
         }
         if (open)
         {

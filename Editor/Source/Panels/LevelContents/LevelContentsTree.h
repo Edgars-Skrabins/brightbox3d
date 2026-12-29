@@ -38,6 +38,7 @@ namespace BrightBox3D::Editor
 
         void DrawCollection(Level::LevelCollection& collection);
         void DrawObject(Level::LevelObject& object);
+        void DrawObjectMenu(Level::Level& level);
         void DrawRowBackground(bool selected);
         void TrackScrollTarget();
         void OpenTowardScrollTarget(Level::LevelObject& object);
@@ -55,6 +56,8 @@ namespace BrightBox3D::Editor
         std::string m_filter;
         Core::Guid m_scrollTo;
         Core::Guid m_lastSelected;
+        Core::Guid m_menuObject;
+        bool m_isMenuRequested = false;
         int m_rowIndex = 0;
     };
 }

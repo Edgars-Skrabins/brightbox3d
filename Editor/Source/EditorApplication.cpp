@@ -48,7 +48,9 @@ namespace BrightBox3D::Editor
         constexpr int FailedExitCode = 1;
     }
 
-    EditorApplication::EditorApplication() = default;
+    EditorApplication::EditorApplication() : m_panels(std::make_unique<PanelHost>(*this))
+    {
+    }
 
     EditorApplication::~EditorApplication()
     {
@@ -114,7 +116,6 @@ namespace BrightBox3D::Editor
     {
         m_thumbnails = std::make_unique<ThumbnailCache>(GetDevice(), GetRenderer());
         m_texturePreviews = std::make_unique<TexturePreviews>(GetDevice());
-        m_panels = std::make_unique<PanelHost>(*this);
         m_panels->Load(UserSettings::Directory() / PanelLayoutFile::FileName);
         m_dockSpace = std::make_unique<EditorDockSpace>(*this, *m_panels);
         m_projectSettings = std::make_unique<ProjectSettingsPanel>(*this);
