@@ -127,8 +127,11 @@ namespace BrightBox3D::Editor
 
     LevelViewPanel::~LevelViewPanel()
     {
-        m_application.GetDevice().WaitIdle();
-        m_application.GetRenderer().ReleaseView(ViewId());
+        if (m_target)
+        {
+            m_application.GetDevice().WaitIdle();
+            m_application.GetRenderer().ReleaseView(ViewId());
+        }
     }
 
     Math::Vector3 LevelViewPanel::GetSpawnPoint() const
