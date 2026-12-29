@@ -109,6 +109,7 @@ namespace BrightBox3D::Assets
         bool MoveAsset(const Core::Guid& guid, const std::string& newRelativePath);
         Core::Guid DuplicateAsset(const Core::Guid& guid);
         std::string MakeUniquePath(const std::string& relativePath) const;
+        std::string MakeUniquePath(const std::string& folder, const std::string& name, AssetType type) const;
 
         std::unique_ptr<Reflection::EngineObject> LoadImportSettings(const AssetRecord& record) const;
         bool SaveImportSettings(const Core::Guid& guid, const Reflection::EngineObject& settings);

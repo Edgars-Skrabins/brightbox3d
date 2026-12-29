@@ -71,6 +71,12 @@ namespace BrightBox3D::Assets
         return candidate.generic_string();
     }
 
+    std::string AssetDatabase::MakeUniquePath(const std::string& folder, const std::string& name, AssetType type) const
+    {
+        std::string fileName = Core::FileSystem::ToValidFileName(name.empty() ? NewAssetName(type) : name) + AssetTypeExtension(type);
+        return MakeUniquePath(folder.empty() ? fileName : folder + "/" + fileName);
+    }
+
     Core::Guid AssetDatabase::CreateJsonAsset(const std::string& relativePath, const Serialization::JsonValue& content)
     {
         std::filesystem::path absolute = GetAssetsDirectory() / relativePath;

@@ -29,7 +29,7 @@ namespace BrightBox3D::Editor
         JsonDocument document;
         LevelSerializer::MakeLevelObjectDocument(object, document, Assets::AssetType::LevelObjectVariant);
         Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
-        std::string path = database.MakeUniquePath((folder.empty() ? "" : folder + "/") + object.GetName() + Assets::AssetTypeExtension(Assets::AssetType::LevelObjectVariant));
+        std::string path = database.MakeUniquePath(folder, object.GetName(), Assets::AssetType::LevelObjectVariant);
         Core::Guid asset = database.CreateJsonAsset(path, document);
         if (!asset.IsValid())
         {
@@ -71,7 +71,7 @@ namespace BrightBox3D::Editor
         }
         LevelSerializer::MakeLevelObjectDocument(*source, document, Assets::AssetType::LevelObjectTemplate);
         Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
-        std::string path = database.MakeUniquePath((folder.empty() ? "" : folder + "/") + source->GetName() + Assets::AssetTypeExtension(Assets::AssetType::LevelObjectTemplate));
+        std::string path = database.MakeUniquePath(folder, source->GetName(), Assets::AssetType::LevelObjectTemplate);
         return database.CreateJsonAsset(path, document);
     }
 
@@ -97,7 +97,7 @@ namespace BrightBox3D::Editor
         LevelSerializer::MakeLevelObjectDocument(*variant, document, Assets::AssetType::LevelObjectVariant);
         std::filesystem::path templatePath(record->path);
         std::string folder = templatePath.parent_path().generic_string();
-        std::string path = database.MakeUniquePath((folder.empty() ? "" : folder + "/") + Text(EditorText::VariantAssetName, record->name) + Assets::AssetTypeExtension(Assets::AssetType::LevelObjectVariant));
+        std::string path = database.MakeUniquePath(folder, Text(EditorText::VariantAssetName, record->name), Assets::AssetType::LevelObjectVariant);
         Core::Guid created = database.CreateJsonAsset(path, document);
         if (created.IsValid())
         {

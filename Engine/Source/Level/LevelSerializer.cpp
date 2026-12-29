@@ -21,14 +21,9 @@ namespace BrightBox3D::Level
         constexpr Core::Guid FallbackDerivedId{ 1, 1 };
         constexpr const char* NameSeparator = "_";
 
-        std::string FolderPrefix(const std::string& folder)
+        std::string MakeCollectionPath(const std::string& folder, const std::string& levelName, const std::string& collectionName)
         {
-            return folder.empty() ? std::string() : folder + "/";
-        }
-
-        std::string CollectionAssetPath(const std::string& folder, const std::string& levelName, const std::string& collectionName)
-        {
-            return FolderPrefix(folder) + levelName + NameSeparator + collectionName + Assets::AssetTypeExtension(Assets::AssetType::LevelCollection);
+            return Assets::AssetDatabase::Get().MakeUniquePath(folder, levelName + NameSeparator + collectionName, Assets::AssetType::LevelCollection);
         }
     }
 
@@ -97,7 +92,7 @@ namespace BrightBox3D::Level
             {
                 folder = std::filesystem::path(levelRecord->path).parent_path().generic_string();
             }
-            std::string path = database.MakeUniquePath(CollectionAssetPath(folder, collection.GetLevel().GetName(), collection.GetName()));
+            std::string path = MakeCollectionPath(folder, collection.GetLevel().GetName(), collection.GetName());
             Core::Guid guid = database.CreateJsonAsset(path, document);
             collection.SetAsset(guid);
             saved = guid.IsValid();
@@ -142,7 +137,7 @@ namespace BrightBox3D::Level
 
         JsonDocument collection;
         WriteEmptyCollection(Core::Text(Core::EngineText::MainCollectionName), collection, collection.GetAllocator());
-        Core::Guid collectionGuid = database.CreateJsonAsset(database.MakeUniquePath(CollectionAssetPath(folder, name, Core::Text(Core::EngineText::MainCollectionName))), collection);
+        Core::Guid collectionGuid = database.CreateJsonAsset(MakeCollectionPath(folder, name, Core::Text(Core::EngineText::MainCollectionName)), collection);
 
         JsonDocument level;
         level.SetObject();

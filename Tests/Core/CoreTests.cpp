@@ -330,3 +330,13 @@ TEST(FileWatcherTests, DroppedChangesRequestARescan)
     std::filesystem::remove_all(root);
 }
 #endif
+
+TEST(FileSystemTests, AnyNameBecomesAValidFileName)
+{
+    for (const char* name : { "", ".", "..", "A/B", "A\\B", "What?", ".hidden", "End.", "End ", "Tab\t", "Ünïcode", "Plain" })
+    {
+        EXPECT_TRUE(FileSystem::IsValidFileName(FileSystem::ToValidFileName(name))) << name;
+    }
+    EXPECT_EQ(FileSystem::ToValidFileName("Plain Name.v2"), "Plain Name.v2");
+    EXPECT_EQ(FileSystem::ToValidFileName("Ünïcode"), "Ünïcode");
+}

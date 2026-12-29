@@ -23,6 +23,18 @@ namespace BrightBox3D::Core
         constexpr std::string_view InvalidFileNameCharacters = "<>:\"/\\|?*";
         constexpr char FirstPrintableCharacter = ' ';
 
+        constexpr char FileNameReplacement = '_';
+
+        bool IsInvalidInFileName(char character)
+        {
+            return (character >= 0 && character < FirstPrintableCharacter) || InvalidFileNameCharacters.find(character) != std::string_view::npos;
+        }
+
+        bool IsInvalidFileNameEnd(char character)
+        {
+            return character == '.' || character == ' ';
+        }
+
         void RemoveQuietly(const std::filesystem::path& path)
         {
             std::error_code error;
@@ -190,14 +202,25 @@ namespace BrightBox3D::Core
 
     bool FileSystem::IsValidFileName(const std::string& name)
     {
-        if (name.empty() || name.back() == '.' || name.back() == ' ')
+        return !name.empty() && !IsInvalidFileNameEnd(name.back()) && std::ranges::none_of(name, &IsInvalidInFileName);
+    }
+
+    std::string FileSystem::ToValidFileName(std::string name)
+    {
+        std::ranges::replace_if(name, &IsInvalidInFileName, FileNameReplacement);
+        if (name.empty())
         {
-            return false;
+            return std::string(1, FileNameReplacement);
         }
-        return std::ranges::none_of(name, [](char character)
+        if (name.front() == '.')
         {
-            return (character >= 0 && character < FirstPrintableCharacter) || InvalidFileNameCharacters.find(character) != std::string_view::npos;
-        });
+            name.front() = FileNameReplacement;
+        }
+        if (IsInvalidFileNameEnd(name.back()))
+        {
+            name.back() = FileNameReplacement;
+        }
+        return name;
     }
 
     int64_t FileSystem::LastWriteTime(const std::filesystem::path& path)

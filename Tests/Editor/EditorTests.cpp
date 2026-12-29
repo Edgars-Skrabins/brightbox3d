@@ -153,6 +153,25 @@ TEST_F(ProjectFixture, AVariantCanBeMadeFromAPlacedInstance)
     EXPECT_EQ(placed->GetChildren().size(), 1u);
 }
 
+TEST_F(ProjectFixture, AssetsMadeFromObjectsGetValidFileNames)
+{
+    Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
+    auto createFrom = [&](const std::string& name)
+    {
+        LevelObject* object = m_context.GetObjectEditService().CreateObject(LevelObject::StaticType(), name);
+        const Assets::AssetRecord* record = database.FindRecord(m_context.GetAssetCreationService().CreateVariantAsset(*object, ""));
+        return record ? record->path : std::string();
+    };
+    EXPECT_EQ(createFrom("Door/Left"), "Door_Left.variant");
+    EXPECT_EQ(createFrom("What?"), "What_.variant");
+    EXPECT_EQ(createFrom("../Outside"), "_._Outside.variant");
+    EXPECT_EQ(createFrom(".hidden"), "_hidden.variant");
+    LevelObject* object = m_context.GetObjectEditService().CreateObject(LevelObject::StaticType(), "A:B");
+    const Assets::AssetRecord* record = database.FindRecord(m_context.GetAssetCreationService().CreateTemplateAsset(object, ""));
+    ASSERT_NE(record, nullptr);
+    EXPECT_EQ(record->path, "A_B.template");
+}
+
 TEST_F(ProjectFixture, SaveAndReloadLevel)
 {
     LevelObject* cube = m_context.GetObjectEditService().CreateModelObject(Rendering::BuiltinAssets::Cube(), "SavedCube", { 0, 1, 0 });
