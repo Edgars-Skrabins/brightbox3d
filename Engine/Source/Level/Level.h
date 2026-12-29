@@ -292,6 +292,12 @@ namespace BrightBox3D::Level
             Stepping
         };
 
+        struct DestroyOrder
+        {
+            std::vector<LevelObject*> objects;
+            std::unordered_set<const LevelObject*> visited;
+        };
+
         static constexpr int MaxLateDestroyCallbackPasses = 8;
 
         void ActivateForPlay(LevelObject& object);
@@ -304,9 +310,13 @@ namespace BrightBox3D::Level
         std::vector<std::unique_ptr<Reflection::EngineObject>> TakeDestroyedEngineObjects();
         void DestroyRoots(const LevelCollection& collection);
         void DestroyHierarchies(const std::vector<LevelObject*>& roots, DestroyCallbacks callbacks);
-        void DestroyRecursive(LevelObject& object, DestroyCallbacks callbacks, std::vector<LevelObject*>& order);
-        void DestroyLateChildren(DestroyCallbacks callbacks, std::vector<LevelObject*>& order);
-        void FinalizeDestroy(const std::vector<LevelObject*>& order);
+        void DestroyRecursive(LevelObject& object, DestroyCallbacks callbacks, DestroyOrder& order);
+        void DestroyLateChildren(DestroyCallbacks callbacks, DestroyOrder& order);
+        void FinalizeDestroy(const DestroyOrder& order);
+        void NotifyDestroyed(const DestroyOrder& order);
+        std::vector<LevelObject*> ReleaseLateChildren(const DestroyOrder& order);
+        void RemoveFromHierarchy(LevelObject& object);
+        static std::vector<LevelObject*> FindLateChildren(const DestroyOrder& order);
         void Tick(float deltaTime, TickMode mode);
         void DispatchUpdate(Reflection::GameCallback callback, float deltaTime);
         void StartObject(Reflection::EngineObject& object);

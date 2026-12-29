@@ -171,7 +171,7 @@ namespace BrightBox3D::Level
 
     void Level::DestroyHierarchies(const std::vector<LevelObject*>& roots, DestroyCallbacks callbacks)
     {
-        std::vector<LevelObject*> order;
+        DestroyOrder order;
         for (LevelObject* root : roots)
         {
             DestroyRecursive(*root, callbacks, order);
@@ -180,8 +180,12 @@ namespace BrightBox3D::Level
         FinalizeDestroy(order);
     }
 
-    void Level::DestroyRecursive(LevelObject& object, DestroyCallbacks callbacks, std::vector<LevelObject*>& order)
+    void Level::DestroyRecursive(LevelObject& object, DestroyCallbacks callbacks, DestroyOrder& order)
     {
+        if (!order.visited.insert(&object).second)
+        {
+            return;
+        }
         object.m_engineState.isPendingDestroy = true;
         std::vector<LevelObject*> children = object.m_children;
         for (LevelObject* child : children)
@@ -210,62 +214,93 @@ namespace BrightBox3D::Level
             }
             GameCall::Run(object, GameCallback::Destroy);
         }
-        order.push_back(&object);
+        order.objects.push_back(&object);
     }
 
-    void Level::DestroyLateChildren(DestroyCallbacks callbacks, std::vector<LevelObject*>& order)
+    std::vector<LevelObject*> Level::FindLateChildren(const DestroyOrder& order)
     {
-        for (int pass = 0;; ++pass)
+        std::vector<LevelObject*> late;
+        for (const LevelObject* object : order.objects)
         {
-            std::unordered_set<const LevelObject*> destroyed(order.begin(), order.end());
-            std::vector<LevelObject*> late;
-            for (const LevelObject* object : order)
-            {
-                std::ranges::copy_if(object->m_children, std::back_inserter(late), [&](const LevelObject* child) { return !destroyed.contains(child); });
-            }
-            if (late.empty())
-            {
-                return;
-            }
+            std::ranges::copy_if(object->m_children, std::back_inserter(late), [&](const LevelObject* child) { return !order.visited.contains(child); });
+        }
+        return late;
+    }
+
+    void Level::DestroyLateChildren(DestroyCallbacks callbacks, DestroyOrder& order)
+    {
+        std::vector<LevelObject*> late = FindLateChildren(order);
+        for (int pass = 0; !late.empty(); ++pass)
+        {
             for (LevelObject* child : late)
             {
                 DestroyRecursive(*child, pass < MaxLateDestroyCallbackPasses ? callbacks : DestroyCallbacks::Skip, order);
             }
+            late = FindLateChildren(order);
         }
     }
 
-    void Level::FinalizeDestroy(const std::vector<LevelObject*>& order)
+    void Level::NotifyDestroyed(const DestroyOrder& order)
     {
-        for (LevelObject* object : order)
+        for (LevelObject* object : order.objects)
         {
             OnObjectDestroyed.Broadcast(*object);
-            for (const auto& component : object->m_components)
+            for (size_t i = 0; i < object->m_components.size(); ++i)
             {
-                NotifyComponentRemoved(*component);
+                NotifyComponentRemoved(*object->m_components[i]);
             }
-            if (object->m_parent)
-            {
-                auto& siblings = object->m_parent->m_children;
-                siblings.erase(std::remove(siblings.begin(), siblings.end(), object), siblings.end());
-            }
-            else if (object->m_collection)
-            {
-                object->m_collection->RemoveRoot(object);
-            }
-            object->m_children.clear();
-            m_index.erase(object->GetId());
         }
-        std::unordered_map<LevelObject*, bool> doomed;
-        for (LevelObject* object : order)
+    }
+
+    std::vector<LevelObject*> Level::ReleaseLateChildren(const DestroyOrder& order)
+    {
+        std::vector<LevelObject*> late = FindLateChildren(order);
+        for (LevelObject* child : late)
         {
-            doomed[object] = true;
+            Math::Matrix4 world = child->m_transform.GetWorldMatrix();
+            child->m_parent = nullptr;
+            if (child->m_collection)
+            {
+                child->m_collection->AddRoot(child);
+            }
+            child->m_transform.SetWorldMatrix(world);
         }
-        m_pendingDestroy.erase(std::remove_if(m_pendingDestroy.begin(), m_pendingDestroy.end(), [&](LevelObject* object) { return doomed.count(object) > 0; }), m_pendingDestroy.end());
-        m_pendingComponentDestroy.erase(std::remove_if(m_pendingComponentDestroy.begin(), m_pendingComponentDestroy.end(), [&](LevelObjectComponent* component) { return doomed.count(component->GetOwner()) > 0; }), m_pendingComponentDestroy.end());
-        auto firstDoomed = std::stable_partition(m_objects.begin(), m_objects.end(), [&](const auto& entry) { return doomed.count(entry.get()) == 0; });
+        return late;
+    }
+
+    void Level::RemoveFromHierarchy(LevelObject& object)
+    {
+        if (object.m_parent)
+        {
+            std::erase(object.m_parent->m_children, &object);
+        }
+        else if (object.m_collection)
+        {
+            object.m_collection->RemoveRoot(&object);
+        }
+        object.m_children.clear();
+        m_index.erase(object.GetId());
+    }
+
+    void Level::FinalizeDestroy(const DestroyOrder& order)
+    {
+        NotifyDestroyed(order);
+        std::vector<LevelObject*> late = ReleaseLateChildren(order);
+        for (LevelObject* object : order.objects)
+        {
+            RemoveFromHierarchy(*object);
+        }
+        auto isDoomed = [&](const LevelObject* object) { return order.visited.contains(object); };
+        std::erase_if(m_pendingDestroy, isDoomed);
+        std::erase_if(m_pendingComponentDestroy, [&](const LevelObjectComponent* component) { return isDoomed(component->GetOwner()); });
+        auto firstDoomed = std::stable_partition(m_objects.begin(), m_objects.end(), [&](const auto& entry) { return !isDoomed(entry.get()); });
         std::vector<std::unique_ptr<LevelObject>> removed(std::make_move_iterator(firstDoomed), std::make_move_iterator(m_objects.end()));
         m_objects.erase(firstDoomed, m_objects.end());
         MarkHierarchyChanged();
+        for (LevelObject* child : late)
+        {
+            DestroyObject(child);
+        }
         for (std::unique_ptr<LevelObject>& object : removed)
         {
             GameCall::Delete(std::move(object));

@@ -6,6 +6,7 @@
 
 #include <gtest/gtest.h>
 
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -132,6 +133,16 @@ namespace BrightBox3D::Tests
         BrightBody()
     public:
         void OnDestroy() override;
+    };
+
+    BrightClass()
+    class RunsActionOnDestroy : public Level::LevelObjectComponent
+    {
+        BrightBody()
+    public:
+        void OnDestroy() override { m_action(); }
+
+        std::function<void()> m_action;
     };
 
     BrightClass()

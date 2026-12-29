@@ -864,3 +864,52 @@ TEST(LevelTests, EngineObjectsMayCreateOthersWhileBeingDestroyed)
     level.EndPlay();
     EXPECT_EQ(level.GetEngineObjects().size(), 2 * Created + 1);
 }
+
+TEST(LevelTests, ChildrenAttachedAfterTheLastDestroyCallbackLoseTheirParent)
+{
+    LifecycleLog().clear();
+    RuntimeLevel level;
+    LevelObject* parent = *level.CreateObject(LevelObject::StaticType());
+    Core::Guid parentId = parent->GetId();
+    LevelObject* late = nullptr;
+    level.OnObjectDestroyed.Subscribe([&](LevelObject& object)
+    {
+        if (object.GetId() == parentId)
+        {
+            late = *level.CreateObject(LevelObject::StaticType(), nullptr, &object);
+            ASSERT_TRUE(Tests::Succeeded(late->AddComponent<RecordingComponent>()));
+        }
+    });
+    level.BeginPlay();
+    level.DestroyObjectImmediate(parent);
+    ASSERT_NE(late, nullptr);
+    ASSERT_EQ(level.GetObjectCount(), 1u);
+    ASSERT_EQ(late->GetParent(), nullptr);
+    EXPECT_TRUE(late->IsPendingDestroy());
+    level.Update(0.016f);
+    EXPECT_EQ(level.GetObjectCount(), 0u);
+    EXPECT_TRUE(Contains(LifecycleLog(), "component:Destroy"));
+}
+
+TEST(LevelTests, ObjectsMovedBelowADyingObjectAreDestroyedOnce)
+{
+    LifecycleLog().clear();
+    RuntimeLevel level;
+    LevelObject* first = *level.CreateObject(LevelObject::StaticType());
+    LevelObject* trigger = *level.CreateObject(LevelObject::StaticType(), nullptr, first);
+    LevelObject* target = *level.CreateObject(LevelObject::StaticType(), nullptr, first);
+    LevelObject* moved = *level.CreateObject(LevelObject::StaticType());
+    ASSERT_TRUE(Tests::Succeeded(moved->AddComponent<RecordingComponent>()));
+    Core::Result<RunsActionOnDestroy*> action = trigger->AddComponent<RunsActionOnDestroy>();
+    ASSERT_TRUE(Tests::Succeeded(action));
+    (*action)->m_action = [&] { moved->SetParent(target); };
+    level.BeginPlay();
+    level.Update(0.016f);
+    first->Destroy();
+    moved->Destroy();
+    level.Update(0.016f);
+
+    const std::vector<std::string>& log = LifecycleLog();
+    EXPECT_EQ(level.GetObjectCount(), 0u);
+    EXPECT_EQ(std::count(log.begin(), log.end(), "component:Destroy"), 1);
+}
