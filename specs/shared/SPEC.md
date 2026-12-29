@@ -543,3 +543,13 @@ Decisions made during implementation that the earlier sections did not pin down.
 
 - `EditorApplication` only starts the editor, runs its frames and shuts it down. `PanelHost` owns the panels, `EditorDockSpace` the window layout, `EditorGui` the ImGui context, `ProjectSession` the open project and the launcher, `PlayModeController` the play and stop requests, `StartupActions` the command line and `FrameCapture` the screenshots.
 - Panels and commands still reach all of it through `EditorApplication`.
+
+### 17.20 Audit fixes (specs 0035 to 0041)
+
+- Destroying an object takes everything below it at that moment, also what is detached before the end of the frame.
+- No game code runs while destroyed objects are taken out of the hierarchy. A child attached too late becomes a root and is destroyed with the next flush.
+- `AssetDatabase::Refresh` sends `OnAssetChanged` for new assets too. Opening a project sends none.
+- Style sheets support the descendant and child (`>`) combinators. Any other selector is dropped with a warning.
+- Lists in cooked files are read with `BinaryReader::ReadList`, which never trusts a stored count.
+- Reserved C++ words are not script names.
+- `Ray::IntersectsTriangle` ignores triangles by angle, never by size.
