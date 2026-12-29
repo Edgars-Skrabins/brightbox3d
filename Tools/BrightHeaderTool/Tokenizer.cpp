@@ -1,6 +1,7 @@
 #include "Tokenizer.h"
 
 #include <cctype>
+#include <string_view>
 
 namespace BrightBox3D::HeaderTool
 {
@@ -14,6 +15,18 @@ namespace BrightBox3D::HeaderTool
         bool IsIdentifierPart(char c)
         {
             return std::isalnum(static_cast<unsigned char>(c)) || c == '_';
+        }
+
+        size_t LineContinuationLength(const std::string& source, size_t position)
+        {
+            for (std::string_view continuation : { "\\\n", "\\\r\n" })
+            {
+                if (source.compare(position, continuation.size(), continuation) == 0)
+                {
+                    return continuation.size();
+                }
+            }
+            return 0;
         }
     }
 
@@ -66,10 +79,10 @@ namespace BrightBox3D::HeaderTool
             {
                 while (i < length && source[i] != '\n')
                 {
-                    if (source[i] == '\\' && i + 1 < length && source[i + 1] == '\n')
+                    if (size_t continuation = LineContinuationLength(source, i))
                     {
                         ++line;
-                        i += 2;
+                        i += continuation;
                         continue;
                     }
                     ++i;

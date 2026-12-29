@@ -92,3 +92,25 @@ TEST(CompileErrorTests, HeaderToolRejectsOldStyleSpecifiers)
     std::string location = "OldStyleSpecifier.snippet:" + std::to_string(LineOf("OldStyleSpecifier", "BrightProperty(")) + ": error: Old-style BrightProperty argument 'EditAnywhere'";
     EXPECT_NE(result.output.find(location), std::string::npos) << result.output;
 }
+
+TEST(HeaderToolTests, ContinuedMacrosAreSkippedWithAnyLineEnding)
+{
+    std::filesystem::path folder = Tests::MakeTempDirectory("HeaderTool");
+    for (const std::string& lineEnding : { std::string("\n"), std::string("\r\n") })
+    {
+        std::string source;
+        for (const char* line : { "#define OPEN_SCOPE() \\", "    namespace Unfinished \\", "    {", "BrightClass()", "class Thing : public Base", "{", "    BrightBody()", "};" })
+        {
+            source += line + lineEnding;
+        }
+        std::filesystem::path header = folder / "Thing.h";
+        std::filesystem::path output = folder / "Thing.gen.cpp";
+        ASSERT_TRUE(Core::FileSystem::WriteText(header, source));
+        Core::ProcessResult result = Core::Process::Run({ BRIGHT_HEADER_TOOL, "--header", header.string(), "--include", "Thing.h", "--output", output.string() });
+        ASSERT_TRUE(result.started);
+        ASSERT_EQ(result.exitCode, 0) << result.output;
+        std::string generated = Core::FileSystem::ReadText(output).value_or("");
+        EXPECT_NE(generated.find("::Thing::StaticType"), std::string::npos) << generated;
+        EXPECT_EQ(generated.find("Unfinished"), std::string::npos) << generated;
+    }
+}
