@@ -92,6 +92,33 @@ TEST(Matrix4Tests, InverseAndDecompose)
     EXPECT_NEAR(std::abs(Quaternion::Dot(rotation, q)), 1.0f, 1.0e-4f);
 }
 
+TEST(Matrix4Tests, FlatObjectsKeepTheirRotation)
+{
+    Quaternion q = Quaternion::Euler(10.0f, 20.0f, 30.0f);
+    for (const Vector3& scale : { Vector3(0.0f, 2.0f, 3.0f), Vector3(2.0f, 0.0f, 3.0f), Vector3(2.0f, 3.0f, 0.0f) })
+    {
+        Vector3 translation;
+        Quaternion rotation;
+        Vector3 found;
+        Matrix4::TRS({ 4.0f, -2.0f, 7.0f }, q, scale).Decompose(translation, rotation, found);
+        ExpectVectorNear(found, scale);
+        EXPECT_NEAR(std::abs(Quaternion::Dot(rotation, q)), 1.0f, 1.0e-4f);
+    }
+    for (const Vector3& scale : { Vector3(2.0f, 0.0f, 0.0f), Vector3(0.0f, 2.0f, 0.0f), Vector3(0.0f, 0.0f, 2.0f) })
+    {
+        Vector3 translation;
+        Quaternion rotation;
+        Vector3 found;
+        Matrix4::TRS({}, q, scale).Decompose(translation, rotation, found);
+        ExpectVectorNear(rotation * scale, q * scale);
+    }
+    Vector3 translation;
+    Quaternion rotation;
+    Vector3 found;
+    Matrix4::TRS({}, q, {}).Decompose(translation, rotation, found);
+    EXPECT_NEAR(std::abs(Quaternion::Dot(rotation, Quaternion::Identity())), 1.0f, 1.0e-4f);
+}
+
 TEST(Matrix4Tests, OddNumbersOfNegativeAxesMirror)
 {
     Quaternion q = Quaternion::Euler(10.0f, 200.0f, 30.0f);

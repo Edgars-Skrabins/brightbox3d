@@ -1,7 +1,46 @@
 #include "Math/Matrix4.h"
 
+#include <algorithm>
+#include <array>
+
 namespace BrightBox3D::Math
 {
+    namespace
+    {
+        constexpr size_t AxisCount = 3;
+
+        Vector3 AnyPerpendicular(const Vector3& axis)
+        {
+            Vector3 other = std::abs(axis.y) < 0.9f ? Vector3::Up() : Vector3::Right();
+            return Vector3::Cross(other, axis).Normalized();
+        }
+
+        Quaternion RotationFromAxes(std::array<Vector3, AxisCount> axes)
+        {
+            auto isMissing = [&](size_t index) { return axes[index % AxisCount].LengthSquared() < Epsilon; };
+            size_t known = 0;
+            while (known < AxisCount && isMissing(known))
+            {
+                ++known;
+            }
+            if (known == AxisCount)
+            {
+                return Quaternion::Identity();
+            }
+            Vector3& next = axes[(known + 1) % AxisCount];
+            Vector3& last = axes[(known + 2) % AxisCount];
+            if (isMissing(known + 1))
+            {
+                next = isMissing(known + 2) ? AnyPerpendicular(axes[known]) : Vector3::Cross(last, axes[known]).Normalized();
+            }
+            if (isMissing(known + 2))
+            {
+                last = Vector3::Cross(axes[known], next).Normalized();
+            }
+            return Quaternion::FromBasis(axes[0], axes[1], axes[2]);
+        }
+    }
+
     Matrix4 Matrix4::operator*(const Matrix4& other) const
     {
         Matrix4 result;
@@ -116,12 +155,7 @@ namespace BrightBox3D::Math
             scale.x = -scale.x;
             right = -right;
         }
-        if (std::abs(scale.x) < Epsilon || std::abs(scale.y) < Epsilon || std::abs(scale.z) < Epsilon)
-        {
-            rotation = Quaternion::Identity();
-            return;
-        }
-        rotation = Quaternion::FromBasis(right / std::abs(scale.x), up / scale.y, forward / scale.z);
+        rotation = RotationFromAxes({ right.Normalized(), up.Normalized(), forward.Normalized() });
     }
 
     Matrix4 Matrix4::Translation(const Vector3& translation)
