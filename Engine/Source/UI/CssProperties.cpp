@@ -62,16 +62,22 @@ namespace BrightBox3D::UI
             };
         }
 
+        std::optional<float> ParsePixels(std::string_view text)
+        {
+            std::optional<Length> length = ParseLength(text);
+            return length && length->unit == LengthUnit::Pixels ? std::optional(length->value) : std::nullopt;
+        }
+
         CssValueParser PixelProperty(float ComputedStyle::* field)
         {
             return [field](std::string_view text) -> std::optional<CssSetter>
             {
-                std::optional<Length> length = ParseLength(text);
-                if (!length)
+                std::optional<float> pixels = ParsePixels(text);
+                if (!pixels)
                 {
                     return std::nullopt;
                 }
-                return [field, value = length->value](ComputedStyle& style) { style.*field = value; };
+                return [field, value = *pixels](ComputedStyle& style) { style.*field = value; };
             };
         }
 
@@ -151,12 +157,11 @@ namespace BrightBox3D::UI
                 }
                 else if (std::isdigit(static_cast<unsigned char>(part[0])) || part[0] == '.' || part[0] == '#')
                 {
-                    std::optional<Length> length = ParseLength(part);
-                    if (!length)
+                    width = ParsePixels(part);
+                    if (!width)
                     {
                         return std::nullopt;
                     }
-                    width = length->value;
                 }
             }
             return [color, width](ComputedStyle& style)

@@ -163,3 +163,16 @@ TEST(CssTests, UnsupportedSelectorsAreReportedAndDropped)
         EXPECT_EQ(sheet.GetRules()[0].selectors[0].parts[0].classes, std::vector<std::string>{ "kept" }) << selector;
     }
 }
+
+TEST(CssTests, PixelPropertiesRefuseOtherUnits)
+{
+    for (const char* declaration : { "font-size: 50%", "gap: auto", "border-width: 10%", "border-radius: 50%", "border: 10% red" })
+    {
+        StyleSheet sheet;
+        ASSERT_TRUE(sheet.Parse(std::string(".a { ") + declaration + "; }"));
+        EXPECT_EQ(sheet.GetWarnings().size(), 1u) << declaration;
+    }
+    StyleSheet sheet;
+    ASSERT_TRUE(sheet.Parse(".a { font-size: 12px; gap: 4; border: 2px red; width: 50%; margin: auto; }"));
+    EXPECT_TRUE(sheet.GetWarnings().empty());
+}
