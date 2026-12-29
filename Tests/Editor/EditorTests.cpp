@@ -3,6 +3,7 @@
 #include "Core/EngineText.h"
 #include "Core/FileSystem.h"
 #include "Core/Log.h"
+#include "Editor/ProjectFixture.h"
 #include "EditorContext.h"
 #include "Framework/LevelGameplaySettings.h"
 #include "GameBuilder.h"
@@ -39,30 +40,10 @@ using namespace BrightBox3D;
 using BrightBox3D::Editor::EditorContext;
 using BrightBox3D::Level::LevelObject;
 using BrightBox3D::Level::LevelSerializer;
+using BrightBox3D::Tests::ProjectFixture;
 
 namespace
 {
-    class ProjectFixture : public ::testing::Test
-    {
-    protected:
-        void SetUp() override
-        {
-            m_root = Tests::MakeTempDirectory("Editor");
-            ASSERT_TRUE(Tests::Succeeded(Runtime::Project::Create(m_root, "EditorTest")));
-            ASSERT_TRUE(Tests::Succeeded(m_context.GetProjectService().OpenProject(m_root)));
-        }
-
-        void TearDown() override
-        {
-            m_context.GetProjectService().CloseProject();
-            std::error_code error;
-            std::filesystem::remove_all(m_root, error);
-        }
-
-        std::filesystem::path m_root;
-        EditorContext m_context;
-    };
-
     void WriteFile(const std::filesystem::path& path, const std::string& text)
     {
         std::filesystem::create_directories(path.parent_path());
