@@ -1,5 +1,6 @@
 #include "Assets/AssetDatabase.h"
 #include "Common/TestUtilities.h"
+#include "Core/FileSystem.h"
 #include "Geometry/ModelAsset.h"
 #include "Rendering/BuiltinAssets.h"
 #include "Rendering/GpuResourceCache.h"
@@ -170,6 +171,42 @@ TEST(RenderingAssetTests, ChangingTextureFilterSettingReimports)
     EXPECT_EQ(reimported->GetFilter(), TextureFilterMode::Point);
     auto reloaded = database.LoadImportSettings(*database.FindRecord(guid));
     EXPECT_EQ(Reflection::Cast<TextureImportSettings>(reloaded.get())->filter, TextureFilterMode::Point);
+}
+
+TEST(RenderingAssetTests, ImportSettingsChangedOnDiskReimport)
+{
+    RenderingProject project;
+    std::vector<uint8_t> pixels(4 * 4 * 4, 255);
+    std::filesystem::path path = project.Assets() / "White.png";
+    ASSERT_NE(stbi_write_png(path.string().c_str(), 4, 4, 4, pixels.data(), 4 * 4), 0);
+    project.Open();
+    Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
+    Core::Guid guid = database.FindRecordByPath("White.png")->guid;
+    auto texture = database.Load<TextureAsset>(guid);
+    ASSERT_TRUE(Tests::Succeeded(texture));
+    ASSERT_EQ(texture->GetFilter(), TextureFilterMode::Trilinear);
+
+    std::filesystem::path metaPath = path;
+    metaPath += Assets::AssetDatabase::MetaExtension;
+    std::string meta = Core::FileSystem::ReadText(metaPath).value_or("");
+    size_t filter = meta.find("Trilinear");
+    ASSERT_NE(filter, std::string::npos);
+    ASSERT_TRUE(Core::FileSystem::WriteText(metaPath, meta.replace(filter, std::string("Trilinear").size(), "Point")));
+    int changes = 0;
+    auto handle = database.OnAssetChanged.Subscribe([&](const Core::Guid& changed) { changes += changed == guid ? 1 : 0; });
+    database.Refresh();
+    database.Refresh();
+    database.OnAssetChanged.Unsubscribe(handle);
+    EXPECT_EQ(changes, 1);
+    auto reimported = database.Load<TextureAsset>(guid);
+    ASSERT_TRUE(Tests::Succeeded(reimported));
+    EXPECT_EQ(reimported->GetFilter(), TextureFilterMode::Point);
+
+    std::unique_ptr<Reflection::EngineObject> settings = database.LoadImportSettings(*database.FindRecord(guid));
+    ASSERT_TRUE(database.SaveImportSettings(guid, *settings));
+    uint64_t version = database.FindRecord(guid)->contentVersion;
+    database.Refresh();
+    EXPECT_EQ(database.FindRecord(guid)->contentVersion, version);
 }
 
 TEST(RenderingAssetTests, MaterialsRoundTripThroughJson)

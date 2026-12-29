@@ -155,6 +155,12 @@ namespace BrightBox3D::Assets
         }
     }
 
+    FileStamp AssetDatabase::ReadStamp(const std::filesystem::path& path)
+    {
+        std::error_code error;
+        return { Core::FileSystem::LastWriteTime(path), static_cast<uint64_t>(std::filesystem::file_size(path, error)) };
+    }
+
     AssetRecord AssetDatabase::DescribeAsset(const std::filesystem::path& path, AssetType type, const Core::Guid& guid) const
     {
         AssetRecord record;
@@ -164,9 +170,8 @@ namespace BrightBox3D::Assets
         record.type = type;
         if (type != AssetType::Folder)
         {
-            std::error_code error;
-            record.sourceTime = Core::FileSystem::LastWriteTime(path);
-            record.sourceSize = static_cast<uint64_t>(std::filesystem::file_size(path, error));
+            record.sourceStamp = ReadStamp(path);
+            record.metaStamp = ReadStamp(MetaPathFor(path));
         }
         return record;
     }
@@ -175,8 +180,9 @@ namespace BrightBox3D::Assets
     {
         auto existing = m_records.find(record.guid);
         bool wasKnown = existing != m_records.end();
-        bool isChanged = !wasKnown || existing->second.sourceTime != record.sourceTime || existing->second.sourceSize != record.sourceSize || existing->second.path != record.path;
-        if (wasKnown && existing->second.sourceTime == record.sourceTime && existing->second.sourceSize == record.sourceSize)
+        bool hasSameContent = wasKnown && existing->second.sourceStamp == record.sourceStamp && existing->second.metaStamp == record.metaStamp;
+        bool isChanged = !hasSameContent || existing->second.path != record.path;
+        if (hasSameContent)
         {
             record.sourceHash = existing->second.sourceHash;
         }

@@ -23,14 +23,22 @@
 
 namespace BrightBox3D::Assets
 {
+    struct FileStamp
+    {
+        int64_t time = 0;
+        uint64_t size = 0;
+
+        bool operator==(const FileStamp&) const = default;
+    };
+
     struct AssetRecord
     {
         Core::Guid guid;
         std::string path;
         std::string name;
         AssetType type = AssetType::Unknown;
-        int64_t sourceTime = 0;
-        uint64_t sourceSize = 0;
+        FileStamp sourceStamp;
+        FileStamp metaStamp;
         uint64_t sourceHash = 0;
         uint64_t contentVersion = 0;
     };
@@ -151,6 +159,7 @@ namespace BrightBox3D::Assets
         void ForgetPath(const AssetRecord& record);
         AssetImporter* ImporterFor(AssetType type) const;
         const AssetRecord* FindRecordUnlocked(const Core::Guid& guid) const;
+        static FileStamp ReadStamp(const std::filesystem::path& path);
         AssetRecord DescribeAsset(const std::filesystem::path& path, AssetType type, const Core::Guid& guid) const;
         bool RegisterScanned(AssetRecord record);
         AssetScan ScanAssets();

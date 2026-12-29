@@ -111,9 +111,7 @@ namespace BrightBox3D::Assets
         {
             std::lock_guard<std::mutex> lock(m_mutex);
             AssetRecord& stored = m_records[guid];
-            stored.sourceTime = Core::FileSystem::LastWriteTime(GetAbsolutePath(record));
-            std::error_code error;
-            stored.sourceSize = static_cast<uint64_t>(std::filesystem::file_size(GetAbsolutePath(record), error));
+            stored.sourceStamp = ReadStamp(GetAbsolutePath(record));
             stored.sourceHash = 0;
             ++stored.contentVersion;
             m_loaded.erase(guid);
