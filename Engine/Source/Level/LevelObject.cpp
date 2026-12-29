@@ -109,6 +109,7 @@ namespace BrightBox3D::Level
 
         if (GetLevel())
         {
+            GetLevel()->QueueIfPendingDestroy(*this);
             GetLevel()->RefreshEnabledState(*this);
             GetLevel()->MarkHierarchyChanged();
         }

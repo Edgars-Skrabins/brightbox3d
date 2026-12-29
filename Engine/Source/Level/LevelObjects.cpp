@@ -161,6 +161,14 @@ namespace BrightBox3D::Level
         m_pendingDestroy.push_back(object);
     }
 
+    void Level::QueueIfPendingDestroy(LevelObject& object)
+    {
+        if (m_isPlaying && object.m_engineState.isPendingDestroy && std::ranges::find(m_pendingDestroy, &object) == m_pendingDestroy.end())
+        {
+            m_pendingDestroy.push_back(&object);
+        }
+    }
+
     void Level::DestroyHierarchies(const std::vector<LevelObject*>& roots, DestroyCallbacks callbacks)
     {
         std::vector<LevelObject*> order;

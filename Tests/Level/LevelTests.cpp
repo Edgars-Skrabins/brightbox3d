@@ -244,6 +244,36 @@ TEST(LevelTests, DestroyIsDeferredDuringPlay)
     level.EndPlay();
 }
 
+TEST(LevelTests, ChildrenDetachedFromADestroyedParentAreStillDestroyed)
+{
+    LifecycleLog().clear();
+    RuntimeLevel level;
+    LevelObject* parent = *level.CreateObject(LevelObject::StaticType());
+    LevelObject* survivor = *level.CreateObject(LevelObject::StaticType());
+    LevelObject* detached = *level.CreateObject(LevelObject::StaticType(), nullptr, parent);
+    LevelObject* adopted = *level.CreateObject(LevelObject::StaticType(), nullptr, parent);
+    LevelObject* nested = *level.CreateObject(LevelObject::StaticType(), nullptr, parent);
+    for (LevelObject* child : { detached, adopted, nested })
+    {
+        ASSERT_TRUE(Tests::Succeeded(child->AddComponent<RecordingComponent>()));
+    }
+    level.BeginPlay();
+    level.Update(0.016f);
+
+    parent->Destroy();
+    detached->SetParent(nullptr);
+    adopted->SetParent(survivor);
+    nested->SetParent(detached);
+    level.Update(0.016f);
+
+    const std::vector<std::string>& log = LifecycleLog();
+    ASSERT_EQ(level.GetObjectCount(), 1u);
+    EXPECT_EQ(level.GetObjects().front().get(), survivor);
+    EXPECT_TRUE(survivor->GetChildren().empty());
+    EXPECT_EQ(std::count(log.begin(), log.end(), "component:Disable"), 3);
+    EXPECT_EQ(std::count(log.begin(), log.end(), "component:Destroy"), 3);
+}
+
 TEST(LevelTests, SpawnDuringPlayLoadsImmediatelyAndStartsNextFrame)
 {
     LifecycleLog().clear();

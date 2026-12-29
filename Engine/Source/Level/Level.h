@@ -215,6 +215,7 @@ namespace BrightBox3D::Level
         void MarkHierarchyChanged() { ++m_hierarchyRevision; }
 
         void RefreshEnabledState(LevelObject& object);
+        void QueueIfPendingDestroy(LevelObject& object);
         void OnComponentAttached(LevelObjectComponent& component);
         void NotifyComponentAdded(LevelObjectComponent& component);
         void NotifyComponentRemoved(LevelObjectComponent& component);
