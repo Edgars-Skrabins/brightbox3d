@@ -249,3 +249,31 @@ TEST(UITests, WrittenNumbersKeepTheirPrecisionAndStayInRange)
     player->m_volume = 0.1f;
     EXPECT_EQ(bound("Player.m_volume").FormatForEditing(-1), "0.1");
 }
+
+TEST(UITests, ControllersAreDestroyedOnlyAfterTheyWereCreated)
+{
+    using Tests::CountingController;
+    CountingController::s_created = CountingController::s_destroyed = 0;
+    std::string nested;
+    for (int depth = 0; depth < 2000; ++depth)
+    {
+        nested = "<Panel>" + nested + "</Panel>";
+    }
+    {
+        Document document;
+        EXPECT_FALSE(document.LoadFromText("<Screen controller=\"CountingController\">" + nested + "</Screen>"));
+    }
+    EXPECT_EQ(CountingController::s_destroyed, 0);
+    {
+        Document document;
+        ASSERT_TRUE(Tests::Succeeded(document.LoadFromText("<Screen controller=\"CountingController\"><Panel /></Screen>")));
+    }
+    EXPECT_EQ(CountingController::s_destroyed, 0);
+    {
+        Document document;
+        ASSERT_TRUE(Tests::Succeeded(document.LoadFromText("<Screen controller=\"CountingController\"><Panel /></Screen>")));
+        document.Update(BindingRoots(), UIInput(), 640.0f, 360.0f, 0.016f);
+    }
+    EXPECT_EQ(CountingController::s_created, 1);
+    EXPECT_EQ(CountingController::s_destroyed, 1);
+}

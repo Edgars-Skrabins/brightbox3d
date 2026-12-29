@@ -49,9 +49,12 @@ Image { width: 64px; height: 64px; }
 
     Document::~Document()
     {
-        for (const auto& controller : m_controllers)
+        if (m_created)
         {
-            GameCall::Invoke(*controller, GameCallback::WidgetDestroyed, [&] { controller->OnDestroyed(); });
+            for (const auto& controller : m_controllers)
+            {
+                GameCall::Invoke(*controller, GameCallback::WidgetDestroyed, [&] { controller->OnDestroyed(); });
+            }
         }
         m_controllers.clear();
         m_root.reset();
@@ -69,6 +72,7 @@ Image { width: 64px; height: 64px; }
         Core::Result<std::unique_ptr<Element>> root = builder.Build(document.document_element());
         if (!root)
         {
+            m_controllers.clear();
             return root.GetError();
         }
         m_root = std::move(*root);

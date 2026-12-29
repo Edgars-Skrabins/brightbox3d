@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Level/LevelObject.h"
+#include "UI/WidgetController.h"
 
 #include <cstdint>
 #include <string>
@@ -41,5 +42,17 @@ namespace BrightBox3D::Tests
 
         BrightProperty(.edit = Edit::Anywhere)
         int m_notUI = 1;
+    };
+
+    BrightClass()
+    class CountingController : public UI::WidgetController
+    {
+        BrightBody()
+    public:
+        void OnCreated() override { ++s_created; }
+        void OnDestroyed() override { ++s_destroyed; }
+
+        static inline int s_created = 0;
+        static inline int s_destroyed = 0;
     };
 }
