@@ -28,7 +28,7 @@ namespace BrightBox3D::Editor
         void FinishFrame();
         void RenderTo(RHI::CommandList& commands, RHI::Texture* target);
         RHI::Swapchain* GetSwapchain() const { return m_swapchain.get(); }
-        bool WantsStop() const { return m_wantsStop; }
+        bool WantsStop() const override { return m_wantsStop; }
         Platform::Window* GetWindow() const { return m_window.get(); }
         void FocusWindow();
 

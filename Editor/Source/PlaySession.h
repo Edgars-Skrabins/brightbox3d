@@ -22,6 +22,7 @@ namespace BrightBox3D::Editor
         virtual bool Start();
         virtual void Stop();
         virtual void Tick(float deltaTime);
+        virtual bool WantsStop() const { return false; }
 
         bool IsActive() const { return m_level != nullptr; }
         Level::Level* GetLevel() const { return m_level.get(); }
