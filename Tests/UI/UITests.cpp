@@ -1,5 +1,6 @@
 #include "Assets/AssetDatabase.h"
 #include "Common/TestUtilities.h"
+#include "Core/EngineLayout.h"
 #include "Core/FileSystem.h"
 #include "Level/Level.h"
 #include "Reflection/TypeRegistry.h"
@@ -317,4 +318,27 @@ TEST(UITests, SlidersFollowABoundMaximum)
     roots.Set(BindingRoot::Player, player);
     document.Update(roots, UIInput(), 640.0f, 360.0f, 0.016f);
     EXPECT_FLOAT_EQ(document.Find("slider")->GetMaximum(), 100.0f);
+}
+
+TEST(UITests, FontsFollowTheirAssets)
+{
+    std::filesystem::path root = Tests::MakeTempDirectory("Fonts");
+    std::filesystem::path file = root / "Assets" / "Title.ttf";
+    std::filesystem::create_directories(file.parent_path());
+    Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
+    ASSERT_TRUE(database.Open(root));
+    FontLibrary& fonts = FontLibrary::Get();
+    EXPECT_EQ(fonts.Get("Title.ttf"), fonts.GetDefault());
+
+    std::filesystem::copy_file(Core::FileSystem::EngineContentDirectory() / Core::EngineLayout::FontsFolder / Core::EngineLayout::DefaultFontFileName, file);
+    database.Refresh();
+    Font* added = fonts.Get("Title.ttf");
+    EXPECT_NE(added, fonts.GetDefault());
+    database.Refresh();
+    EXPECT_EQ(fonts.Get("Title.ttf"), added);
+
+    std::filesystem::remove(file);
+    database.Refresh();
+    EXPECT_EQ(fonts.Get("Title.ttf"), fonts.GetDefault());
+    database.Close();
 }

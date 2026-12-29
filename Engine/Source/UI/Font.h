@@ -1,8 +1,10 @@
 #pragma once
 
+#include "Core/Guid.h"
 #include "RHI/Device.h"
 #include "UI/FontData.h"
 
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -43,11 +45,28 @@ namespace BrightBox3D::UI
         Font* GetDefault();
         Font* Get(const std::string& family);
         void ReleaseTextures();
-        void Clear();
 
     private:
+        struct Source
+        {
+            Core::Guid asset;
+            uint64_t contentVersion = 0;
+
+            bool operator==(const Source&) const = default;
+        };
+
+        struct Entry
+        {
+            Source source;
+            std::unique_ptr<Font> font;
+        };
+
+        static Source FindSource(const std::string& family);
+        void RemoveOutdated();
+
         std::unique_ptr<Font> m_default;
         bool m_defaultFailed = false;
-        std::unordered_map<std::string, std::unique_ptr<Font>> m_fonts;
+        std::unordered_map<std::string, Entry> m_fonts;
+        uint64_t m_assetRevision = 0;
     };
 }

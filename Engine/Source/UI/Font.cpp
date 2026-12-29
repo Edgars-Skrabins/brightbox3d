@@ -142,13 +142,15 @@ namespace BrightBox3D::UI
         {
             return GetDefault();
         }
+        RemoveOutdated();
         auto it = m_fonts.find(family);
         if (it != m_fonts.end())
         {
-            return it->second ? it->second.get() : GetDefault();
+            return it->second.font ? it->second.font.get() : GetDefault();
         }
-        Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
-        auto asset = database.Load<FontAsset>(database.ResolveReference(family));
+        Entry& entry = m_fonts[family];
+        entry.source = FindSource(family);
+        auto asset = Assets::AssetDatabase::Get().Load<FontAsset>(entry.source.asset);
         if (!asset)
         {
             if (Assets::IsAbsentAsset(asset.GetError()))
@@ -159,13 +161,31 @@ namespace BrightBox3D::UI
             {
                 Core::Log::Error(asset.GetError().GetText());
             }
-            m_fonts[family] = nullptr;
             return GetDefault();
         }
         FontData copy = asset->GetData();
         copy.BuildIndex();
-        m_fonts[family] = std::make_unique<Font>(std::move(copy));
-        return m_fonts[family].get();
+        entry.font = std::make_unique<Font>(std::move(copy));
+        return entry.font.get();
+    }
+
+    FontLibrary::Source FontLibrary::FindSource(const std::string& family)
+    {
+        const Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
+        Core::Guid asset = database.ResolveReference(family);
+        const Assets::AssetRecord* record = database.FindRecord(asset);
+        return { asset, record ? record->contentVersion : 0 };
+    }
+
+    void FontLibrary::RemoveOutdated()
+    {
+        uint64_t revision = Assets::AssetDatabase::Get().GetRevision();
+        if (m_assetRevision == revision)
+        {
+            return;
+        }
+        m_assetRevision = revision;
+        std::erase_if(m_fonts, [](const auto& entry) { return entry.second.source != FindSource(entry.first); });
     }
 
     void FontLibrary::ReleaseTextures()
@@ -174,17 +194,12 @@ namespace BrightBox3D::UI
         {
             m_default->ReleaseTexture();
         }
-        for (auto& [family, font] : m_fonts)
+        for (auto& [family, entry] : m_fonts)
         {
-            if (font)
+            if (entry.font)
             {
-                font->ReleaseTexture();
+                entry.font->ReleaseTexture();
             }
         }
-    }
-
-    void FontLibrary::Clear()
-    {
-        m_fonts.clear();
     }
 }
