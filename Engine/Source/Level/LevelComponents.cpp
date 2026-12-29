@@ -19,12 +19,13 @@ namespace BrightBox3D::Level
 
     void Level::ApplyEnabledState(LevelObject& object, EnabledNotification notification)
     {
-        bool objectEnabled = object.IsActiveInHierarchy() && !object.m_engineState.isPendingDestroy;
-        if (objectEnabled && !object.m_engineState.hasLoaded && m_isPlaying)
+        auto shouldEnableObject = [&] { return object.IsActiveInHierarchy() && !object.m_engineState.isPendingDestroy; };
+        if (shouldEnableObject() && !object.m_engineState.hasLoaded && m_isPlaying)
         {
             object.m_engineState.hasLoaded = true;
             GameCall::Run(object, GameCallback::GameLoad);
         }
+        bool objectEnabled = shouldEnableObject();
         if (objectEnabled != object.m_engineState.isEnabledState)
         {
             object.m_engineState.isEnabledState = objectEnabled;
@@ -43,11 +44,12 @@ namespace BrightBox3D::Level
         for (size_t i = 0; i < object.m_components.size(); ++i)
         {
             LevelObjectComponent& component = *object.m_components[i];
-            bool componentEnabled = objectEnabled && component.m_state.isEnabled && !component.m_engineState.isPendingDestroy;
-            if (componentEnabled && m_isPlaying)
+            auto shouldEnableComponent = [&] { return shouldEnableObject() && component.m_state.isEnabled && !component.m_engineState.isPendingDestroy; };
+            if (shouldEnableComponent() && m_isPlaying)
             {
                 LoadComponent(component);
             }
+            bool componentEnabled = shouldEnableComponent();
             if (componentEnabled != component.m_engineState.isEnabledState)
             {
                 component.m_engineState.isEnabledState = componentEnabled;

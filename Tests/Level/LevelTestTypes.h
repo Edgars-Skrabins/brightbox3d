@@ -146,6 +146,27 @@ namespace BrightBox3D::Tests
     };
 
     BrightClass()
+    class RunsActionOnActivation : public Level::LevelObjectComponent
+    {
+        BrightBody()
+    public:
+        void OnGameLoad() override { Run(m_loadAction); }
+        void OnEnable() override { Run(m_enableAction); }
+
+        std::function<void(LevelObjectComponent&)> m_loadAction;
+        std::function<void(LevelObjectComponent&)> m_enableAction;
+
+    private:
+        void Run(const std::function<void(LevelObjectComponent&)>& action)
+        {
+            if (action)
+            {
+                action(*this);
+            }
+        }
+    };
+
+    BrightClass()
     class CreatesRootOnDestroy : public Level::LevelObjectComponent
     {
         BrightBody()

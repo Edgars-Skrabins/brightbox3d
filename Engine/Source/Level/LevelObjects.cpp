@@ -131,7 +131,7 @@ namespace BrightBox3D::Level
             object.m_engineState.hasLoaded = true;
             GameCall::Run(object, GameCallback::GameLoad);
         }
-        for (size_t i = 0; i < object.m_components.size(); ++i)
+        for (size_t i = 0; i < object.m_components.size() && object.IsActiveInHierarchy(); ++i)
         {
             LoadComponent(*object.m_components[i]);
         }

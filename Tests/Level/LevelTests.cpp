@@ -913,3 +913,42 @@ TEST(LevelTests, ObjectsMovedBelowADyingObjectAreDestroyedOnce)
     EXPECT_EQ(level.GetObjectCount(), 0u);
     EXPECT_EQ(std::count(log.begin(), log.end(), "component:Destroy"), 1);
 }
+
+TEST(LevelTests, ObjectsDeactivatedWhileTheyStartStayInactive)
+{
+    auto deactivateOwner = [](Level::LevelObjectComponent& component) { component.GetOwner()->SetActive(false); };
+    for (auto action : { &RunsActionOnActivation::m_loadAction, &RunsActionOnActivation::m_enableAction })
+    {
+        LifecycleLog().clear();
+        RuntimeLevel level;
+        LevelObject* object = *level.CreateObject(LevelObject::StaticType());
+        ((*object->AddComponent<RunsActionOnActivation>())->*action) = deactivateOwner;
+        RecordingComponent* recording = *object->AddComponent<RecordingComponent>();
+        level.BeginPlay();
+        level.Update(1.0f / 60.0f);
+        const std::vector<std::string>& log = LifecycleLog();
+        EXPECT_EQ(std::count(log.begin(), log.end(), "component:Enable"), std::count(log.begin(), log.end(), "component:Disable"));
+        EXPECT_EQ(recording->m_updates, 0);
+
+        (object->GetComponent<RunsActionOnActivation>()->*action) = nullptr;
+        object->SetActive(true);
+        level.Update(1.0f / 60.0f);
+        EXPECT_EQ(recording->m_updates, 1);
+    }
+}
+
+TEST(LevelTests, ComponentsDisabledWhileTheyLoadStayDisabled)
+{
+    RuntimeLevel level;
+    LevelObject* object = *level.CreateObject(LevelObject::StaticType());
+    RunsActionOnActivation* component = *object->AddComponent<RunsActionOnActivation>();
+    int enabledCount = 0;
+    component->m_loadAction = [](Level::LevelObjectComponent& self) { self.SetEnabled(false); };
+    component->m_enableAction = [&](Level::LevelObjectComponent&) { ++enabledCount; };
+    object->SetActive(false);
+    level.BeginPlay();
+    object->SetActive(true);
+    EXPECT_EQ(enabledCount, 0);
+    component->SetEnabled(true);
+    EXPECT_EQ(enabledCount, 1);
+}
