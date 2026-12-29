@@ -19,6 +19,7 @@ namespace BrightBox3D::Core
         PlayerStartupLevelFailed,
         SavedScreenshot,
         CssUnknownPseudoClass,
+        CssUnsupportedSelector,
         CssMissingBrace,
         CorruptCookedFont,
         BindingNeedsRootAndProperty,

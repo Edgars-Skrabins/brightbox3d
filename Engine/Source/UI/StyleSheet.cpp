@@ -5,6 +5,8 @@
 #include "UI/CssProperties.h"
 
 #include <cctype>
+#include <optional>
+#include <utility>
 
 namespace BrightBox3D::UI
 {
@@ -16,6 +18,7 @@ namespace BrightBox3D::UI
         constexpr char IdPrefix = '#';
         constexpr char PseudoPrefix = ':';
         constexpr char Universal = '*';
+        constexpr char ChildCombinator = '>';
         constexpr int IdSpecificity = 100;
         constexpr int ClassSpecificity = 10;
         constexpr int TypeSpecificity = 1;
@@ -40,69 +43,121 @@ namespace BrightBox3D::UI
             return result;
         }
 
-        std::string UnknownPseudoClassWarning(std::string_view name)
+        class SelectorParser
         {
-            return Core::Text(Core::EngineText::CssUnknownPseudoClass, name);
-        }
+        public:
+            explicit SelectorParser(std::string_view text) : m_text(text) {}
 
-        SimpleSelector ParseSimple(const std::string& text, int& specificity, std::vector<std::string>& warnings)
-        {
-            SimpleSelector selector;
-            size_t i = 0;
-            auto readName = [&]()
+            Core::Result<Selector> Parse()
             {
-                size_t start = i;
-                while (i < text.size() && (std::isalnum(static_cast<unsigned char>(text[i])) || text[i] == '-' || text[i] == '_'))
+                Selector selector;
+                Combinator combinator = Combinator::Descendant;
+                for (SkipSpace(); m_position < m_text.size(); SkipSpace())
                 {
-                    ++i;
-                }
-                return text.substr(start, i - start);
-            };
-            while (i < text.size())
-            {
-                char c = text[i];
-                if (c == ClassPrefix)
-                {
-                    ++i;
-                    selector.classes.push_back(readName());
-                    specificity += ClassSpecificity;
-                }
-                else if (c == IdPrefix)
-                {
-                    ++i;
-                    selector.id = readName();
-                    specificity += IdSpecificity;
-                }
-                else if (c == PseudoPrefix)
-                {
-                    ++i;
-                    std::string name = readName();
-                    specificity += ClassSpecificity;
-                    if (std::optional<PseudoClass> pseudo = ParseKeyword<PseudoClass>(PseudoClassKeywords, name))
+                    if (m_text[m_position] == ChildCombinator)
                     {
-                        selector.pseudo.push_back(*pseudo);
+                        if (selector.parts.empty() || combinator == Combinator::Child)
+                        {
+                            return Unsupported();
+                        }
+                        combinator = Combinator::Child;
+                        ++m_position;
+                        continue;
+                    }
+                    Core::Result<SimpleSelector> part = ParsePart(selector.specificity);
+                    if (!part)
+                    {
+                        return part.GetError();
+                    }
+                    part->combinator = std::exchange(combinator, Combinator::Descendant);
+                    selector.parts.push_back(std::move(*part));
+                }
+                if (combinator == Combinator::Child)
+                {
+                    return Unsupported();
+                }
+                return selector;
+            }
+
+        private:
+            Core::Error Unsupported() const
+            {
+                return Core::Error(Core::EngineText::CssUnsupportedSelector, std::string(m_text));
+            }
+
+            bool IsAtSpace() const
+            {
+                return std::isspace(static_cast<unsigned char>(m_text[m_position])) != 0;
+            }
+
+            void SkipSpace()
+            {
+                while (m_position < m_text.size() && IsAtSpace())
+                {
+                    ++m_position;
+                }
+            }
+
+            std::string ReadName()
+            {
+                size_t start = m_position;
+                while (m_position < m_text.size() && (std::isalnum(static_cast<unsigned char>(m_text[m_position])) || m_text[m_position] == '-' || m_text[m_position] == '_'))
+                {
+                    ++m_position;
+                }
+                return std::string(m_text.substr(start, m_position - start));
+            }
+
+            Core::Result<SimpleSelector> ParsePart(int& specificity)
+            {
+                SimpleSelector part;
+                while (m_position < m_text.size() && !IsAtSpace() && m_text[m_position] != ChildCombinator)
+                {
+                    char prefix = m_text[m_position];
+                    if (prefix == Universal)
+                    {
+                        ++m_position;
+                        continue;
+                    }
+                    bool hasPrefix = prefix == ClassPrefix || prefix == IdPrefix || prefix == PseudoPrefix;
+                    m_position += hasPrefix ? 1 : 0;
+                    std::string name = ReadName();
+                    if (name.empty())
+                    {
+                        return Unsupported();
+                    }
+                    if (prefix == ClassPrefix)
+                    {
+                        part.classes.push_back(std::move(name));
+                        specificity += ClassSpecificity;
+                    }
+                    else if (prefix == IdPrefix)
+                    {
+                        part.id = std::move(name);
+                        specificity += IdSpecificity;
+                    }
+                    else if (prefix == PseudoPrefix)
+                    {
+                        std::optional<PseudoClass> pseudo = ParseKeyword<PseudoClass>(PseudoClassKeywords, name);
+                        if (!pseudo)
+                        {
+                            return Core::Error(Core::EngineText::CssUnknownPseudoClass, name);
+                        }
+                        part.pseudo.push_back(*pseudo);
+                        specificity += ClassSpecificity;
                     }
                     else
                     {
-                        warnings.push_back(UnknownPseudoClassWarning(name));
+                        part.type = std::move(name);
+                        specificity += TypeSpecificity;
                     }
                 }
-                else if (c == Universal)
-                {
-                    ++i;
-                }
-                else
-                {
-                    selector.type = readName();
-                    specificity += TypeSpecificity;
-                    if (selector.type.empty())
-                    {
-                        ++i;
-                    }
-                }
+                return part;
             }
-            return selector;
-        }
+
+            std::string_view m_text;
+            size_t m_position = 0;
+        };
     }
 
     Core::Result<void> StyleSheet::Parse(std::string_view source)
@@ -131,18 +186,13 @@ namespace BrightBox3D::UI
                 {
                     continue;
                 }
-                Selector selector;
-                for (const std::string& token : Core::Split(trimmed, ' '))
+                Core::Result<Selector> selector = SelectorParser(trimmed).Parse();
+                if (!selector)
                 {
-                    if (!token.empty())
-                    {
-                        selector.parts.push_back(ParseSimple(token, selector.specificity, m_warnings));
-                    }
+                    m_warnings.push_back(selector.GetError().GetText());
+                    continue;
                 }
-                if (!selector.parts.empty())
-                {
-                    rule.selectors.push_back(selector);
-                }
+                rule.selectors.push_back(std::move(*selector));
             }
             rule.declarations = ParseDeclarations(std::string_view(text).substr(open + 1, close - open - 1), m_warnings);
             if (!rule.selectors.empty())

@@ -2,6 +2,8 @@
 
 #include "UI/Element.h"
 
+#include <span>
+
 namespace BrightBox3D::UI
 {
     namespace
@@ -50,27 +52,37 @@ namespace BrightBox3D::UI
             }
             return true;
         }
+
+        bool MatchesParts(std::span<const SimpleSelector> parts, const Element& element)
+        {
+            const SimpleSelector& last = parts.back();
+            if (!MatchesSimple(last, element))
+            {
+                return false;
+            }
+            std::span<const SimpleSelector> before = parts.first(parts.size() - 1);
+            if (before.empty())
+            {
+                return true;
+            }
+            const Element* parent = element.GetParent();
+            if (last.combinator == Combinator::Child)
+            {
+                return parent && MatchesParts(before, *parent);
+            }
+            for (const Element* ancestor = parent; ancestor; ancestor = ancestor->GetParent())
+            {
+                if (MatchesParts(before, *ancestor))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
     }
 
     bool Matches(const Selector& selector, const Element& element)
     {
-        if (selector.parts.empty() || !MatchesSimple(selector.parts.back(), element))
-        {
-            return false;
-        }
-        const Element* ancestor = element.GetParent();
-        for (int index = static_cast<int>(selector.parts.size()) - 2; index >= 0; --index)
-        {
-            while (ancestor && !MatchesSimple(selector.parts[static_cast<size_t>(index)], *ancestor))
-            {
-                ancestor = ancestor->GetParent();
-            }
-            if (!ancestor)
-            {
-                return false;
-            }
-            ancestor = ancestor->GetParent();
-        }
-        return true;
+        return !selector.parts.empty() && MatchesParts(selector.parts, element);
     }
 }

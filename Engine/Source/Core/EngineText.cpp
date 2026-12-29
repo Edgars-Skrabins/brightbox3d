@@ -16,6 +16,7 @@ namespace BrightBox3D::Core
             { "PlayerStartupLevelFailed", "Startup level could not be loaded: {}", 1 },
             { "SavedScreenshot", "Saved screenshot '{}'", 1 },
             { "CssUnknownPseudoClass", "unknown CSS pseudo-class ':{}'", 1 },
+            { "CssUnsupportedSelector", "unsupported CSS selector '{}'", 1 },
             { "CssMissingBrace", "missing '}'", 0 },
             { "CorruptCookedFont", "corrupt cooked font", 0 },
             { "BindingNeedsRootAndProperty", "binding '{}' must start with one of {} and name a property", 2 },

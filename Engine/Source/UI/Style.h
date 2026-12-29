@@ -85,8 +85,15 @@ namespace BrightBox3D::UI
         CssSetter apply;
     };
 
+    enum class Combinator
+    {
+        Descendant,
+        Child
+    };
+
     struct SimpleSelector
     {
+        Combinator combinator = Combinator::Descendant;
         std::string type;
         std::string id;
         std::vector<std::string> classes;
