@@ -1,16 +1,16 @@
 #include "ShaderBindings.h"
 #include "Lighting.hlsl"
 
-cbuffer SpriteConstants : BRIGHT_B(BRIGHT_SLOT_OBJECT_CONSTANTS)
+cbuffer SpriteConstants : DEIMOS_B(DEIMOS_SLOT_OBJECT_CONSTANTS)
 {
     float4x4 SpriteWorldMatrix;
     float4 SpriteColor;
     float4 SpriteParams;
 };
 
-Texture2D SpriteTexture : BRIGHT_T(BRIGHT_SLOT_BASE_COLOR_MAP);
-Texture2D SpriteNormalMap : BRIGHT_T(BRIGHT_SLOT_NORMAL_MAP);
-SamplerState SpriteSampler : BRIGHT_S(BRIGHT_SLOT_BASE_COLOR_SAMPLER);
+Texture2D SpriteTexture : DEIMOS_T(DEIMOS_SLOT_BASE_COLOR_MAP);
+Texture2D SpriteNormalMap : DEIMOS_T(DEIMOS_SLOT_NORMAL_MAP);
+SamplerState SpriteSampler : DEIMOS_S(DEIMOS_SLOT_BASE_COLOR_SAMPLER);
 
 struct SpriteInput
 {

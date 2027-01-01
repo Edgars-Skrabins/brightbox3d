@@ -35,7 +35,7 @@ namespace
 
         void InstallEngine() const
         {
-            Core::ProcessResult installed = Core::Process::Run({ BRIGHT_CMAKE_COMMAND, "--install", BRIGHT_BUILD_DIR, "--prefix", m_engine.string(), "--component", BRIGHT_PACKAGE_COMPONENT, "--config", BRIGHT_BUILD_CONFIGURATION });
+            Core::ProcessResult installed = Core::Process::Run({ DEIMOS_CMAKE_COMMAND, "--install", DEIMOS_BUILD_DIR, "--prefix", m_engine.string(), "--component", DEIMOS_PACKAGE_COMPONENT, "--config", DEIMOS_BUILD_CONFIGURATION });
             ASSERT_EQ(installed.exitCode, 0) << installed.output;
         }
 
@@ -79,12 +79,12 @@ namespace
 
         Core::ProcessResult BuildGame() const
         {
-            return Core::Process::Run({ (m_engine / "BrightEditor").string(), m_project.string(), "--build" }, m_engine, nullptr, Core::ProcessConsole::Default, CleanEnvironment());
+            return Core::Process::Run({ (m_engine / "DeimosEditor").string(), m_project.string(), "--build" }, m_engine, nullptr, Core::ProcessConsole::Default, CleanEnvironment());
         }
 
         Core::ProcessResult PlayProject() const
         {
-            return Core::Process::Run({ (m_engine / "BrightPlayer").string(), "--project", m_project.string(), "--frames", "5" }, m_engine, nullptr, Core::ProcessConsole::Default, CleanEnvironment());
+            return Core::Process::Run({ (m_engine / "DeimosPlayer").string(), "--project", m_project.string(), "--frames", "5" }, m_engine, nullptr, Core::ProcessConsole::Default, CleanEnvironment());
         }
 
         static void WriteFingerprint(const std::filesystem::path& directory)
@@ -122,7 +122,7 @@ TEST_F(PortableEngineTests, MovedEngineCompilesScriptsAndBuildsAGame)
     EXPECT_TRUE(std::filesystem::exists(GetOutput() / "msvcp140.dll"));
 #endif
 
-    std::string repository = Core::ToLower(std::filesystem::path(BRIGHT_REPOSITORY_DIR).generic_string());
+    std::string repository = Core::ToLower(std::filesystem::path(DEIMOS_REPOSITORY_DIR).generic_string());
     for (const char* file : { "CMakeCache.txt", "build.ninja" })
     {
         std::optional<std::string> text = Core::FileSystem::ReadText(m_project / "Cache" / "Build" / file);

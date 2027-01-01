@@ -129,7 +129,7 @@ namespace DeimosForge::Reflection
         }
         else
         {
-            static_assert(sizeof(T) == 0, "Unsupported type for BrightProperty/BrightUIProperty");
+            static_assert(sizeof(T) == 0, "Unsupported type for DeimosProperty/DeimosUIProperty");
         }
         return descriptor;
     }

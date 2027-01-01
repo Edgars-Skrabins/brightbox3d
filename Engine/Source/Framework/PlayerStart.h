@@ -6,15 +6,15 @@
 
 namespace DeimosForge::Framework
 {
-    BrightClass(.category = Categories::Gameplay, .icon = Icon::Flag)
+    DeimosClass(.category = Categories::Gameplay, .icon = Icon::Flag)
     class PlayerStart : public Level::LevelObject
     {
-        BrightBody()
+        DeimosBody()
     public:
         int32_t GetPlayerIndex() const { return m_playerIndex; }
 
     private:
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Spawn)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Spawn)
         int32_t m_playerIndex = -1;
     };
 }

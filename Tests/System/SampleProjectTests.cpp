@@ -49,7 +49,7 @@ namespace DeimosForge::Tests
 
     std::filesystem::path SampleProjectTests::GetSampleRoot() const
     {
-        return std::filesystem::path(BRIGHT_SAMPLES_DIR) / m_sample.name;
+        return std::filesystem::path(DEIMOS_SAMPLES_DIR) / m_sample.name;
     }
 
     void SampleProjectTests::TearDown()
@@ -116,7 +116,7 @@ namespace DeimosForge::Tests
         EXPECT_TRUE(std::filesystem::exists(m_output / Core::SharedLibrary::PlatformFileName(m_sample.name)));
         m_reload->OnProjectClosed();
         m_context->GetProjectService().CloseProject();
-        if (std::getenv("BRIGHT_EXPORT_SAMPLE"))
+        if (std::getenv("DEIMOS_EXPORT_SAMPLE"))
         {
             ExportAuthoredAssets();
         }

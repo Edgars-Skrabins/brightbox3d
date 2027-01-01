@@ -8,10 +8,10 @@
 
 namespace DeimosForge::Assets
 {
-    BrightClass(.abstract = true)
+    DeimosClass(.abstract = true)
     class Asset : public Reflection::EngineObject
     {
-        BrightBody()
+        DeimosBody()
     public:
         const Core::Guid& GetGuid() const { return m_guid; }
         const std::string& GetName() const { return m_name; }

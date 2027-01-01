@@ -12,33 +12,33 @@ namespace DeimosForge::Runtime
 {
     class Project;
 
-    BrightClass()
+    DeimosClass()
     class GameManifest : public Reflection::EngineObject
     {
-        BrightBody()
+        DeimosBody()
     public:
         static constexpr const char* FileName = "Game.json";
         static constexpr const char* DefaultName = "Game";
 
-        BrightProperty()
+        DeimosProperty()
         std::string name = DefaultName;
 
-        BrightProperty()
+        DeimosProperty()
         std::string gameModule;
 
-        BrightProperty()
+        DeimosProperty()
         Core::Guid startupLevel;
 
-        BrightProperty()
+        DeimosProperty()
         float fixedTimeStep = 1.0f / 60.0f;
 
-        BrightProperty()
+        DeimosProperty()
         ProjectKind kind = ProjectKind::Game3D;
 
-        BrightProperty()
+        DeimosProperty()
         std::vector<std::string> sortingLayerNames;
 
-        BrightProperty()
+        DeimosProperty()
         std::vector<int32_t> sortingLayerIds;
 
         void AssignFromProject(const Project& project);

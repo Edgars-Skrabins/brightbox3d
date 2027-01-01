@@ -129,7 +129,7 @@ namespace DeimosForge::Rendering
         viewConstants.viewProjection = shadowMatrix;
         viewConstants.unjitteredViewProjection = shadowMatrix;
         viewConstants.previousViewProjection = shadowMatrix;
-        commands.SetConstants(BRIGHT_SLOT_VIEW_CONSTANTS, viewConstants);
+        commands.SetConstants(DEIMOS_SLOT_VIEW_CONSTANTS, viewConstants);
         DrawItems(commands, casters, MeshPipelines::Uniform(pipeline));
         commands.EndRenderPass();
     }

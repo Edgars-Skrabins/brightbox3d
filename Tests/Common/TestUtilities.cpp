@@ -8,7 +8,7 @@ namespace DeimosForge::Tests
 {
     namespace
     {
-        constexpr const char* OutputVariable = "BRIGHT_TEST_OUTPUT";
+        constexpr const char* OutputVariable = "DEIMOS_TEST_OUTPUT";
     }
 
     std::filesystem::path MakeTempDirectory(const std::string& name)
@@ -24,6 +24,6 @@ namespace DeimosForge::Tests
 
     std::unique_ptr<Runtime::RenderContext> CreateTestRenderContext()
     {
-        return Runtime::RenderContext::Create(nullptr, BRIGHT_ENGINE_CONTENT_DIR "/Shaders");
+        return Runtime::RenderContext::Create(nullptr, DEIMOS_ENGINE_CONTENT_DIR "/Shaders");
     }
 }

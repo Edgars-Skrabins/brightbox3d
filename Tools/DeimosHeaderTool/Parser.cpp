@@ -40,21 +40,21 @@ namespace DeimosForge::HeaderTool
                 }
                 if (m_pendingClass.active)
                 {
-                    Error(m_pendingClass.line, "BrightClass() must be followed by a class or struct definition");
+                    Error(m_pendingClass.line, "DeimosClass() must be followed by a class or struct definition");
                 }
                 if (m_pendingEnum.active)
                 {
-                    Error(m_pendingEnum.line, "BrightEnum() must be followed by an enum definition");
+                    Error(m_pendingEnum.line, "DeimosEnum() must be followed by an enum definition");
                 }
                 for (const ReflectedClass& reflected : m_result.classes)
                 {
                     if (!reflected.hasBody)
                     {
-                        Error(reflected.line, "BrightClass '" + reflected.name + "' is missing BrightBody()");
+                        Error(reflected.line, "DeimosClass '" + reflected.name + "' is missing DeimosBody()");
                     }
                     if (reflected.baseName.empty())
                     {
-                        Error(reflected.line, "BrightClass '" + reflected.name + "' must derive from a reflected base class");
+                        Error(reflected.line, "DeimosClass '" + reflected.name + "' must derive from a reflected base class");
                     }
                 }
                 return std::move(m_result);
@@ -178,7 +178,7 @@ namespace DeimosForge::HeaderTool
                         }
                         else
                         {
-                            Error(token.line, "BrightBody() used outside of a BrightClass");
+                            Error(token.line, "DeimosBody() used outside of a DeimosClass");
                         }
                         return;
                     }
@@ -310,7 +310,7 @@ namespace DeimosForge::HeaderTool
                 {
                     if (name.empty())
                     {
-                        Error(line, "BrightEnum() requires a named enum");
+                        Error(line, "DeimosEnum() requires a named enum");
                     }
                     else
                     {
@@ -442,7 +442,7 @@ namespace DeimosForge::HeaderTool
                     {
                         if (property.hasUIProperty)
                         {
-                            Error(property.line, "BrightUIProperty specified twice on the same member");
+                            Error(property.line, "DeimosUIProperty specified twice on the same member");
                         }
                         property.hasUIProperty = true;
                         property.uiMetadata = arguments;
@@ -451,7 +451,7 @@ namespace DeimosForge::HeaderTool
                     {
                         if (property.hasProperty)
                         {
-                            Error(property.line, "BrightProperty specified twice on the same member");
+                            Error(property.line, "DeimosProperty specified twice on the same member");
                         }
                         property.hasProperty = true;
                         property.propertyMetadata = arguments;
@@ -520,12 +520,12 @@ namespace DeimosForge::HeaderTool
 
                 if (!insideClass)
                 {
-                    Error(property.line, "BrightProperty/BrightUIProperty must be used on a member of a BrightClass");
+                    Error(property.line, "DeimosProperty/DeimosUIProperty must be used on a member of a DeimosClass");
                     return;
                 }
                 if (isFunction || !found || lastIdentifier.empty())
                 {
-                    Error(property.line, "BrightProperty/BrightUIProperty must precede a data member declaration");
+                    Error(property.line, "DeimosProperty/DeimosUIProperty must precede a data member declaration");
                     return;
                 }
                 property.name = lastIdentifier;

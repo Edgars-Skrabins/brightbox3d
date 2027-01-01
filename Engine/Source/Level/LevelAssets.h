@@ -4,26 +4,26 @@
 
 namespace DeimosForge::Level
 {
-    BrightClass()
+    DeimosClass()
     class LevelAsset : public Assets::JsonAsset
     {
-        BrightBody()
+        DeimosBody()
     public:
         static constexpr Assets::AssetType Type = Assets::AssetType::Level;
     };
 
-    BrightClass()
+    DeimosClass()
     class LevelCollectionAsset : public Assets::JsonAsset
     {
-        BrightBody()
+        DeimosBody()
     public:
         static constexpr Assets::AssetType Type = Assets::AssetType::LevelCollection;
     };
 
-    BrightClass()
+    DeimosClass()
     class LevelObjectVariantAsset : public Assets::JsonAsset
     {
-        BrightBody()
+        DeimosBody()
     public:
         static constexpr Assets::AssetType Type = Assets::AssetType::LevelObjectVariant;
 
@@ -31,10 +31,10 @@ namespace DeimosForge::Level
         Core::Guid GetParentTemplate() const;
     };
 
-    BrightClass()
+    DeimosClass()
     class LevelObjectTemplateAsset : public Assets::JsonAsset
     {
-        BrightBody()
+        DeimosBody()
     public:
         static constexpr Assets::AssetType Type = Assets::AssetType::LevelObjectTemplate;
 

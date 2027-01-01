@@ -13,10 +13,10 @@ namespace DeimosForge::Framework
     class Camera;
     class PlayableLevelObject;
 
-    BrightClass(.category = Categories::Gameplay)
+    DeimosClass(.category = Categories::Gameplay)
     class PlayerController : public Reflection::EngineObject
     {
-        BrightBody()
+        DeimosBody()
     public:
         void OnGameStart() override;
         void OnGameUpdateLate(float deltaTime) override;
@@ -48,25 +48,25 @@ namespace DeimosForge::Framework
         Camera* CreateViewCamera(PlayableLevelObject& playable);
         void HandlePlayableDestroyed();
 
-        BrightProperty(.edit = Edit::Visible, .category = Categories::Player)
+        DeimosProperty(.edit = Edit::Visible, .category = Categories::Player)
         int32_t m_playerIndex = 0;
 
-        BrightProperty(.edit = Edit::DefaultsOnly, .category = Categories::Camera)
+        DeimosProperty(.edit = Edit::DefaultsOnly, .category = Categories::Camera)
         bool m_spawnCamera = true;
 
-        BrightProperty(.edit = Edit::DefaultsOnly, .category = Categories::Camera)
+        DeimosProperty(.edit = Edit::DefaultsOnly, .category = Categories::Camera)
         Math::Vector3 m_cameraOffset{ 0.0f, 1.6f, 0.0f };
 
-        BrightProperty(.edit = Edit::DefaultsOnly, .category = Categories::Camera)
+        DeimosProperty(.edit = Edit::DefaultsOnly, .category = Categories::Camera)
         bool m_cameraUsesLookRotation = true;
 
-        BrightProperty(.edit = Edit::DefaultsOnly, .category = Categories::Input)
+        DeimosProperty(.edit = Edit::DefaultsOnly, .category = Categories::Input)
         bool m_lockCursorOnStart = false;
 
         PlayableLevelObject* m_playable = nullptr;
         Level::ObjectReference<Camera> m_viewTarget;
 
-        BrightProperty()
+        DeimosProperty()
         int32_t m_viewTargetPriority = 0;
 
         float m_yaw = 0.0f;

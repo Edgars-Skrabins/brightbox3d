@@ -243,10 +243,10 @@ TEST(RendererTests, RendersLitSceneWithShadows)
     EXPECT_GT(renderer.GetStatistics().shadowCasters, 0u);
 
     std::vector<uint8_t> pixels;
-    if (std::getenv("BRIGHT_NO_SHADOWS") || std::getenv("BRIGHT_DEBUG_MODE"))
+    if (std::getenv("DEIMOS_NO_SHADOWS") || std::getenv("DEIMOS_DEBUG_MODE"))
     {
-        view.shadows.enabled = std::getenv("BRIGHT_NO_SHADOWS") == nullptr;
-        if (const char* mode = std::getenv("BRIGHT_DEBUG_MODE"))
+        view.shadows.enabled = std::getenv("DEIMOS_NO_SHADOWS") == nullptr;
+        if (const char* mode = std::getenv("DEIMOS_DEBUG_MODE"))
         {
             view.debugMode = static_cast<RenderDebugMode>(std::atoi(mode));
         }
@@ -255,7 +255,7 @@ TEST(RendererTests, RendersLitSceneWithShadows)
         device.EndFrame({});
     }
     ASSERT_TRUE(Rendering::ReadbackRGBA(device, *output, pixels));
-    Rendering::SavePng(device, *output, Tests::TestOutputPath(std::getenv("BRIGHT_DEBUG_MODE") ? "DeimosForge_RendererTestDebug.png" : (std::getenv("BRIGHT_NO_SHADOWS") ? "DeimosForge_RendererTestNoShadows.png" : "DeimosForge_RendererTest.png")));
+    Rendering::SavePng(device, *output, Tests::TestOutputPath(std::getenv("DEIMOS_DEBUG_MODE") ? "DeimosForge_RendererTestDebug.png" : (std::getenv("DEIMOS_NO_SHADOWS") ? "DeimosForge_RendererTestNoShadows.png" : "DeimosForge_RendererTest.png")));
 
     auto pixel = [&](int x, int y)
     {

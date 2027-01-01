@@ -19,10 +19,10 @@ namespace DeimosForge::Rendering
         int32_t tile = EmptyTile;
     };
 
-    BrightClass(.category = Categories::Sprite, .icon = Icon::Grid3x3)
+    DeimosClass(.category = Categories::Sprite, .icon = Icon::Grid3x3)
     class Tilemap : public Level::LevelObjectComponent, public Geometry::BoxSource
     {
-        BrightBody()
+        DeimosBody()
     public:
         using Chunks = std::map<TilePosition, TileChunk>;
 
@@ -54,25 +54,25 @@ namespace DeimosForge::Rendering
     private:
         void StoreChunks();
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Tiles)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Tiles)
         Assets::AssetReference<TileSet> m_tileSet;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Tiles)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Tiles)
         Math::Vector2 m_cellSize{ 1.0f, 1.0f };
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Tiles)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Tiles)
         Math::Color m_color = Math::Color::White();
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Lighting)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Lighting)
         bool m_lit = false;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Sorting, .choices = Choices::SortingLayer)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Sorting, .choices = Choices::SortingLayer)
         int32_t m_sortingLayer = SortingLayers::DefaultId;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Sorting)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Sorting)
         int32_t m_orderInLayer = 0;
 
-        BrightProperty(.edit = Edit::Hidden, .category = Categories::Tiles)
+        DeimosProperty(.edit = Edit::Hidden, .category = Categories::Tiles)
         std::vector<std::string> m_chunks;
 
         Chunks m_chunkMap;

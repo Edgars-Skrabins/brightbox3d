@@ -2,10 +2,10 @@
 
 #include "Level/LevelObjectComponent.h"
 
-BrightClass()
+DeimosClass()
 class @CLASS@ : public DeimosForge::Level::LevelObjectComponent
 {
-    BrightBody()
+    DeimosBody()
 public:
     void OnGameStart() override;
     void OnGameUpdate(float deltaTime) override;

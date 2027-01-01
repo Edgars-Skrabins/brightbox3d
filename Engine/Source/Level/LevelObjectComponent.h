@@ -15,10 +15,10 @@ namespace DeimosForge::Level
         bool isEnabled = true;
     };
 
-    BrightClass(.abstract = true)
+    DeimosClass(.abstract = true)
     class LevelObjectComponent : public Reflection::EngineObject
     {
-        BrightBody()
+        DeimosBody()
     public:
         LevelObject* GetOwner() const { return m_owner; }
         Transform& GetTransform() const;

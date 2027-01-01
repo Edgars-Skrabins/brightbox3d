@@ -30,19 +30,19 @@ namespace DeimosForge::Core
 
         T& GetValue()
         {
-            BrightAssert(HasValue(), "Result value read from an error");
+            DeimosAssert(HasValue(), "Result value read from an error");
             return std::get<0>(m_state);
         }
 
         const T& GetValue() const
         {
-            BrightAssert(HasValue(), "Result value read from an error");
+            DeimosAssert(HasValue(), "Result value read from an error");
             return std::get<0>(m_state);
         }
 
         const E& GetError() const
         {
-            BrightAssert(!HasValue(), "Result error read from a value");
+            DeimosAssert(!HasValue(), "Result error read from a value");
             return std::get<1>(m_state);
         }
 
@@ -89,7 +89,7 @@ namespace DeimosForge::Core
 
         const E& GetError() const
         {
-            BrightAssert(!HasValue(), "Result error read from a value");
+            DeimosAssert(!HasValue(), "Result error read from a value");
             return *m_error;
         }
 

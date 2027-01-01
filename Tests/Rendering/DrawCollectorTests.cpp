@@ -164,7 +164,7 @@ TEST_F(DrawCollectorTests, ModelsUseTheTexturesNamedInTheirFile)
     std::filesystem::path root = Tests::MakeTempDirectory("ModelTextures");
     std::filesystem::path models = root / "Assets" / "Models";
     std::filesystem::create_directories(models);
-    std::filesystem::copy_file(std::filesystem::path(BRIGHT_UFBX_DATA_DIR) / "blender_293_textures_7400_binary.fbx", models / "Cube.fbx");
+    std::filesystem::copy_file(std::filesystem::path(DEIMOS_UFBX_DATA_DIR) / "blender_293_textures_7400_binary.fbx", models / "Cube.fbx");
     Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
     ASSERT_TRUE(database.Open(root));
     Core::Guid modelAsset = database.FindRecordByPath("Models/Cube.fbx")->guid;
@@ -262,9 +262,9 @@ TEST_F(DrawCollectorTests, EveryMaterialMapKeepsItsOwnSampler)
     ASSERT_EQ(m_collector->GetDrawItems().size(), 1u);
     const MaterialBinding& binding = m_collector->GetDrawItems()[0].material;
     GpuResourceCache& resources = m_context->GetResources();
-    EXPECT_EQ(binding.samplers[BRIGHT_SLOT_BASE_COLOR_SAMPLER], resources.GetSampler(TextureFilterMode::Point, TextureWrapMode::Clamp));
-    EXPECT_EQ(binding.samplers[BRIGHT_SLOT_EMISSIVE_SAMPLER], resources.GetSampler(TextureFilterMode::Trilinear, TextureWrapMode::Mirror));
-    EXPECT_NE(binding.samplers[BRIGHT_SLOT_BASE_COLOR_SAMPLER], binding.samplers[BRIGHT_SLOT_EMISSIVE_SAMPLER]);
+    EXPECT_EQ(binding.samplers[DEIMOS_SLOT_BASE_COLOR_SAMPLER], resources.GetSampler(TextureFilterMode::Point, TextureWrapMode::Clamp));
+    EXPECT_EQ(binding.samplers[DEIMOS_SLOT_EMISSIVE_SAMPLER], resources.GetSampler(TextureFilterMode::Trilinear, TextureWrapMode::Mirror));
+    EXPECT_NE(binding.samplers[DEIMOS_SLOT_BASE_COLOR_SAMPLER], binding.samplers[DEIMOS_SLOT_EMISSIVE_SAMPLER]);
     database.Close();
     std::error_code ignored;
     std::filesystem::remove_all(root, ignored);

@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.24)
 project(@NAME@ LANGUAGES CXX)
 
-set(BRIGHT_SDK "@SDK@" CACHE FILEPATH "")
-include(${BRIGHT_SDK})
-include(${BRIGHT_ENGINE_SOURCE_DIR}/cmake/BrightGame.cmake)
+set(DEIMOS_SDK "@SDK@" CACHE FILEPATH "")
+include(${DEIMOS_SDK})
+include(${DEIMOS_ENGINE_SOURCE_DIR}/cmake/DeimosGame.cmake)
 
-bright_add_game_module(@NAME@ ${CMAKE_CURRENT_SOURCE_DIR}/@SCRIPTS@ ${CMAKE_CURRENT_SOURCE_DIR}/@STAGING@)
+deimos_add_game_module(@NAME@ ${CMAKE_CURRENT_SOURCE_DIR}/@SCRIPTS@ ${CMAKE_CURRENT_SOURCE_DIR}/@STAGING@)

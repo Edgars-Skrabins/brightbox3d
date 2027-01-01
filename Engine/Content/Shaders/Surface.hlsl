@@ -3,7 +3,7 @@
 
 #include "Common.hlsl"
 
-cbuffer ObjectConstants : BRIGHT_B(BRIGHT_SLOT_OBJECT_CONSTANTS)
+cbuffer ObjectConstants : DEIMOS_B(DEIMOS_SLOT_OBJECT_CONSTANTS)
 {
     float4x4 WorldMatrix;
     float4x4 PreviousWorldMatrix;
@@ -11,7 +11,7 @@ cbuffer ObjectConstants : BRIGHT_B(BRIGHT_SLOT_OBJECT_CONSTANTS)
     float4 ObjectParams;
 };
 
-cbuffer MaterialConstants : BRIGHT_B(BRIGHT_SLOT_MATERIAL_CONSTANTS)
+cbuffer MaterialConstants : DEIMOS_B(DEIMOS_SLOT_MATERIAL_CONSTANTS)
 {
     float4 BaseColorFactor;
     float4 EmissiveFactor;
@@ -21,16 +21,16 @@ cbuffer MaterialConstants : BRIGHT_B(BRIGHT_SLOT_MATERIAL_CONSTANTS)
     float4 MaterialFlags;
 };
 
-Texture2D BaseColorMap : BRIGHT_T(BRIGHT_SLOT_BASE_COLOR_MAP);
-Texture2D NormalMap : BRIGHT_T(BRIGHT_SLOT_NORMAL_MAP);
-Texture2D MetallicRoughnessMap : BRIGHT_T(BRIGHT_SLOT_METALLIC_ROUGHNESS_MAP);
-Texture2D OcclusionMap : BRIGHT_T(BRIGHT_SLOT_OCCLUSION_MAP);
-Texture2D EmissiveMap : BRIGHT_T(BRIGHT_SLOT_EMISSIVE_MAP);
-SamplerState BaseColorSampler : BRIGHT_S(BRIGHT_SLOT_BASE_COLOR_SAMPLER);
-SamplerState NormalSampler : BRIGHT_S(BRIGHT_SLOT_NORMAL_SAMPLER);
-SamplerState MetallicRoughnessSampler : BRIGHT_S(BRIGHT_SLOT_METALLIC_ROUGHNESS_SAMPLER);
-SamplerState OcclusionSampler : BRIGHT_S(BRIGHT_SLOT_OCCLUSION_SAMPLER);
-SamplerState EmissiveSampler : BRIGHT_S(BRIGHT_SLOT_EMISSIVE_SAMPLER);
+Texture2D BaseColorMap : DEIMOS_T(DEIMOS_SLOT_BASE_COLOR_MAP);
+Texture2D NormalMap : DEIMOS_T(DEIMOS_SLOT_NORMAL_MAP);
+Texture2D MetallicRoughnessMap : DEIMOS_T(DEIMOS_SLOT_METALLIC_ROUGHNESS_MAP);
+Texture2D OcclusionMap : DEIMOS_T(DEIMOS_SLOT_OCCLUSION_MAP);
+Texture2D EmissiveMap : DEIMOS_T(DEIMOS_SLOT_EMISSIVE_MAP);
+SamplerState BaseColorSampler : DEIMOS_S(DEIMOS_SLOT_BASE_COLOR_SAMPLER);
+SamplerState NormalSampler : DEIMOS_S(DEIMOS_SLOT_NORMAL_SAMPLER);
+SamplerState MetallicRoughnessSampler : DEIMOS_S(DEIMOS_SLOT_METALLIC_ROUGHNESS_SAMPLER);
+SamplerState OcclusionSampler : DEIMOS_S(DEIMOS_SLOT_OCCLUSION_SAMPLER);
+SamplerState EmissiveSampler : DEIMOS_S(DEIMOS_SLOT_EMISSIVE_SAMPLER);
 
 struct MeshInput
 {

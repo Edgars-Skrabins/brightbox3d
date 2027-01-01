@@ -1,5 +1,5 @@
 #include "ShaderBindings.h"
-cbuffer ImGuiConstants : BRIGHT_B(BRIGHT_SLOT_LOCAL_CONSTANTS)
+cbuffer ImGuiConstants : DEIMOS_B(DEIMOS_SLOT_LOCAL_CONSTANTS)
 {
     float4x4 ProjectionMatrix;
 };
@@ -18,8 +18,8 @@ struct ImGuiOutput
     float2 uv : TEXCOORD0;
 };
 
-Texture2D ImGuiTexture : BRIGHT_T(BRIGHT_SLOT_OVERLAY_TEXTURE);
-SamplerState ImGuiSampler : BRIGHT_S(BRIGHT_SLOT_OVERLAY_SAMPLER);
+Texture2D ImGuiTexture : DEIMOS_T(DEIMOS_SLOT_OVERLAY_TEXTURE);
+SamplerState ImGuiSampler : DEIMOS_S(DEIMOS_SLOT_OVERLAY_SAMPLER);
 
 ImGuiOutput ImGuiVS(ImGuiInput input)
 {

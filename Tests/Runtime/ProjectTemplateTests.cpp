@@ -25,9 +25,9 @@ TEST(ProjectTemplateTests, GeneratedFilesMatchThePreviousOutput)
     EXPECT_EQ(*cmakeLists,
         "cmake_minimum_required(VERSION 3.24)\n"
         "project(ArenaDemo LANGUAGES CXX)\n\n"
-        "set(BRIGHT_SDK \"/Engine/bin/DeimosForgeSDK.cmake\" CACHE FILEPATH \"\")\n"
-        "include(${BRIGHT_SDK})\n"
-        "include(${BRIGHT_ENGINE_SOURCE_DIR}/cmake/BrightGame.cmake)\n\n"
-        "bright_add_game_module(ArenaDemo ${CMAKE_CURRENT_SOURCE_DIR}/Scripts ${CMAKE_CURRENT_SOURCE_DIR}/Binaries/Staging)\n");
+        "set(DEIMOS_SDK \"/Engine/bin/DeimosForgeSDK.cmake\" CACHE FILEPATH \"\")\n"
+        "include(${DEIMOS_SDK})\n"
+        "include(${DEIMOS_ENGINE_SOURCE_DIR}/cmake/DeimosGame.cmake)\n\n"
+        "deimos_add_game_module(ArenaDemo ${CMAKE_CURRENT_SOURCE_DIR}/Scripts ${CMAKE_CURRENT_SOURCE_DIR}/Binaries/Staging)\n");
     EXPECT_NE(cmakeLists->find(Runtime::ProjectTemplates::GeneratedMarker), std::string::npos);
 }

@@ -9,7 +9,7 @@
 
 namespace DeimosForge::Tests
 {
-    BrightEnum()
+    DeimosEnum()
     enum class FailureKind
     {
         None,
@@ -38,10 +38,10 @@ namespace DeimosForge::Tests
         void Visit(Reflection::GameCallback at);
     };
 
-    BrightClass()
+    DeimosClass()
     class FailingComponent : public Level::LevelObjectComponent
     {
-        BrightBody()
+        DeimosBody()
     public:
         FailingComponent();
         ~FailingComponent() override;
@@ -59,22 +59,22 @@ namespace DeimosForge::Tests
         void OnCollisionEnter(const CollisionInfo& collision) override;
         void OnPropertiesChanged() override;
 
-        BrightProperty(.edit = Edit::Anywhere)
+        DeimosProperty(.edit = Edit::Anywhere)
         float m_value = 1.0f;
     };
 
-    BrightClass()
+    DeimosClass()
     class FailingGameMode : public Framework::GameModeBase
     {
-        BrightBody()
+        DeimosBody()
     public:
         void SpawnPlayer(Framework::PlayerController& controller) override;
     };
 
-    BrightClass()
+    DeimosClass()
     class FailingSubsystem : public Level::LevelSubsystem
     {
-        BrightBody()
+        DeimosBody()
     public:
         using LevelSubsystem::LevelSubsystem;
 

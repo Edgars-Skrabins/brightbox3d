@@ -2,10 +2,10 @@
 
 #include "Framework/GameStateBase.h"
 
-BrightClass()
+DeimosClass()
 class @CLASS@ : public DeimosForge::Framework::GameStateBase
 {
-    BrightBody()
+    DeimosBody()
 public:
     void OnGameUpdate(float deltaTime) override;
 };

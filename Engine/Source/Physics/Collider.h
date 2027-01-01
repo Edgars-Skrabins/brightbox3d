@@ -16,7 +16,7 @@ namespace DeimosForge::Geometry
 
 namespace DeimosForge::Physics
 {
-    BrightEnum()
+    DeimosEnum()
     enum class ColliderShape
     {
         Box,
@@ -31,10 +31,10 @@ namespace DeimosForge::Physics
         int32_t meshIndex = 0;
     };
 
-    BrightClass(.category = Categories::Physics, .icon = Icon::SquareDashed)
+    DeimosClass(.category = Categories::Physics, .icon = Icon::SquareDashed)
     class Collider : public Level::LevelObjectComponent
     {
-        BrightBody()
+        DeimosBody()
     public:
         void OnEnable() override { MarkBodyDirty(); }
         void OnDisable() override { MarkBodyDirty(); }
@@ -66,34 +66,34 @@ namespace DeimosForge::Physics
         void MarkBodyDirty();
         void ConvertSize(ColliderShape from, ColliderShape to);
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Collider)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Collider)
         ColliderShape m_shape = ColliderShape::Box;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Collider)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Collider)
         bool m_isTrigger = false;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Collider)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Collider)
         Math::Vector3 m_center;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Collider)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Collider)
         Math::Vector3 m_size{ 1.0f, 1.0f, 1.0f };
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Collider)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Collider)
         float m_diameter = 1.0f;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Mesh)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Mesh)
         Assets::AssetReference<Geometry::ModelAsset> m_model;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Mesh)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Mesh)
         int32_t m_meshIndex = 0;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Mesh)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Mesh)
         bool m_convex = false;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Material)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Material)
         float m_friction = 0.5f;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Material)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Material)
         float m_restitution = 0.0f;
 
         ColliderShape m_appliedShape = ColliderShape::Box;

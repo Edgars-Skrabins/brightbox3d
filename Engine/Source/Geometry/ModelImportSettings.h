@@ -4,15 +4,15 @@
 
 namespace DeimosForge::Geometry
 {
-    BrightClass()
+    DeimosClass()
     struct ModelImportSettings : public Reflection::EngineObject
     {
-        BrightBody()
+        DeimosBody()
     public:
-        BrightProperty(.edit = Edit::Anywhere)
+        DeimosProperty(.edit = Edit::Anywhere)
         float scale = 1.0f;
 
-        BrightProperty(.edit = Edit::Anywhere)
+        DeimosProperty(.edit = Edit::Anywhere)
         bool generateNormals = false;
     };
 }

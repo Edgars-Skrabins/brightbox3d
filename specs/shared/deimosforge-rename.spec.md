@@ -24,7 +24,8 @@ The engine is renamed from BrightBox3D to DeimosForge. The new name applies to t
 - **Out of scope:**
   - Converting old projects, or a message about them: no projects exist besides the samples.
   - Copying the old user settings: the user chose to start fresh.
-  - Finished specs: they describe the code as it was when their work finished.
+  - Old specs: they were deleted from `main` while this work was in progress.
+  - CI: the GitHub workflows were removed from `main` while this work was in progress. Only macOS is tested; the rename is unverified on Windows.
   - Commit messages and other Git history.
   - A logo, an icon or any other design work: the engine has none today.
   - Renaming the local folder on the user's Mac as part of the implementation. The user does it later, with the steps in 2.5.
@@ -39,7 +40,7 @@ No new dependencies. The renaming itself is done with a throwaway script, which 
 
 | Old | New | Examples |
 |---|---|---|
-| `BrightBox3D` | `DeimosForge` | Namespace, CMake project and library target, `EngineName`, `EngineModuleName`, `DeimosForgeSDK.cmake`, `DeimosForgeProjects`, the release package and title, test image names |
+| `BrightBox3D` | `DeimosForge` | Namespace, CMake project and library target, `EngineName`, `EngineModuleName`, `DeimosForgeSDK.cmake`, `DeimosForgeProjects`, test image names |
 | `brightbox3d` | `deimosforge` | `~/.deimosforge`, the GitHub repository |
 | `Bright` followed by a capital letter | `Deimos` | `DeimosClass`, `DeimosEditor`, `DeimosEditorCore`, `DeimosStb`, `DeimosNoBuild`, `DeimosGame.cmake`, the install component `DeimosEngine` |
 | `BRIGHT_` | `DEIMOS_` | `DEIMOS_SDK`, `DEIMOS_SLOT_VIEW_CONSTANTS`, `DEIMOS_EXPORT_SAMPLE`, `DEIMOS_TEST_OUTPUT` |
@@ -76,16 +77,14 @@ The old name appears in about 820 tracked files. Redo the inventory at the start
 - `Editor/Content/ScriptTemplates/` and `Editor/Content/AssetTemplates/Screen.screen.xml`: starter content.
 - `Tools/DeimosHeaderTool/MacroNames.h` and `Generator.cpp`: the macros it looks for and the namespace it writes into generated code.
 - `Engine/Content/Shaders/`: the slot names and register macros shared by HLSL and C++.
-- `.github/workflows/ci.yml` and `release.yml`: program names, package name, install component and release title.
+- `cmake/EngineFingerprint.cmake`, which writes a source file in the engine namespace and hashes `DeimosGame.cmake` and `DeimosReflection.cmake` by name, and `EngineChangedMarker` in `Editor/Source/EditorLayout.h`.
 
 Saved levels, collections, variants and other assets store class names without a namespace, so they need no change.
 
 **Documents:**
 
 - `README.md` and `CLAUDE.md` get the new names.
-- `specs/shared/SPEC.md` gets the new names, because it describes the current engine. Requirement R8 becomes "Engine macros/attributes use the `Deimos` prefix. Engine classes are unprefixed, inside `DeimosForge::<Module>` namespaces." §17 gets an entry saying that the engine was called BrightBox3D until this change, with a reference to this spec. That entry is the only place in `SPEC.md` with the old name.
-- Specs that are not finished when the work starts get the new names. Today that is only `0032-portable-cmake-on-macos.md`; 0008, 0009, 0011 and 0033 do not mention the old one.
-- Specs marked `done` or `implemented` stay as they are.
+- The other specs, including `SPEC.md`, no longer exist (decision 12).
 
 ## 2.4 Order of work and the GitHub repository
 
@@ -148,11 +147,13 @@ The old `~/.brightbox3d` folder can be deleted at any time.
 3. **What is the project file called?** `Project.deimosproject`, which shows which engine it belongs to. Rejected: `.dfproject` and keeping `.bbproject`.
 4. **What happens to existing projects?** Only the samples are converted, because no other projects are known and nothing was released. Rejected: an automatic upgrade with version 0.3.0, and a message about old projects. Both keep the old names in the engine.
 5. **What happens to the user settings?** They start fresh in `~/.deimosforge`. Rejected: moving them automatically, or copying them once by hand.
-6. **Do finished specs change?** No, they are a record of their time. `SPEC.md` and unfinished specs change. Rejected: renaming in all specs.
+6. **Do finished specs change?** No, they are a record of their time. `SPEC.md` and unfinished specs change. Rejected: renaming in all specs. Replaced by decision 12.
 7. **When does the implementation start?** After the two other branches are merged, to avoid conflicts in hundreds of files. Rejected: starting right away.
 8. **When is the GitHub repository renamed?** Right after this pull request is merged, by the sub-session, on the user's go-ahead. Rejected: before the implementation, or by the user.
 9. **Is the local folder renamed?** Yes, later and by the user, because sessions, worktrees and Claude's memory depend on its path. Rejected: keeping the old folder name.
 10. **Is the spec numbered like the older ones?** No, it is `deimosforge-rename.spec.md`. Rejected: number 0053, which another session could pick too.
+11. **Is CI part of the checks?** (2027-01-01) No. The user removed CI for now, so the full local test run on macOS is the check, and Windows is unverified.
+12. **What happens to the old specs?** (2027-01-01) The user had them deleted from `main`, including `SPEC.md`, so there is nothing to rename in them.
 
 # Part 3 — Implementation TODO
 
@@ -166,14 +167,14 @@ Baseline before starting: 571 tests at 62be46e on macOS: 569 passed, 2 skipped (
 - [x] A3. Redo the inventory of old names in file contents and file names with a case-insensitive search for `bright` and `bbproject`. Add any form that the table in 2.2 does not cover to this spec. If the new name for it does not follow from the table, ask the user.
 
 ### B. Engine name and namespace
-- [x] B1. Replace `BrightBox3D` with `DeimosForge` and `brightbox3d` with `deimosforge` in all tracked files except `specs/`, `README.md` and `CLAUDE.md`. This covers the namespace, `EngineInfo.h`, `EditorLayout.h`, `ProjectLauncher.cpp`, the CMake project, target and SDK file, the header tool's output, the starter content, the samples, the tests and `release.yml`.
+- [x] B1. Replace `BrightBox3D` with `DeimosForge` and `brightbox3d` with `deimosforge` in all tracked files except `specs/`, `README.md` and `CLAUDE.md`. This covers the namespace, `EngineInfo.h`, `EditorLayout.h`, `ProjectLauncher.cpp`, the CMake project, target and SDK file, the header tool's output, the starter content, the samples, and the tests.
 - [x] B2. Build from an empty build folder and run the full test suite. The result matches the baseline.
 
 ### C. The `Bright` prefix
-- [ ] C1. Rename `Tools/BrightHeaderTool/` and the three `cmake/Bright*.cmake` files as listed in 2.3, with `git mv`.
-- [ ] C2. Replace the `Bright` prefix, `BRIGHT_` and `bright_` in the same files as B1, and change the two test values listed in 2.2. `brightness`, `BrightnessAt` and `accentBright` stay.
-- [ ] C3. Check the names that must match across files: `SdkVariable` and `SdkFileName` with `EnginePackage.cmake` and `DeimosGame.cmake`, `GeneratedMarker` with the game `CMakeLists.txt` template, `MacroNames.h` with the macros in `Engine/Source/Reflection/`, and the program names in `ci.yml` and `release.yml` with the CMake targets.
-- [ ] C4. Build from an empty build folder and run `DeimosTests`. The result matches the baseline.
+- [x] C1. Rename `Tools/BrightHeaderTool/` and the three `cmake/Bright*.cmake` files as listed in 2.3, with `git mv`.
+- [x] C2. Replace the `Bright` prefix, `BRIGHT_` and `bright_` in the same files as B1, and change the two test values listed in 2.2. `brightness`, `BrightnessAt` and `accentBright` stay.
+- [x] C3. Check the names that must match across files: `SdkVariable` and `SdkFileName` with `EnginePackage.cmake` and `DeimosGame.cmake`, `GeneratedMarker` with the game `CMakeLists.txt` template, `MacroNames.h` with the macros in `Engine/Source/Reflection/`, and the script names in `EngineFingerprint.cmake` with the files in `cmake/`.
+- [x] C4. Build from an empty build folder and run `DeimosTests`. The result matches the baseline.
 
 ### D. Project file
 - [ ] D1. Rename both sample project files to `Project.deimosproject` with `git mv` and change `ProjectFileName` in `Engine/Source/Runtime/ProjectLayout.h`.
@@ -181,15 +182,15 @@ Baseline before starting: 571 tests at 62be46e on macOS: 569 passed, 2 skipped (
 
 ### E. Documents
 - [ ] E1. Update `README.md` and `CLAUDE.md` with the new names, paths and commands.
-- [ ] E2. Update `specs/shared/SPEC.md` as described in 2.3: the names, requirement R8 and the new entry in §17.
-- [ ] E3. Update the names in the specs that are not finished, and leave the finished ones unchanged.
+- ~~E2. Update `specs/shared/SPEC.md`: the names, requirement R8 and a new entry in §17.~~ Obsolete: the file was deleted (decision 12).
+- ~~E3. Update the names in the specs that are not finished.~~ Obsolete: they were deleted (decision 12).
 
 ### Z. Wrap-up
-- [ ] Z1. Search all tracked files and file names, ignoring case, for `bright` and `bbproject`. Only these may remain: `brightness`, `BrightnessAt`, `accentBright`, finished specs, the history entry in `SPEC.md` and this spec.
+- [ ] Z1. Search all tracked files and file names, ignoring case, for `bright` and `bbproject`. Only these may remain: `brightness`, `BrightnessAt`, `accentBright` and this spec.
 - [ ] Z2. Search the generated output for the old name: `build/Generated`, the file names in `build/bin`, the text inside the built library and programs (`strings`), and a portable engine folder made with `cmake --install build --prefix <folder> --component DeimosEngine`. The path of the local folder `brightbox3d` may still appear.
 - [ ] Z3. Create a 3D and a 2D project in a temporary folder with `DeimosEditor --create-project`. Check that each has `Project.deimosproject` and a `CMakeLists.txt` with the new names, and no old name anywhere. Build the 3D project with `--build`.
 - [ ] Z4. Take screenshots of the launcher and of the editor with `Samples/ArenaDemo` open, and check that they show the new name. Check that the editor created `~/.deimosforge` and left `~/.brightbox3d` unchanged.
-- [ ] Z5. Run the full `DeimosTests` suite once more and check that CI passes on macOS and Windows. A CI failure that `main` also has is reported, not fixed here.
+- [ ] Z5. Run the full `DeimosTests` suite once more on macOS, and state in the pull request that Windows is unverified.
 
 ### After the merge
 - [ ] M1. On the user's go-ahead, rename the GitHub repository and update the remote address as described in 2.4. These two M tasks happen after the spec is marked `done`, and are reported to the user instead of being committed.

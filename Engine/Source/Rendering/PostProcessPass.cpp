@@ -46,10 +46,10 @@ namespace DeimosForge::Rendering
 
     void PostProcessPass::BindCommon(FrameContext& frame, const PostConstants& constants)
     {
-        frame.commands.SetConstants(BRIGHT_SLOT_VIEW_CONSTANTS, frame.viewConstants);
-        frame.commands.SetConstants(BRIGHT_SLOT_PASS_CONSTANTS, constants);
-        frame.commands.SetSampler(BRIGHT_SLOT_POST_LINEAR_SAMPLER, m_resources.GetLinearClampSampler());
-        frame.commands.SetSampler(BRIGHT_SLOT_POST_POINT_SAMPLER, m_resources.GetPointClampSampler());
+        frame.commands.SetConstants(DEIMOS_SLOT_VIEW_CONSTANTS, frame.viewConstants);
+        frame.commands.SetConstants(DEIMOS_SLOT_PASS_CONSTANTS, constants);
+        frame.commands.SetSampler(DEIMOS_SLOT_POST_LINEAR_SAMPLER, m_resources.GetLinearClampSampler());
+        frame.commands.SetSampler(DEIMOS_SLOT_POST_POINT_SAMPLER, m_resources.GetPointClampSampler());
     }
 
     RHI::Texture* PostProcessPass::ResolveTemporal(FrameContext& frame)
@@ -70,9 +70,9 @@ namespace DeimosForge::Rendering
             Store(constants.params, TemporalHistoryWeight, targets.historyValid ? 0.0f : 1.0f, 0.0f, 0.0f);
             Store(constants.sourceSize, static_cast<float>(view.width), static_cast<float>(view.height), 1.0f / view.width, 1.0f / view.height);
             BindCommon(frame, constants);
-            commands.SetTexture(BRIGHT_SLOT_POST_SOURCE, hdr);
-            commands.SetTexture(BRIGHT_SLOT_POST_SECOND, history);
-            commands.SetTexture(BRIGHT_SLOT_POST_THIRD, targets.velocity.get());
+            commands.SetTexture(DEIMOS_SLOT_POST_SOURCE, hdr);
+            commands.SetTexture(DEIMOS_SLOT_POST_SECOND, history);
+            commands.SetTexture(DEIMOS_SLOT_POST_THIRD, targets.velocity.get());
         });
         targets.historyIndex = 1 - targets.historyIndex;
         targets.historyValid = true;
@@ -93,7 +93,7 @@ namespace DeimosForge::Rendering
         FullscreenPass(frame.commands, targets.bloom[0].get(), GetFullscreenPipeline(ShaderProgram::BloomPrefilter, BloomFormat), "BloomPrefilter", RHI::LoadAction::DontCare, [&](RHI::CommandList& commands)
         {
             BindCommon(frame, constants);
-            commands.SetTexture(BRIGHT_SLOT_POST_SOURCE, hdr);
+            commands.SetTexture(DEIMOS_SLOT_POST_SOURCE, hdr);
         });
         for (size_t level = 1; level < targets.bloom.size(); ++level)
         {
@@ -102,7 +102,7 @@ namespace DeimosForge::Rendering
             FullscreenPass(frame.commands, targets.bloom[level].get(), GetFullscreenPipeline(ShaderProgram::BloomDownsample, BloomFormat), "BloomDownsample", RHI::LoadAction::DontCare, [&](RHI::CommandList& commands)
             {
                 BindCommon(frame, constants);
-                commands.SetTexture(BRIGHT_SLOT_POST_SOURCE, source);
+                commands.SetTexture(DEIMOS_SLOT_POST_SOURCE, source);
             });
         }
         for (size_t level = targets.bloom.size() - 1; level > 0; --level)
@@ -112,7 +112,7 @@ namespace DeimosForge::Rendering
             FullscreenPass(frame.commands, targets.bloom[level - 1].get(), GetFullscreenPipeline(ShaderProgram::BloomUpsample, BloomFormat, RHI::BlendState::Additive()), "BloomUpsample", RHI::LoadAction::Load, [&](RHI::CommandList& commands)
             {
                 BindCommon(frame, constants);
-                commands.SetTexture(BRIGHT_SLOT_POST_SOURCE, source);
+                commands.SetTexture(DEIMOS_SLOT_POST_SOURCE, source);
             });
         }
         return targets.bloom[0].get();
@@ -132,7 +132,7 @@ namespace DeimosForge::Rendering
         FullscreenPass(frame.commands, targets.luminance.get(), GetFullscreenPipeline(ShaderProgram::LogLuminance, LuminanceFormat), "LogLuminance", RHI::LoadAction::DontCare, [&](RHI::CommandList& commands)
         {
             BindCommon(frame, constants);
-            commands.SetTexture(BRIGHT_SLOT_POST_SOURCE, hdr);
+            commands.SetTexture(DEIMOS_SLOT_POST_SOURCE, hdr);
         });
         double now = SecondsNow();
         float deltaTime = targets.lastTime > 0.0 ? static_cast<float>(std::min(now - targets.lastTime, MaxExposureDeltaTime)) : 0.0f;
@@ -144,8 +144,8 @@ namespace DeimosForge::Rendering
         FullscreenPass(frame.commands, current, GetFullscreenPipeline(ShaderProgram::ExposureAdapt, LuminanceFormat), "ExposureAdapt", RHI::LoadAction::DontCare, [&](RHI::CommandList& commands)
         {
             BindCommon(frame, constants);
-            commands.SetTexture(BRIGHT_SLOT_POST_SOURCE, targets.luminance.get());
-            commands.SetTexture(BRIGHT_SLOT_POST_SECOND, previous);
+            commands.SetTexture(DEIMOS_SLOT_POST_SOURCE, targets.luminance.get());
+            commands.SetTexture(DEIMOS_SLOT_POST_SECOND, previous);
         });
         targets.exposureIndex = 1 - targets.exposureIndex;
         targets.exposureValid = true;
@@ -168,13 +168,13 @@ namespace DeimosForge::Rendering
         StoreColor(tonemap.gain, post.gain, 1.0f);
         FullscreenPass(frame.commands, target, GetFullscreenPipeline(ShaderProgram::Tonemap, target->GetFormat()), "Tonemap", RHI::LoadAction::DontCare, [&](RHI::CommandList& commands)
         {
-            commands.SetConstants(BRIGHT_SLOT_VIEW_CONSTANTS, frame.viewConstants);
-            commands.SetConstants(BRIGHT_SLOT_PASS_CONSTANTS, tonemap);
-            commands.SetTexture(BRIGHT_SLOT_TONEMAP_SCENE, hdr);
-            commands.SetTexture(BRIGHT_SLOT_TONEMAP_BLOOM, bloom);
-            commands.SetTexture(BRIGHT_SLOT_TONEMAP_EXPOSURE, exposure.texture);
-            commands.SetTexture(BRIGHT_SLOT_TONEMAP_COLOR_GRADING, m_resources.GetWhiteTexture());
-            commands.SetSampler(BRIGHT_SLOT_TONEMAP_SAMPLER, m_resources.GetLinearClampSampler());
+            commands.SetConstants(DEIMOS_SLOT_VIEW_CONSTANTS, frame.viewConstants);
+            commands.SetConstants(DEIMOS_SLOT_PASS_CONSTANTS, tonemap);
+            commands.SetTexture(DEIMOS_SLOT_TONEMAP_SCENE, hdr);
+            commands.SetTexture(DEIMOS_SLOT_TONEMAP_BLOOM, bloom);
+            commands.SetTexture(DEIMOS_SLOT_TONEMAP_EXPOSURE, exposure.texture);
+            commands.SetTexture(DEIMOS_SLOT_TONEMAP_COLOR_GRADING, m_resources.GetWhiteTexture());
+            commands.SetSampler(DEIMOS_SLOT_TONEMAP_SAMPLER, m_resources.GetLinearClampSampler());
         });
     }
 }

@@ -8,10 +8,10 @@ namespace DeimosForge::Framework
     class Camera;
     class PlayerController;
 
-    BrightClass(.category = Categories::Gameplay, .icon = Icon::User)
+    DeimosClass(.category = Categories::Gameplay, .icon = Icon::User)
     class PlayableLevelObject : public Level::LevelObject
     {
-        BrightBody()
+        DeimosBody()
     public:
         PlayerController* GetController() const { return m_controller; }
         Camera* FindCamera() const;

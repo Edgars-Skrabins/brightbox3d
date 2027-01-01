@@ -118,7 +118,7 @@ TEST(SerializationTests, RoundTripsThroughJson)
 TEST(SerializationTests, BinaryJsonRoundTrip)
 {
     TestDerived source;
-    source.m_playerName = "Bright";
+    source.m_playerName = "Deimos";
     JsonDocument document;
     SerializeObject(source, document, document.GetAllocator());
     document.AddMember("negative", -123456789012345ll, document.GetAllocator());

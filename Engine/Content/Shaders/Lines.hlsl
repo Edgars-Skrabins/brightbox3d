@@ -14,7 +14,7 @@ struct LineOutput
     float3 worldPosition : TEXCOORD0;
 };
 
-cbuffer LineConstants : BRIGHT_B(BRIGHT_SLOT_PASS_CONSTANTS)
+cbuffer LineConstants : DEIMOS_B(DEIMOS_SLOT_PASS_CONSTANTS)
 {
     float4 LineParams;
 };

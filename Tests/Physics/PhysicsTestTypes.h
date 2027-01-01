@@ -8,10 +8,10 @@
 
 namespace DeimosForge::Tests
 {
-    BrightClass()
+    DeimosClass()
     class CollisionRecorder : public Level::LevelObjectComponent
     {
-        BrightBody()
+        DeimosBody()
     public:
         void OnCollisionEnter(const Physics::CollisionInfo& collision) override { ++collisionEnter; }
         void OnCollisionExit(const Physics::CollisionInfo& collision) override { ++collisionExit; lastExited = collision.other; }
@@ -26,10 +26,10 @@ namespace DeimosForge::Tests
         Level::LevelObject* lastExited = nullptr;
     };
 
-    BrightClass()
+    DeimosClass()
     class TeleportsOnce : public Level::LevelObjectComponent
     {
-        BrightBody()
+        DeimosBody()
     public:
         static constexpr float Distance = 25.0f;
 
@@ -46,10 +46,10 @@ namespace DeimosForge::Tests
         bool m_hasMoved = false;
     };
 
-    BrightClass()
+    DeimosClass()
     class ChangesMassEveryStep : public Level::LevelObjectComponent
     {
-        BrightBody()
+        DeimosBody()
     public:
         void OnGameUpdateFixed(float fixedDeltaTime) override
         {
@@ -61,10 +61,10 @@ namespace DeimosForge::Tests
         float m_mass = 1.0f;
     };
 
-    BrightClass()
+    DeimosClass()
     class AddsComponentsOnCollision : public Level::LevelObjectComponent
     {
-        BrightBody()
+        DeimosBody()
     public:
         static constexpr int AddedCount = 16;
 

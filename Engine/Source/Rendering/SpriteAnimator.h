@@ -6,10 +6,10 @@
 
 namespace DeimosForge::Rendering
 {
-    BrightClass(.category = Categories::Sprite, .icon = Icon::Film)
+    DeimosClass(.category = Categories::Sprite, .icon = Icon::Film)
     class SpriteAnimator : public Level::LevelObjectComponent
     {
-        BrightBody()
+        DeimosBody()
     public:
         void OnGameStart() override;
         void OnGameUpdate(float deltaTime) override;
@@ -27,13 +27,13 @@ namespace DeimosForge::Rendering
     private:
         void ApplyFrame();
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Animation)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Animation)
         Assets::AssetReference<SpriteAnimation> m_animation;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Animation)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Animation)
         float m_speed = 1.0f;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Animation)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Animation)
         bool m_playOnStart = true;
 
         float m_time = 0.0f;

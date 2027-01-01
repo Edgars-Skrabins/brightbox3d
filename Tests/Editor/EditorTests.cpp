@@ -452,14 +452,14 @@ TEST_F(ProjectFixture, HotReloadCompilesAndPreservesState)
 
 #include "Level/LevelObject.h"
 
-BrightClass()
+DeimosClass()
 class Scorer : public DeimosForge::Level::LevelObject
 {
-    BrightBody()
+    DeimosBody()
 public:
     void OnGameUpdate(float deltaTime) override;
 
-    BrightProperty(.edit = Edit::Anywhere)
+    DeimosProperty(.edit = Edit::Anywhere)
     int m_score = 0;
 };
 )");
@@ -502,17 +502,17 @@ void Scorer::OnGameUpdate(float deltaTime)
 
 #include "Level/LevelObject.h"
 
-BrightClass()
+DeimosClass()
 class Scorer : public DeimosForge::Level::LevelObject
 {
-    BrightBody()
+    DeimosBody()
 public:
     void OnGameUpdate(float deltaTime) override;
 
-    BrightProperty(.edit = Edit::Anywhere)
+    DeimosProperty(.edit = Edit::Anywhere)
     int m_score = 0;
 
-    BrightProperty(.edit = Edit::Anywhere)
+    DeimosProperty(.edit = Edit::Anywhere)
     float m_bonus = 2.5f;
 };
 )");
@@ -574,12 +574,12 @@ TEST_F(ProjectFixture, CancellingACompileStopsQuicklyAndKeepsTheModule)
 
 #include "Level/LevelObject.h"
 
-BrightClass()
+DeimosClass()
 class Counter : public DeimosForge::Level::LevelObject
 {
-    BrightBody()
+    DeimosBody()
 public:
-    BrightProperty(.edit = Edit::Anywhere)
+    DeimosProperty(.edit = Edit::Anywhere)
     int m_count = 0;
 };
 )");
@@ -625,7 +625,7 @@ TEST_F(ProjectFixture, ProjectsInNonAsciiFoldersRecompileAfterHeaderEdits)
     std::filesystem::path scripts = m_context.GetProjectService().GetProject().GetScriptsDirectory();
     auto writeHeader = [&](const std::string& member)
     {
-        WriteFile(scripts / "Traveller.h", "#pragma once\n\n#include \"Level/LevelObject.h\"\n\nBrightClass()\nclass Traveller : public DeimosForge::Level::LevelObject\n{\n    BrightBody()\npublic:\n    BrightProperty(.edit = Edit::Anywhere)\n    int " + member + " = 0;\n};\n");
+        WriteFile(scripts / "Traveller.h", "#pragma once\n\n#include \"Level/LevelObject.h\"\n\nDeimosClass()\nclass Traveller : public DeimosForge::Level::LevelObject\n{\n    DeimosBody()\npublic:\n    DeimosProperty(.edit = Edit::Anywhere)\n    int " + member + " = 0;\n};\n");
     };
     WriteFile(scripts / "Traveller.cpp", "#include \"Traveller.h\"\n");
     Editor::HotReload reload(m_context);
@@ -654,12 +654,12 @@ TEST_F(ProjectFixture, FailedReloadRestoresThePreviousModuleAndSaysSo)
 
 #include "Level/LevelObject.h"
 
-BrightClass()
+DeimosClass()
 class Keeper : public DeimosForge::Level::LevelObject
 {
-    BrightBody()
+    DeimosBody()
 public:
-    BrightProperty(.edit = Edit::Anywhere)
+    DeimosProperty(.edit = Edit::Anywhere)
     int m_value = 0;
 };
 )");
@@ -1148,7 +1148,7 @@ TEST_F(ProjectFixture, AGizmoDragIsRecordedEvenWhenItsObjectIsDeselected)
 TEST_F(ProjectFixture, ASingleNodeModelKeepsItsNodeTransform)
 {
     const char* fileName = "blender_279_uv_sets_7400_binary.fbx";
-    std::filesystem::copy_file(std::filesystem::path(BRIGHT_UFBX_DATA_DIR) / fileName, m_root / "Assets" / fileName);
+    std::filesystem::copy_file(std::filesystem::path(DEIMOS_UFBX_DATA_DIR) / fileName, m_root / "Assets" / fileName);
     Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
     database.Refresh();
     Core::Guid asset = database.FindRecordByPath(fileName)->guid;

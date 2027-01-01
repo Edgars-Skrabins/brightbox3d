@@ -7,7 +7,7 @@
 
 namespace DeimosForge::Rendering
 {
-    BrightEnum()
+    DeimosEnum()
     enum class TextureFilterMode
     {
         Point,
@@ -16,7 +16,7 @@ namespace DeimosForge::Rendering
         Anisotropic
     };
 
-    BrightEnum()
+    DeimosEnum()
     enum class TextureWrapMode
     {
         Repeat,
@@ -38,10 +38,10 @@ namespace DeimosForge::Rendering
         std::vector<uint8_t> pixels;
     };
 
-    BrightClass()
+    DeimosClass()
     class TextureAsset : public Assets::Asset
     {
-        BrightBody()
+        DeimosBody()
     public:
         static constexpr Assets::AssetType Type = Assets::AssetType::Texture;
 

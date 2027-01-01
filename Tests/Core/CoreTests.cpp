@@ -158,10 +158,10 @@ TEST(ProcessTests, GivenEnvironmentReplacesTheInheritedOne)
     const std::vector<std::string> command = { "/usr/bin/env" };
 #endif
     ProcessResult inherited = Process::Run(command);
-    EXPECT_EQ(inherited.output.find("BRIGHT_ONLY="), std::string::npos);
-    ProcessResult replaced = Process::Run(command, {}, nullptr, ProcessConsole::Default, { "BRIGHT_ONLY=value with spaces", "SystemRoot=C:/Windows" });
+    EXPECT_EQ(inherited.output.find("DEIMOS_ONLY="), std::string::npos);
+    ProcessResult replaced = Process::Run(command, {}, nullptr, ProcessConsole::Default, { "DEIMOS_ONLY=value with spaces", "SystemRoot=C:/Windows" });
     EXPECT_EQ(replaced.exitCode, 0) << replaced.output;
-    EXPECT_NE(replaced.output.find("BRIGHT_ONLY=value with spaces"), std::string::npos) << replaced.output;
+    EXPECT_NE(replaced.output.find("DEIMOS_ONLY=value with spaces"), std::string::npos) << replaced.output;
     EXPECT_EQ(replaced.output.find("TEMP="), std::string::npos) << replaced.output;
 }
 

@@ -138,6 +138,6 @@ TEST(EditorCameraTests, FlatViewLooksAlongZAndFocuses)
 TEST(ProjectKindTests, OldProjectsOpenAs3D)
 {
     Runtime::Project project;
-    ASSERT_TRUE(Tests::Succeeded(project.Open(std::filesystem::path(BRIGHT_SAMPLES_DIR) / "ArenaDemo")));
+    ASSERT_TRUE(Tests::Succeeded(project.Open(std::filesystem::path(DEIMOS_SAMPLES_DIR) / "ArenaDemo")));
     EXPECT_FALSE(project.Is2D());
 }

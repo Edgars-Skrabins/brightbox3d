@@ -59,7 +59,7 @@ namespace
 
     void PrintUsage()
     {
-        std::fprintf(stderr, "Usage: BrightHeaderTool %s <file.h> %s <include path> %s <file.gen.cpp>\n", HeaderFlag, IncludeFlag, OutputFlag);
+        std::fprintf(stderr, "Usage: DeimosHeaderTool %s <file.h> %s <include path> %s <file.gen.cpp>\n", HeaderFlag, IncludeFlag, OutputFlag);
     }
 }
 

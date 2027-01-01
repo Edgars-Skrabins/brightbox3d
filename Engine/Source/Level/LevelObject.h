@@ -48,10 +48,10 @@ namespace DeimosForge::Level
         DirectChildren
     };
 
-    BrightClass(.icon = Icon::CircleDashed)
+    DeimosClass(.icon = Icon::CircleDashed)
     class LevelObject : public Reflection::EngineObject
     {
-        BrightBody()
+        DeimosBody()
     public:
         LevelObject();
         ~LevelObject() override;

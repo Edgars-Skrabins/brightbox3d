@@ -521,7 +521,7 @@ namespace DeimosForge::Editor
     template <typename... Args>
     std::string Text(EditorText text, const Args&... arguments)
     {
-        BrightAssert(GetTextInfo(text).argumentCount == static_cast<int>(sizeof...(Args)), "EditorText used with the wrong number of arguments");
+        DeimosAssert(GetTextInfo(text).argumentCount == static_cast<int>(sizeof...(Args)), "EditorText used with the wrong number of arguments");
         return std::vformat(EditorTextTable::Get().Lookup(text), std::make_format_args(arguments...));
     }
 }

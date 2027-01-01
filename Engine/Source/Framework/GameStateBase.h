@@ -12,10 +12,10 @@ namespace DeimosForge::Framework
 {
     class GameModeBase;
 
-    BrightClass(.category = Categories::Gameplay)
+    DeimosClass(.category = Categories::Gameplay)
     class GameStateBase : public Reflection::EngineObject
     {
-        BrightBody()
+        DeimosBody()
     public:
         GameModeBase* GetGameMode() const { return m_gameMode; }
         void CarryReferences(Reflection::ReferenceCarrier& carrier) override;

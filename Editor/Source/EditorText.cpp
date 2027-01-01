@@ -333,7 +333,7 @@ namespace DeimosForge::Editor
             { "SavingLevelFailed", "saving the level failed", 0 },
             { "BuildingGame", "Building '{}' into {}", 2 },
             { "CookFailed", "Some assets failed to cook:\n{}", 1 },
-            { "PlayerNotFound", "BrightPlayer was not found next to the editor", 0 },
+            { "PlayerNotFound", "DeimosPlayer was not found next to the editor", 0 },
             { "ManifestWriteFailed", "writing Game.json failed", 0 },
             { "BuildFinished", "Build finished: {}", 1 },
             { "PlayModeStarted", "PlayMode started", 0 },

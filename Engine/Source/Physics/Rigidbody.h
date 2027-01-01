@@ -8,7 +8,7 @@
 
 namespace DeimosForge::Physics
 {
-    BrightEnum()
+    DeimosEnum()
     enum class MotionType
     {
         Dynamic,
@@ -16,17 +16,17 @@ namespace DeimosForge::Physics
         Static
     };
 
-    BrightEnum()
+    DeimosEnum()
     enum class MotionPlane
     {
         Free,
         XY
     };
 
-    BrightClass(.category = Categories::Physics, .icon = Icon::Weight)
+    DeimosClass(.category = Categories::Physics, .icon = Icon::Weight)
     class Rigidbody : public Level::LevelObjectComponent
     {
-        BrightBody()
+        DeimosBody()
     public:
         static constexpr uint32_t InvalidBodyId = 0xFFFFFFFFu;
 
@@ -65,28 +65,28 @@ namespace DeimosForge::Physics
         void SetBodyId(uint32_t id) { m_bodyId = id; }
 
     private:
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Body)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Body)
         MotionType m_motionType = MotionType::Dynamic;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Body)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Body)
         float m_mass = 1.0f;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Body)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Body)
         float m_gravityScale = 1.0f;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Body)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Body)
         float m_linearDamping = 0.05f;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Body)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Body)
         float m_angularDamping = 0.05f;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Constraints)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Constraints)
         MotionPlane m_motionPlane = GetDefaultMotionPlane();
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Constraints)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Constraints)
         bool m_freezeRotation = false;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Body)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Body)
         bool m_continuousCollision = false;
 
         uint32_t m_bodyId = InvalidBodyId;

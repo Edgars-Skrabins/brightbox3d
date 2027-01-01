@@ -11,27 +11,27 @@ namespace DeimosForge::Rendering
         PixelArt
     };
 
-    BrightClass()
+    DeimosClass()
     struct TextureImportSettings : public Reflection::EngineObject
     {
-        BrightBody()
+        DeimosBody()
     public:
         TextureImportSettings();
         static void SetProfile(TextureProfile profile);
 
-        BrightProperty(.edit = Edit::Anywhere)
+        DeimosProperty(.edit = Edit::Anywhere)
         bool srgb = true;
 
-        BrightProperty(.edit = Edit::Anywhere)
+        DeimosProperty(.edit = Edit::Anywhere)
         bool normalMap = false;
 
-        BrightProperty(.edit = Edit::Anywhere)
+        DeimosProperty(.edit = Edit::Anywhere)
         bool generateMips = true;
 
-        BrightProperty(.edit = Edit::Anywhere)
+        DeimosProperty(.edit = Edit::Anywhere)
         TextureFilterMode filter = TextureFilterMode::Trilinear;
 
-        BrightProperty(.edit = Edit::Anywhere)
+        DeimosProperty(.edit = Edit::Anywhere)
         TextureWrapMode wrap = TextureWrapMode::Repeat;
     };
 }

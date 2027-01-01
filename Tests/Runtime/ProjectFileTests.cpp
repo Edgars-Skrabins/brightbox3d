@@ -19,7 +19,7 @@ namespace
 TEST(ProjectFileTests, SampleProjectWithNestedSettingsLoads)
 {
     std::filesystem::path directory = Tests::MakeTempDirectory("Project");
-    std::filesystem::copy_file(std::filesystem::path(BRIGHT_SAMPLES_DIR) / "ArenaDemo" / Runtime::Project::FileName, directory / Runtime::Project::FileName);
+    std::filesystem::copy_file(std::filesystem::path(DEIMOS_SAMPLES_DIR) / "ArenaDemo" / Runtime::Project::FileName, directory / Runtime::Project::FileName);
     Runtime::Project project;
     ASSERT_TRUE(Tests::Succeeded(project.Open(directory)));
     EXPECT_EQ(project.GetName(), "ArenaDemo");

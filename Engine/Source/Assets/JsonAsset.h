@@ -5,10 +5,10 @@
 
 namespace DeimosForge::Assets
 {
-    BrightClass()
+    DeimosClass()
     class JsonAsset : public Asset
     {
-        BrightBody()
+        DeimosBody()
     public:
         Serialization::JsonDocument& GetDocument() { return m_document; }
         const Serialization::JsonDocument& GetDocument() const { return m_document; }

@@ -6,9 +6,9 @@ namespace Snippet
 
     class Player : public DeimosForge::Reflection::EngineObject
     {
-        BrightBody()
+        DeimosBody()
 
-        BrightProperty(.edit = Edit::Anywhere, .category = "Movement")
+        DeimosProperty(.edit = Edit::Anywhere, .category = "Movement")
         float m_speed = 6.0f;
     };
 }

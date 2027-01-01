@@ -1,7 +1,7 @@
 #include "ShaderBindings.h"
 #pragma once
 
-cbuffer ViewConstants : BRIGHT_B(BRIGHT_SLOT_VIEW_CONSTANTS)
+cbuffer ViewConstants : DEIMOS_B(DEIMOS_SLOT_VIEW_CONSTANTS)
 {
     float4x4 ViewMatrix;
     float4x4 ProjectionMatrix;

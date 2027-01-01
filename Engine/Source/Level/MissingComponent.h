@@ -6,10 +6,10 @@
 
 namespace DeimosForge::Level
 {
-    BrightClass()
+    DeimosClass()
     class MissingComponent : public LevelObjectComponent
     {
-        BrightBody()
+        DeimosBody()
     public:
         const std::string& GetMissingTypeName() const { return m_missingTypeName; }
         const std::string& GetData() const { return m_data; }

@@ -7,10 +7,10 @@
 
 namespace DeimosForge::Geometry
 {
-    BrightClass()
+    DeimosClass()
     class ModelAsset : public Assets::Asset
     {
-        BrightBody()
+        DeimosBody()
     public:
         static constexpr Assets::AssetType Type = Assets::AssetType::Model;
 

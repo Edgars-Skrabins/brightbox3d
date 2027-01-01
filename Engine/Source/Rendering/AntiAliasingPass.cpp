@@ -67,11 +67,11 @@ namespace DeimosForge::Rendering
         Store(constants.sourceSize, static_cast<float>(view.width), static_cast<float>(view.height), 1.0f / view.width, 1.0f / view.height);
         FullscreenPass(frame.commands, frame.output, GetFullscreenPipeline(ShaderProgram::FXAA, frame.output->GetFormat()), "FXAA", RHI::LoadAction::DontCare, [&](RHI::CommandList& commands)
         {
-            commands.SetConstants(BRIGHT_SLOT_VIEW_CONSTANTS, frame.viewConstants);
-            commands.SetConstants(BRIGHT_SLOT_PASS_CONSTANTS, constants);
-            commands.SetSampler(BRIGHT_SLOT_POST_LINEAR_SAMPLER, m_resources.GetLinearClampSampler());
-            commands.SetSampler(BRIGHT_SLOT_POST_POINT_SAMPLER, m_resources.GetPointClampSampler());
-            commands.SetTexture(BRIGHT_SLOT_POST_SOURCE, frame.targets.ldr.get());
+            commands.SetConstants(DEIMOS_SLOT_VIEW_CONSTANTS, frame.viewConstants);
+            commands.SetConstants(DEIMOS_SLOT_PASS_CONSTANTS, constants);
+            commands.SetSampler(DEIMOS_SLOT_POST_LINEAR_SAMPLER, m_resources.GetLinearClampSampler());
+            commands.SetSampler(DEIMOS_SLOT_POST_POINT_SAMPLER, m_resources.GetPointClampSampler());
+            commands.SetTexture(DEIMOS_SLOT_POST_SOURCE, frame.targets.ldr.get());
         });
     }
 
@@ -89,9 +89,9 @@ namespace DeimosForge::Rendering
             pass.debugName = name;
             commands.BeginRenderPass(pass);
             commands.SetPipeline(GetSMAAPipeline(program, target->GetFormat()));
-            commands.SetConstants(BRIGHT_SLOT_LOCAL_CONSTANTS, metrics, sizeof(metrics));
-            commands.SetSampler(BRIGHT_SLOT_SMAA_LINEAR_SAMPLER, m_resources.GetLinearClampSampler());
-            commands.SetSampler(BRIGHT_SLOT_SMAA_POINT_SAMPLER, m_resources.GetPointClampSampler());
+            commands.SetConstants(DEIMOS_SLOT_LOCAL_CONSTANTS, metrics, sizeof(metrics));
+            commands.SetSampler(DEIMOS_SLOT_SMAA_LINEAR_SAMPLER, m_resources.GetLinearClampSampler());
+            commands.SetSampler(DEIMOS_SLOT_SMAA_POINT_SAMPLER, m_resources.GetPointClampSampler());
         };
         auto endStep = [&]()
         {
@@ -100,18 +100,18 @@ namespace DeimosForge::Rendering
         };
 
         beginStep(targets.smaaEdges.get(), RHI::LoadAction::Clear, "SMAAEdges", ShaderProgram::SMAAEdge);
-        commands.SetTexture(BRIGHT_SLOT_SMAA_COLOR, targets.ldr.get());
+        commands.SetTexture(DEIMOS_SLOT_SMAA_COLOR, targets.ldr.get());
         endStep();
 
         beginStep(targets.smaaBlend.get(), RHI::LoadAction::Clear, "SMAABlendWeights", ShaderProgram::SMAABlend);
-        commands.SetTexture(BRIGHT_SLOT_SMAA_EDGES, targets.smaaEdges.get());
-        commands.SetTexture(BRIGHT_SLOT_SMAA_AREA, m_smaaArea.get());
-        commands.SetTexture(BRIGHT_SLOT_SMAA_SEARCH, m_smaaSearch.get());
+        commands.SetTexture(DEIMOS_SLOT_SMAA_EDGES, targets.smaaEdges.get());
+        commands.SetTexture(DEIMOS_SLOT_SMAA_AREA, m_smaaArea.get());
+        commands.SetTexture(DEIMOS_SLOT_SMAA_SEARCH, m_smaaSearch.get());
         endStep();
 
         beginStep(frame.output, RHI::LoadAction::DontCare, "SMAANeighborhood", ShaderProgram::SMAANeighborhood);
-        commands.SetTexture(BRIGHT_SLOT_SMAA_COLOR, targets.ldr.get());
-        commands.SetTexture(BRIGHT_SLOT_SMAA_BLEND, targets.smaaBlend.get());
+        commands.SetTexture(DEIMOS_SLOT_SMAA_COLOR, targets.ldr.get());
+        commands.SetTexture(DEIMOS_SLOT_SMAA_BLEND, targets.smaaBlend.get());
         endStep();
     }
 }

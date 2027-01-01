@@ -62,7 +62,7 @@ namespace DeimosForge::Tests
             *s_nullPointer = 1;
             break;
         case FailureKind::Assertion:
-            BrightAssert(s_zero == 1, "Assertion on purpose");
+            DeimosAssert(s_zero == 1, "Assertion on purpose");
             break;
         case FailureKind::StackOverflow:
             s_sink = Recurse(0);

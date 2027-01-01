@@ -31,10 +31,10 @@ namespace
 
 #include "Level/LevelObject.h"
 
-BrightClass()
+DeimosClass()
 class Culprit : public DeimosForge::Level::LevelObjectComponent
 {
-    BrightBody()
+    DeimosBody()
 public:
     void OnGameUpdate(float deltaTime) override;
 };

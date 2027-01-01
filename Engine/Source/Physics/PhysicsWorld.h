@@ -29,10 +29,10 @@ namespace DeimosForge::Physics
         float distance = 0.0f;
     };
 
-    BrightClass()
+    DeimosClass()
     class PhysicsWorld : public Level::LevelSubsystem
     {
-        BrightBody()
+        DeimosBody()
     public:
         explicit PhysicsWorld(Level::Level& level);
         ~PhysicsWorld() override;

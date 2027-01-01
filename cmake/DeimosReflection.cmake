@@ -1,4 +1,4 @@
-function(bright_generate_reflection target source_root)
+function(deimos_generate_reflection target source_root)
     set(include_root ${source_root})
     if(ARGC GREATER 2)
         set(include_root ${ARGV2})
@@ -11,9 +11,9 @@ function(bright_generate_reflection target source_root)
         set(generated ${CMAKE_CURRENT_BINARY_DIR}/Generated/${generated_relative})
         add_custom_command(
             OUTPUT ${generated}
-            COMMAND $<TARGET_FILE:BrightHeaderTool> --header ${header} --include ${relative} --output ${generated}
-            DEPENDS ${header} BrightHeaderTool
-            COMMENT "BrightHeaderTool ${relative}"
+            COMMAND $<TARGET_FILE:DeimosHeaderTool> --header ${header} --include ${relative} --output ${generated}
+            DEPENDS ${header} DeimosHeaderTool
+            COMMENT "DeimosHeaderTool ${relative}"
             VERBATIM)
         list(APPEND generated_files ${generated})
     endforeach()

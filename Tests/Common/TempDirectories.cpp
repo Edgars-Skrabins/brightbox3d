@@ -9,7 +9,7 @@ namespace DeimosForge::Tests
 {
     namespace
     {
-        constexpr const char* TempPrefix = "BrightTests_";
+        constexpr const char* TempPrefix = "DeimosTests_";
         constexpr const char* MarkerFileName = "DeleteOnNextRun";
     }
 

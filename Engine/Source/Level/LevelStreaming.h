@@ -14,10 +14,10 @@ namespace DeimosForge::Level
     class LevelCollection;
     class LevelCollectionAsset;
 
-    BrightClass()
+    DeimosClass()
     class LevelStreaming : public LevelSubsystem
     {
-        BrightBody()
+        DeimosBody()
     public:
         using Callback = std::function<void(LevelCollection*)>;
 

@@ -124,7 +124,7 @@ namespace DeimosForge::Rendering
         LineConstants constants{};
         Store(constants.params, gridFade, 0.0f, 0.0f, 0.0f);
         commands.SetPipeline(GetLinePipeline(format, depthTest));
-        commands.SetConstants(BRIGHT_SLOT_PASS_CONSTANTS, constants);
+        commands.SetConstants(DEIMOS_SLOT_PASS_CONSTANTS, constants);
         commands.SetVertexData(0, lines.data(), lines.size() * sizeof(LineVertex));
         commands.Draw(static_cast<uint32_t>(lines.size()));
     }
@@ -146,7 +146,7 @@ namespace DeimosForge::Rendering
         pass.depth.load = RHI::LoadAction::Load;
         pass.debugName = "Lines";
         commands.BeginRenderPass(pass);
-        commands.SetConstants(BRIGHT_SLOT_VIEW_CONSTANTS, frame.viewConstants);
+        commands.SetConstants(DEIMOS_SLOT_VIEW_CONSTANTS, frame.viewConstants);
         DrawLines(commands, grid, format, DepthTest::On, frame.view.gridPlane == GridPlane::Ground ? GridFadeDistance : NoFade);
         DrawLines(commands, depthTested, format, DepthTest::On, NoFade);
         DrawLines(commands, overlay, format, DepthTest::Off, NoFade);

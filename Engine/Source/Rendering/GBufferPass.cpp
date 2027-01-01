@@ -23,7 +23,7 @@ namespace DeimosForge::Rendering
         pass.depth.load = RHI::LoadAction::Clear;
         pass.debugName = "GBuffer";
         commands.BeginRenderPass(pass);
-        commands.SetConstants(BRIGHT_SLOT_VIEW_CONSTANTS, frame.viewConstants);
+        commands.SetConstants(DEIMOS_SLOT_VIEW_CONSTANTS, frame.viewConstants);
         DrawItems(commands, frame.opaque, GetMeshPipelines(ShaderProgram::GBuffer, formats, DepthFormat, DepthWrite::On, {}));
         commands.EndRenderPass();
     }

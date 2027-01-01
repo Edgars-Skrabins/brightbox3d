@@ -2,10 +2,10 @@
 
 #include "Framework/PlayerController.h"
 
-BrightClass()
+DeimosClass()
 class @CLASS@ : public DeimosForge::Framework::PlayerController
 {
-    BrightBody()
+    DeimosBody()
 public:
     void OnGameUpdate(float deltaTime) override;
 };

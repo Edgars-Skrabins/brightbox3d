@@ -7,7 +7,7 @@ namespace DeimosForge::Core
     [[noreturn]] void AssertionFailed(const char* expression, const std::string& message, const char* file, int line);
 }
 
-#define BrightAssert(condition, message) \
+#define DeimosAssert(condition, message) \
     do \
     { \
         if (!(condition)) \
