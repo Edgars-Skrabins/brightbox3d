@@ -29,6 +29,17 @@ namespace
     {
         Tests::Fail(FailureKind::StandardException);
     }
+
+    void FillStack()
+    {
+        volatile unsigned char bytes[16 * 1024];
+        for (volatile unsigned char& byte : bytes)
+        {
+            byte = 0xFF;
+        }
+    }
+
+    void (*volatile s_fillStack)() = FillStack;
 }
 
 TEST_P(FaultGuardTests, ContainsTheFaultEveryTime)
@@ -77,6 +88,17 @@ TEST(FaultGuardScopeTests, NestedGuardsStopAtTheInnermost)
     });
     EXPECT_FALSE(outer);
     EXPECT_TRUE(continued);
+}
+
+TEST(FaultGuardScopeTests, StackOverflowIsContainedWhateverTheStackHeldBefore)
+{
+    for (int repeat = 0; repeat < 3; ++repeat)
+    {
+        s_fillStack();
+        std::optional<Core::Fault> fault = Core::FaultGuard::Run([] { Tests::Fail(FailureKind::StackOverflow); });
+        ASSERT_TRUE(fault);
+        EXPECT_EQ(fault->kind, FaultKind::StackOverflow);
+    }
 }
 
 TEST(FaultGuardScopeTests, SuccessfulStepReportsNothing)

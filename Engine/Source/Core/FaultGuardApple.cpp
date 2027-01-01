@@ -25,7 +25,7 @@ namespace BrightBox3D::Core::FaultGuardPlatform
 
         struct GuardFrame
         {
-            sigjmp_buf target;
+            sigjmp_buf target{};
             GuardFrame* previous = nullptr;
             FaultKind kind = FaultKind::Unknown;
             uintptr_t address = 0;
