@@ -1,10 +1,12 @@
 #include "Common/TestUtilities.h"
 #include "Core/EngineInfo.h"
+#include "Core/EngineText.h"
 #include "Core/FileSystem.h"
 #include "Core/Process.h"
 #include "Core/SharedLibrary.h"
 #include "Core/StringUtils.h"
 #include "EditorContext.h"
+#include "EditorText.h"
 #include "GameBuilder.h"
 #include "Runtime/BuildLayout.h"
 #include "Runtime/EngineStamp.h"
@@ -75,6 +77,16 @@ namespace
             return Core::Process::Run({ (m_engine / "BrightEditor").string(), m_project.string(), "--build" }, m_engine, nullptr, Core::ProcessConsole::Default, CleanEnvironment());
         }
 
+        Core::ProcessResult PlayProject() const
+        {
+            return Core::Process::Run({ (m_engine / "BrightPlayer").string(), "--project", m_project.string(), "--frames", "5" }, m_engine, nullptr, Core::ProcessConsole::Default, CleanEnvironment());
+        }
+
+        static void WriteFingerprint(const std::filesystem::path& directory)
+        {
+            ASSERT_TRUE(Core::FileSystem::WriteText(directory / Runtime::EngineStamp::FileName, "another build"));
+        }
+
         std::filesystem::path GetOutput() const
         {
             return m_project / "Build" / Runtime::BuildLayout::PlatformFolderName();
@@ -131,4 +143,68 @@ TEST_F(PortableEngineTests, MovedEngineCompilesScriptsAndBuildsAGame)
     EXPECT_EQ(rebuilt.exitCode, 0) << rebuilt.output;
     EXPECT_EQ(rebuilt.output.find("[Error]"), std::string::npos) << rebuilt.output;
     EXPECT_TRUE(std::filesystem::exists(GetOutput() / module)) << rebuilt.output;
+}
+
+TEST_F(PortableEngineTests, AnEngineThatChangedOnDiskIsNotUsed)
+{
+    ASSERT_NO_FATAL_FAILURE(CreateProject());
+    std::filesystem::path header = m_engine / "Engine" / "Source" / "Framework" / "PlayableLevelObject.h";
+    std::optional<std::string> original = Core::FileSystem::ReadText(header);
+    ASSERT_TRUE(original);
+    ASSERT_TRUE(Core::FileSystem::WriteText(header, *original + "\n"));
+    Core::ProcessResult refused = BuildGame();
+    EXPECT_EQ(refused.exitCode, 1) << refused.output;
+    EXPECT_NE(refused.output.find(Editor::Text(Editor::EditorText::EngineChangedError)), std::string::npos) << refused.output;
+    EXPECT_NE(refused.output.find(Editor::Text(Editor::EditorText::BuildWithChangedEngine)), std::string::npos) << refused.output;
+    EXPECT_FALSE(std::filesystem::exists(GetOutput()));
+
+    ASSERT_TRUE(Core::FileSystem::WriteText(header, *original));
+    Core::ProcessResult built = BuildGame();
+    EXPECT_EQ(built.exitCode, 0) << built.output;
+
+    std::filesystem::remove_all(GetOutput());
+    ASSERT_NO_FATAL_FAILURE(WriteFingerprint(m_engine));
+    Core::ProcessResult replaced = BuildGame();
+    EXPECT_EQ(replaced.exitCode, 1) << replaced.output;
+    EXPECT_NE(replaced.output.find(Editor::Text(Editor::EditorText::BuildWithChangedEngine)), std::string::npos) << replaced.output;
+    EXPECT_FALSE(std::filesystem::exists(GetOutput()));
+}
+
+TEST_F(PortableEngineTests, GameCodeFromAnotherEngineBuildIsCompiledAgain)
+{
+    ASSERT_NO_FATAL_FAILURE(CreateProject());
+    Core::ProcessResult first = BuildGame();
+    ASSERT_EQ(first.exitCode, 0) << first.output;
+
+    std::filesystem::path binaries = m_project / "Binaries";
+    std::filesystem::path compiled = m_project / "Cache" / "Build";
+    std::vector<std::filesystem::path> objects;
+    for (const std::filesystem::directory_entry& entry : std::filesystem::recursive_directory_iterator(compiled / "CMakeFiles" / (std::string(ProjectName) + ".dir")))
+    {
+        if (entry.path().filename().string().starts_with("Spinner."))
+        {
+            objects.push_back(entry.path());
+        }
+    }
+    ASSERT_EQ(objects.size(), 2u);
+    std::filesystem::file_time_type compiledAt = std::filesystem::file_time_type::clock::now();
+    std::filesystem::file_time_type configuredAt = std::filesystem::last_write_time(compiled / "CMakeCache.txt");
+
+    ASSERT_NO_FATAL_FAILURE(WriteFingerprint(binaries));
+    ASSERT_NO_FATAL_FAILURE(WriteFingerprint(compiled));
+    Core::ProcessResult played = PlayProject();
+    EXPECT_EQ(played.exitCode, 1) << played.output;
+    EXPECT_NE(played.output.find(Core::Text(Core::EngineText::PlayerModuleOutdated)), std::string::npos) << played.output;
+    EXPECT_EQ(played.output.find(Core::Text(Core::EngineText::GameModuleLoaded, ProjectName, 1)), std::string::npos) << played.output;
+
+    Core::ProcessResult rebuilt = BuildGame();
+    ASSERT_EQ(rebuilt.exitCode, 0) << rebuilt.output;
+    EXPECT_NE(rebuilt.output.find(Editor::Text(Editor::EditorText::GameModuleOutdated)), std::string::npos) << rebuilt.output;
+    for (const std::filesystem::path& object : objects)
+    {
+        EXPECT_GT(std::filesystem::last_write_time(object), compiledAt) << object;
+    }
+    EXPECT_EQ(std::filesystem::last_write_time(compiled / "CMakeCache.txt"), configuredAt);
+    EXPECT_TRUE(Runtime::EngineStamp::IsCurrent(binaries));
+    EXPECT_TRUE(Runtime::EngineStamp::IsCurrent(compiled));
 }
