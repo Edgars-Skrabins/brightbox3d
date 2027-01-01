@@ -324,7 +324,7 @@ namespace BrightBox3D::Editor
         {
             std::error_code error;
             std::filesystem::remove_all(buildDirectory, error);
-            Runtime::EngineStamp::Write(buildDirectory);
+            CompileCache::WriteVersion(buildDirectory);
             std::vector<std::string> configure = { toolchain.cmake.string(), "-S", project.GetRoot().string(), "-B", buildDirectory.string(), std::string("-DCMAKE_BUILD_TYPE=") + EditorLayout::GameBuildConfiguration, std::string("-D") + EditorLayout::SdkVariable + "=" + Core::FileSystem::ToGenericString(SdkPath()) };
             if (!toolchain.ninja.empty())
             {
