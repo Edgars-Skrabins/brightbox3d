@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Stopwatch.h"
+#include "Framework/GameTest.h"
 
 #include <cstdint>
 #include <filesystem>
@@ -10,6 +11,22 @@
 
 namespace DeimosForge::Runtime
 {
+    enum class GameTestOutcome
+    {
+        Passed,
+        Failed,
+        NotRun,
+        Count
+    };
+
+    struct GameTestResult
+    {
+        std::string name;
+        GameTestOutcome outcome = GameTestOutcome::NotRun;
+        int frames = 0;
+        std::vector<Framework::GameTestFailure> failures;
+    };
+
     class RunReport
     {
     public:
@@ -22,6 +39,7 @@ namespace DeimosForge::Runtime
         void SetProject(const std::string& name, const std::filesystem::path& root);
         void CountFrame() { ++m_frames; }
         void AddScreenshot(const std::filesystem::path& path);
+        void AddTest(GameTestResult result);
         int Finish(int crashExitCode = 0);
 
     private:
@@ -43,5 +61,6 @@ namespace DeimosForge::Runtime
         std::filesystem::path m_projectRoot;
         int m_frames = 0;
         std::vector<std::filesystem::path> m_screenshots;
+        std::vector<GameTestResult> m_tests;
     };
 }

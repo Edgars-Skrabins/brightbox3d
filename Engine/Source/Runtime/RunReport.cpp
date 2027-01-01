@@ -25,6 +25,7 @@ namespace DeimosForge::Runtime
         constexpr std::array<const char*, static_cast<size_t>(Core::LogLevel::Count)> LevelNames = { "Info", "Warning", "Error" };
         constexpr std::array<const char*, static_cast<size_t>(Core::LogSource::Count)> SourceNames = { "Engine", "Game" };
         constexpr std::array<const char*, static_cast<size_t>(Core::LogCategory::Count)> CategoryNames = { "General", "Assert", "Shader", "Compiler", "Game" };
+        constexpr std::array<const char*, static_cast<size_t>(GameTestOutcome::Count)> OutcomeNames = { "Passed", "Failed", "NotRun" };
 
         template <size_t Count, typename Enum>
         const char* NameOf(const std::array<const char*, Count>& names, Enum value)
@@ -73,19 +74,19 @@ namespace DeimosForge::Runtime
             }
 
             template <typename Item, typename Writer>
-            void AddList(const char* name, const std::vector<Item>& items, Writer&& write)
+            void AddList(JsonValue& object, const char* name, const std::vector<Item>& items, Writer&& write)
             {
                 JsonValue list(rapidjson::kArrayType);
                 for (const Item& item : items)
                 {
                     list.PushBack(write(item), m_document.GetAllocator());
                 }
-                Add(m_document, name, std::move(list));
+                Add(object, name, std::move(list));
             }
 
             void AddProblems(const char* name, const std::vector<Core::LogEntry>& entries)
             {
-                AddList(name, entries, [&](const Core::LogEntry& entry)
+                AddList(m_document, name, entries, [&](const Core::LogEntry& entry)
                 {
                     JsonValue item(rapidjson::kObjectType);
                     AddText(item, Schema::Message, entry.message);
@@ -98,7 +99,7 @@ namespace DeimosForge::Runtime
 
             void AddGameLog(const std::vector<Core::LogEntry>& entries)
             {
-                AddList(Schema::GameLog, entries, [&](const Core::LogEntry& entry)
+                AddList(m_document, Schema::GameLog, entries, [&](const Core::LogEntry& entry)
                 {
                     JsonValue item(rapidjson::kObjectType);
                     AddText(item, Schema::Message, entry.message);
@@ -108,9 +109,28 @@ namespace DeimosForge::Runtime
                 });
             }
 
+            void AddTests(const std::vector<GameTestResult>& tests)
+            {
+                AddList(m_document, Schema::Tests, tests, [&](const GameTestResult& test)
+                {
+                    JsonValue item(rapidjson::kObjectType);
+                    AddText(item, Schema::Name, test.name);
+                    AddText(item, Schema::Outcome, NameOf(OutcomeNames, test.outcome));
+                    Add(item, Schema::Frames, test.frames);
+                    AddList(item, Schema::Failures, test.failures, [&](const Framework::GameTestFailure& failure)
+                    {
+                        JsonValue entry(rapidjson::kObjectType);
+                        AddText(entry, Schema::Message, failure.message);
+                        AddLocation(entry, failure.file, failure.line);
+                        return entry;
+                    });
+                    return item;
+                });
+            }
+
             void AddScreenshots(const std::vector<std::filesystem::path>& screenshots)
             {
-                AddList(Schema::Screenshots, screenshots, [&](const std::filesystem::path& screenshot) { return MakeString(ToReportedPath(screenshot, m_projectRoot)); });
+                AddList(m_document, Schema::Screenshots, screenshots, [&](const std::filesystem::path& screenshot) { return MakeString(ToReportedPath(screenshot, m_projectRoot)); });
             }
 
         private:
@@ -181,6 +201,11 @@ namespace DeimosForge::Runtime
         m_screenshots.push_back(path);
     }
 
+    void RunReport::AddTest(GameTestResult result)
+    {
+        m_tests.push_back(std::move(result));
+    }
+
     int RunReport::Finish(int crashExitCode)
     {
         int exitCode = crashExitCode;
@@ -219,6 +244,7 @@ namespace DeimosForge::Runtime
             report.AddGameLog(m_entries->gameLog);
             report.Add(root, Schema::OmittedEntries, static_cast<uint64_t>(m_entries->omitted));
         }
+        report.AddTests(m_tests);
         report.AddScreenshots(m_screenshots);
         if (!Serialization::SaveJsonFile(m_path, root))
         {
