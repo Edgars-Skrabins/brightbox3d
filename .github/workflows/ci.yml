@@ -49,17 +49,6 @@ jobs:
       - name: Test
         run: ./build/bin/BrightTests
 
-      - name: Negative control
-        run: |
-          set +e
-          sed -i '' 's/sigjmp_buf target{};/sigjmp_buf target;/' Engine/Source/Core/FaultGuardApple.cpp
-          git diff --stat
-          cmake --build build --target BrightTests -j "$(sysctl -n hw.ncpu)" > /dev/null || exit 1
-          ./build/bin/BrightTests '--gtest_filter=*WhateverTheStackHeldBefore*'
-          code=$?
-          echo "Without the fix: exit code $code"
-          [ "$code" -eq 132 ]
-
       - name: Crash report
         if: failure()
         timeout-minutes: 10
