@@ -1,7 +1,7 @@
 # Agent loop — Spec
 
 **Type:** feature
-**Status:** draft
+**Status:** approved
 **Last updated:** 2027-01-01
 
 # Part 1 — Business logic and usage
@@ -59,7 +59,7 @@ No new dependencies. Uses `Core::CommandLine`, `Core::Log`, `Reflection`, `Level
 | Player | `--input <json>` | Scripted input |
 | Player | `--test`, `--test-name <class>` | Run all game tests, or one (implies `--test`). Needs `--project` |
 
-**Error count that can't be lost.** `Core::Log` (`Engine/Source/Core/Log.h/.cpp`) gets `static uint64_t TotalErrors()`, which only ever grows, and `static void SetListener(std::function<void(const LogEntry&)> listener)`, called for every entry, on the thread that logs it. `Clear()` and the 10,000 entry limit touch neither.
+**Error count that can't be lost.** `Core::Log` (`Engine/Source/Core/Log.h/.cpp`) gets `static uint64_t TotalErrors()`, which only ever grows, and `static void SetListener(std::function<void(const LogEntry&)> listener)`, called for every entry, on the thread that logs it. Worker threads may log while it is being set or removed, so it is stored and copied under the log's mutex and called outside it. An entry can therefore still reach a listener just after it was removed. `Clear()` and the 10,000 entry limit touch neither.
 
 **Results.** New `Engine/Source/Runtime/RunReport.h/.cpp`, one object owned by each application:
 
@@ -77,7 +77,7 @@ public:
 };
 ```
 
-It listens to the log from construction and guards its lists with a mutex, since worker threads log too. It counts errors even when there is no path, so the exit code never depends on `--results`. `Finish` writes the file and returns the exit code. The JSON:
+It listens to the log from construction and keeps its lists and their mutex in a shared state that the listener holds a `std::shared_ptr` to. An entry that arrives while the report is being destroyed is written to that state and never to freed memory. It counts errors even when there is no path, so the exit code never depends on `--results`. `Finish` writes the file and returns the exit code. The JSON:
 
 ```json
 {
@@ -193,8 +193,8 @@ Read Part 1 and Part 2 before starting. Work through the tasks in order and tick
 Baseline before starting: 571 tests, 569 passed, 2 skipped (`ShaderDumpTests.DumpMetal`, `EveryKind/FaultGuardTests.ContainsTheFaultEveryTime/5`), on macOS with Metal.
 
 ### A. Results and exit codes
-- [ ] A1. Add `TotalErrors` and `SetListener` to `Core::Log`. Call the listener outside the log's mutex, so a listener that logs can't deadlock. Tests in `Tests/Core/LogTests.cpp`: the total survives `Clear()` and more than 10,000 entries, and the listener sees every entry.
-- [ ] A2. Add `Runtime/RunReportSchema.h` and `Runtime/RunReport.h/.cpp` as described in 2.2, with texts in `EngineText`. Tests in a new `Tests/Runtime/RunReportTests.cpp`: a file exists and says unfinished right after construction; a clean run returns 0; one logged error returns 1 and appears with file and line; a warning alone returns 0; entries over the limit are counted; a path that can't be written makes `Finish` return 1.
+- [ ] A1. Add `TotalErrors` and `SetListener` to `Core::Log`. Store and copy the listener under the log's mutex and call it outside, so a listener that logs can't deadlock. Tests in `Tests/Core/LogTests.cpp`: the total survives `Clear()` and more than 10,000 entries, the listener sees every entry, and several threads can log while the listener is set and removed.
+- [ ] A2. Add `Runtime/RunReportSchema.h` and `Runtime/RunReport.h/.cpp` as described in 2.2, with texts in `EngineText`. Tests in a new `Tests/Runtime/RunReportTests.cpp`: a file exists and says unfinished right after construction; a clean run returns 0; one logged error returns 1 and appears with file and line; a warning alone returns 0; entries over the limit are counted; a path that can't be written makes `Finish` return 1; destroying a report while other threads log is safe.
 
 ### B. Repeatable frames and input
 - [ ] B1. Add `FrameTiming` to `Runtime::FrameClock`. Test: `Fixed` returns exactly 1/60 s however long the frame took.
