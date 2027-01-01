@@ -1,5 +1,7 @@
 #include "Core/FaultGuardPlatform.h"
 
+#include <cxxabi.h>
+#include <dlfcn.h>
 #include <execinfo.h>
 #include <pthread.h>
 #include <setjmp.h>
@@ -10,6 +12,7 @@
 #include <array>
 #include <cstdlib>
 #include <exception>
+#include <typeinfo>
 #include <vector>
 
 namespace DeimosForge::Core::FaultGuardPlatform
@@ -33,6 +36,13 @@ namespace DeimosForge::Core::FaultGuardPlatform
             int frameCount = 0;
         };
 
+        struct ThrownException
+        {
+            const void* object = nullptr;
+            std::array<void*, MaxFrames> frames{};
+            int frameCount = 0;
+        };
+
         struct StackBounds
         {
             uintptr_t low = 0;
@@ -43,6 +53,7 @@ namespace DeimosForge::Core::FaultGuardPlatform
 
         thread_local GuardFrame* s_current = nullptr;
         thread_local StackBounds s_stack;
+        thread_local ThrownException s_thrown;
         std::array<struct sigaction, NSIG> s_previousActions{};
         std::terminate_handler s_previousTerminate = nullptr;
 
@@ -200,9 +211,35 @@ namespace DeimosForge::Core::FaultGuardPlatform
             Leave(kind);
         }
     }
+
+    void RecordThrow(const void* exception)
+    {
+        s_thrown.object = exception;
+        s_thrown.frameCount = backtrace(s_thrown.frames.data(), MaxFrames);
+    }
+
+    std::vector<void*> CurrentExceptionFrames()
+    {
+        void* current = abi::__cxa_current_primary_exception();
+        abi::__cxa_decrement_exception_refcount(current);
+        if (!current || current != s_thrown.object)
+        {
+            return {};
+        }
+        return std::vector<void*>(s_thrown.frames.begin(), s_thrown.frames.begin() + s_thrown.frameCount);
+    }
 }
 
-extern "C" [[noreturn]] void __cxa_pure_virtual()
+extern "C" void __cxa_throw(void* exception, std::type_info* type, void (*destructor)(void*))
+{
+    using ThrowFunction = void (*)(void*, std::type_info*, void (*)(void*));
+    static const ThrowFunction throwException = reinterpret_cast<ThrowFunction>(dlsym(RTLD_NEXT, "__cxa_throw"));
+    DeimosForge::Core::FaultGuardPlatform::RecordThrow(exception);
+    throwException(exception, type, destructor);
+    std::abort();
+}
+
+extern "C" void __cxa_pure_virtual()
 {
     DeimosForge::Core::FaultGuard::Raise(DeimosForge::Core::FaultKind::PureVirtualCall);
     std::abort();
