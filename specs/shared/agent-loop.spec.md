@@ -119,7 +119,7 @@ Frame 1 is the first frame of the game. An unknown key name, an event with no ac
 
 **Fixed frames.** `Runtime::FrameClock` takes `FrameTiming { RealTime, Fixed }`. With `Fixed`, `Tick()` returns `AutomatedDeltaTime` (1/60 s). The player and the editor use it for automated runs.
 
-**Scripts are current.** `HasSources` and `IsModuleCurrent` move from `Editor/Source/HotReload` to a new `Engine/Source/Runtime/GameSources.h/.cpp` (free functions in the namespace `Runtime::GameSources`), so the player can use them. `PlayerApplication::OpenProject` refuses a project whose scripts have no compiled module or are newer than it.
+**Scripts are current.** `HasSources` and `IsModuleCurrent` move from `Editor/Source/HotReload` to a new `Engine/Source/Runtime/GameSources.h/.cpp` (free functions in the namespace `Runtime::GameSources`), so the player can use them. `PlayerApplication::OpenProject` refuses a project whose scripts have no compiled module or are newer than it. A project without scripts is played without a game module, even when an old one is still there.
 
 **Game tests.** New `Engine/Source/Framework/GameTest.h/.cpp`:
 
@@ -145,7 +145,7 @@ protected:
 };
 ```
 
-`GetLevelPath` is relative to `Assets/`; empty means the startup Level. The default time limit is 10 s of game time. The test is a Level-owned object made with `Level::CreateEngineObject`, like the GameMode, so it gets `OnGameStart` and `OnGameUpdate` after all Level Objects and its errors are contained by `GameCall`. Input it presses is seen by the game on the next frame. A project test reads like this:
+`GetLevelPath` is relative to `Assets/`; empty means the startup Level. Both virtual functions are called through `GameCall` as the callback `GameTestSetup`. The default time limit is 10 s of game time. The test is a Level-owned object made with `Level::CreateEngineObject`, like the GameMode, so it gets `OnGameStart` and `OnGameUpdate` after all Level Objects and its errors are contained by `GameCall`. Input it presses is seen by the game on the next frame. A project test reads like this:
 
 ```cpp
 void HeroLandsTest::OnGameUpdate(float)
@@ -163,9 +163,9 @@ New `Player/Source/GameTestRunner.h/.cpp` finds the tests with `TypeRegistry::Ge
 
 `PlayerApplication::Run` is split into named steps so both loops share one frame: `AdvanceFrame` (poll, input script, `BeginFrame`, `Level::Update`) and `PresentFrame`. Test runs use a hidden window for input and no swapchain (`RenderContext::Create(nullptr, ...)`), and render into a 1280 × 720 texture, so they never take focus or wait for the display.
 
-**Editor.** `StartupActions` marks every automated run as pending, so the frame count starts only after the first compile. After it: compile failed → nothing else runs and the editor closes; `--compile` → close; `--build` → build; `--play` → play. `EditorApplication` owns the `RunReport`, and its exit code replaces `m_exitCode` and `ReportFailure()`. Runs with only `--compile` or `--build` keep the editor window hidden.
+**Editor.** `StartupActions` marks every automated run as pending, so the frame count starts only after the first compile. Until then no frame counts towards `--frames`. After it: compile failed → an error says nothing was run and the editor closes; `--build` → build; `--play` → play. A run with `--compile` or `--build` and no `--frames` ends after one frame. `EditorApplication` owns the `RunReport`, and its exit code replaces `m_exitCode` and `ReportFailure()`. Runs with only `--compile` or `--build` keep the editor window hidden.
 
-Failures that are not logged today get an error: an unknown `--select` name, a screenshot that can't be written (`FrameCapture::SaveTexture`, `PlayerApplication::SaveScreenshot`), play mode that did not start, and a startup Level that is set in the project but missing. That last one is an error only in automated runs; opening the project by hand still falls back to the first Level, now with a warning.
+Failures that are not logged today get an error: an unknown `--select` name, a screenshot that can't be written (`FrameCapture::SaveTexture`, `PlayerApplication::SaveScreenshot`), play mode that is not running on the last frame, `--compile`, `--build` or `--play` without a project, closing the window before the run is finished, and a startup Level that is set in the project but missing. That last one is an error only in automated runs; opening the project by hand still falls back to the first Level, now with a warning.
 
 ## 2.3 Decisions
 
@@ -182,6 +182,10 @@ Failures that are not logged today get an error: an unknown `--select` name, a s
 11. **Is the key name table reflected?** No. `Platform` may not depend on `Reflection`. A `switch` over the enum is enough, and the compiler warns when a key has no name.
 12. **One process per test?** No. A fresh Level isolates tests, and a crash already stops the run with a clear result.
 13. **Where does the report live?** In `Runtime`, the only engine module both applications use that may depend on the log, JSON and `Framework`.
+14. **Where does an exception's file and line come from?** Before this spec only memory faults had one. The engine library replaces `__cxa_throw` on macOS, and adds a vectored exception handler on Windows, to record the stack of the last throw on each thread. `GameErrors` looks up the first frame inside the project's `Scripts/`, as it does for faults.
+15. **Which options can't be combined?** `--test` with `--frames`, `--screenshot` or `--input`, since a test decides these itself. `--results` needs an automated run and the editor's `--input` needs `--play`. Each is an error, so no option is silently ignored.
+16. **How does a failed game test set the exit code?** Each failure is logged as an error with its file and line, so the one rule of decision 1 still decides. The same message on the same line is recorded once, because checks run every frame.
+17. **What does the editor return when it is closed by hand?** 0, or 1 when it could not start or the command line is invalid.
 
 **Depends on:** nothing. This is the first of five specs (agent-loop, packages, profiler, core-gaps, core-performance); the others use `RunReport`, fixed frames and game tests. Build it alone, since it changes the startup code of both applications.
 
@@ -202,31 +206,31 @@ Baseline before starting: 571 tests, 569 passed, 2 skipped (`ShaderDumpTests.Dum
 - [x] B4. Add `InputSource` to `Platform::Window`. Test in `Tests/Platform/InputStateTests.cpp` or a new window test with a hidden window: with `Script`, a focus loss does not reset a held key. Move the callback bodies into named member functions so the test can call them.
 
 ### C. The player
-- [ ] C1. Move `HasSources` and `IsModuleCurrent` to `Runtime/GameSources.h/.cpp` and update `HotReload`, `GameBuilder` and their tests.
-- [ ] C2. In `PlayerApplication::OpenProject`, fail with an `EngineText` error when the scripts are not compiled or changed since. Keep the engine stamp check first, which `PortableEngineTests` relies on.
-- [ ] C3. Add `--results`, `--input`, `--test` and `--test-name` to `PlayerCommandLine.h`. `--test` without `--project` is an error.
-- [ ] C4. Give `PlayerApplication` a `RunReport`; split `Run` into the steps in 2.2; use fixed frames and the input script in automated runs; log an error when a screenshot can't be saved; write the report with exit code 3 in `CloseAfterFault`; never show an error dialog in an automated run.
-- [ ] C5. Tests in a new `Tests/System/AutomatedRunTests.cpp`, which create a project in a temp folder, compile it through the editor executable and run the player executable. Each checks the exit code and the JSON: a clean run gives 0; an exception in `OnGameUpdate` gives 1 with the script's file and line; a memory fault gives 3; a missing startup Level gives 1; scripts never compiled, and scripts changed after compiling, each give 1; an input file moves an object by the same distance in two runs.
+- [x] C1. Move `HasSources` and `IsModuleCurrent` to `Runtime/GameSources.h/.cpp` and update `HotReload`, `GameBuilder` and their tests.
+- [x] C2. In `PlayerApplication::OpenProject`, fail with an `EngineText` error when the scripts are not compiled or changed since. Keep the engine stamp check first, which `PortableEngineTests` relies on.
+- [x] C3. Add `--results`, `--input`, `--test` and `--test-name` to `PlayerCommandLine.h`. `--test` without `--project` is an error.
+- [x] C4. Give `PlayerApplication` a `RunReport`; split `Run` into the steps in 2.2; use fixed frames and the input script in automated runs; log an error when a screenshot can't be saved; write the report with exit code 3 in `CloseAfterFault`; never show an error dialog in an automated run.
+- [x] C5. Tests in a new `Tests/System/AutomatedRunTests.cpp`, which create a project in a temp folder, compile it through the editor executable and run the player executable. Each checks the exit code and the JSON: a clean run gives 0; an exception in `OnGameUpdate` gives 1 with the script's file and line; a memory fault gives 3; a missing startup Level gives 1; scripts never compiled, and scripts changed after compiling, each give 1; an input file moves an object by the same distance in two runs.
 
 ### D. Game tests
-- [ ] D1. Add `Framework/GameTest.h/.cpp`. Tests in `Tests/Framework/GameTestTests.cpp`: a failed `Expect` records message, file and line; `Finish` ends it; pressed keys reach the next frame's input.
-- [ ] D2. Add `Player/Source/GameTestRunner.h/.cpp` and connect it to `--test` and `--test-name`, with the hidden window and texture target.
-- [ ] D3. Add `ScriptTemplate::GameTest` with `GameTest.h.in` and `GameTest.cpp.in` in `Editor/Content/ScriptTemplates/`, its `EditorText` entry, and its row in `Scripts/ScriptTemplate.cpp`. Extend the existing script template tests to cover it.
-- [ ] D4. Extend `AutomatedRunTests` with a project that has a passing, a failing, a never finishing and a throwing test: four results with the right outcomes, exit code 1. Also check: `--test-name` runs one; an unknown name gives 1; a project without tests gives 1; a memory fault marks the remaining tests `NotRun` and gives 3; the second test sees a freshly loaded Level.
-- [ ] D5. Add one game test to each sample: `ArenaWalkTest` (holding W moves the player) and `HeroLandsTest`. Make `PlatformerHero::IsOnGround` public for it. Run them with `--test` in `SampleProjectTests` after the sample is compiled.
+- [x] D1. Add `Framework/GameTest.h/.cpp`. Tests in `Tests/Framework/GameTestTests.cpp`: a failed `Expect` records message, file and line; `Finish` ends it; pressed keys reach the next frame's input.
+- [x] D2. Add `Player/Source/GameTestRunner.h/.cpp` and connect it to `--test` and `--test-name`, with the hidden window and texture target.
+- [x] D3. Add `ScriptTemplate::GameTest` with `GameTest.h.in` and `GameTest.cpp.in` in `Editor/Content/ScriptTemplates/`, its `EditorText` entry, and its row in `Scripts/ScriptTemplate.cpp`. Extend the existing script template tests to cover it.
+- [x] D4. Extend `AutomatedRunTests` with a project that has a passing, a failing, a never finishing and a throwing test: four results with the right outcomes, exit code 1. Also check: `--test-name` runs one; an unknown name gives 1; a project without tests gives 1; a memory fault marks the remaining tests `NotRun` and gives 3; the second test sees a freshly loaded Level.
+- [x] D5. Add one game test to each sample: `ArenaWalkTest` (holding W moves the player) and `HeroLandsTest`. Make `PlatformerHero::IsOnGround` public for it. Run them with `--test` in `SampleProjectTests` after the sample is compiled.
 
 ### E. The editor
-- [ ] E1. Add `--compile`, `--results` and `--input` to `EditorCommandLine.h`. Give `EditorApplication` a `RunReport` and remove `m_exitCode`, `FailedExitCode` and `ReportFailure()`. An invalid command line still returns 1.
-- [ ] E2. Change `StartupActions` as described in 2.2. Use fixed frames in automated runs, and hide the window for `--compile` and `--build`.
-- [ ] E3. Apply the input script in `EditorPlaySession::Tick`, counting frames from the start of play, and set the play window's input source.
-- [ ] E4. Add the missing errors listed at the end of 2.2, in `EditorText`.
-- [ ] E5. Extend `AutomatedRunTests`: `--play --frames` with a broken script gives 1 and never logs "PlayMode started"; a missing project gives 1; an unknown `--select` gives 1; an exception while playing gives 1; `--compile` gives 0 for good scripts, and 1 with file and line for bad ones; `--build` keeps its results. Keep `PortableEngineTests` passing unchanged.
+- [x] E1. Add `--compile`, `--results` and `--input` to `EditorCommandLine.h`. Give `EditorApplication` a `RunReport` and remove `m_exitCode`, `FailedExitCode` and `ReportFailure()`. An invalid command line still returns 1.
+- [x] E2. Change `StartupActions` as described in 2.2. Use fixed frames in automated runs, and hide the window for `--compile` and `--build`.
+- [x] E3. Apply the input script in `EditorPlaySession::Tick`, counting frames from the start of play, and set the play window's input source.
+- [x] E4. Add the missing errors listed at the end of 2.2, in `EditorText`.
+- [x] E5. Extend `AutomatedRunTests`: `--play --frames` with a broken script gives 1 and never logs "PlayMode started"; a missing project gives 1; an unknown `--select` gives 1; an exception while playing gives 1; `--compile` gives 0 for good scripts, and 1 with file and line for bad ones; `--build` keeps its results. Keep `PortableEngineTests` passing unchanged.
 
 ### F. Documentation
-- [ ] F1. Add "Automated runs" to `README.md`: the four commands from Part 1, the exit codes and a short game test.
-- [ ] F2. Update the automation flags, the repository layout where it changed, and the workflow rules in `CLAUDE.md`, and add `RunReport`, `InputScript`, `GameSources` and `GameTest` to its tables.
+- [x] F1. Add "Automated runs" to `README.md`: the four commands from Part 1, the exit codes and a short game test.
+- [x] F2. Update the automation flags, the repository layout where it changed, and the workflow rules in `CLAUDE.md`, and add `RunReport`, `InputScript`, `GameSources` and `GameTest` to its tables.
 
 ### Z. Wrap-up
-- [ ] Z1. Build and run `./build/bin/DeimosTests`. Everything passes, with only the two known skips.
-- [ ] Z2. Manual check on a copy of each sample: run the four commands from Part 1, break a script and run them again, and read each JSON file. Look at the screenshot from the `--input` run.
-- [ ] Z3. Say in the pull request that Windows was not built or run. The new code has no platform branches except what `Window` already has.
+- [x] Z1. Build and run `./build/bin/DeimosTests`. Everything passes, with only the two known skips.
+- [x] Z2. Manual check on a copy of each sample: run the four commands from Part 1, break a script and run them again, and read each JSON file. Look at the screenshot from the `--input` run.
+- [x] Z3. Say in the pull request that Windows was not built or run. The new code has no platform branches except what `Window` already has.
