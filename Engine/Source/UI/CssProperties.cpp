@@ -9,7 +9,7 @@
 #include <iterator>
 #include <span>
 
-namespace BrightBox3D::UI
+namespace DeimosForge::UI
 {
     namespace
     {

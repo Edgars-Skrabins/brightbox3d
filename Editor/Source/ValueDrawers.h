@@ -1,16 +1,16 @@
 #pragma once
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     class Level;
 }
 
-namespace BrightBox3D::Reflection
+namespace DeimosForge::Reflection
 {
     struct ValueDescriptor;
 }
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     enum class FieldAccess
     {
@@ -19,7 +19,7 @@ namespace BrightBox3D::Editor
     };
 }
 
-namespace BrightBox3D::Editor::ValueDrawers
+namespace DeimosForge::Editor::ValueDrawers
 {
     bool Draw(const char* label, const Reflection::ValueDescriptor& descriptor, void* value, FieldAccess access, const Level::Level* level);
 }

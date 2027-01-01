@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-using namespace BrightBox3D::Serialization;
+using namespace DeimosForge::Serialization;
 
 TEST(BinaryStreamTests, HugeLengthsAreRefused)
 {

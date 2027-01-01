@@ -7,9 +7,9 @@
 #include <string>
 #include <vector>
 
-namespace BrightBox3D::Runtime
+namespace DeimosForge::Runtime
 {
-    BrightEnum()
+    DeimosEnum()
     enum class ProjectKind
     {
         Game3D,

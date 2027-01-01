@@ -6,7 +6,7 @@
 
 #import <Metal/Metal.h>
 
-namespace BrightBox3D::RHI
+namespace DeimosForge::RHI
 {
     class MetalCommandList : public CommandList
     {

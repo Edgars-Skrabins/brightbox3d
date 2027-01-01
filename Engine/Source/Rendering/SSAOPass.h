@@ -3,7 +3,7 @@
 #include "Rendering/RenderConstants.h"
 #include "Rendering/RenderPass.h"
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     class SSAOPass final : public RenderPass
     {

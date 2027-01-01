@@ -4,7 +4,7 @@
 
 #include <filesystem>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class HotReload;
     class ProjectService;

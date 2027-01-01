@@ -2,7 +2,7 @@
 
 #include "Core/Result.h"
 
-namespace BrightBox3D::Runtime
+namespace DeimosForge::Runtime
 {
     class Project;
 

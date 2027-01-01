@@ -4,7 +4,7 @@
 
 #import <Cocoa/Cocoa.h>
 
-namespace BrightBox3D::RHI
+namespace DeimosForge::RHI
 {
     namespace
     {

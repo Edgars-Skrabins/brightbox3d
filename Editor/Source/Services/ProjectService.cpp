@@ -6,7 +6,7 @@
 #include "Reflection/GameErrors.h"
 #include "Runtime/ProjectUpgrade.h"
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     Core::Result<void> ProjectService::OpenProject(const std::filesystem::path& directory)
     {

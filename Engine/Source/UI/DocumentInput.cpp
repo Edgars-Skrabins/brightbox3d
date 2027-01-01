@@ -9,7 +9,7 @@
 
 #include <algorithm>
 
-namespace BrightBox3D::UI
+namespace DeimosForge::UI
 {
     namespace
     {

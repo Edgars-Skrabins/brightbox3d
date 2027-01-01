@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class EditorContext;
 

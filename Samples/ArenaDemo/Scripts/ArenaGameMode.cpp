@@ -10,7 +10,7 @@ ArenaGameMode::ArenaGameMode()
 
 void ArenaGameMode::OnGameStart()
 {
-    BrightBox3D::Debug::Log("Arena started");
+    DeimosForge::Debug::Log("Arena started");
 }
 
 void ArenaGameMode::OnGameUpdate(float deltaTime)
@@ -20,7 +20,7 @@ void ArenaGameMode::OnGameUpdate(float deltaTime)
     {
         m_restartRequested = false;
         m_timeRemaining = m_roundLength;
-        if (auto* state = BrightBox3D::Reflection::Cast<ArenaGameState>(GetGameState()))
+        if (auto* state = DeimosForge::Reflection::Cast<ArenaGameState>(GetGameState()))
         {
             state->ResetScore();
         }

@@ -11,7 +11,7 @@
 
 #include <algorithm>
 
-namespace BrightBox3D::Physics
+namespace DeimosForge::Physics
 {
     namespace
     {

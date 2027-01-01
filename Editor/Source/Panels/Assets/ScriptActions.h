@@ -5,13 +5,13 @@
 
 #include <string>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class EditorApplication;
     struct ScriptEntry;
 }
 
-namespace BrightBox3D::Editor::ScriptActions
+namespace DeimosForge::Editor::ScriptActions
 {
     AssetsTarget TargetForScript(const ScriptEntry& script);
     AssetsTarget TargetForFolder(const std::string& folder);

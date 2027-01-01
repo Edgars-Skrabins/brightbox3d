@@ -2,11 +2,11 @@
 
 #include "Framework/PlayableLevelObject.h"
 
-BrightClass()
-class @CLASS@ : public BrightBox3D::Framework::PlayableLevelObject
+DeimosClass()
+class @CLASS@ : public DeimosForge::Framework::PlayableLevelObject
 {
-    BrightBody()
+    DeimosBody()
 public:
-    void OnPossessed(BrightBox3D::Framework::PlayerController& controller) override;
+    void OnPossessed(DeimosForge::Framework::PlayerController& controller) override;
     void OnGameUpdate(float deltaTime) override;
 };

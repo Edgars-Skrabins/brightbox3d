@@ -5,7 +5,7 @@
 
 #include <algorithm>
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     void SpriteAnimator::OnGameStart()
     {

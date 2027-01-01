@@ -2,7 +2,7 @@
 
 #include "Math/MathUtils.h"
 
-namespace BrightBox3D::Math
+namespace DeimosForge::Math
 {
     struct Vector2
     {

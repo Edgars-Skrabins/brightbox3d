@@ -2,17 +2,17 @@
 
 #include "Framework/LevelGameplaySettings.h"
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     class Level;
 }
 
-namespace BrightBox3D::Reflection
+namespace DeimosForge::Reflection
 {
     class EngineObject;
 }
 
-namespace BrightBox3D::Framework
+namespace DeimosForge::Framework
 {
     class GameModeBase;
 

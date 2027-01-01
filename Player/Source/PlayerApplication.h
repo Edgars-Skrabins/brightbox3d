@@ -12,7 +12,7 @@
 #include <memory>
 #include <string>
 
-namespace BrightBox3D::Player
+namespace DeimosForge::Player
 {
     class PlayerApplication
     {

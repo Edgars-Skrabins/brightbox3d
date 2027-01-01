@@ -19,7 +19,7 @@
 #include <string_view>
 #include <thread>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     namespace
     {

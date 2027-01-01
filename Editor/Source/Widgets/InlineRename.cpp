@@ -3,7 +3,7 @@
 #include <imgui.h>
 #include <misc/cpp/imgui_stdlib.h>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     void InlineRename::Begin(const Core::Guid& target, const std::string& text)
     {

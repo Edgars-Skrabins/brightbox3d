@@ -9,7 +9,7 @@
 
 #include <cstring>
 
-namespace BrightBox3D::Assets
+namespace DeimosForge::Assets
 {
     namespace
     {

@@ -5,9 +5,9 @@
 #include <cstdint>
 #include <vector>
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
-    BrightEnum()
+    DeimosEnum()
     enum class TextureFilterMode
     {
         Point,
@@ -16,7 +16,7 @@ namespace BrightBox3D::Rendering
         Anisotropic
     };
 
-    BrightEnum()
+    DeimosEnum()
     enum class TextureWrapMode
     {
         Repeat,
@@ -38,10 +38,10 @@ namespace BrightBox3D::Rendering
         std::vector<uint8_t> pixels;
     };
 
-    BrightClass()
+    DeimosClass()
     class TextureAsset : public Assets::Asset
     {
-        BrightBody()
+        DeimosBody()
     public:
         static constexpr Assets::AssetType Type = Assets::AssetType::Texture;
 

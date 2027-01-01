@@ -6,7 +6,7 @@
 #include "Reflection/TypeInfo.h"
 #include "Serialization/ObjectSerializer.h"
 
-namespace BrightBox3D::Assets
+namespace DeimosForge::Assets
 {
     std::filesystem::path AssetDatabase::MetaPathFor(const std::filesystem::path& absolutePath) const
     {

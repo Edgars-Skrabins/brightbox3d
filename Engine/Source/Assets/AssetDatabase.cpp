@@ -7,7 +7,7 @@
 
 #include <algorithm>
 
-namespace BrightBox3D::Assets
+namespace DeimosForge::Assets
 {
     bool AssetDatabase::IsIgnoredPath(const std::filesystem::path& path)
     {

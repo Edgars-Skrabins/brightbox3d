@@ -2,7 +2,7 @@
 
 #include "Reflection/Metadata.h"
 
-namespace BrightBox3D::Reflection::Categories
+namespace DeimosForge::Reflection::Categories
 {
     inline constexpr Category AmbientOcclusion{ "Ambient Occlusion" };
     inline constexpr Category AntiAliasing{ "Anti-Aliasing" };

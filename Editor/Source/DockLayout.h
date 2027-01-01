@@ -2,7 +2,7 @@
 
 #include <imgui.h>
 
-namespace BrightBox3D::Editor::DockLayout
+namespace DeimosForge::Editor::DockLayout
 {
     void ApplyDefault(ImGuiID dockspace, const ImVec2& size);
 }

@@ -5,7 +5,7 @@
 #include <functional>
 #include <string>
 
-namespace BrightBox3D::Core
+namespace DeimosForge::Core
 {
     struct Guid
     {
@@ -25,9 +25,9 @@ namespace BrightBox3D::Core
 }
 
 template <>
-struct std::hash<BrightBox3D::Core::Guid>
+struct std::hash<DeimosForge::Core::Guid>
 {
-    size_t operator()(const BrightBox3D::Core::Guid& guid) const noexcept
+    size_t operator()(const DeimosForge::Core::Guid& guid) const noexcept
     {
         return static_cast<size_t>(guid.high ^ (guid.low * 0x9E3779B97F4A7C15ull));
     }

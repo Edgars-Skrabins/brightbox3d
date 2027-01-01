@@ -3,13 +3,13 @@
 
 #include <gtest/gtest.h>
 
-using BrightBox3D::Core::Version;
+using DeimosForge::Core::Version;
 
 TEST(VersionTests, ReadsThreeNumbersAndIgnoresSuffixes)
 {
     EXPECT_EQ(Version::Parse("1.20.3"), (Version{ 1, 20, 3 }));
     EXPECT_EQ(Version::Parse("0.3.0-beta.1"), (Version{ 0, 3, 0 }));
-    EXPECT_EQ(Version::Engine().ToString(), BrightBox3D::Core::EngineVersion);
+    EXPECT_EQ(Version::Engine().ToString(), DeimosForge::Core::EngineVersion);
 }
 
 TEST(VersionTests, RejectsAnythingElse)

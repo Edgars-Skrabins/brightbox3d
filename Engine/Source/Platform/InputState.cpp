@@ -1,6 +1,6 @@
 #include "Platform/InputState.h"
 
-namespace BrightBox3D::Platform
+namespace DeimosForge::Platform
 {
     namespace
     {

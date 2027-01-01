@@ -20,9 +20,9 @@
 
 #include <array>
 
-using namespace BrightBox3D;
-using namespace BrightBox3D::Rendering;
-using BrightBox3D::Level::LevelObject;
+using namespace DeimosForge;
+using namespace DeimosForge::Rendering;
+using DeimosForge::Level::LevelObject;
 
 namespace
 {

@@ -2,7 +2,7 @@
 
 #include "Framework/PlayerController.h"
 
-void @CLASS@::OnPossessed(BrightBox3D::Framework::PlayerController& controller)
+void @CLASS@::OnPossessed(DeimosForge::Framework::PlayerController& controller)
 {
 }
 

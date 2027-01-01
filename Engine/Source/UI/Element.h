@@ -13,7 +13,7 @@
 
 struct YGNode;
 
-namespace BrightBox3D::UI
+namespace DeimosForge::UI
 {
     class WidgetController;
 

@@ -11,7 +11,7 @@
 #include <cstring>
 #include <utility>
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     namespace
     {
@@ -24,7 +24,7 @@ namespace BrightBox3D::Rendering
         constexpr float LocalShadowSlopeBias = 2.0f;
         constexpr float LocalShadowFadeBand = 0.1f;
         constexpr float VerticalLightThreshold = 0.99f;
-        constexpr float FilterRadius = static_cast<float>(BRIGHT_LOCAL_SHADOW_FILTER_RADIUS);
+        constexpr float FilterRadius = static_cast<float>(DEIMOS_LOCAL_SHADOW_FILTER_RADIUS);
         constexpr RHI::Format AtlasFormat = RHI::Format::Depth32Float;
 
         constexpr Math::Vector3 FaceDirections[PointLightFaceCount] = {
@@ -167,7 +167,7 @@ namespace BrightBox3D::Rendering
         viewConstants.viewProjection = view.viewProjection;
         viewConstants.unjitteredViewProjection = view.viewProjection;
         viewConstants.previousViewProjection = view.viewProjection;
-        commands.SetConstants(BRIGHT_SLOT_VIEW_CONSTANTS, viewConstants);
+        commands.SetConstants(DEIMOS_SLOT_VIEW_CONSTANTS, viewConstants);
         DrawItems(commands, view.casters, MeshPipelines::Uniform(pipeline));
     }
 

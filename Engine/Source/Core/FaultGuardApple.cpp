@@ -12,7 +12,7 @@
 #include <exception>
 #include <vector>
 
-namespace BrightBox3D::Core::FaultGuardPlatform
+namespace DeimosForge::Core::FaultGuardPlatform
 {
     namespace
     {
@@ -204,6 +204,6 @@ namespace BrightBox3D::Core::FaultGuardPlatform
 
 extern "C" [[noreturn]] void __cxa_pure_virtual()
 {
-    BrightBox3D::Core::FaultGuard::Raise(BrightBox3D::Core::FaultKind::PureVirtualCall);
+    DeimosForge::Core::FaultGuard::Raise(DeimosForge::Core::FaultKind::PureVirtualCall);
     std::abort();
 }

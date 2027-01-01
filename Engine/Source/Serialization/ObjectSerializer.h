@@ -7,7 +7,7 @@
 #include <memory>
 #include <string>
 
-namespace BrightBox3D::Serialization
+namespace DeimosForge::Serialization
 {
     void WriteValue(const Reflection::ValueDescriptor& descriptor, const void* value, JsonValue& out, JsonAllocator& allocator);
     bool ReadValue(const Reflection::ValueDescriptor& descriptor, void* value, const JsonValue& in);

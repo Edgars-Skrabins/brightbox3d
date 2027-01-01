@@ -7,17 +7,17 @@
 #include <unordered_map>
 #include <vector>
 
-namespace BrightBox3D::Physics
+namespace DeimosForge::Physics
 {
     struct CollisionInfo;
 }
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     class Level;
 }
 
-namespace BrightBox3D::Reflection
+namespace DeimosForge::Reflection
 {
     struct EngineObjectState
     {
@@ -143,7 +143,7 @@ namespace BrightBox3D::Reflection
         virtual Level::Level* GetLevel() const { return m_level; }
 
     private:
-        friend class BrightBox3D::Level::Level;
+        friend class DeimosForge::Level::Level;
         friend class GameCall;
 
         EngineObjectState m_engineState;

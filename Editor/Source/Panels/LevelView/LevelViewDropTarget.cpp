@@ -11,7 +11,7 @@
 
 #include <imgui.h>
 
-namespace BrightBox3D::Editor::LevelViewDropTarget
+namespace DeimosForge::Editor::LevelViewDropTarget
 {
     namespace
     {

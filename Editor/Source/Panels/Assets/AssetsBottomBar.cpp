@@ -9,7 +9,7 @@
 
 #include <algorithm>
 
-namespace BrightBox3D::Editor::AssetsBottomBar
+namespace DeimosForge::Editor::AssetsBottomBar
 {
     namespace
     {

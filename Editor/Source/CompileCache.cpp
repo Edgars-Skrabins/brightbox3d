@@ -9,7 +9,7 @@
 #include <optional>
 #include <string>
 
-namespace BrightBox3D::Editor::CompileCache
+namespace DeimosForge::Editor::CompileCache
 {
     namespace
     {

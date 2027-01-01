@@ -3,7 +3,7 @@
 #include "EditorContext.h"
 #include "EditorText.h"
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     bool GizmoEdit::IsEditing(const Level::LevelObject* object) const
     {

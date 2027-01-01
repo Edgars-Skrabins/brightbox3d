@@ -4,13 +4,13 @@
 #include <functional>
 #include <string>
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     class LevelObject;
     class LevelObjectComponent;
 }
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class EditorApplication;
     struct PropertyDrawOptions;

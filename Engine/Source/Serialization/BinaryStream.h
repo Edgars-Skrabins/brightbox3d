@@ -6,7 +6,7 @@
 #include <type_traits>
 #include <vector>
 
-namespace BrightBox3D::Serialization
+namespace DeimosForge::Serialization
 {
     class BinaryWriter
     {

@@ -8,7 +8,7 @@
 #include <functional>
 #include <optional>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class EditorApplication;
 

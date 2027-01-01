@@ -4,7 +4,7 @@
 
 #include <algorithm>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     void SelectionService::SetSelection(std::vector<Core::Guid> selection)
     {

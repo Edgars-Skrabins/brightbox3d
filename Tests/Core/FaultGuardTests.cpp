@@ -3,7 +3,7 @@
 
 #include <gtest/gtest.h>
 
-using namespace BrightBox3D;
+using namespace DeimosForge;
 using Core::FaultKind;
 using Tests::FailureKind;
 

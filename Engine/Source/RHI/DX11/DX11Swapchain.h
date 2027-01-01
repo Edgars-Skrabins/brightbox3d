@@ -9,12 +9,12 @@
 
 #include <memory>
 
-namespace BrightBox3D::Platform
+namespace DeimosForge::Platform
 {
     class Window;
 }
 
-namespace BrightBox3D::RHI
+namespace DeimosForge::RHI
 {
     class DX11Swapchain : public Swapchain
     {

@@ -5,12 +5,12 @@
 
 #include <filesystem>
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     class Level;
 }
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class EditorContext;
 

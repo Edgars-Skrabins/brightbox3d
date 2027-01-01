@@ -10,7 +10,7 @@
 #include <algorithm>
 #include <set>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     CreateMenuRegistry& CreateMenuRegistry::Get()
     {

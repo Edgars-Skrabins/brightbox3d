@@ -4,12 +4,12 @@
 
 #include <string>
 
-namespace BrightBox3D::Assets
+namespace DeimosForge::Assets
 {
-    BrightClass()
+    DeimosClass()
     class TextAsset : public Asset
     {
-        BrightBody()
+        DeimosBody()
     public:
         const std::string& GetText() const { return m_text; }
         void SetText(std::string text) { m_text = std::move(text); }

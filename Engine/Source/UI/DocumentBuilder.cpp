@@ -12,7 +12,7 @@
 
 #include <pugixml.hpp>
 
-namespace BrightBox3D::UI
+namespace DeimosForge::UI
 {
     namespace
     {

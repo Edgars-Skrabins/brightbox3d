@@ -7,17 +7,17 @@
 
 #include <string>
 
-namespace BrightBox3D::Assets
+namespace DeimosForge::Assets
 {
     struct AssetRecord;
 }
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class EditorApplication;
 }
 
-namespace BrightBox3D::Editor::AssetActions
+namespace DeimosForge::Editor::AssetActions
 {
     void Open(EditorApplication& application, AssetsPanelState& state, const Core::Guid& guid);
     bool IsEditable(const AssetsTarget& target);

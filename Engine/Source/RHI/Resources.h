@@ -2,7 +2,7 @@
 
 #include "RHI/Types.h"
 
-namespace BrightBox3D::RHI
+namespace DeimosForge::RHI
 {
     class Resource
     {

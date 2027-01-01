@@ -11,7 +11,7 @@
 #include "Core/Utf8.h"
 #include "UI/UIAssets.h"
 
-namespace BrightBox3D::UI
+namespace DeimosForge::UI
 {
     namespace
     {

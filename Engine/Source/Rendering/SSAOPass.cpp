@@ -10,7 +10,7 @@
 #include <cstring>
 #include <random>
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     namespace
     {
@@ -57,18 +57,18 @@ namespace BrightBox3D::Rendering
         std::memcpy(ssao.kernel, m_kernel, sizeof(m_kernel));
         FullscreenPass(commands, targets.ao.get(), GetFullscreenPipeline(ShaderProgram::SSAO, AmbientOcclusionFormat), "SSAO", RHI::LoadAction::DontCare, [&](RHI::CommandList&)
         {
-            commands.SetConstants(BRIGHT_SLOT_VIEW_CONSTANTS, viewConstants);
-            commands.SetConstants(BRIGHT_SLOT_PASS_CONSTANTS, ssao);
-            commands.SetTexture(BRIGHT_SLOT_SSAO_DEPTH, targets.depthCopy.get());
-            commands.SetTexture(BRIGHT_SLOT_SSAO_NORMAL, targets.normal.get());
-            commands.SetSampler(BRIGHT_SLOT_SSAO_SAMPLER, m_resources.GetPointClampSampler());
+            commands.SetConstants(DEIMOS_SLOT_VIEW_CONSTANTS, viewConstants);
+            commands.SetConstants(DEIMOS_SLOT_PASS_CONSTANTS, ssao);
+            commands.SetTexture(DEIMOS_SLOT_SSAO_DEPTH, targets.depthCopy.get());
+            commands.SetTexture(DEIMOS_SLOT_SSAO_NORMAL, targets.normal.get());
+            commands.SetSampler(DEIMOS_SLOT_SSAO_SAMPLER, m_resources.GetPointClampSampler());
         });
         FullscreenPass(commands, targets.aoBlur.get(), GetFullscreenPipeline(ShaderProgram::SSAOBlur, AmbientOcclusionFormat), "SSAOBlur", RHI::LoadAction::DontCare, [&](RHI::CommandList&)
         {
-            commands.SetConstants(BRIGHT_SLOT_VIEW_CONSTANTS, viewConstants);
-            commands.SetConstants(BRIGHT_SLOT_PASS_CONSTANTS, ssao);
-            commands.SetTexture(BRIGHT_SLOT_SSAO_DEPTH, targets.depthCopy.get());
-            commands.SetTexture(BRIGHT_SLOT_SSAO_OCCLUSION, targets.ao.get());
+            commands.SetConstants(DEIMOS_SLOT_VIEW_CONSTANTS, viewConstants);
+            commands.SetConstants(DEIMOS_SLOT_PASS_CONSTANTS, ssao);
+            commands.SetTexture(DEIMOS_SLOT_SSAO_DEPTH, targets.depthCopy.get());
+            commands.SetTexture(DEIMOS_SLOT_SSAO_OCCLUSION, targets.ao.get());
         });
         frame.ambientOcclusion = targets.aoBlur.get();
     }

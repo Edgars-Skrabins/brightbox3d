@@ -16,7 +16,7 @@
 #include <mutex>
 #endif
 
-namespace BrightBox3D::RHI
+namespace DeimosForge::RHI
 {
     namespace
     {

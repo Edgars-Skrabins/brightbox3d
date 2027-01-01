@@ -11,7 +11,7 @@
 
 struct GLFWwindow;
 
-namespace BrightBox3D::Platform
+namespace DeimosForge::Platform
 {
     struct WindowDesc
     {

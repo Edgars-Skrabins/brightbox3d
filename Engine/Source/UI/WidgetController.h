@@ -5,21 +5,21 @@
 
 #include <string>
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     class Level;
     class LevelObject;
 }
 
-namespace BrightBox3D::UI
+namespace DeimosForge::UI
 {
     class Document;
     class Element;
 
-    BrightClass(.abstract = true)
+    DeimosClass(.abstract = true)
     class WidgetController : public Reflection::EngineObject
     {
-        BrightBody()
+        DeimosBody()
     public:
         virtual void OnCreated() {}
         virtual void OnUpdate(float deltaTime) {}

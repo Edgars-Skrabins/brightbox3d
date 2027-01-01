@@ -9,7 +9,7 @@
 
 #include <cstring>
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     namespace
     {
@@ -124,12 +124,12 @@ namespace BrightBox3D::Rendering
                 commands.SetIndexBuffer(item->mesh->indexBuffer.get(), RHI::IndexFormat::UInt32);
                 boundMesh = item->mesh;
             }
-            commands.SetConstants(BRIGHT_SLOT_OBJECT_CONSTANTS, MakeObjectConstants(*item));
-            commands.SetConstants(BRIGHT_SLOT_MATERIAL_CONSTANTS, MakeMaterialConstants(item->material));
+            commands.SetConstants(DEIMOS_SLOT_OBJECT_CONSTANTS, MakeObjectConstants(*item));
+            commands.SetConstants(DEIMOS_SLOT_MATERIAL_CONSTANTS, MakeMaterialConstants(item->material));
             for (uint32_t slot = 0; slot < MaterialTextureCount; ++slot)
             {
-                commands.SetTexture(BRIGHT_SLOT_BASE_COLOR_MAP + slot, item->material.textures[slot]);
-                commands.SetSampler(BRIGHT_SLOT_BASE_COLOR_SAMPLER + slot, item->material.samplers[slot]);
+                commands.SetTexture(DEIMOS_SLOT_BASE_COLOR_MAP + slot, item->material.textures[slot]);
+                commands.SetSampler(DEIMOS_SLOT_BASE_COLOR_SAMPLER + slot, item->material.samplers[slot]);
             }
             const Geometry::SubMesh& subMesh = item->mesh->subMeshes[item->subMesh];
             commands.DrawIndexed(subMesh.indexCount, 1, subMesh.indexOffset, 0, 0);

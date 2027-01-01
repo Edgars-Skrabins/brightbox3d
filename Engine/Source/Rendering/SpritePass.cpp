@@ -7,7 +7,7 @@
 
 #include <cstddef>
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     namespace
     {
@@ -63,10 +63,10 @@ namespace BrightBox3D::Rendering
         constants.world = item.chunk ? item.world : Math::Matrix4();
         StoreColor(constants.color, item.color, item.color.a);
         Store(constants.params, material.isLit ? 1.0f : 0.0f, material.normalMap ? 1.0f : 0.0f, 0.0f, 0.0f);
-        commands.SetConstants(BRIGHT_SLOT_OBJECT_CONSTANTS, constants);
-        commands.SetTexture(BRIGHT_SLOT_BASE_COLOR_MAP, material.texture);
-        commands.SetTexture(BRIGHT_SLOT_NORMAL_MAP, material.normalMap ? material.normalMap : m_resources.GetFlatNormalTexture());
-        commands.SetSampler(BRIGHT_SLOT_BASE_COLOR_SAMPLER, material.sampler);
+        commands.SetConstants(DEIMOS_SLOT_OBJECT_CONSTANTS, constants);
+        commands.SetTexture(DEIMOS_SLOT_BASE_COLOR_MAP, material.texture);
+        commands.SetTexture(DEIMOS_SLOT_NORMAL_MAP, material.normalMap ? material.normalMap : m_resources.GetFlatNormalTexture());
+        commands.SetSampler(DEIMOS_SLOT_BASE_COLOR_SAMPLER, material.sampler);
     }
 
     void SpritePass::DrawSprites(RHI::CommandList& commands, uint32_t count)

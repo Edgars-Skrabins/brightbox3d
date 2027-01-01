@@ -4,12 +4,12 @@
 
 #include <string>
 
-namespace BrightBox3D::Assets
+namespace DeimosForge::Assets
 {
     struct AssetRecord;
 }
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class EditorApplication;
 
@@ -17,7 +17,7 @@ namespace BrightBox3D::Editor
     bool FoldersFirst(const Assets::AssetRecord& a, const Assets::AssetRecord& b);
 }
 
-namespace BrightBox3D::Editor::AssetsFolderTree
+namespace DeimosForge::Editor::AssetsFolderTree
 {
     void Draw(EditorApplication& application, AssetsPanelState& state);
 }

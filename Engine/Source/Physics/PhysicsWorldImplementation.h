@@ -21,7 +21,7 @@
 #include <utility>
 #include <vector>
 
-namespace BrightBox3D::Physics
+namespace DeimosForge::Physics
 {
     using ContactPoint = std::pair<uint32_t, uint32_t>;
     using TouchKey = std::tuple<Core::Guid, Core::Guid, bool>;

@@ -6,9 +6,9 @@
 
 #include <cstdint>
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
-    BrightEnum()
+    DeimosEnum()
     enum class LightType
     {
         Directional,
@@ -16,7 +16,7 @@ namespace BrightBox3D::Rendering
         Spot
     };
 
-    BrightEnum()
+    DeimosEnum()
     enum class ShadowResolution
     {
         Low,
@@ -26,10 +26,10 @@ namespace BrightBox3D::Rendering
 
     uint32_t ShadowResolutionSize(ShadowResolution resolution);
 
-    BrightClass(.category = Categories::Rendering, .icon = Icon::Lightbulb)
+    DeimosClass(.category = Categories::Rendering, .icon = Icon::Lightbulb)
     class Light : public Level::LevelObjectComponent
     {
-        BrightBody()
+        DeimosBody()
     public:
         bool IsPropertyVisible(const Reflection::PropertyInfo& property) const override;
 
@@ -58,34 +58,34 @@ namespace BrightBox3D::Rendering
         void SetShadowNormalBias(float normalBias) { m_shadowNormalBias = normalBias; }
 
     private:
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Light)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Light)
         LightType m_type = LightType::Point;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Light)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Light)
         Math::Color m_color = Math::Color::White();
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Light)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Light)
         float m_intensity = 1.0f;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Light)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Light)
         float m_range = 10.0f;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Spot)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Spot)
         float m_innerAngle = 25.0f;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Spot)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Spot)
         float m_outerAngle = 35.0f;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Shadows)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Shadows)
         bool m_castShadows = true;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Shadows)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Shadows)
         ShadowResolution m_shadowResolution = ShadowResolution::Medium;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Shadows)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Shadows)
         float m_shadowBias = 0.0005f;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Shadows)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Shadows)
         float m_shadowNormalBias = 1.5f;
     };
 }

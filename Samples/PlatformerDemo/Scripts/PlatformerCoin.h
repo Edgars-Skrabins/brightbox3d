@@ -3,10 +3,10 @@
 #include "Level/LevelObjectComponent.h"
 #include "PlatformerCategories.h"
 
-BrightClass(.category = Platformer)
-class PlatformerCoin : public BrightBox3D::Level::LevelObjectComponent
+DeimosClass(.category = Platformer)
+class PlatformerCoin : public DeimosForge::Level::LevelObjectComponent
 {
-    BrightBody()
+    DeimosBody()
 public:
     void OnTriggerEnter(const CollisionInfo& collision) override;
 };

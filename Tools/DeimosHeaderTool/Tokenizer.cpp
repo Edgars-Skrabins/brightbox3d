@@ -3,7 +3,7 @@
 #include <cctype>
 #include <string_view>
 
-namespace BrightBox3D::HeaderTool
+namespace DeimosForge::HeaderTool
 {
     namespace
     {

@@ -4,7 +4,7 @@
 #include <span>
 #include <string_view>
 
-namespace BrightBox3D::UI
+namespace DeimosForge::UI
 {
     enum class Display
     {

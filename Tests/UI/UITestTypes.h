@@ -6,48 +6,48 @@
 #include <cstdint>
 #include <string>
 
-namespace BrightBox3D::Tests
+namespace DeimosForge::Tests
 {
-    BrightClass()
+    DeimosClass()
     class UITestPlayer : public Level::LevelObject
     {
-        BrightBody()
+        DeimosBody()
     public:
-        BrightUIProperty(.access = UIAccess::Read)
+        DeimosUIProperty(.access = UIAccess::Read)
         int m_health = 75;
 
-        BrightUIProperty(.access = UIAccess::Read)
+        DeimosUIProperty(.access = UIAccess::Read)
         float m_maxHealth = 100.0f;
 
-        BrightUIProperty(.access = UIAccess::Write)
+        DeimosUIProperty(.access = UIAccess::Write)
         float m_volume = 0.25f;
 
-        BrightUIProperty(.access = UIAccess::Write)
+        DeimosUIProperty(.access = UIAccess::Write)
         bool m_leaveRequested = false;
 
-        BrightUIProperty(.access = UIAccess::Write)
-        std::string m_playerName = "Bright";
+        DeimosUIProperty(.access = UIAccess::Write)
+        std::string m_playerName = "Deimos";
 
-        BrightUIProperty(.access = UIAccess::Write)
+        DeimosUIProperty(.access = UIAccess::Write)
         int m_score = 0;
 
-        BrightUIProperty(.access = UIAccess::Write)
+        DeimosUIProperty(.access = UIAccess::Write)
         uint32_t m_coins = 0;
 
-        BrightUIProperty(.access = UIAccess::Write)
+        DeimosUIProperty(.access = UIAccess::Write)
         int64_t m_accountId = 0;
 
-        BrightUIProperty(.access = UIAccess::Write)
+        DeimosUIProperty(.access = UIAccess::Write)
         double m_distance = 0.0;
 
-        BrightProperty(.edit = Edit::Anywhere)
+        DeimosProperty(.edit = Edit::Anywhere)
         int m_notUI = 1;
     };
 
-    BrightClass()
+    DeimosClass()
     class CountingController : public UI::WidgetController
     {
-        BrightBody()
+        DeimosBody()
     public:
         void OnCreated() override { ++s_created; }
         void OnDestroyed() override { ++s_destroyed; }

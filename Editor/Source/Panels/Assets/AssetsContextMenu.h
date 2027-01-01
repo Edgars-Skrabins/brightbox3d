@@ -4,12 +4,12 @@
 
 #include <string>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class EditorApplication;
 }
 
-namespace BrightBox3D::Editor::AssetsContextMenu
+namespace DeimosForge::Editor::AssetsContextMenu
 {
     void DrawCreateMenu(EditorApplication& application, const std::string& folder);
     void Draw(EditorApplication& application, AssetsPanelState& state, const AssetsTarget& target);

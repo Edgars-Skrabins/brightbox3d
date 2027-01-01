@@ -4,7 +4,7 @@
 #include "Level/LevelObjectComponent.h"
 #include "Math/Matrix4.h"
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     enum class TransformSpace
     {
@@ -12,10 +12,10 @@ namespace BrightBox3D::Level
         World
     };
 
-    BrightClass()
+    DeimosClass()
     class Transform : public LevelObjectComponent
     {
-        BrightBody()
+        DeimosBody()
     public:
         const Math::Vector3& GetLocalPosition() const { return m_localPosition; }
         const Math::Quaternion& GetLocalRotation() const { return m_localRotation; }
@@ -60,13 +60,13 @@ namespace BrightBox3D::Level
     private:
         const Transform* GetParentTransform() const;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Transform, .displayName = DisplayNames::Position)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Transform, .displayName = DisplayNames::Position)
         Math::Vector3 m_localPosition;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Transform, .displayName = DisplayNames::Rotation)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Transform, .displayName = DisplayNames::Rotation)
         Math::Quaternion m_localRotation;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Transform, .displayName = DisplayNames::Scale)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Transform, .displayName = DisplayNames::Scale)
         Math::Vector3 m_localScale{ 1.0f, 1.0f, 1.0f };
 
         mutable Math::Matrix4 m_worldMatrix;

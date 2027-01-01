@@ -1,6 +1,6 @@
 #include "RHI/Device.h"
 
-namespace BrightBox3D::RHI
+namespace DeimosForge::RHI
 {
 #if defined(__APPLE__)
     std::unique_ptr<Device> CreateMetalDevice();

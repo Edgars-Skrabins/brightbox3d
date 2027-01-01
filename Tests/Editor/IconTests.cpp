@@ -5,7 +5,7 @@
 
 #include <string>
 
-using namespace BrightBox3D;
+using namespace DeimosForge;
 
 namespace
 {
@@ -25,7 +25,7 @@ namespace
 TEST(IconTests, GeneratedGlyphsMatchLucide)
 {
     Serialization::JsonDocument info;
-    ASSERT_TRUE(Serialization::LoadJsonFile(BRIGHT_LUCIDE_INFO, info));
+    ASSERT_TRUE(Serialization::LoadJsonFile(DEIMOS_LUCIDE_INFO, info));
     EXPECT_EQ(DecodeUtf8(Editor::IconGlyph(Core::Icon::Flag)), CodepointFromInfo(info, "flag"));
     EXPECT_EQ(DecodeUtf8(Editor::IconGlyph(Core::Icon::LayoutTemplate)), CodepointFromInfo(info, "layout-template"));
     EXPECT_EQ(DecodeUtf8(Editor::IconGlyph(Core::Icon::X)), CodepointFromInfo(info, "x"));

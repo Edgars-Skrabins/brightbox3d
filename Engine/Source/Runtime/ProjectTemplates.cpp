@@ -4,7 +4,7 @@
 #include "Core/TemplateFile.h"
 #include "Runtime/ProjectLayout.h"
 
-namespace BrightBox3D::Runtime::ProjectTemplates
+namespace DeimosForge::Runtime::ProjectTemplates
 {
     namespace
     {

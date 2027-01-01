@@ -2,7 +2,7 @@
 
 #include "Reflection/TypeRegistry.h"
 
-namespace BrightBox3D::Reflection
+namespace DeimosForge::Reflection
 {
     namespace
     {
@@ -11,7 +11,7 @@ namespace BrightBox3D::Reflection
 
     const TypeInfo& EngineObject::StaticType()
     {
-        static TypeInfo type(EngineObjectTypeName, BRIGHT_MODULE_NAME, nullptr, sizeof(EngineObject), TypeFlagAbstract, nullptr, nullptr);
+        static TypeInfo type(EngineObjectTypeName, DEIMOS_MODULE_NAME, nullptr, sizeof(EngineObject), TypeFlagAbstract, nullptr, nullptr);
         return type;
     }
 

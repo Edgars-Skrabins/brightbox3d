@@ -2,10 +2,10 @@
 
 #include "Framework/GameModeBase.h"
 
-BrightClass()
-class @CLASS@ : public BrightBox3D::Framework::GameModeBase
+DeimosClass()
+class @CLASS@ : public DeimosForge::Framework::GameModeBase
 {
-    BrightBody()
+    DeimosBody()
 public:
     void OnGameStart() override;
 };

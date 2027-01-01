@@ -10,9 +10,9 @@
 #include <string>
 #include <vector>
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
-    BrightEnum()
+    DeimosEnum()
     enum class SpriteSlicing
     {
         Single,
@@ -26,10 +26,10 @@ namespace BrightBox3D::Rendering
         Math::Vector2 size;
     };
 
-    BrightClass()
+    DeimosClass()
     class SpriteSheet : public Assets::Asset
     {
-        BrightBody()
+        DeimosBody()
     public:
         static constexpr Assets::AssetType Type = Assets::AssetType::SpriteSheet;
 
@@ -41,34 +41,34 @@ namespace BrightBox3D::Rendering
         int32_t FindFrame(const std::string& name) const;
         uint64_t GetLayoutHash() const;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Texture)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Texture)
         Assets::AssetReference<TextureAsset> m_texture;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Texture)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Texture)
         Assets::AssetReference<TextureAsset> m_normalMap;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Sprite)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Sprite)
         float m_pixelsPerUnit = 32.0f;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Sprite)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Sprite)
         Math::Vector2 m_pivot{ 0.5f, 0.5f };
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Slicing)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Slicing)
         SpriteSlicing m_slicing = SpriteSlicing::Single;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Slicing)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Slicing)
         Math::Vector2 m_cellSize{ 32.0f, 32.0f };
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Slicing)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Slicing)
         Math::Vector2 m_margin;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Slicing)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Slicing)
         Math::Vector2 m_spacing;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Slicing)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Slicing)
         std::vector<Math::Vector4> m_rectangles;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Slicing)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Slicing)
         std::vector<std::string> m_frameNames;
     };
 }

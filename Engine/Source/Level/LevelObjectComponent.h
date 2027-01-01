@@ -3,7 +3,7 @@
 #include "Core/Guid.h"
 #include "Reflection/EngineObject.h"
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     class Level;
     class LevelObject;
@@ -15,10 +15,10 @@ namespace BrightBox3D::Level
         bool isEnabled = true;
     };
 
-    BrightClass(.abstract = true)
+    DeimosClass(.abstract = true)
     class LevelObjectComponent : public Reflection::EngineObject
     {
-        BrightBody()
+        DeimosBody()
     public:
         LevelObject* GetOwner() const { return m_owner; }
         Transform& GetTransform() const;

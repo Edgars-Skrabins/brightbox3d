@@ -6,7 +6,7 @@
 
 #include <string>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     namespace
     {
@@ -128,8 +128,8 @@ namespace BrightBox3D::Editor
         projection.m[3][0] = (right + left) / (left - right);
         projection.m[3][1] = (top + bottom) / (bottom - top);
         projection.m[3][2] = 0.5f;
-        commands.SetConstants(BRIGHT_SLOT_LOCAL_CONSTANTS, projection);
-        commands.SetSampler(BRIGHT_SLOT_OVERLAY_SAMPLER, m_sampler.get());
+        commands.SetConstants(DEIMOS_SLOT_LOCAL_CONSTANTS, projection);
+        commands.SetSampler(DEIMOS_SLOT_OVERLAY_SAMPLER, m_sampler.get());
 
         ImVec2 clipOffset = drawData->DisplayPos;
         ImVec2 clipScale = drawData->FramebufferScale;
@@ -161,7 +161,7 @@ namespace BrightBox3D::Editor
                 RHI::ScissorRect scissor{ static_cast<int32_t>(clipMin.x), static_cast<int32_t>(clipMin.y), static_cast<int32_t>(clipMax.x - clipMin.x), static_cast<int32_t>(clipMax.y - clipMin.y) };
                 commands.SetScissor(scissor);
                 auto* texture = reinterpret_cast<RHI::Texture*>(command.GetTexID());
-                commands.SetTexture(BRIGHT_SLOT_OVERLAY_TEXTURE, texture);
+                commands.SetTexture(DEIMOS_SLOT_OVERLAY_TEXTURE, texture);
                 commands.DrawIndexed(command.ElemCount, 1, command.IdxOffset, static_cast<int32_t>(command.VtxOffset), 0);
             }
         }

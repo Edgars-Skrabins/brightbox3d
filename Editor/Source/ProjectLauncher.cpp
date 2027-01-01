@@ -13,11 +13,11 @@
 
 #include <algorithm>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     namespace
     {
-        constexpr const char* DefaultProjectsFolder = "BrightBox3DProjects";
+        constexpr const char* DefaultProjectsFolder = "DeimosForgeProjects";
         constexpr float TitleFontScale = 2.0f;
     }
 

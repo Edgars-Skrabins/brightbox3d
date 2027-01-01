@@ -2,6 +2,6 @@
 
 #include "Reflection/Metadata.h"
 
-inline constexpr BrightBox3D::Reflection::Category Animation{ "Animation" };
-inline constexpr BrightBox3D::Reflection::Category Movement{ "Movement" };
-inline constexpr BrightBox3D::Reflection::Category Platformer{ "Platformer" };
+inline constexpr DeimosForge::Reflection::Category Animation{ "Animation" };
+inline constexpr DeimosForge::Reflection::Category Movement{ "Movement" };
+inline constexpr DeimosForge::Reflection::Category Platformer{ "Platformer" };

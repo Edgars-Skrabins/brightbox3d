@@ -6,12 +6,12 @@
 #include <optional>
 #include <string>
 
-namespace BrightBox3D::Assets
+namespace DeimosForge::Assets
 {
     struct AssetRecord;
 }
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     enum class AssetsRoot
     {

@@ -12,7 +12,7 @@
 #include <type_traits>
 #include <vector>
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     class Level;
     class LevelCollection;
@@ -48,10 +48,10 @@ namespace BrightBox3D::Level
         DirectChildren
     };
 
-    BrightClass(.icon = Icon::CircleDashed)
+    DeimosClass(.icon = Icon::CircleDashed)
     class LevelObject : public Reflection::EngineObject
     {
-        BrightBody()
+        DeimosBody()
     public:
         LevelObject();
         ~LevelObject() override;

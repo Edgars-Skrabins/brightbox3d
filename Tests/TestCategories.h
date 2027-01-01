@@ -2,7 +2,7 @@
 
 #include "Reflection/Metadata.h"
 
-namespace BrightBox3D::Tests
+namespace DeimosForge::Tests
 {
     inline constexpr Reflection::Category Base{ "Base" };
     inline constexpr Reflection::Category Movement{ "Movement" };

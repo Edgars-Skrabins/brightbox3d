@@ -12,7 +12,7 @@
 
 #include <algorithm>
 
-namespace BrightBox3D::Editor::AssetsToolbar
+namespace DeimosForge::Editor::AssetsToolbar
 {
     namespace
     {

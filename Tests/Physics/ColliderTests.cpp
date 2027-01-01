@@ -10,9 +10,9 @@
 
 #include <gtest/gtest.h>
 
-using namespace BrightBox3D;
-using namespace BrightBox3D::Physics;
-using BrightBox3D::Level::LevelObject;
+using namespace DeimosForge;
+using namespace DeimosForge::Physics;
+using DeimosForge::Level::LevelObject;
 
 namespace
 {

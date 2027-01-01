@@ -2,7 +2,7 @@
 
 #include "Assets/AssetImporter.h"
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     class TextureImporter : public Assets::AssetImporter
     {

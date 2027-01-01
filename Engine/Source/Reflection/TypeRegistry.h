@@ -8,7 +8,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace BrightBox3D::Reflection
+namespace DeimosForge::Reflection
 {
     enum class AbstractTypes
     {

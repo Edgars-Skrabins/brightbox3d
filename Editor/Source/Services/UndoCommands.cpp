@@ -9,7 +9,7 @@
 #include <iterator>
 #include <unordered_set>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     ObjectLocation LocateObject(EditorContext& context, const Level::LevelObject& object, LocationSnapshot snapshot)
     {

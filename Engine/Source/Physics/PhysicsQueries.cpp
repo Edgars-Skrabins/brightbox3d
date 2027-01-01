@@ -7,7 +7,7 @@
 #include <Jolt/Physics/Collision/CastResult.h>
 #include <Jolt/Physics/Collision/RayCast.h>
 
-namespace BrightBox3D::Physics
+namespace DeimosForge::Physics
 {
     namespace
     {

@@ -7,9 +7,9 @@
 
 void PlatformerCoin::OnTriggerEnter(const CollisionInfo& collision)
 {
-    if (BrightBox3D::Reflection::Cast<PlatformerHero>(collision.other))
+    if (DeimosForge::Reflection::Cast<PlatformerHero>(collision.other))
     {
-        BrightBox3D::Debug::Log("Coin collected");
+        DeimosForge::Debug::Log("Coin collected");
         GetOwner()->Destroy();
     }
 }

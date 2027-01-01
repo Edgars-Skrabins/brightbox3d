@@ -8,7 +8,7 @@
 #include <string>
 #include <string_view>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     enum class EditorWindow
     {

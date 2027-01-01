@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     LevelCollection::LevelCollection(Level& level, std::string name, const Core::Guid& asset) : m_level(level), m_name(std::move(name)), m_asset(asset)
     {

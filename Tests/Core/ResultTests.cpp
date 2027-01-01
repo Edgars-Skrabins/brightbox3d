@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-using namespace BrightBox3D;
+using namespace DeimosForge;
 using Core::EngineText;
 
 namespace

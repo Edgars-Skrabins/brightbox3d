@@ -12,7 +12,7 @@
 
 #include <algorithm>
 
-namespace BrightBox3D::Editor::SelectionOverlay
+namespace DeimosForge::Editor::SelectionOverlay
 {
     namespace
     {

@@ -4,12 +4,12 @@
 
 #include <string>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class EditorApplication;
 }
 
-namespace BrightBox3D::Editor::AssetsDropZone
+namespace DeimosForge::Editor::AssetsDropZone
 {
     void Draw(EditorApplication& application, AssetsPanelState& state, const std::string& folder);
 }

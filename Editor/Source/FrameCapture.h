@@ -5,7 +5,7 @@
 #include <filesystem>
 #include <memory>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class EditorGui;
     class EditorPlaySession;

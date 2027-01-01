@@ -4,7 +4,7 @@
 #include <string_view>
 #include <vector>
 
-namespace BrightBox3D::Core
+namespace DeimosForge::Core
 {
     std::vector<std::string> Split(std::string_view text, char separator);
     std::string Trim(std::string_view text);

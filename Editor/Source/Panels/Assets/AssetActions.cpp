@@ -15,7 +15,7 @@
 
 #include <algorithm>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     AssetsTarget TargetForAsset(const Assets::AssetRecord& record)
     {
@@ -27,7 +27,7 @@ namespace BrightBox3D::Editor
     }
 }
 
-namespace BrightBox3D::Editor::AssetActions
+namespace DeimosForge::Editor::AssetActions
 {
     namespace
     {

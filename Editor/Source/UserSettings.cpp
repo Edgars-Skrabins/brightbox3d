@@ -4,7 +4,7 @@
 #include "EditorLayout.h"
 #include "Platform/Shell.h"
 
-namespace BrightBox3D::Editor::UserSettings
+namespace DeimosForge::Editor::UserSettings
 {
     std::filesystem::path Directory()
     {

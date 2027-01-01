@@ -3,19 +3,19 @@
 #include "Level/Categories.h"
 #include "Reflection/EngineObject.h"
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     class Level;
 }
 
-namespace BrightBox3D::Framework
+namespace DeimosForge::Framework
 {
     class GameModeBase;
 
-    BrightClass(.category = Categories::Gameplay)
+    DeimosClass(.category = Categories::Gameplay)
     class GameStateBase : public Reflection::EngineObject
     {
-        BrightBody()
+        DeimosBody()
     public:
         GameModeBase* GetGameMode() const { return m_gameMode; }
         void CarryReferences(Reflection::ReferenceCarrier& carrier) override;

@@ -9,7 +9,7 @@
 #include "Level/MissingComponent.h"
 #include "Serialization/ObjectSerializer.h"
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     using Serialization::JsonAllocator;
     using Serialization::JsonDocument;

@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <unordered_map>
 
-namespace BrightBox3D::RHI
+namespace DeimosForge::RHI
 {
     using Microsoft::WRL::ComPtr;
 

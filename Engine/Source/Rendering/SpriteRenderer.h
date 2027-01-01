@@ -9,7 +9,7 @@
 #include <memory>
 #include <optional>
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     struct SpriteQuad
     {
@@ -22,10 +22,10 @@ namespace BrightBox3D::Rendering
         Math::Bounds GetBounds() const { return { { minimum.x, minimum.y, 0.0f }, { maximum.x, maximum.y, 0.0f } }; }
     };
 
-    BrightClass(.category = Categories::Sprite, .icon = Icon::Image)
+    DeimosClass(.category = Categories::Sprite, .icon = Icon::Image)
     class SpriteRenderer : public Level::LevelObjectComponent
     {
-        BrightBody()
+        DeimosBody()
     public:
         std::optional<SpriteQuad> GetQuad() const;
 
@@ -47,28 +47,28 @@ namespace BrightBox3D::Rendering
         void SetOrderInLayer(int32_t order) { m_orderInLayer = order; }
 
     private:
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Sprite)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Sprite)
         Assets::AssetReference<SpriteSheet> m_sheet;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Sprite)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Sprite)
         int32_t m_frame = 0;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Sprite)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Sprite)
         Math::Color m_color = Math::Color::White();
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Sprite)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Sprite)
         bool m_flipX = false;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Sprite)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Sprite)
         bool m_flipY = false;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Lighting)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Lighting)
         bool m_lit = false;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Sorting, .choices = Choices::SortingLayer)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Sorting, .choices = Choices::SortingLayer)
         int32_t m_sortingLayer = SortingLayers::DefaultId;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Sorting)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Sorting)
         int32_t m_orderInLayer = 0;
     };
 }

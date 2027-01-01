@@ -1,6 +1,6 @@
 #include "Math/Geometry.h"
 
-namespace BrightBox3D::Math
+namespace DeimosForge::Math
 {
     void Bounds::Encapsulate(const Vector3& point)
     {

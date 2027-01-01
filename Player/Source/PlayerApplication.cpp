@@ -26,7 +26,7 @@
 #include <optional>
 #include <string>
 
-namespace BrightBox3D::Player
+namespace DeimosForge::Player
 {
     namespace
     {

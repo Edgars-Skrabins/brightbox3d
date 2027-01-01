@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <cstring>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     namespace
     {

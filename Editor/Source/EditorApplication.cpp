@@ -39,7 +39,7 @@
 #include "Thumbnails.h"
 #include "UserSettings.h"
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     namespace
     {

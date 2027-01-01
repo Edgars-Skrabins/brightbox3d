@@ -4,7 +4,7 @@
 #include "Core/Hash.h"
 #include "Geometry/ModelAsset.h"
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     GpuResourceCache::GpuResourceCache(RHI::Device& device) : m_device(device)
     {

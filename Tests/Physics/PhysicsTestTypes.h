@@ -6,12 +6,12 @@
 
 #include <gtest/gtest.h>
 
-namespace BrightBox3D::Tests
+namespace DeimosForge::Tests
 {
-    BrightClass()
+    DeimosClass()
     class CollisionRecorder : public Level::LevelObjectComponent
     {
-        BrightBody()
+        DeimosBody()
     public:
         void OnCollisionEnter(const Physics::CollisionInfo& collision) override { ++collisionEnter; }
         void OnCollisionExit(const Physics::CollisionInfo& collision) override { ++collisionExit; lastExited = collision.other; }
@@ -26,10 +26,10 @@ namespace BrightBox3D::Tests
         Level::LevelObject* lastExited = nullptr;
     };
 
-    BrightClass()
+    DeimosClass()
     class TeleportsOnce : public Level::LevelObjectComponent
     {
-        BrightBody()
+        DeimosBody()
     public:
         static constexpr float Distance = 25.0f;
 
@@ -46,10 +46,10 @@ namespace BrightBox3D::Tests
         bool m_hasMoved = false;
     };
 
-    BrightClass()
+    DeimosClass()
     class ChangesMassEveryStep : public Level::LevelObjectComponent
     {
-        BrightBody()
+        DeimosBody()
     public:
         void OnGameUpdateFixed(float fixedDeltaTime) override
         {
@@ -61,10 +61,10 @@ namespace BrightBox3D::Tests
         float m_mass = 1.0f;
     };
 
-    BrightClass()
+    DeimosClass()
     class AddsComponentsOnCollision : public Level::LevelObjectComponent
     {
-        BrightBody()
+        DeimosBody()
     public:
         static constexpr int AddedCount = 16;
 

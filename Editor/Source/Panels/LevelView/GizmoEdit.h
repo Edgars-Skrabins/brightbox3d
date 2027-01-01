@@ -3,12 +3,12 @@
 #include "Core/Guid.h"
 #include "Serialization/Json.h"
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     class LevelObject;
 }
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class EditorContext;
 

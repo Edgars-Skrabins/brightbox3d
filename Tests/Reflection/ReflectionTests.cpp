@@ -7,10 +7,10 @@
 
 #include <gtest/gtest.h>
 
-using namespace BrightBox3D;
-using namespace BrightBox3D::Reflection;
-using namespace BrightBox3D::Serialization;
-using namespace BrightBox3D::Tests;
+using namespace DeimosForge;
+using namespace DeimosForge::Reflection;
+using namespace DeimosForge::Serialization;
+using namespace DeimosForge::Tests;
 
 TEST(ReflectionTests, RegistersTypesWithHierarchy)
 {
@@ -118,7 +118,7 @@ TEST(SerializationTests, RoundTripsThroughJson)
 TEST(SerializationTests, BinaryJsonRoundTrip)
 {
     TestDerived source;
-    source.m_playerName = "Bright";
+    source.m_playerName = "Deimos";
     JsonDocument document;
     SerializeObject(source, document, document.GetAllocator());
     document.AddMember("negative", -123456789012345ll, document.GetAllocator());

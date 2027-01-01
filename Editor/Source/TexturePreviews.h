@@ -8,7 +8,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class TexturePreviews
     {

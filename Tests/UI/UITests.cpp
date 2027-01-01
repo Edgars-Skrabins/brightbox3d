@@ -17,8 +17,8 @@
 #include <filesystem>
 #include <limits>
 
-using namespace BrightBox3D;
-using namespace BrightBox3D::UI;
+using namespace DeimosForge;
+using namespace DeimosForge::UI;
 
 namespace
 {
@@ -151,7 +151,7 @@ TEST(UITests, BindingsLayoutInputAndRendering)
     device.EndFrame({});
     std::vector<uint8_t> pixels;
     ASSERT_TRUE(Rendering::ReadbackRGBA(device, *target, pixels));
-    Rendering::SavePng(device, *target, Tests::TestOutputPath("BrightBox3D_UITest.png"));
+    Rendering::SavePng(device, *target, Tests::TestOutputPath("DeimosForge_UITest.png"));
     size_t index = (static_cast<size_t>(cy) * 640 + static_cast<size_t>(cx - leave->GetWidth() * 0.45f)) * 4;
     EXPECT_GT(pixels[index], pixels[index + 2]);
 }

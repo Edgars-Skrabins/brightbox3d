@@ -10,14 +10,14 @@
 #include <string>
 #include <vector>
 
-namespace BrightBox3D::Tests
+namespace DeimosForge::Tests
 {
     std::vector<std::string>& LifecycleLog();
 
-    BrightClass()
+    DeimosClass()
     class RecordingComponent : public Level::LevelObjectComponent
     {
-        BrightBody()
+        DeimosBody()
     public:
         void OnInitialize() override { Record("Initialize"); }
         void OnGameLoad() override { Record("Load"); }
@@ -34,32 +34,32 @@ namespace BrightBox3D::Tests
         int m_fixedUpdates = 0;
         int m_lateUpdates = 0;
 
-        BrightProperty(.edit = Edit::Anywhere)
+        DeimosProperty(.edit = Edit::Anywhere)
         std::string m_label = "component";
 
-        BrightProperty(.edit = Edit::Anywhere)
+        DeimosProperty(.edit = Edit::Anywhere)
         float m_power = 1.0f;
 
     private:
         void Record(const std::string& event) { LifecycleLog().push_back(m_label + ":" + event); }
     };
 
-    BrightClass()
+    DeimosClass()
     class ReferencingComponent : public Level::LevelObjectComponent
     {
-        BrightBody()
+        DeimosBody()
     public:
-        BrightProperty(.edit = Edit::Anywhere)
+        DeimosProperty(.edit = Edit::Anywhere)
         Level::ObjectReference<Level::LevelObject> m_target;
 
-        BrightProperty(.edit = Edit::Anywhere)
+        DeimosProperty(.edit = Edit::Anywhere)
         std::vector<Level::ObjectReference<Level::LevelObject>> m_targets;
     };
 
-    BrightClass()
+    DeimosClass()
     class TestPlayer : public Level::LevelObject
     {
-        BrightBody()
+        DeimosBody()
     public:
         void OnGameLoad() override { LifecycleLog().push_back("Player:Load"); }
         void OnGameStart() override { LifecycleLog().push_back("Player:Start"); }
@@ -69,17 +69,17 @@ namespace BrightBox3D::Tests
 
         float m_elapsed = 0.0f;
 
-        BrightProperty(.edit = Edit::DefaultsOnly, .category = Movement)
+        DeimosProperty(.edit = Edit::DefaultsOnly, .category = Movement)
         float m_moveSpeed = 600.0f;
 
-        BrightProperty(.edit = Edit::Anywhere)
+        DeimosProperty(.edit = Edit::Anywhere)
         int m_lives = 3;
     };
 
-    BrightClass()
+    DeimosClass()
     class DestroysOwnerAtGameEnd : public Level::LevelObjectComponent
     {
-        BrightBody()
+        DeimosBody()
     public:
         void OnGameEnd() override
         {
@@ -89,10 +89,10 @@ namespace BrightBox3D::Tests
         void OnDestroy() override { LifecycleLog().push_back("DestroysOwner:Destroy"); }
     };
 
-    BrightClass()
+    DeimosClass()
     class RemovesItselfOnDisable : public Level::LevelObjectComponent
     {
-        BrightBody()
+        DeimosBody()
     public:
         void OnDisable() override
         {
@@ -101,10 +101,10 @@ namespace BrightBox3D::Tests
         }
     };
 
-    BrightClass()
+    DeimosClass()
     class AddsComponentsOnInitialize : public Level::LevelObjectComponent
     {
-        BrightBody()
+        DeimosBody()
     public:
         static constexpr int AddedCount = 16;
 
@@ -117,38 +117,38 @@ namespace BrightBox3D::Tests
         }
     };
 
-    BrightClass()
+    DeimosClass()
     class CreatesChildOnDestroy : public Level::LevelObjectComponent
     {
-        BrightBody()
+        DeimosBody()
     public:
         void OnDestroy() override;
 
         Level::LevelObject* m_childParent = nullptr;
     };
 
-    BrightClass()
+    DeimosClass()
     class RespawnsItselfOnDestroy : public Level::LevelObjectComponent
     {
-        BrightBody()
+        DeimosBody()
     public:
         void OnDestroy() override;
     };
 
-    BrightClass()
+    DeimosClass()
     class RunsActionOnDestroy : public Level::LevelObjectComponent
     {
-        BrightBody()
+        DeimosBody()
     public:
         void OnDestroy() override { m_action(); }
 
         std::function<void()> m_action;
     };
 
-    BrightClass()
+    DeimosClass()
     class RunsActionOnActivation : public Level::LevelObjectComponent
     {
-        BrightBody()
+        DeimosBody()
     public:
         void OnGameLoad() override { Run(m_loadAction); }
         void OnEnable() override { Run(m_enableAction); }
@@ -166,36 +166,36 @@ namespace BrightBox3D::Tests
         }
     };
 
-    BrightClass()
+    DeimosClass()
     class CreatesRootOnDestroy : public Level::LevelObjectComponent
     {
-        BrightBody()
+        DeimosBody()
     public:
         void OnDestroy() override;
 
         bool m_isRepeating = false;
     };
 
-    BrightClass()
+    DeimosClass()
     class CreatesObjectsAtGameEnd : public Reflection::EngineObject
     {
-        BrightBody()
+        DeimosBody()
     public:
         static constexpr int CreatedCount = 16;
 
         void OnGameEnd() override;
     };
 
-    BrightClass()
+    DeimosClass()
     class TestRules : public Reflection::EngineObject
     {
-        BrightBody()
+        DeimosBody()
     public:
         void CarryReferences(Reflection::ReferenceCarrier& carrier) override { carrier.Carry(m_target); }
 
         Level::LevelObject* m_target = nullptr;
 
-        BrightProperty(.edit = Edit::Anywhere)
+        DeimosProperty(.edit = Edit::Anywhere)
         int m_score = 0;
     };
 }

@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <bit>
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     void ShadowAtlasAllocator::Reset(uint32_t atlasSize)
     {

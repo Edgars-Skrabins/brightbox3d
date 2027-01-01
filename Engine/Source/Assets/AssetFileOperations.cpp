@@ -9,7 +9,7 @@
 
 #include <vector>
 
-namespace BrightBox3D::Assets
+namespace DeimosForge::Assets
 {
     namespace
     {

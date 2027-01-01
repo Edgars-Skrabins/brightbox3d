@@ -6,7 +6,7 @@
 #include <optional>
 #include <string>
 
-using namespace BrightBox3D;
+using namespace DeimosForge;
 
 TEST(ProjectTemplateTests, PlaceholdersAreReplacedEverywhere)
 {
@@ -20,14 +20,14 @@ TEST(ProjectTemplateTests, GeneratedFilesMatchThePreviousOutput)
     ASSERT_TRUE(gitIgnore);
     EXPECT_EQ(*gitIgnore, "Cache/\nBuild/\nBinaries/\nCMakeLists.txt\n.DS_Store\n");
 
-    std::optional<std::string> cmakeLists = Runtime::ProjectTemplates::GameCMakeLists("ArenaDemo", "/Engine/bin/BrightBox3DSDK.cmake");
+    std::optional<std::string> cmakeLists = Runtime::ProjectTemplates::GameCMakeLists("ArenaDemo", "/Engine/bin/DeimosForgeSDK.cmake");
     ASSERT_TRUE(cmakeLists);
     EXPECT_EQ(*cmakeLists,
         "cmake_minimum_required(VERSION 3.24)\n"
         "project(ArenaDemo LANGUAGES CXX)\n\n"
-        "set(BRIGHT_SDK \"/Engine/bin/BrightBox3DSDK.cmake\" CACHE FILEPATH \"\")\n"
-        "include(${BRIGHT_SDK})\n"
-        "include(${BRIGHT_ENGINE_SOURCE_DIR}/cmake/BrightGame.cmake)\n\n"
-        "bright_add_game_module(ArenaDemo ${CMAKE_CURRENT_SOURCE_DIR}/Scripts ${CMAKE_CURRENT_SOURCE_DIR}/Binaries/Staging)\n");
+        "set(DEIMOS_SDK \"/Engine/bin/DeimosForgeSDK.cmake\" CACHE FILEPATH \"\")\n"
+        "include(${DEIMOS_SDK})\n"
+        "include(${DEIMOS_ENGINE_SOURCE_DIR}/cmake/DeimosGame.cmake)\n\n"
+        "deimos_add_game_module(ArenaDemo ${CMAKE_CURRENT_SOURCE_DIR}/Scripts ${CMAKE_CURRENT_SOURCE_DIR}/Binaries/Staging)\n");
     EXPECT_NE(cmakeLists->find(Runtime::ProjectTemplates::GeneratedMarker), std::string::npos);
 }

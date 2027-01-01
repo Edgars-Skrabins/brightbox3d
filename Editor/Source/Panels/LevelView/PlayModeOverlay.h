@@ -2,7 +2,7 @@
 
 #include <imgui.h>
 
-namespace BrightBox3D::Editor::PlayModeOverlay
+namespace DeimosForge::Editor::PlayModeOverlay
 {
     void Draw(const ImVec2& origin, const ImVec2& size);
 }

@@ -3,7 +3,7 @@
 #include "Level/Level.h"
 #include "Physics/PhysicsWorld.h"
 
-namespace BrightBox3D::Physics
+namespace DeimosForge::Physics
 {
     namespace
     {

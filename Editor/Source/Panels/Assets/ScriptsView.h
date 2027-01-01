@@ -4,12 +4,12 @@
 
 #include <string>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class EditorApplication;
 }
 
-namespace BrightBox3D::Editor::ScriptsView
+namespace DeimosForge::Editor::ScriptsView
 {
     void DrawFolderTree(EditorApplication& application, AssetsPanelState& state);
     void DrawBreadcrumbs(AssetsPanelState& state);

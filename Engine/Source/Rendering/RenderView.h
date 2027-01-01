@@ -6,9 +6,9 @@
 
 #include <cstdint>
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
-    BrightEnum()
+    DeimosEnum()
     enum class AntiAliasing
     {
         None,
@@ -17,14 +17,14 @@ namespace BrightBox3D::Rendering
         TAA
     };
 
-    BrightEnum()
+    DeimosEnum()
     enum class ProjectionMode
     {
         Perspective,
         Orthographic
     };
 
-    BrightEnum()
+    DeimosEnum()
     enum class BackgroundMode
     {
         Sky,
@@ -76,7 +76,7 @@ namespace BrightBox3D::Rendering
         Math::Color backgroundColor = Math::Color::Black();
     };
 
-    BrightEnum()
+    DeimosEnum()
     enum class LocalShadowAtlasSize
     {
         Size4096,
@@ -96,7 +96,7 @@ namespace BrightBox3D::Rendering
         float localDistance = 40.0f;
     };
 
-    BrightEnum()
+    DeimosEnum()
     enum class RenderDebugMode
     {
         Lit,

@@ -12,7 +12,7 @@
 #include <algorithm>
 #include <chrono>
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     LevelStreaming::LevelStreaming(Level& level) : LevelSubsystem(level)
     {

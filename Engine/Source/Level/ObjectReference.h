@@ -4,7 +4,7 @@
 #include "Level/Level.h"
 #include "Reflection/TypeInfo.h"
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     template <typename T>
     struct ObjectReference

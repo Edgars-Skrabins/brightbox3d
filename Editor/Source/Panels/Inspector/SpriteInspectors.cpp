@@ -13,7 +13,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace BrightBox3D::Editor::SpriteInspectors
+namespace DeimosForge::Editor::SpriteInspectors
 {
     namespace
     {

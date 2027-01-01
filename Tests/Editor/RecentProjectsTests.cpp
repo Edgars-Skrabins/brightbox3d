@@ -7,12 +7,12 @@
 
 #include <filesystem>
 
-using namespace BrightBox3D;
+using namespace DeimosForge;
 
 TEST(RecentProjectsTests, LegacyListLoadsAndNewFormatRoundTrips)
 {
     std::filesystem::path directory = Tests::MakeTempDirectory("Recent");
-    std::filesystem::path sample = std::filesystem::path(BRIGHT_SAMPLES_DIR) / "ArenaDemo";
+    std::filesystem::path sample = std::filesystem::path(DEIMOS_SAMPLES_DIR) / "ArenaDemo";
     std::filesystem::path missing = directory / "Missing";
     Core::FileSystem::WriteText(directory / "Legacy.json", "[\"" + sample.generic_string() + "\", \"" + missing.generic_string() + "\"]");
 

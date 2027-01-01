@@ -13,17 +13,17 @@
 #include <unordered_map>
 #include <vector>
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     class Level;
 }
 
-namespace BrightBox3D::RHI
+namespace DeimosForge::RHI
 {
     class Device;
 }
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     class GpuResourceCache;
     class SpriteRenderer;

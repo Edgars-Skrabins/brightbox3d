@@ -5,7 +5,7 @@
 #include "Serialization/Json.h"
 #include "Serialization/ObjectSerializer.h"
 
-namespace BrightBox3D::Runtime
+namespace DeimosForge::Runtime
 {
     void GameManifest::AssignFromProject(const Project& project)
     {

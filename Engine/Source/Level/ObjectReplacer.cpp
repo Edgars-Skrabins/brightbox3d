@@ -12,7 +12,7 @@
 #include <tuple>
 #include <unordered_set>
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     namespace
     {

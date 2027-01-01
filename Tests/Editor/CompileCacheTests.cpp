@@ -4,7 +4,7 @@
 
 #include <gtest/gtest.h>
 
-using namespace BrightBox3D;
+using namespace DeimosForge;
 
 namespace
 {
@@ -37,7 +37,7 @@ namespace
         void WriteCache(const std::string& generator) const
         {
             std::string text = "# Comment\r\nCMAKE_HOME_DIRECTORY:INTERNAL=" + (m_root / "Project").generic_string()
-                + "\r\nBRIGHT_SDK:FILEPATH=" + m_sdk.generic_string()
+                + "\r\nDEIMOS_SDK:FILEPATH=" + m_sdk.generic_string()
                 + "\nCMAKE_COMMAND:INTERNAL=" + m_toolchain.cmake.generic_string()
                 + "\nCMAKE_GENERATOR:INTERNAL=" + generator
                 + "\nCMAKE_MAKE_PROGRAM:FILEPATH=" + m_toolchain.ninja.generic_string()

@@ -8,7 +8,7 @@
 
 #include <algorithm>
 
-namespace BrightBox3D::Editor::AssetsDropZone
+namespace DeimosForge::Editor::AssetsDropZone
 {
     namespace
     {

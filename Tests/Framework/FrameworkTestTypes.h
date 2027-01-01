@@ -9,14 +9,14 @@
 #include <string>
 #include <vector>
 
-namespace BrightBox3D::Tests
+namespace DeimosForge::Tests
 {
     std::vector<std::string>& FrameworkLog();
 
-    BrightClass()
+    DeimosClass()
     class TestPlayable : public Framework::PlayableLevelObject
     {
-        BrightBody()
+        DeimosBody()
     public:
         void OnPossessed(Framework::PlayerController& controller) override { ++m_possessions; }
         void OnUnpossessed() override { ++m_unpossessions; }
@@ -25,33 +25,33 @@ namespace BrightBox3D::Tests
         int m_unpossessions = 0;
     };
 
-    BrightClass()
+    DeimosClass()
     class RecordingGameState : public Framework::GameStateBase
     {
-        BrightBody()
+        DeimosBody()
     public:
         void OnGameLoad() override { FrameworkLog().push_back("GameState:Load"); }
         void OnGameStart() override { FrameworkLog().push_back("GameState:Start"); }
         void OnGameEnd() override { FrameworkLog().push_back("GameState:End"); }
 
-        BrightProperty(.edit = Edit::Anywhere)
+        DeimosProperty(.edit = Edit::Anywhere)
         int m_value = 0;
     };
 
-    BrightClass()
+    DeimosClass()
     class RecordingLevelBehavior : public Level::LevelBehavior
     {
-        BrightBody()
+        DeimosBody()
     public:
         void OnGameLoad() override { FrameworkLog().push_back("LevelBehavior:Load"); }
         void OnGameStart() override { FrameworkLog().push_back("LevelBehavior:Start"); }
         void OnGameEnd() override { FrameworkLog().push_back("LevelBehavior:End"); }
     };
 
-    BrightClass()
+    DeimosClass()
     class RecordingGameMode : public Framework::GameModeBase
     {
-        BrightBody()
+        DeimosBody()
     public:
         RecordingGameMode() { m_gameStateClass.Set<RecordingGameState>(); }
 

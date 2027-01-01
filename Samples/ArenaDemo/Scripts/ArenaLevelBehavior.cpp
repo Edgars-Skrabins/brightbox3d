@@ -4,5 +4,5 @@
 
 void ArenaLevelBehavior::OnGameStart()
 {
-    BrightBox3D::Core::Log::Info("Arena ready");
+    DeimosForge::Core::Log::Info("Arena ready");
 }

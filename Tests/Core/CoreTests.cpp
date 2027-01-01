@@ -27,7 +27,7 @@
 #include <csignal>
 #endif
 
-using namespace BrightBox3D::Core;
+using namespace DeimosForge::Core;
 
 TEST(GuidTests, RoundTripsThroughString)
 {
@@ -135,7 +135,7 @@ TEST(HashTests, IsStable)
 
 TEST(FileSystemTests, WritesAndReadsText)
 {
-    auto path = BrightBox3D::Tests::MakeTempDirectory("FileSystem") / "file.txt";
+    auto path = DeimosForge::Tests::MakeTempDirectory("FileSystem") / "file.txt";
     ASSERT_TRUE(FileSystem::WriteText(path, "content"));
     auto text = FileSystem::ReadText(path);
     ASSERT_TRUE(text.has_value());
@@ -158,17 +158,17 @@ TEST(ProcessTests, GivenEnvironmentReplacesTheInheritedOne)
     const std::vector<std::string> command = { "/usr/bin/env" };
 #endif
     ProcessResult inherited = Process::Run(command);
-    EXPECT_EQ(inherited.output.find("BRIGHT_ONLY="), std::string::npos);
-    ProcessResult replaced = Process::Run(command, {}, nullptr, ProcessConsole::Default, { "BRIGHT_ONLY=value with spaces", "SystemRoot=C:/Windows" });
+    EXPECT_EQ(inherited.output.find("DEIMOS_ONLY="), std::string::npos);
+    ProcessResult replaced = Process::Run(command, {}, nullptr, ProcessConsole::Default, { "DEIMOS_ONLY=value with spaces", "SystemRoot=C:/Windows" });
     EXPECT_EQ(replaced.exitCode, 0) << replaced.output;
-    EXPECT_NE(replaced.output.find("BRIGHT_ONLY=value with spaces"), std::string::npos) << replaced.output;
+    EXPECT_NE(replaced.output.find("DEIMOS_ONLY=value with spaces"), std::string::npos) << replaced.output;
     EXPECT_EQ(replaced.output.find("TEMP="), std::string::npos) << replaced.output;
 }
 
 #if defined(_WIN32)
 TEST(ProcessTests, QuotedArgumentsKeepTrailingBackslashes)
 {
-    std::filesystem::path script = BrightBox3D::Tests::MakeTempDirectory("Arguments") / "Count.ps1";
+    std::filesystem::path script = DeimosForge::Tests::MakeTempDirectory("Arguments") / "Count.ps1";
     ASSERT_TRUE(FileSystem::WriteText(script, "Write-Output \"$($args.Count) $($args[0])\""));
     ProcessResult result = Process::Run({ "powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script.string(), "C:\\My Folder\\", "second" });
     EXPECT_EQ(result.exitCode, 0) << result.output;
@@ -188,7 +188,7 @@ TEST(ProcessTests, CapturesOutputAndExitCode)
 
 TEST(ProcessTests, TerminateKillsTheWholeProcessTree)
 {
-    auto directory = BrightBox3D::Tests::MakeTempDirectory("Terminate");
+    auto directory = DeimosForge::Tests::MakeTempDirectory("Terminate");
     auto pidFile = directory / "child.pid";
 
     AsyncProcess process;
@@ -221,9 +221,9 @@ TEST(ProcessTests, TerminateKillsTheWholeProcessTree)
 
 TEST(ShellTests, ShutdownStopsLaunchesThatAreStillRunning)
 {
-    auto directory = BrightBox3D::Tests::MakeTempDirectory("ShellLaunch");
+    auto directory = DeimosForge::Tests::MakeTempDirectory("ShellLaunch");
     auto marker = directory / "started";
-    BrightBox3D::Platform::Shell::Launch({ "sh", "-c", "touch \"" + marker.string() + "\"; sleep 30" });
+    DeimosForge::Platform::Shell::Launch({ "sh", "-c", "touch \"" + marker.string() + "\"; sleep 30" });
     auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
     while (std::chrono::steady_clock::now() < deadline && !std::filesystem::exists(marker))
     {
@@ -232,7 +232,7 @@ TEST(ShellTests, ShutdownStopsLaunchesThatAreStillRunning)
     ASSERT_TRUE(std::filesystem::exists(marker));
 
     auto start = std::chrono::steady_clock::now();
-    BrightBox3D::Platform::Shell::Shutdown();
+    DeimosForge::Platform::Shell::Shutdown();
     EXPECT_LT(std::chrono::steady_clock::now() - start, std::chrono::seconds(3));
     std::filesystem::remove_all(directory);
 }
@@ -240,16 +240,16 @@ TEST(ShellTests, ShutdownStopsLaunchesThatAreStillRunning)
 
 TEST(ShellTests, MovingAMissingFileToTheTrashReportsAnError)
 {
-    std::filesystem::path missing = BrightBox3D::Tests::MakeTempDirectory("Trash") / "Missing.txt";
-    BrightBox3D::Core::Result<void> trashed = BrightBox3D::Platform::Shell::MoveToTrash(missing);
+    std::filesystem::path missing = DeimosForge::Tests::MakeTempDirectory("Trash") / "Missing.txt";
+    DeimosForge::Core::Result<void> trashed = DeimosForge::Platform::Shell::MoveToTrash(missing);
     ASSERT_FALSE(trashed);
-    EXPECT_EQ(trashed.GetError().GetId(), BrightBox3D::Core::EngineText::TrashFailed);
+    EXPECT_EQ(trashed.GetError().GetId(), DeimosForge::Core::EngineText::TrashFailed);
     EXPECT_EQ(trashed.GetError().GetArguments().front(), missing.string());
 }
 
 TEST(FileSystemTests, FailedReplaceKeepsTheTargetAndCleansUp)
 {
-    std::filesystem::path root = BrightBox3D::Tests::MakeTempDirectory("FailedReplace");
+    std::filesystem::path root = DeimosForge::Tests::MakeTempDirectory("FailedReplace");
     std::filesystem::path target = root / "Target";
     std::filesystem::create_directories(target);
     EXPECT_FALSE(FileSystem::WriteText(target, "text"));
@@ -292,7 +292,7 @@ TEST(FileWatcherTests, DroppedChangesRequestARescan)
 {
     constexpr int FileCount = 600;
     constexpr size_t NameLength = 120;
-    std::filesystem::path root = std::filesystem::canonical(BrightBox3D::Tests::MakeTempDirectory("Flood"));
+    std::filesystem::path root = std::filesystem::canonical(DeimosForge::Tests::MakeTempDirectory("Flood"));
     std::set<DWORD> before = CurrentThreads();
     FileWatcher watcher;
     ASSERT_TRUE(watcher.Watch(root));

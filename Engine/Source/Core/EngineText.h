@@ -8,7 +8,7 @@
 #include <string>
 #include <string_view>
 
-namespace BrightBox3D::Core
+namespace DeimosForge::Core
 {
     enum class EngineText
     {
@@ -260,7 +260,7 @@ namespace BrightBox3D::Core
     template <typename... Args>
     std::string Text(EngineText text, const Args&... arguments)
     {
-        BrightAssert(GetTextInfo(text).argumentCount == static_cast<int>(sizeof...(Args)), "EngineText used with the wrong number of arguments");
+        DeimosAssert(GetTextInfo(text).argumentCount == static_cast<int>(sizeof...(Args)), "EngineText used with the wrong number of arguments");
         return std::vformat(EngineTextTable::Get().Lookup(text), std::make_format_args(arguments...));
     }
 }

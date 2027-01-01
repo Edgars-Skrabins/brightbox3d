@@ -7,7 +7,7 @@
 
 #include <cmath>
 
-using namespace BrightBox3D::Math;
+using namespace DeimosForge::Math;
 
 namespace
 {

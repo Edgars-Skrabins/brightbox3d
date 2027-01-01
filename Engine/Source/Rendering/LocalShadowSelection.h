@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     struct RenderView;
 
@@ -36,7 +36,7 @@ namespace BrightBox3D::Rendering
     };
 }
 
-namespace BrightBox3D::Rendering::LocalShadowSelection
+namespace DeimosForge::Rendering::LocalShadowSelection
 {
     float Score(const LocalShadowCandidate& candidate, const Math::Vector3& cameraPosition);
     uint32_t RequestedTileSize(const LocalShadowCandidate& candidate, const RenderView& view);

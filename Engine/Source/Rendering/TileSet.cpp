@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     bool TileSet::IsSolid(int32_t tile) const
     {

@@ -13,7 +13,7 @@
 #include <optional>
 #include <vector>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     ProjectSettingsPanel::ProjectSettingsPanel(EditorApplication& application) : m_application(application)
     {

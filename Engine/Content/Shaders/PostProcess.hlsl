@@ -1,13 +1,13 @@
 #include "ShaderBindings.h"
 #include "Common.hlsl"
 
-Texture2D SourceTexture : BRIGHT_T(BRIGHT_SLOT_POST_SOURCE);
-Texture2D SecondTexture : BRIGHT_T(BRIGHT_SLOT_POST_SECOND);
-Texture2D ThirdTexture : BRIGHT_T(BRIGHT_SLOT_POST_THIRD);
-SamplerState LinearClamp : BRIGHT_S(BRIGHT_SLOT_POST_LINEAR_SAMPLER);
-SamplerState PointClamp : BRIGHT_S(BRIGHT_SLOT_POST_POINT_SAMPLER);
+Texture2D SourceTexture : DEIMOS_T(DEIMOS_SLOT_POST_SOURCE);
+Texture2D SecondTexture : DEIMOS_T(DEIMOS_SLOT_POST_SECOND);
+Texture2D ThirdTexture : DEIMOS_T(DEIMOS_SLOT_POST_THIRD);
+SamplerState LinearClamp : DEIMOS_S(DEIMOS_SLOT_POST_LINEAR_SAMPLER);
+SamplerState PointClamp : DEIMOS_S(DEIMOS_SLOT_POST_POINT_SAMPLER);
 
-cbuffer PostConstants : BRIGHT_B(BRIGHT_SLOT_PASS_CONSTANTS)
+cbuffer PostConstants : DEIMOS_B(DEIMOS_SLOT_PASS_CONSTANTS)
 {
     float4 PostParams;
     float4 PostParams2;

@@ -3,13 +3,13 @@
 #include "Core/Guid.h"
 #include "Math/Geometry.h"
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     class Level;
     class LevelObject;
 }
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     struct PickResult
     {

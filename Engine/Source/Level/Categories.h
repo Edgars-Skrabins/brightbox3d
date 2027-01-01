@@ -2,13 +2,13 @@
 
 #include "Reflection/Metadata.h"
 
-namespace BrightBox3D::Reflection::Categories
+namespace DeimosForge::Reflection::Categories
 {
     inline constexpr Category Gameplay{ "Gameplay" };
     inline constexpr Category Transform{ "Transform" };
 }
 
-namespace BrightBox3D::Reflection::DisplayNames
+namespace DeimosForge::Reflection::DisplayNames
 {
     inline constexpr DisplayName Position{ "Position" };
     inline constexpr DisplayName Rotation{ "Rotation" };

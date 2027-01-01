@@ -11,7 +11,7 @@
 #include <algorithm>
 #include <iterator>
 
-namespace BrightBox3D::Physics
+namespace DeimosForge::Physics
 {
     using Reflection::GameCall;
     using Reflection::GameCallback;

@@ -3,36 +3,36 @@
 #include "Assets/TextAsset.h"
 #include "UI/FontData.h"
 
-namespace BrightBox3D::UI
+namespace DeimosForge::UI
 {
-    BrightClass()
+    DeimosClass()
     class ScreenAsset : public Assets::TextAsset
     {
-        BrightBody()
+        DeimosBody()
     public:
         static constexpr Assets::AssetType Type = Assets::AssetType::Screen;
     };
 
-    BrightClass()
+    DeimosClass()
     class WidgetAsset : public Assets::TextAsset
     {
-        BrightBody()
+        DeimosBody()
     public:
         static constexpr Assets::AssetType Type = Assets::AssetType::Widget;
     };
 
-    BrightClass()
+    DeimosClass()
     class StyleSheetAsset : public Assets::TextAsset
     {
-        BrightBody()
+        DeimosBody()
     public:
         static constexpr Assets::AssetType Type = Assets::AssetType::StyleSheet;
     };
 
-    BrightClass()
+    DeimosClass()
     class FontAsset : public Assets::Asset
     {
-        BrightBody()
+        DeimosBody()
     public:
         static constexpr Assets::AssetType Type = Assets::AssetType::Font;
 

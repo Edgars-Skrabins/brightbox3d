@@ -2,18 +2,18 @@
 
 #include "UI/Binding.h"
 
-namespace BrightBox3D::RHI
+namespace DeimosForge::RHI
 {
     class CommandList;
     class Texture;
 }
 
-namespace BrightBox3D::Platform
+namespace DeimosForge::Platform
 {
     class Window;
 }
 
-namespace BrightBox3D::Framework
+namespace DeimosForge::Framework
 {
     class Camera;
 

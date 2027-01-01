@@ -11,13 +11,13 @@
 #include <cstdint>
 #include <vector>
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     class LevelObject;
     class Transform;
 }
 
-namespace BrightBox3D::Physics
+namespace DeimosForge::Physics
 {
     using ShapeList = std::vector<JPH::RefConst<JPH::Shape>>;
 

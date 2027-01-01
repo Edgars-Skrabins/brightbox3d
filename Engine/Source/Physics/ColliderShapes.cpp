@@ -22,7 +22,7 @@
 #include <cmath>
 #include <cstdint>
 
-namespace BrightBox3D::Physics
+namespace DeimosForge::Physics
 {
     namespace
     {

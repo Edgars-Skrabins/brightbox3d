@@ -7,16 +7,16 @@
 #include <string>
 #include <vector>
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     class LevelObjectComponent;
     class Level;
     class LevelObject;
 
-    BrightClass(.abstract = true)
+    DeimosClass(.abstract = true)
     class LevelSubsystem : public Reflection::EngineObject
     {
-        BrightBody()
+        DeimosBody()
     public:
         explicit LevelSubsystem(Level& level) : m_level(level) {}
 

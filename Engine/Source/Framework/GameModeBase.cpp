@@ -8,7 +8,7 @@
 #include "Reflection/TypeRedirects.h"
 
 
-namespace BrightBox3D::Framework
+namespace DeimosForge::Framework
 {
     namespace
     {

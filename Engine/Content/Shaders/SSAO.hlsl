@@ -1,12 +1,12 @@
 #include "ShaderBindings.h"
 #include "Common.hlsl"
 
-Texture2D DepthTexture : BRIGHT_T(BRIGHT_SLOT_SSAO_DEPTH);
-Texture2D NormalTexture : BRIGHT_T(BRIGHT_SLOT_SSAO_NORMAL);
-Texture2D AOTexture : BRIGHT_T(BRIGHT_SLOT_SSAO_OCCLUSION);
-SamplerState PointClamp : BRIGHT_S(BRIGHT_SLOT_SSAO_SAMPLER);
+Texture2D DepthTexture : DEIMOS_T(DEIMOS_SLOT_SSAO_DEPTH);
+Texture2D NormalTexture : DEIMOS_T(DEIMOS_SLOT_SSAO_NORMAL);
+Texture2D AOTexture : DEIMOS_T(DEIMOS_SLOT_SSAO_OCCLUSION);
+SamplerState PointClamp : DEIMOS_S(DEIMOS_SLOT_SSAO_SAMPLER);
 
-cbuffer SSAOConstants : BRIGHT_B(BRIGHT_SLOT_PASS_CONSTANTS)
+cbuffer SSAOConstants : DEIMOS_B(DEIMOS_SLOT_PASS_CONSTANTS)
 {
     float4 SSAOParams;
     float4 SSAOKernel[16];

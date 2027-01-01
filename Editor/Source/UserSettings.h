@@ -2,7 +2,7 @@
 
 #include <filesystem>
 
-namespace BrightBox3D::Editor::UserSettings
+namespace DeimosForge::Editor::UserSettings
 {
     std::filesystem::path Directory();
 }

@@ -6,38 +6,38 @@
 
 #include <string>
 
-namespace BrightBox3D::Runtime
+namespace DeimosForge::Runtime
 {
-    BrightClass()
+    DeimosClass()
     class ProjectSettings : public Reflection::EngineObject
     {
-        BrightBody()
+        DeimosBody()
     public:
-        BrightProperty()
+        DeimosProperty()
         std::string name;
 
-        BrightProperty()
+        DeimosProperty()
         std::string engineVersion;
 
-        BrightProperty()
+        DeimosProperty()
         std::string gameModule;
 
-        BrightProperty()
+        DeimosProperty()
         Core::Guid startupLevel;
 
-        BrightProperty()
+        DeimosProperty()
         float fixedTimeStep = 1.0f / 60.0f;
 
-        BrightProperty()
+        DeimosProperty()
         bool autoHotReload = true;
 
-        BrightProperty()
+        DeimosProperty()
         ProjectKind kind = ProjectKind::Game3D;
 
-        BrightProperty()
+        DeimosProperty()
         std::vector<std::string> sortingLayerNames;
 
-        BrightProperty()
+        DeimosProperty()
         std::vector<int32_t> sortingLayerIds;
     };
 }

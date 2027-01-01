@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-using namespace BrightBox3D::Core;
+using namespace DeimosForge::Core;
 
 TEST(EventTests, BroadcastReachesEverySubscriberInOrder)
 {

@@ -2,7 +2,7 @@
 
 #include <gtest/gtest.h>
 
-using namespace BrightBox3D::Platform;
+using namespace DeimosForge::Platform;
 
 TEST(InputStateTests, HeldKeyIsPressedAndReleasedOnce)
 {

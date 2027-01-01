@@ -6,7 +6,7 @@
 
 #include <algorithm>
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     namespace
     {
@@ -22,12 +22,12 @@ namespace BrightBox3D::Rendering
 
     void FrameLighting::Bind(RHI::CommandList& commands, const ViewConstants& viewConstants, GpuResourceCache& resources) const
     {
-        commands.SetConstants(BRIGHT_SLOT_VIEW_CONSTANTS, viewConstants);
-        commands.SetConstants(BRIGHT_SLOT_LIGHT_CONSTANTS, lightConstants.data(), LightHeaderSize + sizeof(GpuLight) * std::max<uint32_t>(lightCount, 1));
-        commands.SetConstants(BRIGHT_SLOT_SHADOW_CONSTANTS, shadowConstants.data(), shadowConstants.size());
-        commands.SetTexture(BRIGHT_SLOT_SHADOW_MAP, shadowMap ? shadowMap : resources.GetDummyShadowMap());
-        commands.SetSampler(BRIGHT_SLOT_SHADOW_SAMPLER, resources.GetShadowSampler());
-        commands.SetConstants(BRIGHT_SLOT_LOCAL_SHADOW_CONSTANTS, localShadowConstants.data(), localShadowConstants.size());
-        commands.SetTexture(BRIGHT_SLOT_LOCAL_SHADOW_ATLAS, localShadowAtlas ? localShadowAtlas : resources.GetDummyLocalShadowAtlas());
+        commands.SetConstants(DEIMOS_SLOT_VIEW_CONSTANTS, viewConstants);
+        commands.SetConstants(DEIMOS_SLOT_LIGHT_CONSTANTS, lightConstants.data(), LightHeaderSize + sizeof(GpuLight) * std::max<uint32_t>(lightCount, 1));
+        commands.SetConstants(DEIMOS_SLOT_SHADOW_CONSTANTS, shadowConstants.data(), shadowConstants.size());
+        commands.SetTexture(DEIMOS_SLOT_SHADOW_MAP, shadowMap ? shadowMap : resources.GetDummyShadowMap());
+        commands.SetSampler(DEIMOS_SLOT_SHADOW_SAMPLER, resources.GetShadowSampler());
+        commands.SetConstants(DEIMOS_SLOT_LOCAL_SHADOW_CONSTANTS, localShadowConstants.data(), localShadowConstants.size());
+        commands.SetTexture(DEIMOS_SLOT_LOCAL_SHADOW_ATLAS, localShadowAtlas ? localShadowAtlas : resources.GetDummyLocalShadowAtlas());
     }
 }

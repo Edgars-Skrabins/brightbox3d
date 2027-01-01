@@ -7,9 +7,9 @@
 
 #include <gtest/gtest.h>
 
-using namespace BrightBox3D;
-using namespace BrightBox3D::Rendering;
-namespace TileBrush = BrightBox3D::Editor::TileBrush;
+using namespace DeimosForge;
+using namespace DeimosForge::Rendering;
+namespace TileBrush = DeimosForge::Editor::TileBrush;
 
 namespace
 {

@@ -4,7 +4,7 @@
 
 #include <algorithm>
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     using Reflection::GameCall;
     using Reflection::GameCallback;

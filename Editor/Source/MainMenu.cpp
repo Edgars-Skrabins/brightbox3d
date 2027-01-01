@@ -7,7 +7,7 @@
 
 #include <span>
 
-namespace BrightBox3D::Editor::MainMenu
+namespace DeimosForge::Editor::MainMenu
 {
     namespace
     {

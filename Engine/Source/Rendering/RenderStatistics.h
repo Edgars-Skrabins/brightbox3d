@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     struct RenderStatistics
     {

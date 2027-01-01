@@ -10,7 +10,7 @@
 #include <iterator>
 #include <vector>
 
-namespace BrightBox3D::UI::LayoutSync
+namespace DeimosForge::UI::LayoutSync
 {
     namespace
     {

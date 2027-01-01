@@ -2,7 +2,7 @@
 
 #include "Math/Vector3.h"
 
-namespace BrightBox3D::Math
+namespace DeimosForge::Math
 {
     struct Quaternion
     {

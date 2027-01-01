@@ -1,6 +1,6 @@
 #include "RHI/Metal/MetalConversions.h"
 
-namespace BrightBox3D::RHI
+namespace DeimosForge::RHI
 {
     MTLPixelFormat ToMetal(Format format)
     {

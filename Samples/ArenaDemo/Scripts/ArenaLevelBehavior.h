@@ -3,10 +3,10 @@
 #include "ArenaCategories.h"
 #include "Level/LevelBehavior.h"
 
-BrightClass(.category = Arena)
-class ArenaLevelBehavior : public BrightBox3D::Level::LevelBehavior
+DeimosClass(.category = Arena)
+class ArenaLevelBehavior : public DeimosForge::Level::LevelBehavior
 {
-    BrightBody()
+    DeimosBody()
 public:
     void OnGameStart() override;
 };

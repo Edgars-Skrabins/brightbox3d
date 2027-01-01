@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace BrightBox3D::Geometry
+namespace DeimosForge::Geometry
 {
     class BoxSource
     {

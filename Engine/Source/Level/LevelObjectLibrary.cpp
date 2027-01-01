@@ -3,7 +3,7 @@
 #include "Level/LevelObjectLinking.h"
 #include "Level/LevelReader.h"
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     namespace
     {

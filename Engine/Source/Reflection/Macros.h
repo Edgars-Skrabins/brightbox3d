@@ -2,21 +2,21 @@
 
 #include "Reflection/Metadata.h"
 
-#define BRIGHT_REFLECTION_METADATA(MetadataType, ...) \
-    static_assert(::BrightBox3D::Reflection::Validate([]() { using namespace ::BrightBox3D::Reflection::Specifiers; return ::BrightBox3D::Reflection::MetadataType{ __VA_ARGS__ }; }()), "Invalid reflection metadata")
+#define DEIMOS_REFLECTION_METADATA(MetadataType, ...) \
+    static_assert(::DeimosForge::Reflection::Validate([]() { using namespace ::DeimosForge::Reflection::Specifiers; return ::DeimosForge::Reflection::MetadataType{ __VA_ARGS__ }; }()), "Invalid reflection metadata")
 
-#define BrightClass(...) BRIGHT_REFLECTION_METADATA(ClassMetadata, __VA_ARGS__);
-#define BrightEnum(...) BRIGHT_REFLECTION_METADATA(EnumMetadata, __VA_ARGS__);
-#define BrightProperty(...) BRIGHT_REFLECTION_METADATA(PropertyMetadata, __VA_ARGS__);
-#define BrightUIProperty(...) BRIGHT_REFLECTION_METADATA(UIPropertyMetadata, __VA_ARGS__);
+#define DeimosClass(...) DEIMOS_REFLECTION_METADATA(ClassMetadata, __VA_ARGS__);
+#define DeimosEnum(...) DEIMOS_REFLECTION_METADATA(EnumMetadata, __VA_ARGS__);
+#define DeimosProperty(...) DEIMOS_REFLECTION_METADATA(PropertyMetadata, __VA_ARGS__);
+#define DeimosUIProperty(...) DEIMOS_REFLECTION_METADATA(UIPropertyMetadata, __VA_ARGS__);
 
-#define BrightBody() \
+#define DeimosBody() \
 public: \
-    static const ::BrightBox3D::Reflection::TypeInfo& StaticType(); \
-    const ::BrightBox3D::Reflection::TypeInfo& GetType() const override; \
-    static ::BrightBox3D::Reflection::ClassMetadata BrightClassMetadata(); \
-    static void BrightRegisterProperties(::BrightBox3D::Reflection::TypeInfo& type); \
+    static const ::DeimosForge::Reflection::TypeInfo& StaticType(); \
+    const ::DeimosForge::Reflection::TypeInfo& GetType() const override; \
+    static ::DeimosForge::Reflection::ClassMetadata DeimosClassMetadata(); \
+    static void DeimosRegisterProperties(::DeimosForge::Reflection::TypeInfo& type); \
     template <typename> \
-    friend struct ::BrightBox3D::Reflection::TypeBuilder; \
+    friend struct ::DeimosForge::Reflection::TypeBuilder; \
 \
 private:

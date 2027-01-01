@@ -2,7 +2,7 @@
 
 #include "Assets/AssetDatabase.h"
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class ReflectedAssetInspector
     {

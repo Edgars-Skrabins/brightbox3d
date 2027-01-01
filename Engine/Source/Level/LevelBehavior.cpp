@@ -2,7 +2,7 @@
 
 #include "Level/Level.h"
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     LevelBehavior* LevelBehavior::Get(const Level& level)
     {

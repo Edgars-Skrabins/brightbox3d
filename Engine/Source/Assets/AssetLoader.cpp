@@ -3,7 +3,7 @@
 #include "Core/EngineText.h"
 #include "Core/Log.h"
 
-namespace BrightBox3D::Assets
+namespace DeimosForge::Assets
 {
     namespace
     {

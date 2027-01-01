@@ -18,7 +18,7 @@
 #include <string>
 #include <unordered_map>
 
-namespace BrightBox3D::Editor::ValueDrawers
+namespace DeimosForge::Editor::ValueDrawers
 {
     using namespace Reflection;
 

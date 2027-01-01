@@ -4,7 +4,7 @@
 #include <cstdlib>
 #include <set>
 
-namespace BrightBox3D::Editor::TileBrush
+namespace DeimosForge::Editor::TileBrush
 {
     using Rendering::TileChunk;
     using Rendering::TileChunkSize;

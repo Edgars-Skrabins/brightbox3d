@@ -6,12 +6,12 @@
 
 #include <memory>
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     class Renderer;
 }
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class EditorApplication;
 

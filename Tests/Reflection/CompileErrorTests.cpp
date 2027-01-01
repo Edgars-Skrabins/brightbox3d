@@ -9,25 +9,25 @@
 #include <string>
 #include <vector>
 
-using namespace BrightBox3D;
+using namespace DeimosForge;
 
 namespace
 {
     std::filesystem::path SnippetPath(const std::string& name)
     {
-        return std::filesystem::path(BRIGHT_COMPILE_ERROR_SNIPPETS) / (name + ".snippet");
+        return std::filesystem::path(DEIMOS_COMPILE_ERROR_SNIPPETS) / (name + ".snippet");
     }
 
     Core::ProcessResult CompileSnippet(const std::string& name)
     {
-        std::vector<std::string> arguments = { BRIGHT_CXX_COMPILER };
+        std::vector<std::string> arguments = { DEIMOS_CXX_COMPILER };
 #if defined(_MSC_VER)
-        arguments.insert(arguments.end(), { "/nologo", "/std:c++20", "/Zs", "/TP", "/I" BRIGHT_ENGINE_SOURCE_DIR, "/I" BRIGHT_ENGINE_GENERATED_DIR });
+        arguments.insert(arguments.end(), { "/nologo", "/std:c++20", "/Zs", "/TP", "/I" DEIMOS_ENGINE_SOURCE_DIR, "/I" DEIMOS_ENGINE_GENERATED_DIR });
 #else
-        arguments.insert(arguments.end(), { "-std=c++20", "-fsyntax-only", "-x", "c++", "-Werror=reorder-init-list", "-I" BRIGHT_ENGINE_SOURCE_DIR, "-I" BRIGHT_ENGINE_GENERATED_DIR });
-        if (std::string(BRIGHT_OSX_SYSROOT).size() > 0)
+        arguments.insert(arguments.end(), { "-std=c++20", "-fsyntax-only", "-x", "c++", "-Werror=reorder-init-list", "-I" DEIMOS_ENGINE_SOURCE_DIR, "-I" DEIMOS_ENGINE_GENERATED_DIR });
+        if (std::string(DEIMOS_OSX_SYSROOT).size() > 0)
         {
-            arguments.insert(arguments.end(), { "-isysroot", BRIGHT_OSX_SYSROOT });
+            arguments.insert(arguments.end(), { "-isysroot", DEIMOS_OSX_SYSROOT });
         }
 #endif
         arguments.push_back(SnippetPath(name).string());
@@ -46,7 +46,7 @@ namespace
         Core::ProcessResult result = CompileSnippet(name);
         ASSERT_TRUE(result.started);
         EXPECT_NE(result.exitCode, 0) << name << " compiled but should not";
-        std::string line = std::to_string(LineOf(name, "BrightProperty("));
+        std::string line = std::to_string(LineOf(name, "DeimosProperty("));
 #if defined(_MSC_VER)
         std::string location = name + ".snippet(" + line + ")";
 #else
@@ -86,10 +86,10 @@ TEST(CompileErrorTests, StringCategoryIsAnError)
 TEST(CompileErrorTests, HeaderToolRejectsOldStyleSpecifiers)
 {
     std::filesystem::path output = Tests::MakeTempDirectory("CompileErrors") / "OldStyleSpecifier.gen.cpp";
-    Core::ProcessResult result = Core::Process::Run({ BRIGHT_HEADER_TOOL, "--header", SnippetPath("OldStyleSpecifier").string(), "--include", "OldStyleSpecifier.h", "--output", output.string() });
+    Core::ProcessResult result = Core::Process::Run({ DEIMOS_HEADER_TOOL, "--header", SnippetPath("OldStyleSpecifier").string(), "--include", "OldStyleSpecifier.h", "--output", output.string() });
     ASSERT_TRUE(result.started);
     EXPECT_NE(result.exitCode, 0);
-    std::string location = "OldStyleSpecifier.snippet:" + std::to_string(LineOf("OldStyleSpecifier", "BrightProperty(")) + ": error: Old-style BrightProperty argument 'EditAnywhere'";
+    std::string location = "OldStyleSpecifier.snippet:" + std::to_string(LineOf("OldStyleSpecifier", "DeimosProperty(")) + ": error: Old-style DeimosProperty argument 'EditAnywhere'";
     EXPECT_NE(result.output.find(location), std::string::npos) << result.output;
 }
 
@@ -99,14 +99,14 @@ TEST(HeaderToolTests, ContinuedMacrosAreSkippedWithAnyLineEnding)
     for (const std::string& lineEnding : { std::string("\n"), std::string("\r\n") })
     {
         std::string source;
-        for (const char* line : { "#define OPEN_SCOPE() \\", "    namespace Unfinished \\", "    {", "BrightClass()", "class Thing : public Base", "{", "    BrightBody()", "};" })
+        for (const char* line : { "#define OPEN_SCOPE() \\", "    namespace Unfinished \\", "    {", "DeimosClass()", "class Thing : public Base", "{", "    DeimosBody()", "};" })
         {
             source += line + lineEnding;
         }
         std::filesystem::path header = folder / "Thing.h";
         std::filesystem::path output = folder / "Thing.gen.cpp";
         ASSERT_TRUE(Core::FileSystem::WriteText(header, source));
-        Core::ProcessResult result = Core::Process::Run({ BRIGHT_HEADER_TOOL, "--header", header.string(), "--include", "Thing.h", "--output", output.string() });
+        Core::ProcessResult result = Core::Process::Run({ DEIMOS_HEADER_TOOL, "--header", header.string(), "--include", "Thing.h", "--output", output.string() });
         ASSERT_TRUE(result.started);
         ASSERT_EQ(result.exitCode, 0) << result.output;
         std::string generated = Core::FileSystem::ReadText(output).value_or("");

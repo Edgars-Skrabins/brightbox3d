@@ -7,7 +7,7 @@
 #include <memory>
 #include <mutex>
 
-namespace BrightBox3D::Platform::Shell
+namespace DeimosForge::Platform::Shell
 {
     namespace
     {

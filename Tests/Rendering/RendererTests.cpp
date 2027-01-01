@@ -20,9 +20,9 @@
 #include <functional>
 #include <utility>
 
-using namespace BrightBox3D;
-using namespace BrightBox3D::Geometry;
-using namespace BrightBox3D::Rendering;
+using namespace DeimosForge;
+using namespace DeimosForge::Geometry;
+using namespace DeimosForge::Rendering;
 
 namespace
 {
@@ -94,7 +94,7 @@ namespace
             }
             std::vector<uint8_t> pixels;
             EXPECT_TRUE(ReadbackRGBA(device, *m_output, pixels));
-            SavePng(device, *m_output, Tests::TestOutputPath("BrightBox3D_" + name + ".png"));
+            SavePng(device, *m_output, Tests::TestOutputPath("DeimosForge_" + name + ".png"));
             return pixels;
         }
 
@@ -243,10 +243,10 @@ TEST(RendererTests, RendersLitSceneWithShadows)
     EXPECT_GT(renderer.GetStatistics().shadowCasters, 0u);
 
     std::vector<uint8_t> pixels;
-    if (std::getenv("BRIGHT_NO_SHADOWS") || std::getenv("BRIGHT_DEBUG_MODE"))
+    if (std::getenv("DEIMOS_NO_SHADOWS") || std::getenv("DEIMOS_DEBUG_MODE"))
     {
-        view.shadows.enabled = std::getenv("BRIGHT_NO_SHADOWS") == nullptr;
-        if (const char* mode = std::getenv("BRIGHT_DEBUG_MODE"))
+        view.shadows.enabled = std::getenv("DEIMOS_NO_SHADOWS") == nullptr;
+        if (const char* mode = std::getenv("DEIMOS_DEBUG_MODE"))
         {
             view.debugMode = static_cast<RenderDebugMode>(std::atoi(mode));
         }
@@ -255,7 +255,7 @@ TEST(RendererTests, RendersLitSceneWithShadows)
         device.EndFrame({});
     }
     ASSERT_TRUE(Rendering::ReadbackRGBA(device, *output, pixels));
-    Rendering::SavePng(device, *output, Tests::TestOutputPath(std::getenv("BRIGHT_DEBUG_MODE") ? "BrightBox3D_RendererTestDebug.png" : (std::getenv("BRIGHT_NO_SHADOWS") ? "BrightBox3D_RendererTestNoShadows.png" : "BrightBox3D_RendererTest.png")));
+    Rendering::SavePng(device, *output, Tests::TestOutputPath(std::getenv("DEIMOS_DEBUG_MODE") ? "DeimosForge_RendererTestDebug.png" : (std::getenv("DEIMOS_NO_SHADOWS") ? "DeimosForge_RendererTestNoShadows.png" : "DeimosForge_RendererTest.png")));
 
     auto pixel = [&](int x, int y)
     {
@@ -326,7 +326,7 @@ TEST(RendererTests, PostProcessingAndAntiAliasingModes)
         }
         std::vector<uint8_t> pixels;
         ASSERT_TRUE(Rendering::ReadbackRGBA(device, *output, pixels));
-        Rendering::SavePng(device, *output, Tests::TestOutputPath(std::string("BrightBox3D_AA_") + names[mode] + ".png"));
+        Rendering::SavePng(device, *output, Tests::TestOutputPath(std::string("DeimosForge_AA_") + names[mode] + ".png"));
         uint64_t sum = 0;
         for (size_t i = 0; i < pixels.size(); i += 4)
         {

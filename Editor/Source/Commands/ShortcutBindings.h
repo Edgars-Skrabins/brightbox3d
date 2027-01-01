@@ -2,7 +2,7 @@
 
 #include "Serialization/Json.h"
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class CommandRegistry;
 

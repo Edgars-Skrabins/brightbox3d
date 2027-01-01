@@ -6,7 +6,7 @@
 #include <utility>
 #include <vector>
 
-namespace BrightBox3D::HeaderTool
+namespace DeimosForge::HeaderTool
 {
     struct ReflectedProperty
     {

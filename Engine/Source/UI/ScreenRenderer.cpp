@@ -14,7 +14,7 @@
 #include <cstddef>
 #include <utility>
 
-namespace BrightBox3D::UI
+namespace DeimosForge::UI
 {
     ScreenRenderer& ScreenRenderer::Get()
     {
@@ -205,8 +205,8 @@ namespace BrightBox3D::UI
         pass.debugName = "UI";
         commands.BeginRenderPass(pass);
         commands.SetPipeline(pipeline);
-        commands.SetConstants(BRIGHT_SLOT_LOCAL_CONSTANTS, projection);
-        commands.SetSampler(BRIGHT_SLOT_OVERLAY_SAMPLER, m_sampler.get());
+        commands.SetConstants(DEIMOS_SLOT_LOCAL_CONSTANTS, projection);
+        commands.SetSampler(DEIMOS_SLOT_OVERLAY_SAMPLER, m_sampler.get());
         commands.SetVertexData(0, m_drawList.GetVertices().data(), m_drawList.GetVertices().size() * sizeof(UIVertex));
         commands.SetIndexData(m_drawList.GetIndices().data(), m_drawList.GetIndices().size() * sizeof(uint32_t), RHI::IndexFormat::UInt32);
         for (const UIBatch& batch : m_drawList.GetBatches())
@@ -224,7 +224,7 @@ namespace BrightBox3D::UI
                 scissor.height = std::max(0, static_cast<int32_t>((batch.clip[3] - batch.clip[1]) * scale));
             }
             commands.SetScissor(scissor);
-            commands.SetTexture(BRIGHT_SLOT_OVERLAY_TEXTURE, batch.texture ? batch.texture : m_resources->GetWhiteTexture());
+            commands.SetTexture(DEIMOS_SLOT_OVERLAY_TEXTURE, batch.texture ? batch.texture : m_resources->GetWhiteTexture());
             commands.DrawIndexed(batch.indexCount, 1, batch.firstIndex, 0, 0);
         }
         commands.EndRenderPass();

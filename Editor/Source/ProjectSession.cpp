@@ -11,7 +11,7 @@
 
 #include <optional>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     ProjectSession::ProjectSession(EditorApplication& application, PanelHost& panels) : m_application(application), m_panels(panels)
     {

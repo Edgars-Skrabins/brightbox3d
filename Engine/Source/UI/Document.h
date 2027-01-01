@@ -15,17 +15,17 @@
 #include <unordered_set>
 #include <vector>
 
-namespace BrightBox3D::RHI
+namespace DeimosForge::RHI
 {
     class Device;
 }
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     class GpuResourceCache;
 }
 
-namespace BrightBox3D::UI
+namespace DeimosForge::UI
 {
     class DrawList;
     class WidgetController;

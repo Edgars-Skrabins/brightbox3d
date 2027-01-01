@@ -2,7 +2,7 @@
 
 #include "Math/Vector4.h"
 
-namespace BrightBox3D::Math
+namespace DeimosForge::Math
 {
     struct Color
     {

@@ -4,7 +4,7 @@
 #include "Core/EngineText.h"
 #include "Core/FileSystem.h"
 
-namespace BrightBox3D::UI
+namespace DeimosForge::UI
 {
     namespace
     {

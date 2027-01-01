@@ -18,14 +18,14 @@ struct LightData
     float4 SpotShadow;
 };
 
-cbuffer LightConstants : BRIGHT_B(BRIGHT_SLOT_LIGHT_CONSTANTS)
+cbuffer LightConstants : DEIMOS_B(DEIMOS_SLOT_LIGHT_CONSTANTS)
 {
     float4 LightCounts;
     float4 AmbientParams;
     LightData Lights[MAX_LIGHTS];
 };
 
-cbuffer ShadowConstants : BRIGHT_B(BRIGHT_SLOT_SHADOW_CONSTANTS)
+cbuffer ShadowConstants : DEIMOS_B(DEIMOS_SLOT_SHADOW_CONSTANTS)
 {
     float4x4 CascadeMatrices[4];
     float4 CascadeSplits;
@@ -40,15 +40,15 @@ struct LocalShadowViewData
     float4 Params;
 };
 
-cbuffer LocalShadowConstants : BRIGHT_B(BRIGHT_SLOT_LOCAL_SHADOW_CONSTANTS)
+cbuffer LocalShadowConstants : DEIMOS_B(DEIMOS_SLOT_LOCAL_SHADOW_CONSTANTS)
 {
     float4 LocalShadowSettings;
     LocalShadowViewData LocalShadowViews[MAX_LOCAL_SHADOW_VIEWS];
 };
 
-Texture2DArray ShadowMap : BRIGHT_T(BRIGHT_SLOT_SHADOW_MAP);
-SamplerComparisonState ShadowSampler : BRIGHT_S(BRIGHT_SLOT_SHADOW_SAMPLER);
-Texture2D LocalShadowAtlas : BRIGHT_T(BRIGHT_SLOT_LOCAL_SHADOW_ATLAS);
+Texture2DArray ShadowMap : DEIMOS_T(DEIMOS_SLOT_SHADOW_MAP);
+SamplerComparisonState ShadowSampler : DEIMOS_S(DEIMOS_SLOT_SHADOW_SAMPLER);
+Texture2D LocalShadowAtlas : DEIMOS_T(DEIMOS_SLOT_LOCAL_SHADOW_ATLAS);
 
 static const float2 PoissonDisc[POISSON_SAMPLE_COUNT] =
 {
@@ -191,7 +191,7 @@ float SampleLocalShadowView(int index, float3 worldPosition, float3 normal, floa
     float2 tileMax = shadowView.AtlasRect.xy + shadowView.AtlasRect.zw - texel * 0.5;
     float2 center = shadowView.AtlasRect.xy + uv * shadowView.AtlasRect.zw;
     float depth = coordinates.z - shadowView.Params.x;
-    float radius = BRIGHT_LOCAL_SHADOW_FILTER_RADIUS * texel;
+    float radius = DEIMOS_LOCAL_SHADOW_FILTER_RADIUS * texel;
     float sum = 0.0;
     for (int i = 0; i < POISSON_SAMPLE_COUNT; ++i)
     {

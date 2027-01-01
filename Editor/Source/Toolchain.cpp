@@ -9,7 +9,7 @@
 #include <cstdlib>
 #include <string_view>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     namespace
     {

@@ -9,13 +9,13 @@
 
 #include <algorithm>
 
-using namespace BrightBox3D;
-using namespace BrightBox3D::Tests;
+using namespace DeimosForge;
+using namespace DeimosForge::Tests;
 using Framework::GameplaySlot;
 using Framework::LevelGameplaySettings;
-using RuntimeLevel = BrightBox3D::Level::Level;
+using RuntimeLevel = DeimosForge::Level::Level;
 
-namespace BrightBox3D::Tests
+namespace DeimosForge::Tests
 {
     std::vector<std::string>& FrameworkLog()
     {
@@ -158,10 +158,10 @@ TEST(FrameworkTests, HotReloadKeepsGameStateValuesAndPossession)
     gameMode->GetPlayerController(0)->SetViewTarget(viewTarget);
 
     std::vector<const Reflection::TypeInfo*> replaced = { &RecordingGameState::StaticType(), &RecordingGameMode::StaticType(), &TestPlayable::StaticType(), &Framework::PlayerController::StaticType() };
-    BrightBox3D::Level::ReplacementBatch batch;
-    BrightBox3D::Level::ObjectReplacer::Extract(level, [&](const Reflection::TypeInfo& type) { return std::find(replaced.begin(), replaced.end(), &type) != replaced.end(); }, batch);
-    BrightBox3D::Level::ObjectReplacer::DestroyExtracted(batch);
-    BrightBox3D::Level::ObjectReplacer::Restore(batch);
+    DeimosForge::Level::ReplacementBatch batch;
+    DeimosForge::Level::ObjectReplacer::Extract(level, [&](const Reflection::TypeInfo& type) { return std::find(replaced.begin(), replaced.end(), &type) != replaced.end(); }, batch);
+    DeimosForge::Level::ObjectReplacer::DestroyExtracted(batch);
+    DeimosForge::Level::ObjectReplacer::Restore(batch);
 
     Framework::GameModeBase* reloaded = Framework::GameModeBase::Get(level);
     ASSERT_NE(reloaded, nullptr);

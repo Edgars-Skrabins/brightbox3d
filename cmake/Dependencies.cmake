@@ -20,64 +20,64 @@ FetchContent_Declare(googletest
 FetchContent_Declare(rapidjson
     GIT_REPOSITORY https://github.com/Tencent/rapidjson.git
     GIT_TAG 24b5e7a8b27f42fa16b96fc70aade9106cf7102f
-    SOURCE_SUBDIR BrightNoBuild)
+    SOURCE_SUBDIR DeimosNoBuild)
 
 FetchContent_Declare(stb
     GIT_REPOSITORY https://github.com/nothings/stb.git
     GIT_TAG 2c980bb59875b0d32144a71867fbdebb2f77cd20
-    SOURCE_SUBDIR BrightNoBuild)
+    SOURCE_SUBDIR DeimosNoBuild)
 
 FetchContent_Declare(ufbx
     GIT_REPOSITORY https://github.com/ufbx/ufbx.git
     GIT_TAG v0.23.1
     GIT_SHALLOW TRUE
-    SOURCE_SUBDIR BrightNoBuild)
+    SOURCE_SUBDIR DeimosNoBuild)
 
 FetchContent_Declare(imgui
     GIT_REPOSITORY https://github.com/ocornut/imgui.git
     GIT_TAG v1.92.9-docking
     GIT_SHALLOW TRUE
-    SOURCE_SUBDIR BrightNoBuild)
+    SOURCE_SUBDIR DeimosNoBuild)
 
 FetchContent_Declare(imguizmo
     GIT_REPOSITORY https://github.com/CedricGuillemet/ImGuizmo.git
     GIT_TAG 105e4fde45e4e74aae8973d98750820ef7aca7e2
-    SOURCE_SUBDIR BrightNoBuild)
+    SOURCE_SUBDIR DeimosNoBuild)
 
 FetchContent_Declare(pugixml
     GIT_REPOSITORY https://github.com/zeux/pugixml.git
     GIT_TAG v1.15
     GIT_SHALLOW TRUE
-    SOURCE_SUBDIR BrightNoBuild)
+    SOURCE_SUBDIR DeimosNoBuild)
 
 FetchContent_Declare(yoga
     GIT_REPOSITORY https://github.com/facebook/yoga.git
     GIT_TAG v3.2.1
     GIT_SHALLOW TRUE
-    SOURCE_SUBDIR BrightNoBuild)
+    SOURCE_SUBDIR DeimosNoBuild)
 
 FetchContent_Declare(freetype
     GIT_REPOSITORY https://github.com/freetype/freetype.git
     GIT_TAG VER-2-14-3
     GIT_SHALLOW TRUE
-    SOURCE_SUBDIR BrightNoBuild)
+    SOURCE_SUBDIR DeimosNoBuild)
 
 FetchContent_Declare(msdfatlasgen
     GIT_REPOSITORY https://github.com/Chlumsky/msdf-atlas-gen.git
     GIT_TAG v1.4
     GIT_SHALLOW TRUE
-    SOURCE_SUBDIR BrightNoBuild)
+    SOURCE_SUBDIR DeimosNoBuild)
 
 FetchContent_Declare(jolt
     GIT_REPOSITORY https://github.com/jrouwe/JoltPhysics.git
     GIT_TAG v5.6.0
     GIT_SHALLOW TRUE
-    SOURCE_SUBDIR BrightNoBuild)
+    SOURCE_SUBDIR DeimosNoBuild)
 
 FetchContent_Declare(smaa
     GIT_REPOSITORY https://github.com/iryoku/smaa.git
     GIT_TAG 71c806a838bdd7d517df19192a20f0c61b3ca29d
-    SOURCE_SUBDIR BrightNoBuild)
+    SOURCE_SUBDIR DeimosNoBuild)
 
 FetchContent_Declare(ninja
     GIT_REPOSITORY https://github.com/ninja-build/ninja.git
@@ -87,16 +87,16 @@ FetchContent_Declare(ninja
 FetchContent_Declare(lucide
     URL https://registry.npmjs.org/lucide-static/-/lucide-static-1.48.0.tgz
     URL_HASH SHA256=3c2ecda3d25f6a9692d83f8036d9a526f7da584a51af74cd16eda4498c5c33d8
-    SOURCE_SUBDIR BrightNoBuild)
+    SOURCE_SUBDIR DeimosNoBuild)
 
 FetchContent_MakeAvailable(glfw rapidjson stb ufbx imgui imguizmo pugixml yoga freetype msdfatlasgen jolt smaa lucide)
 
 file(COPY ${smaa_SOURCE_DIR}/SMAA.hlsl ${smaa_SOURCE_DIR}/LICENSE.txt DESTINATION ${CMAKE_SOURCE_DIR}/Engine/Content/Shaders/ThirdParty/SMAA)
 file(COPY ${lucide_SOURCE_DIR}/font/lucide.ttf ${lucide_SOURCE_DIR}/LICENSE DESTINATION ${CMAKE_SOURCE_DIR}/Editor/Content/Fonts/ThirdParty/Lucide)
-add_library(BrightSmaaTextures INTERFACE)
-target_include_directories(BrightSmaaTextures SYSTEM INTERFACE ${smaa_SOURCE_DIR}/Textures)
+add_library(DeimosSmaaTextures INTERFACE)
+target_include_directories(DeimosSmaaTextures SYSTEM INTERFACE ${smaa_SOURCE_DIR}/Textures)
 
-add_library(BrightImGui STATIC
+add_library(DeimosImGui STATIC
     ${imgui_SOURCE_DIR}/imgui.cpp
     ${imgui_SOURCE_DIR}/imgui_draw.cpp
     ${imgui_SOURCE_DIR}/imgui_tables.cpp
@@ -104,20 +104,20 @@ add_library(BrightImGui STATIC
     ${imgui_SOURCE_DIR}/imgui_demo.cpp
     ${imgui_SOURCE_DIR}/misc/cpp/imgui_stdlib.cpp
     ${imguizmo_SOURCE_DIR}/src/ImGuizmo.cpp)
-target_include_directories(BrightImGui SYSTEM PUBLIC ${imgui_SOURCE_DIR} ${imgui_SOURCE_DIR}/misc/cpp ${imguizmo_SOURCE_DIR}/src)
-set_target_properties(BrightImGui PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_include_directories(DeimosImGui SYSTEM PUBLIC ${imgui_SOURCE_DIR} ${imgui_SOURCE_DIR}/misc/cpp ${imguizmo_SOURCE_DIR}/src)
+set_target_properties(DeimosImGui PROPERTIES POSITION_INDEPENDENT_CODE ON)
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
-    target_compile_options(BrightImGui PRIVATE -w)
+    target_compile_options(DeimosImGui PRIVATE -w)
 endif()
 
-add_library(BrightStb INTERFACE)
-target_include_directories(BrightStb SYSTEM INTERFACE ${stb_SOURCE_DIR})
+add_library(DeimosStb INTERFACE)
+target_include_directories(DeimosStb SYSTEM INTERFACE ${stb_SOURCE_DIR})
 
-add_library(BrightUfbx STATIC ${ufbx_SOURCE_DIR}/ufbx.c)
-target_include_directories(BrightUfbx SYSTEM PUBLIC ${ufbx_SOURCE_DIR})
-set_target_properties(BrightUfbx PROPERTIES POSITION_INDEPENDENT_CODE ON)
+add_library(DeimosUfbx STATIC ${ufbx_SOURCE_DIR}/ufbx.c)
+target_include_directories(DeimosUfbx SYSTEM PUBLIC ${ufbx_SOURCE_DIR})
+set_target_properties(DeimosUfbx PROPERTIES POSITION_INDEPENDENT_CODE ON)
 if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU")
-    target_compile_options(BrightUfbx PRIVATE -w)
+    target_compile_options(DeimosUfbx PRIVATE -w)
 endif()
 
 if(APPLE)
@@ -152,11 +152,11 @@ if(APPLE)
     FetchContent_MakeAvailable(glslang spirv_cross)
 endif()
 
-add_library(BrightRapidJson INTERFACE)
-target_include_directories(BrightRapidJson SYSTEM INTERFACE ${rapidjson_SOURCE_DIR}/include)
-target_compile_definitions(BrightRapidJson INTERFACE RAPIDJSON_HAS_STDSTRING=1 RAPIDJSON_NOMEMBERITERATORCLASS)
+add_library(DeimosRapidJson INTERFACE)
+target_include_directories(DeimosRapidJson SYSTEM INTERFACE ${rapidjson_SOURCE_DIR}/include)
+target_compile_definitions(DeimosRapidJson INTERFACE RAPIDJSON_HAS_STDSTRING=1 RAPIDJSON_NOMEMBERITERATORCLASS)
 
-if(BRIGHT_BUILD_TESTS)
+if(DEIMOS_BUILD_TESTS)
     set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
     set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
     FetchContent_MakeAvailable(googletest)
@@ -165,16 +165,16 @@ endif()
 set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(ninja)
 
-add_library(BrightPugiXml STATIC ${pugixml_SOURCE_DIR}/src/pugixml.cpp)
-target_include_directories(BrightPugiXml SYSTEM PUBLIC ${pugixml_SOURCE_DIR}/src)
-set_target_properties(BrightPugiXml PROPERTIES POSITION_INDEPENDENT_CODE ON)
+add_library(DeimosPugiXml STATIC ${pugixml_SOURCE_DIR}/src/pugixml.cpp)
+target_include_directories(DeimosPugiXml SYSTEM PUBLIC ${pugixml_SOURCE_DIR}/src)
+set_target_properties(DeimosPugiXml PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
-file(GLOB_RECURSE BRIGHT_YOGA_SOURCES ${yoga_SOURCE_DIR}/yoga/*.cpp)
-add_library(BrightYoga STATIC ${BRIGHT_YOGA_SOURCES})
-target_include_directories(BrightYoga SYSTEM PUBLIC ${yoga_SOURCE_DIR})
-set_target_properties(BrightYoga PROPERTIES POSITION_INDEPENDENT_CODE ON)
+file(GLOB_RECURSE DEIMOS_YOGA_SOURCES ${yoga_SOURCE_DIR}/yoga/*.cpp)
+add_library(DeimosYoga STATIC ${DEIMOS_YOGA_SOURCES})
+target_include_directories(DeimosYoga SYSTEM PUBLIC ${yoga_SOURCE_DIR})
+set_target_properties(DeimosYoga PROPERTIES POSITION_INDEPENDENT_CODE ON)
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
-    target_compile_options(BrightYoga PRIVATE -w)
+    target_compile_options(DeimosYoga PRIVATE -w)
 endif()
 
 set(FT_DISABLE_ZLIB ON CACHE BOOL "" FORCE)
@@ -189,17 +189,17 @@ if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU")
     target_compile_options(freetype PRIVATE -w)
 endif()
 
-set(BRIGHT_MSDF_DIR ${msdfatlasgen_SOURCE_DIR})
-file(GLOB BRIGHT_MSDFGEN_SOURCES ${BRIGHT_MSDF_DIR}/msdfgen/core/*.cpp)
-file(GLOB BRIGHT_MSDF_ATLAS_SOURCES ${BRIGHT_MSDF_DIR}/msdf-atlas-gen/*.cpp)
-list(FILTER BRIGHT_MSDF_ATLAS_SOURCES EXCLUDE REGEX ".*(main|artery-font-export|image-encode|shadron-preview-generator|json-export|csv-export)\\.cpp$")
-add_library(BrightMsdf STATIC ${BRIGHT_MSDFGEN_SOURCES} ${BRIGHT_MSDF_DIR}/msdfgen/ext/import-font.cpp ${BRIGHT_MSDF_ATLAS_SOURCES})
-target_include_directories(BrightMsdf SYSTEM PUBLIC ${BRIGHT_MSDF_DIR} ${BRIGHT_MSDF_DIR}/msdfgen)
-target_compile_definitions(BrightMsdf PUBLIC MSDFGEN_PUBLIC= MSDF_ATLAS_PUBLIC= MSDFGEN_DISABLE_PNG MSDF_ATLAS_NO_ARTERY_FONT MSDFGEN_USE_CPP11 MSDF_ATLAS_NO_PNG)
-target_link_libraries(BrightMsdf PUBLIC freetype)
-set_target_properties(BrightMsdf PROPERTIES POSITION_INDEPENDENT_CODE ON)
+set(DEIMOS_MSDF_DIR ${msdfatlasgen_SOURCE_DIR})
+file(GLOB DEIMOS_MSDFGEN_SOURCES ${DEIMOS_MSDF_DIR}/msdfgen/core/*.cpp)
+file(GLOB DEIMOS_MSDF_ATLAS_SOURCES ${DEIMOS_MSDF_DIR}/msdf-atlas-gen/*.cpp)
+list(FILTER DEIMOS_MSDF_ATLAS_SOURCES EXCLUDE REGEX ".*(main|artery-font-export|image-encode|shadron-preview-generator|json-export|csv-export)\\.cpp$")
+add_library(DeimosMsdf STATIC ${DEIMOS_MSDFGEN_SOURCES} ${DEIMOS_MSDF_DIR}/msdfgen/ext/import-font.cpp ${DEIMOS_MSDF_ATLAS_SOURCES})
+target_include_directories(DeimosMsdf SYSTEM PUBLIC ${DEIMOS_MSDF_DIR} ${DEIMOS_MSDF_DIR}/msdfgen)
+target_compile_definitions(DeimosMsdf PUBLIC MSDFGEN_PUBLIC= MSDF_ATLAS_PUBLIC= MSDFGEN_DISABLE_PNG MSDF_ATLAS_NO_ARTERY_FONT MSDFGEN_USE_CPP11 MSDF_ATLAS_NO_PNG)
+target_link_libraries(DeimosMsdf PUBLIC freetype)
+set_target_properties(DeimosMsdf PROPERTIES POSITION_INDEPENDENT_CODE ON)
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
-    target_compile_options(BrightMsdf PRIVATE -w)
+    target_compile_options(DeimosMsdf PRIVATE -w)
 endif()
 
 set(OVERRIDE_CXX_FLAGS OFF CACHE BOOL "" FORCE)

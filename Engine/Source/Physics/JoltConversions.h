@@ -5,7 +5,7 @@
 
 #include <Jolt/Jolt.h>
 
-namespace BrightBox3D::Physics
+namespace DeimosForge::Physics
 {
     inline JPH::Vec3 ToJolt(const Math::Vector3& value)
     {

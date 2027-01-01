@@ -7,12 +7,12 @@
 #include <string>
 #include <vector>
 
-namespace BrightBox3D::Assets
+namespace DeimosForge::Assets
 {
     struct AssetRecord;
 }
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class EditorApplication;
 

@@ -12,7 +12,7 @@
 #include <cstdio>
 #include <string>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     namespace
     {

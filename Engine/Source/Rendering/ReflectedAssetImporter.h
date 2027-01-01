@@ -5,7 +5,7 @@
 
 #include <memory>
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     template <typename T>
     class ReflectedAssetImporter : public Assets::JsonAssetImporter

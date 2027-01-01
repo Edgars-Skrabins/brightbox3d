@@ -3,7 +3,7 @@
 #include "Assets/AssetDatabase.h"
 #include "Level/LevelFileSchema.h"
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     namespace
     {

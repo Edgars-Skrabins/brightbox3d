@@ -4,7 +4,7 @@
 
 #include <algorithm>
 
-namespace BrightBox3D::Runtime
+namespace DeimosForge::Runtime
 {
     FrameClock::FrameClock() : m_previous(Platform::Window::GetTime())
     {

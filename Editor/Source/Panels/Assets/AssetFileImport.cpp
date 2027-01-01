@@ -4,7 +4,7 @@
 #include "Core/Log.h"
 #include "EditorText.h"
 
-namespace BrightBox3D::Editor::AssetFileImport
+namespace DeimosForge::Editor::AssetFileImport
 {
     namespace
     {

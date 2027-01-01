@@ -1,12 +1,12 @@
 #include "ShaderBindings.h"
 #include "Lighting.hlsl"
 
-Texture2D AlbedoTexture : BRIGHT_T(BRIGHT_SLOT_GBUFFER_ALBEDO);
-Texture2D NormalRoughnessTexture : BRIGHT_T(BRIGHT_SLOT_GBUFFER_NORMAL_ROUGHNESS);
-Texture2D MaterialTexture : BRIGHT_T(BRIGHT_SLOT_GBUFFER_MATERIAL);
-Texture2D EmissionTexture : BRIGHT_T(BRIGHT_SLOT_GBUFFER_EMISSION);
-Texture2D DepthTexture : BRIGHT_T(BRIGHT_SLOT_GBUFFER_DEPTH);
-Texture2D AmbientOcclusionTexture : BRIGHT_T(BRIGHT_SLOT_GBUFFER_AMBIENT_OCCLUSION);
+Texture2D AlbedoTexture : DEIMOS_T(DEIMOS_SLOT_GBUFFER_ALBEDO);
+Texture2D NormalRoughnessTexture : DEIMOS_T(DEIMOS_SLOT_GBUFFER_NORMAL_ROUGHNESS);
+Texture2D MaterialTexture : DEIMOS_T(DEIMOS_SLOT_GBUFFER_MATERIAL);
+Texture2D EmissionTexture : DEIMOS_T(DEIMOS_SLOT_GBUFFER_EMISSION);
+Texture2D DepthTexture : DEIMOS_T(DEIMOS_SLOT_GBUFFER_DEPTH);
+Texture2D AmbientOcclusionTexture : DEIMOS_T(DEIMOS_SLOT_GBUFFER_AMBIENT_OCCLUSION);
 
 float4 DeferredLightingPS(FullscreenOutput input) : SV_Target0
 {

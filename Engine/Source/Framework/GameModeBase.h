@@ -11,20 +11,20 @@
 
 #include <vector>
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     class Level;
 }
 
-namespace BrightBox3D::Framework
+namespace DeimosForge::Framework
 {
     class PlayableLevelObject;
     class PlayerStart;
 
-    BrightClass(.category = Categories::Gameplay)
+    DeimosClass(.category = Categories::Gameplay)
     class GameModeBase : public Reflection::EngineObject
     {
-        BrightBody()
+        DeimosBody()
     public:
         virtual void SpawnPlayer(PlayerController& controller);
         virtual void RestartPlayer(PlayerController& controller);
@@ -43,16 +43,16 @@ namespace BrightBox3D::Framework
         static GameModeBase* Get(const Level::Level& level);
 
     protected:
-        BrightProperty(.edit = Edit::DefaultsOnly, .category = Categories::Classes)
+        DeimosProperty(.edit = Edit::DefaultsOnly, .category = Categories::Classes)
         Reflection::ClassReference<GameStateBase> m_gameStateClass;
 
-        BrightProperty(.edit = Edit::DefaultsOnly, .category = Categories::Classes)
+        DeimosProperty(.edit = Edit::DefaultsOnly, .category = Categories::Classes)
         Reflection::ClassReference<PlayerController> m_playerControllerClass;
 
-        BrightProperty(.edit = Edit::DefaultsOnly, .category = Categories::Players)
+        DeimosProperty(.edit = Edit::DefaultsOnly, .category = Categories::Players)
         Assets::AssetReference<Level::LevelObjectVariantAsset> m_defaultPlayable;
 
-        BrightProperty(.edit = Edit::DefaultsOnly, .category = Categories::Players)
+        DeimosProperty(.edit = Edit::DefaultsOnly, .category = Categories::Players)
         int32_t m_playerCount = 1;
 
     private:

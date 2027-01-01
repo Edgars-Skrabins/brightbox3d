@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <vector>
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     enum class ShaderProgram
     {

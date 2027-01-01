@@ -1,6 +1,6 @@
 #pragma once
 
-namespace BrightBox3D::Assets::AssetFileSchema
+namespace DeimosForge::Assets::AssetFileSchema
 {
     inline constexpr char Guid[] = "guid";
     inline constexpr char Type[] = "type";

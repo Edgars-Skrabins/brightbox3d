@@ -10,12 +10,12 @@
 
 #include <vector>
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
-    BrightClass(.category = Categories::Rendering, .icon = Icon::Box)
+    DeimosClass(.category = Categories::Rendering, .icon = Icon::Box)
     class MeshRenderer : public Level::LevelObjectComponent, public Geometry::MeshSource
     {
-        BrightBody()
+        DeimosBody()
     public:
         const Assets::AssetReference<Geometry::ModelAsset>& GetModel() const override { return m_model; }
         void SetModel(const Assets::AssetReference<Geometry::ModelAsset>& model) { m_model = model; }
@@ -27,16 +27,16 @@ namespace BrightBox3D::Rendering
         void SetCastShadows(bool castShadows) { m_castShadows = castShadows; }
 
     private:
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Mesh)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Mesh)
         Assets::AssetReference<Geometry::ModelAsset> m_model;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Mesh)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Mesh)
         int32_t m_meshIndex = 0;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Materials)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Materials)
         std::vector<Assets::AssetReference<MaterialAsset>> m_materials;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Lighting)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Lighting)
         bool m_castShadows = true;
     };
 }

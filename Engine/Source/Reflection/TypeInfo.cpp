@@ -3,7 +3,7 @@
 #include "Reflection/EngineObject.h"
 #include "Reflection/GameCall.h"
 
-namespace BrightBox3D::Reflection
+namespace DeimosForge::Reflection
 {
     const EnumEntry* EnumInfo::FindByName(const std::string& entryName) const
     {

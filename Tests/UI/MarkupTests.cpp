@@ -5,8 +5,8 @@
 
 #include <string>
 
-using namespace BrightBox3D;
-using namespace BrightBox3D::UI;
+using namespace DeimosForge;
+using namespace DeimosForge::UI;
 
 TEST(MarkupTests, EveryElementAndAttributeNameIsFound)
 {

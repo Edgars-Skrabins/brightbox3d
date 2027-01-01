@@ -8,7 +8,7 @@
 #include "Level/LevelFileSchema.h"
 #include "Level/LevelSerializer.h"
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     LevelObjectEditService::LevelObjectEditService(EditorContext& context) : m_context(context)
     {

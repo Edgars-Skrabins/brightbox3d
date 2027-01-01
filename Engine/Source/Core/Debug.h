@@ -3,7 +3,7 @@
 #include <source_location>
 #include <string>
 
-namespace BrightBox3D
+namespace DeimosForge
 {
     class Debug
     {

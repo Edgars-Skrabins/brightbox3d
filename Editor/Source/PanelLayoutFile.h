@@ -9,7 +9,7 @@
 #include <optional>
 #include <vector>
 
-namespace BrightBox3D::Editor::PanelLayoutFile
+namespace DeimosForge::Editor::PanelLayoutFile
 {
     inline constexpr const char* FileName = EditorLayout::PanelsFileName;
 

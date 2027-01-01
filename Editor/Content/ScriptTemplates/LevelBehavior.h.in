@@ -2,10 +2,10 @@
 
 #include "Level/LevelBehavior.h"
 
-BrightClass()
-class @CLASS@ : public BrightBox3D::Level::LevelBehavior
+DeimosClass()
+class @CLASS@ : public DeimosForge::Level::LevelBehavior
 {
-    BrightBody()
+    DeimosBody()
 public:
     void OnGameStart() override;
 };

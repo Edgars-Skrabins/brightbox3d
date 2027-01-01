@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-namespace BrightBox3D::Core
+namespace DeimosForge::Core
 {
     struct SourceLocation
     {

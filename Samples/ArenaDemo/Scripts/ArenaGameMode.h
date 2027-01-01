@@ -3,10 +3,10 @@
 #include "ArenaCategories.h"
 #include "Framework/GameModeBase.h"
 
-BrightClass(.category = Arena)
-class ArenaGameMode : public BrightBox3D::Framework::GameModeBase
+DeimosClass(.category = Arena)
+class ArenaGameMode : public DeimosForge::Framework::GameModeBase
 {
-    BrightBody()
+    DeimosBody()
 public:
     ArenaGameMode();
 
@@ -14,12 +14,12 @@ public:
     void OnGameUpdate(float deltaTime) override;
 
 private:
-    BrightProperty(.edit = Edit::DefaultsOnly, .category = Rules)
+    DeimosProperty(.edit = Edit::DefaultsOnly, .category = Rules)
     float m_roundLength = 120.0f;
 
-    BrightUIProperty(.access = UIAccess::Read)
+    DeimosUIProperty(.access = UIAccess::Read)
     float m_timeRemaining = 120.0f;
 
-    BrightUIProperty(.access = UIAccess::Write)
+    DeimosUIProperty(.access = UIAccess::Write)
     bool m_restartRequested = false;
 };

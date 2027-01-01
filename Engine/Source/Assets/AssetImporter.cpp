@@ -6,7 +6,7 @@
 #include "Core/FileSystem.h"
 #include "Serialization/BinaryJson.h"
 
-namespace BrightBox3D::Assets
+namespace DeimosForge::Assets
 {
     Core::Result<std::vector<uint8_t>> JsonAssetImporter::Cook(const AssetRecord& record, const std::filesystem::path& source, const Reflection::EngineObject* settings)
     {

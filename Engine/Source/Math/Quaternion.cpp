@@ -1,6 +1,6 @@
 #include "Math/Quaternion.h"
 
-namespace BrightBox3D::Math
+namespace DeimosForge::Math
 {
     namespace
     {

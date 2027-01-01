@@ -11,13 +11,13 @@
 #include <filesystem>
 #include <memory>
 
-using namespace BrightBox3D;
+using namespace DeimosForge;
 
 TEST(LevelFileFormatTests, SampleCollectionsRewriteToTheSameJson)
 {
     std::filesystem::path root = Tests::MakeTempDirectory("LevelFormat");
-    std::filesystem::copy(std::filesystem::path(BRIGHT_SAMPLES_DIR) / "ArenaDemo" / "Assets", root / "Assets", std::filesystem::copy_options::recursive);
-    std::filesystem::copy_file(std::filesystem::path(BRIGHT_SAMPLES_DIR) / "ArenaDemo" / Runtime::Project::FileName, root / Runtime::Project::FileName);
+    std::filesystem::copy(std::filesystem::path(DEIMOS_SAMPLES_DIR) / "ArenaDemo" / "Assets", root / "Assets", std::filesystem::copy_options::recursive);
+    std::filesystem::copy_file(std::filesystem::path(DEIMOS_SAMPLES_DIR) / "ArenaDemo" / Runtime::Project::FileName, root / Runtime::Project::FileName);
     Runtime::Project project;
     ASSERT_TRUE(Tests::Succeeded(project.Open(root)));
     ASSERT_TRUE(Assets::AssetDatabase::Get().Open(root));

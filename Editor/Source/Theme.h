@@ -7,7 +7,7 @@
 
 struct ImVec2;
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     enum class EditorMetric
     {

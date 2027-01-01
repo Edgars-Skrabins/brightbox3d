@@ -8,7 +8,7 @@
 #include <iterator>
 #include <unordered_set>
 
-using namespace BrightBox3D;
+using namespace DeimosForge;
 using Rendering::ShaderProgram;
 
 TEST(ShaderProgramTests, EveryProgramCompilesBothStages)

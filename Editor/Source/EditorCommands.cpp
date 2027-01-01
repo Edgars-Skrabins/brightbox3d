@@ -11,7 +11,7 @@
 #include "Panels/LevelContentsPanel.h"
 #include "Panels/LevelViewPanel.h"
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     namespace
     {

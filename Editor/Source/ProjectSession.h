@@ -7,7 +7,7 @@
 
 #include <filesystem>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class EditorApplication;
     class PanelHost;

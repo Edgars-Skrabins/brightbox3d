@@ -7,7 +7,7 @@
 #include <string_view>
 #include <vector>
 
-namespace BrightBox3D::UI
+namespace DeimosForge::UI
 {
     enum class CssProperty
     {

@@ -5,12 +5,12 @@
 
 #include <vector>
 
-namespace BrightBox3D::Geometry
+namespace DeimosForge::Geometry
 {
-    BrightClass()
+    DeimosClass()
     class ModelAsset : public Assets::Asset
     {
-        BrightBody()
+        DeimosBody()
     public:
         static constexpr Assets::AssetType Type = Assets::AssetType::Model;
 

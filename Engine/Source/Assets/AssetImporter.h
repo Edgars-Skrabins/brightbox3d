@@ -10,13 +10,13 @@
 #include <string>
 #include <vector>
 
-namespace BrightBox3D::Reflection
+namespace DeimosForge::Reflection
 {
     class EngineObject;
     class TypeInfo;
 }
 
-namespace BrightBox3D::Assets
+namespace DeimosForge::Assets
 {
     struct AssetRecord;
 

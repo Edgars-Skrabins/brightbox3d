@@ -2,17 +2,17 @@
 
 namespace Snippet
 {
-    inline constexpr BrightBox3D::Reflection::Category Movement{ "Movement" };
+    inline constexpr DeimosForge::Reflection::Category Movement{ "Movement" };
 
-    BrightClass(.category = Movement, .icon = Icon::Flag)
-    class Player : public BrightBox3D::Reflection::EngineObject
+    DeimosClass(.category = Movement, .icon = Icon::Flag)
+    class Player : public DeimosForge::Reflection::EngineObject
     {
-        BrightBody()
+        DeimosBody()
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Movement)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Movement)
         float m_speed = 6.0f;
 
-        BrightUIProperty(.access = UIAccess::Read)
+        DeimosUIProperty(.access = UIAccess::Read)
         int m_health = 100;
     };
 }

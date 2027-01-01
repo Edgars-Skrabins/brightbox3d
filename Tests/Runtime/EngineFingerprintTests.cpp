@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-using namespace BrightBox3D;
+using namespace DeimosForge;
 
 namespace
 {
@@ -34,7 +34,7 @@ namespace
         static void WriteSdk(const std::filesystem::path& engine, const std::string& buildType)
         {
             std::string root = engine.generic_string();
-            Write(engine / "Sdk.cmake", "set(BRIGHT_ENGINE_SOURCE_DIR \"" + root + "\")\nset(BRIGHT_ENGINE_GENERATED_INCLUDE \"" + root + "/Generated\")\nset(BRIGHT_RAPIDJSON_INCLUDE \"" + root + "/RapidJson\")\nset(BRIGHT_ENGINE_BUILD_TYPE \"" + buildType + "\")\n");
+            Write(engine / "Sdk.cmake", "set(DEIMOS_ENGINE_SOURCE_DIR \"" + root + "\")\nset(DEIMOS_ENGINE_GENERATED_INCLUDE \"" + root + "/Generated\")\nset(DEIMOS_RAPIDJSON_INCLUDE \"" + root + "/RapidJson\")\nset(DEIMOS_ENGINE_BUILD_TYPE \"" + buildType + "\")\n");
         }
 
         static std::filesystem::path CreateEngine(const std::string& name)
@@ -44,17 +44,17 @@ namespace
             Write(engine / "Engine/Source/Core/Object.cpp", "#include \"Object.h\"");
             Write(engine / "Generated/Icon.h", "enum class Icon {};");
             Write(engine / "RapidJson/rapidjson/document.h", "class Document;");
-            Write(engine / "cmake/BrightGame.cmake", "set(GAME 1)");
-            Write(engine / "cmake/BrightReflection.cmake", "set(REFLECTION 1)");
+            Write(engine / "cmake/DeimosGame.cmake", "set(GAME 1)");
+            Write(engine / "cmake/DeimosReflection.cmake", "set(REFLECTION 1)");
             WriteSdk(engine, "RelWithDebInfo");
             return engine;
         }
 
         static Core::ProcessResult RunScript(const std::filesystem::path& engine, std::vector<std::string> options)
         {
-            std::vector<std::string> command = { BRIGHT_CMAKE_COMMAND, "-DBRIGHT_SDK=" + (engine / "Sdk.cmake").generic_string() };
+            std::vector<std::string> command = { DEIMOS_CMAKE_COMMAND, "-DDEIMOS_SDK=" + (engine / "Sdk.cmake").generic_string() };
             command.insert(command.end(), options.begin(), options.end());
-            command.insert(command.end(), { "-P", BRIGHT_REPOSITORY_DIR "/cmake/EngineFingerprint.cmake" });
+            command.insert(command.end(), { "-P", DEIMOS_REPOSITORY_DIR "/cmake/EngineFingerprint.cmake" });
             return Core::Process::Run(command, engine);
         }
 
@@ -105,7 +105,7 @@ TEST_F(EngineFingerprintTests, ChangesWithEverythingScriptsCompileAgainst)
         previous = current;
     };
 
-    for (const char* file : { "Engine/Source/Core/Object.h", "Generated/Icon.h", "RapidJson/rapidjson/document.h", "cmake/BrightGame.cmake", "cmake/BrightReflection.cmake" })
+    for (const char* file : { "Engine/Source/Core/Object.h", "Generated/Icon.h", "RapidJson/rapidjson/document.h", "cmake/DeimosGame.cmake", "cmake/DeimosReflection.cmake" })
     {
         Write(m_engine / file, "changed");
         expectChange(file);
@@ -140,7 +140,7 @@ TEST_F(EngineFingerprintTests, AHeaderListLimitsTheCheckToItsHeaders)
     std::filesystem::copy(m_engine, installed, std::filesystem::copy_options::recursive);
     WriteSdk(installed, "RelWithDebInfo");
     std::string sdk = Core::FileSystem::ReadText(installed / "Sdk.cmake").value_or("");
-    Write(installed / "Sdk.cmake", sdk + "set(BRIGHT_ENGINE_HEADER_LIST \"" + GetHeaderList(installed).generic_string() + "\")\n");
+    Write(installed / "Sdk.cmake", sdk + "set(DEIMOS_ENGINE_HEADER_LIST \"" + GetHeaderList(installed).generic_string() + "\")\n");
     Write(installed / "Engine/Source/Core/Leftover.h", "");
     Core::ProcessResult matching = Check(installed, fingerprint);
     EXPECT_EQ(matching.exitCode, 0) << matching.output;

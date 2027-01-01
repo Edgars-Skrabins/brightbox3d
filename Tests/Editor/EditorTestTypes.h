@@ -7,24 +7,24 @@
 #include <cstdint>
 #include <new>
 
-namespace BrightBox3D::Tests
+namespace DeimosForge::Tests
 {
-    BrightClass()
+    DeimosClass()
     class TestSpawnPoint : public Framework::PlayerStart
     {
-        BrightBody()
+        DeimosBody()
     };
 
-    BrightClass()
+    DeimosClass()
     class TestGameObject : public Level::LevelObject
     {
-        BrightBody()
+        DeimosBody()
     };
 
-    BrightClass()
+    DeimosClass()
     class UnreadableOnceDeleted : public Level::LevelObject
     {
-        BrightBody()
+        DeimosBody()
     public:
         static void operator delete(void* memory, std::size_t size)
         {

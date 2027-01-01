@@ -7,12 +7,12 @@
 #include <string>
 #include <vector>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
-    BrightClass()
+    DeimosClass()
     class RecentProjects : public Reflection::EngineObject
     {
-        BrightBody()
+        DeimosBody()
     public:
         static constexpr size_t MaxCount = 12;
         static constexpr const char* FileName = EditorLayout::RecentProjectsFileName;
@@ -22,7 +22,7 @@ namespace BrightBox3D::Editor
         void Add(const std::filesystem::path& project);
         const std::vector<std::string>& GetProjects() const { return projects; }
 
-        BrightProperty()
+        DeimosProperty()
         std::vector<std::string> projects;
     };
 }

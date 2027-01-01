@@ -15,8 +15,8 @@
 #include <thread>
 #include <vector>
 
-using namespace BrightBox3D;
-using namespace BrightBox3D::Assets;
+using namespace DeimosForge;
+using namespace DeimosForge::Assets;
 
 namespace
 {

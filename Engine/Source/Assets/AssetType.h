@@ -6,7 +6,7 @@
 #include <string>
 #include <string_view>
 
-namespace BrightBox3D::Assets
+namespace DeimosForge::Assets
 {
     enum class AssetType : uint8_t
     {

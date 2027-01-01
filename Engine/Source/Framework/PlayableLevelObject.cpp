@@ -3,7 +3,7 @@
 #include "Framework/Camera.h"
 #include "Framework/PlayerController.h"
 
-namespace BrightBox3D::Framework
+namespace DeimosForge::Framework
 {
     namespace
     {

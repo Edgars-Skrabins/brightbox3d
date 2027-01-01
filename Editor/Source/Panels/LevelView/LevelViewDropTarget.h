@@ -2,12 +2,12 @@
 
 #include "Math/Geometry.h"
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class EditorApplication;
 }
 
-namespace BrightBox3D::Editor::LevelViewDropTarget
+namespace DeimosForge::Editor::LevelViewDropTarget
 {
     void Handle(EditorApplication& application, const Math::Ray& mouseRay);
 }

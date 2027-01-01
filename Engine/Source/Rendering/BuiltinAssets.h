@@ -3,7 +3,7 @@
 #include "Core/Guid.h"
 #include "Geometry/MeshData.h"
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     enum class BuiltinPrimitive
     {

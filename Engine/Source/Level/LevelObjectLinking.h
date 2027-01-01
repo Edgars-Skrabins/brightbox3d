@@ -6,12 +6,12 @@
 #include <utility>
 #include <vector>
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     class LevelObject;
 }
 
-namespace BrightBox3D::Level::LevelObjectLinking
+namespace DeimosForge::Level::LevelObjectLinking
 {
     using SourceIndex = std::unordered_map<Core::Guid, LevelObject*>;
 

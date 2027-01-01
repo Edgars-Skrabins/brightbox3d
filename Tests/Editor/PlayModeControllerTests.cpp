@@ -3,7 +3,7 @@
 #include "PlaySession.h"
 #include "UnsavedChangesDialog.h"
 
-using namespace BrightBox3D;
+using namespace DeimosForge;
 
 namespace
 {

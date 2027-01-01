@@ -4,12 +4,12 @@
 #include "Panels/Inspector/ImportSettingsInspector.h"
 #include "Panels/Inspector/ReflectedAssetInspector.h"
 
-namespace BrightBox3D::Assets
+namespace DeimosForge::Assets
 {
     struct AssetRecord;
 }
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class EditorApplication;
 

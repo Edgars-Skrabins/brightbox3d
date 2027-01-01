@@ -2,7 +2,7 @@
 
 #include "UI/Style.h"
 
-namespace BrightBox3D::UI
+namespace DeimosForge::UI
 {
     bool Matches(const Selector& selector, const Element& element);
 }

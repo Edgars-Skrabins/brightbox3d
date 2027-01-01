@@ -2,7 +2,7 @@
 
 #include "RHI/Resources.h"
 
-namespace BrightBox3D::RHI
+namespace DeimosForge::RHI
 {
     class CommandList
     {

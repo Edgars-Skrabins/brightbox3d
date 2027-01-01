@@ -5,7 +5,7 @@
 #include "Level/Transform.h"
 #include "Reflection/TypeRegistry.h"
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     Core::Icon ObjectIcons::TypeIcon(const Reflection::TypeInfo& type)
     {

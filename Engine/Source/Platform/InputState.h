@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <string>
 
-namespace BrightBox3D::Platform
+namespace DeimosForge::Platform
 {
     template <size_t Count>
     class ButtonStates

@@ -4,7 +4,7 @@
 
 #include <memory>
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     class AntiAliasingPass final : public RenderPass
     {

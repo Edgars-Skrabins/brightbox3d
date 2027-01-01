@@ -10,7 +10,7 @@ extern "C" id objc_initWeak(id* location, id object);
 extern "C" id objc_loadWeakRetained(id* location);
 extern "C" void objc_destroyWeak(id* location);
 
-using namespace BrightBox3D;
+using namespace DeimosForge;
 
 TEST(AutoreleasePoolTests, ReleasesObjectsWhenTheScopeEnds)
 {

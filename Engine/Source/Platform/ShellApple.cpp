@@ -8,7 +8,7 @@
 #include <cstdlib>
 #include <string>
 
-namespace BrightBox3D::Platform::Shell
+namespace DeimosForge::Platform::Shell
 {
     namespace
     {

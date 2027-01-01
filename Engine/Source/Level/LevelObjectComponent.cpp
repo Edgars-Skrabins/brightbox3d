@@ -3,7 +3,7 @@
 #include "Level/Level.h"
 #include "Level/LevelObject.h"
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     Transform& LevelObjectComponent::GetTransform() const
     {

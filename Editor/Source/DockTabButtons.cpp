@@ -10,7 +10,7 @@
 #include <algorithm>
 #include <string>
 
-namespace BrightBox3D::Editor::DockTabButtons
+namespace DeimosForge::Editor::DockTabButtons
 {
     namespace
     {

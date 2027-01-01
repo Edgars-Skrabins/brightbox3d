@@ -8,7 +8,7 @@
 #include "ProjectSession.h"
 #include "Runtime/Project.h"
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     StartupActions::StartupActions(EditorApplication& application, ProjectSession& project, FrameCapture& frameCapture) : m_application(application), m_project(project), m_frameCapture(frameCapture)
     {

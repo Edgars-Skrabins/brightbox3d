@@ -8,12 +8,12 @@
 #include <string>
 #include <vector>
 
-namespace BrightBox3D::Assets
+namespace DeimosForge::Assets
 {
     enum class AssetType : uint8_t;
 }
 
-namespace BrightBox3D::Reflection
+namespace DeimosForge::Reflection
 {
     class EngineObject;
     class TypeInfo;

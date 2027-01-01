@@ -13,7 +13,7 @@
 #include <type_traits>
 #include <vector>
 
-namespace BrightBox3D::Reflection
+namespace DeimosForge::Reflection
 {
     template <typename E>
     const EnumInfo& StaticEnum();
@@ -129,7 +129,7 @@ namespace BrightBox3D::Reflection
         }
         else
         {
-            static_assert(sizeof(T) == 0, "Unsupported type for BrightProperty/BrightUIProperty");
+            static_assert(sizeof(T) == 0, "Unsupported type for DeimosProperty/DeimosUIProperty");
         }
         return descriptor;
     }

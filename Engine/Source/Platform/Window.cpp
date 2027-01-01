@@ -13,7 +13,7 @@
 #endif
 #include <GLFW/glfw3native.h>
 
-namespace BrightBox3D::Platform
+namespace DeimosForge::Platform
 {
     namespace
     {

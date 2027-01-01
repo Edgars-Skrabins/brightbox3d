@@ -4,7 +4,7 @@
 
 #include <iterator>
 
-namespace BrightBox3D::Core
+namespace DeimosForge::Core
 {
     namespace
     {
@@ -21,8 +21,8 @@ namespace BrightBox3D::Core
             { "CorruptCookedFont", "corrupt cooked font", 0 },
             { "BindingNeedsRootAndProperty", "binding '{}' must start with one of {} and name a property", 2 },
             { "BindingUnknownSource", "unknown binding source '{}' (use one of {})", 2 },
-            { "BindingNotUIProperty", "'{}' is not a BrightUIProperty", 1 },
-            { "BindingReadOnly", "'{}' is a Read BrightUIProperty and cannot be written by the UI", 1 },
+            { "BindingNotUIProperty", "'{}' is not a DeimosUIProperty", 1 },
+            { "BindingReadOnly", "'{}' is a Read DeimosUIProperty and cannot be written by the UI", 1 },
             { "BindingCannotResolve", "cannot resolve '{}' in '{}'", 2 },
             { "DefaultFontMissing", "Default UI font is missing: {}", 1 },
             { "DefaultFontFailed", "Default UI font generation failed: {}", 1 },

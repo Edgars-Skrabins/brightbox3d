@@ -7,7 +7,7 @@
 #include <type_traits>
 #include <vector>
 
-namespace BrightBox3D::Core
+namespace DeimosForge::Core
 {
     enum class FaultKind
     {

@@ -8,7 +8,7 @@
 #include <memory>
 #include <unordered_map>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class ImGuiRenderer
     {

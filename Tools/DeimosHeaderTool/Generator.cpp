@@ -3,7 +3,7 @@
 #include <set>
 #include <sstream>
 
-namespace BrightBox3D::HeaderTool
+namespace DeimosForge::HeaderTool
 {
     GeneratorResult Generate(const ParseResult& parsed, const std::string& includePath, const std::string& uniqueId)
     {
@@ -19,7 +19,7 @@ namespace BrightBox3D::HeaderTool
 
         for (const ReflectedEnum& reflected : parsed.enums)
         {
-            out << "namespace BrightBox3D::Reflection\n{\n";
+            out << "namespace DeimosForge::Reflection\n{\n";
             out << "    template <>\n";
             out << "    const EnumInfo& StaticEnum<::" << reflected.qualifiedName << ">()\n    {\n";
             out << "        static const EnumInfo info{ \"" << reflected.name << "\", {\n";
@@ -34,22 +34,22 @@ namespace BrightBox3D::HeaderTool
         for (const ReflectedClass& reflected : parsed.classes)
         {
             std::string qualified = "::" + reflected.qualifiedName;
-            std::string reflection = "::BrightBox3D::Reflection::";
+            std::string reflection = "::DeimosForge::Reflection::";
 
-            out << "namespace BrightBox3D::Reflection\n{\n";
+            out << "namespace DeimosForge::Reflection\n{\n";
             out << "    template <>\n";
             out << "    struct TypeBuilder<" << qualified << ">\n    {\n";
             out << "        static void Build(TypeInfo& type)\n        {\n";
-            out << "            " << qualified << "::BrightRegisterProperties(type);\n";
+            out << "            " << qualified << "::DeimosRegisterProperties(type);\n";
             out << "        }\n    };\n}\n\n";
 
-            out << reflection << "ClassMetadata " << reflected.qualifiedName << "::BrightClassMetadata()\n{\n";
+            out << reflection << "ClassMetadata " << reflected.qualifiedName << "::DeimosClassMetadata()\n{\n";
             out << "    using namespace " << reflection << "Specifiers;\n";
             out << "    return " << reflection << "ClassMetadata{ " << reflected.metadata << " };\n}\n\n";
 
-            out << "void " << qualified << "::BrightRegisterProperties(" << reflection << "TypeInfo& type)\n{\n";
+            out << "void " << qualified << "::DeimosRegisterProperties(" << reflection << "TypeInfo& type)\n{\n";
             out << "    using namespace " << reflection << "Specifiers;\n";
-            out << "    " << reflection << "ClassMetadata metadata = BrightClassMetadata();\n";
+            out << "    " << reflection << "ClassMetadata metadata = DeimosClassMetadata();\n";
             out << "    type.SetCategory(std::string(metadata.category.name));\n";
             out << "    type.SetIcon(metadata.icon);\n";
             out << "    type.SetHeaderPath(\"" << includePath << "\");\n";
@@ -70,8 +70,8 @@ namespace BrightBox3D::HeaderTool
             out << "}\n\n";
 
             out << "const " << reflection << "TypeInfo& " << qualified << "::StaticType()\n{\n";
-            out << "    static const bool isAbstract = BrightClassMetadata().abstract;\n";
-            out << "    static const " << reflection << "TypeInfo type(\"" << reflected.name << "\", BRIGHT_MODULE_NAME, &" << reflected.baseName << "::StaticType(), sizeof(" << qualified
+            out << "    static const bool isAbstract = DeimosClassMetadata().abstract;\n";
+            out << "    static const " << reflection << "TypeInfo type(\"" << reflected.name << "\", DEIMOS_MODULE_NAME, &" << reflected.baseName << "::StaticType(), sizeof(" << qualified
                 << "), isAbstract ? " << reflection << "TypeFlagAbstract : " << reflection << "TypeFlagNone, isAbstract ? nullptr : " << reflection << "FactoryFor<" << qualified
                 << ">(), &" << reflection << "TypeBuilder<" << qualified << ">::Build);\n";
             out << "    return type;\n}\n\n";
@@ -82,13 +82,13 @@ namespace BrightBox3D::HeaderTool
         int index = 0;
         for (const ReflectedEnum& reflected : parsed.enums)
         {
-            out << "    ::BrightBox3D::Reflection::EnumRegistration s_enumRegistration_" << uniqueId << "_" << index++
-                << "(::BrightBox3D::Reflection::StaticEnum<::" << reflected.qualifiedName << ">());\n";
+            out << "    ::DeimosForge::Reflection::EnumRegistration s_enumRegistration_" << uniqueId << "_" << index++
+                << "(::DeimosForge::Reflection::StaticEnum<::" << reflected.qualifiedName << ">());\n";
         }
         index = 0;
         for (const ReflectedClass& reflected : parsed.classes)
         {
-            out << "    ::BrightBox3D::Reflection::TypeRegistration s_typeRegistration_" << uniqueId << "_" << index++
+            out << "    ::DeimosForge::Reflection::TypeRegistration s_typeRegistration_" << uniqueId << "_" << index++
                 << "(&::" << reflected.qualifiedName << "::StaticType);\n";
         }
         out << "}\n";

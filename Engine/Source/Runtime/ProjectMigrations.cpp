@@ -5,7 +5,7 @@
 #include "Runtime/LevelObjectAssetMigration.h"
 #include "Runtime/Project.h"
 
-namespace BrightBox3D::Runtime
+namespace DeimosForge::Runtime
 {
     namespace
     {

@@ -5,9 +5,9 @@
 #include <cstdint>
 #include <vector>
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
-    BrightEnum()
+    DeimosEnum()
     enum class SpritePlayback
     {
         Loop,
@@ -21,29 +21,29 @@ namespace BrightBox3D::Rendering
         bool isFinished = false;
     };
 
-    BrightClass()
+    DeimosClass()
     class SpriteAnimation : public Assets::Asset
     {
-        BrightBody()
+        DeimosBody()
     public:
         static constexpr Assets::AssetType Type = Assets::AssetType::SpriteAnimation;
 
         SpriteAnimationSample Sample(float time) const;
         float GetLength() const;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Animation)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Animation)
         Assets::AssetReference<SpriteSheet> m_sheet;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Animation)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Animation)
         SpritePlayback m_playback = SpritePlayback::Loop;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Animation)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Animation)
         float m_framesPerSecond = 12.0f;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Animation)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Animation)
         std::vector<int32_t> m_frames;
 
-        BrightProperty(.edit = Edit::Anywhere, .category = Categories::Animation)
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Animation)
         std::vector<float> m_durations;
 
     private:

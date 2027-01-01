@@ -59,7 +59,7 @@ namespace
 
     void PrintUsage()
     {
-        std::fprintf(stderr, "Usage: BrightHeaderTool %s <file.h> %s <include path> %s <file.gen.cpp>\n", HeaderFlag, IncludeFlag, OutputFlag);
+        std::fprintf(stderr, "Usage: DeimosHeaderTool %s <file.h> %s <include path> %s <file.gen.cpp>\n", HeaderFlag, IncludeFlag, OutputFlag);
     }
 }
 
@@ -104,11 +104,11 @@ int main(int argc, char** argv)
         return 1;
     }
 
-    auto tokens = BrightBox3D::HeaderTool::Tokenize(source);
-    auto parsed = BrightBox3D::HeaderTool::Parse(tokens);
-    auto generated = BrightBox3D::HeaderTool::Generate(parsed, include, MakeIdentifier(include));
+    auto tokens = DeimosForge::HeaderTool::Tokenize(source);
+    auto parsed = DeimosForge::HeaderTool::Parse(tokens);
+    auto generated = DeimosForge::HeaderTool::Generate(parsed, include, MakeIdentifier(include));
 
-    std::vector<BrightBox3D::HeaderTool::Diagnostic> errors = parsed.errors;
+    std::vector<DeimosForge::HeaderTool::Diagnostic> errors = parsed.errors;
     errors.insert(errors.end(), generated.errors.begin(), generated.errors.end());
     if (!errors.empty())
     {

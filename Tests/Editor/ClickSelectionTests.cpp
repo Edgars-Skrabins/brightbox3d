@@ -3,7 +3,7 @@
 #include <gtest/gtest.h>
 #include <imgui.h>
 
-using namespace BrightBox3D;
+using namespace DeimosForge;
 
 TEST(ClickSelectionTests, EveryMultiSelectModifierToggles)
 {

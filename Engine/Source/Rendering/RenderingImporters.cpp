@@ -10,7 +10,7 @@
 
 #include <memory>
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     void RegisterRenderingAssets()
     {

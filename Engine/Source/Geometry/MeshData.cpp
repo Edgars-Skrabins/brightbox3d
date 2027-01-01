@@ -1,6 +1,6 @@
 #include "Geometry/MeshData.h"
 
-namespace BrightBox3D::Geometry
+namespace DeimosForge::Geometry
 {
     void MeshData::ComputeBounds()
     {

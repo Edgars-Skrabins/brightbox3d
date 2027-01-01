@@ -2,11 +2,11 @@
 
 #include <imgui.h>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     namespace
     {
-        constexpr const char* PayloadIds[] = { "BRIGHT_ASSET", "BRIGHT_OBJECT", "BRIGHT_SCRIPT", "BRIGHT_SCRIPT_FOLDER" };
+        constexpr const char* PayloadIds[] = { "DEIMOS_ASSET", "DEIMOS_OBJECT", "DEIMOS_SCRIPT", "DEIMOS_SCRIPT_FOLDER" };
 
         const char* PayloadId(DragDropPayload payload)
         {

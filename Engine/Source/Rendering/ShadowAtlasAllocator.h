@@ -4,7 +4,7 @@
 #include <optional>
 #include <vector>
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     struct ShadowTile
     {

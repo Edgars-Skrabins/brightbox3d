@@ -9,7 +9,7 @@
 #include <memory>
 #include <string>
 
-namespace BrightBox3D::Tests
+namespace DeimosForge::Tests
 {
     std::filesystem::path MakeTempDirectory(const std::string& name);
     std::filesystem::path TestOutputPath(const std::string& fileName);

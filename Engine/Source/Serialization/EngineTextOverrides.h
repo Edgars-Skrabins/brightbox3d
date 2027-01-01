@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace BrightBox3D::Serialization
+namespace DeimosForge::Serialization
 {
     Core::Result<std::vector<std::string>> LoadEngineTextOverrides(const std::filesystem::path& path);
 }

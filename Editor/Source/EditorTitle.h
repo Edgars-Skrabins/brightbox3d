@@ -2,12 +2,12 @@
 
 #include <string>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class EditorContext;
 }
 
-namespace BrightBox3D::Editor::EditorTitle
+namespace DeimosForge::Editor::EditorTitle
 {
     std::string Make(const EditorContext& context);
 }

@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cstring>
 
-namespace BrightBox3D::RHI
+namespace DeimosForge::RHI
 {
     namespace
     {

@@ -4,7 +4,7 @@
 
 #include <algorithm>
 
-namespace BrightBox3D::UI
+namespace DeimosForge::UI
 {
     Element::Element(ElementType type, std::string typeName) : m_type(type), m_typeName(std::move(typeName))
     {

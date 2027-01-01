@@ -24,9 +24,9 @@
 #include <string>
 #include <vector>
 
-using namespace BrightBox3D;
-using namespace BrightBox3D::Geometry;
-using namespace BrightBox3D::Rendering;
+using namespace DeimosForge;
+using namespace DeimosForge::Geometry;
+using namespace DeimosForge::Rendering;
 
 namespace
 {
@@ -102,7 +102,7 @@ TEST(RenderingAssetTests, BuiltinAssetsLoadThroughDatabase)
 TEST(RenderingAssetTests, ImportsFbxIntoLeftHandedSpace)
 {
     RenderingProject project;
-    std::filesystem::path source = std::filesystem::path(BRIGHT_UFBX_DATA_DIR) / "blender_272_cube_7400_binary.fbx";
+    std::filesystem::path source = std::filesystem::path(DEIMOS_UFBX_DATA_DIR) / "blender_272_cube_7400_binary.fbx";
     ASSERT_TRUE(std::filesystem::exists(source));
     std::filesystem::copy_file(source, project.Assets() / "Cube.fbx");
     project.Open();
@@ -245,7 +245,7 @@ namespace
 
     std::shared_ptr<ModelAsset> ImportModel(RenderingProject& project, const std::string& fileName)
     {
-        std::filesystem::copy_file(std::filesystem::path(BRIGHT_UFBX_DATA_DIR) / fileName, project.Assets() / fileName);
+        std::filesystem::copy_file(std::filesystem::path(DEIMOS_UFBX_DATA_DIR) / fileName, project.Assets() / fileName);
         project.Open();
         auto model = Assets::AssetDatabase::Get().Load<ModelAsset>(Assets::AssetDatabase::Get().FindRecordByPath(fileName)->guid);
         EXPECT_TRUE(Tests::Succeeded(model));
@@ -258,7 +258,7 @@ TEST(RenderingAssetTests, GeometryTransformsMoveTheImportedVertices)
     RenderingProject project;
     std::shared_ptr<ModelAsset> model = ImportModel(project, "max_geometry_transform_7700_binary.fbx");
     ASSERT_NE(model, nullptr);
-    std::ifstream reference(std::filesystem::path(BRIGHT_UFBX_DATA_DIR) / "max_geometry_transform.obj");
+    std::ifstream reference(std::filesystem::path(DEIMOS_UFBX_DATA_DIR) / "max_geometry_transform.obj");
     ASSERT_TRUE(reference.is_open());
     Bounds expected;
     for (std::string line; std::getline(reference, line);)

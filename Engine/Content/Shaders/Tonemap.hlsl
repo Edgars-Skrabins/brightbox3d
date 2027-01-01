@@ -1,13 +1,13 @@
 #include "ShaderBindings.h"
 #include "Common.hlsl"
 
-Texture2D SceneColor : BRIGHT_T(BRIGHT_SLOT_TONEMAP_SCENE);
-Texture2D BloomTexture : BRIGHT_T(BRIGHT_SLOT_TONEMAP_BLOOM);
-Texture2D ExposureTexture : BRIGHT_T(BRIGHT_SLOT_TONEMAP_EXPOSURE);
-Texture2D ColorGradingLut : BRIGHT_T(BRIGHT_SLOT_TONEMAP_COLOR_GRADING);
-SamplerState LinearClamp : BRIGHT_S(BRIGHT_SLOT_TONEMAP_SAMPLER);
+Texture2D SceneColor : DEIMOS_T(DEIMOS_SLOT_TONEMAP_SCENE);
+Texture2D BloomTexture : DEIMOS_T(DEIMOS_SLOT_TONEMAP_BLOOM);
+Texture2D ExposureTexture : DEIMOS_T(DEIMOS_SLOT_TONEMAP_EXPOSURE);
+Texture2D ColorGradingLut : DEIMOS_T(DEIMOS_SLOT_TONEMAP_COLOR_GRADING);
+SamplerState LinearClamp : DEIMOS_S(DEIMOS_SLOT_TONEMAP_SAMPLER);
 
-cbuffer TonemapConstants : BRIGHT_B(BRIGHT_SLOT_PASS_CONSTANTS)
+cbuffer TonemapConstants : DEIMOS_B(DEIMOS_SLOT_PASS_CONSTANTS)
 {
     float4 ExposureParams;
     float4 BloomParams;

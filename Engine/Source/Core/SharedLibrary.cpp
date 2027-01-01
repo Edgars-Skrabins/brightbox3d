@@ -8,7 +8,7 @@
 #include <dlfcn.h>
 #endif
 
-namespace BrightBox3D::Core
+namespace DeimosForge::Core
 {
     namespace
     {

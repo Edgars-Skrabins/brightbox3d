@@ -8,7 +8,7 @@
 #include <optional>
 #include <utility>
 
-namespace BrightBox3D::UI
+namespace DeimosForge::UI
 {
     namespace
     {

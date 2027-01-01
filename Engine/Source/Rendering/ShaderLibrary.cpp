@@ -4,7 +4,7 @@
 #include "Core/Log.h"
 #include "RHI/ShaderCompiler.h"
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     ShaderLibrary::ShaderLibrary(RHI::Device& device, std::filesystem::path directory) : m_device(device), m_directory(std::move(directory))
     {

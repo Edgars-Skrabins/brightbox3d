@@ -2,7 +2,7 @@
 
 #include "Services/SelectionService.h"
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     SelectionMode ClickSelectionMode();
 }

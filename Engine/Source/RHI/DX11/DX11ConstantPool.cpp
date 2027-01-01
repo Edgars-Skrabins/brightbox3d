@@ -2,7 +2,7 @@
 
 #include <cstring>
 
-namespace BrightBox3D::RHI
+namespace DeimosForge::RHI
 {
     void DX11ConstantPool::Initialize(ID3D11Device* device)
     {

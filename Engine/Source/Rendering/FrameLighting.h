@@ -6,13 +6,13 @@
 #include <cstdint>
 #include <vector>
 
-namespace BrightBox3D::RHI
+namespace DeimosForge::RHI
 {
     class CommandList;
     class Texture;
 }
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     class GpuResourceCache;
     struct ViewConstants;

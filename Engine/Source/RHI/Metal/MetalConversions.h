@@ -4,7 +4,7 @@
 
 #import <Metal/Metal.h>
 
-namespace BrightBox3D::RHI
+namespace DeimosForge::RHI
 {
     MTLPixelFormat ToMetal(Format format);
     MTLVertexFormat ToMetalVertex(Format format);

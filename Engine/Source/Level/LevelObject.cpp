@@ -8,7 +8,7 @@
 
 #include <algorithm>
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     namespace
     {

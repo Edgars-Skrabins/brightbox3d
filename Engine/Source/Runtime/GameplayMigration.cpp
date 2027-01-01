@@ -7,7 +7,7 @@
 #include "Level/LevelFileSchema.h"
 #include "Runtime/Project.h"
 
-namespace BrightBox3D::Runtime
+namespace DeimosForge::Runtime
 {
     Core::Result<void> MigrateLegacyGameplaySettings(Project& project)
     {

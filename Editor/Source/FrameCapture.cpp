@@ -9,7 +9,7 @@
 
 #include <algorithm>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     void FrameCapture::Configure(const EditorOptions& options)
     {

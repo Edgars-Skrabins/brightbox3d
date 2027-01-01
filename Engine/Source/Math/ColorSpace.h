@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-namespace BrightBox3D::Math
+namespace DeimosForge::Math
 {
     inline constexpr float SrgbLinearThreshold = 0.04045f;
     inline constexpr float LinearSrgbThreshold = 0.0031308f;
