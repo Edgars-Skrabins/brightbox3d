@@ -1,7 +1,7 @@
 # Engine rebuild detection — Spec
 
 **Type:** bug fix
-**Status:** approved
+**Status:** in progress
 **Last updated:** 2027-01-01
 
 # Part 1 — Business logic and usage
@@ -137,19 +137,19 @@ The script has two modes:
 
 Read Part 1 and Part 2 before starting. Work through the tasks in order and tick each one when it is done.
 
-Baseline before starting: 562 tests in `BrightTests` at bbc4cbb. Run them once before changing code and note the result here. On the macOS CI runner, `PlayModeFaultTests` fails with an illegal instruction; that is unrelated and not part of this spec.
+Baseline before starting: 562 tests in `BrightTests` at bbc4cbb. Before changing code: 560 passed, 2 skipped (`ShaderDumpTests.DumpMetal` and one `FaultGuardTests` case). On the macOS CI runner, `PlayModeFaultTests` fails with an illegal instruction; that is unrelated and not part of this spec.
 
 ### A. Fingerprint in the engine build
-- [ ] A1. Add `cmake/EngineFingerprint.cmake` with the write and check modes from 2.2. Done when running it twice on the same SDK file gives the same value, and check mode fails and prints the marker for another value.
-- [ ] A2. Add `Engine/Source/Core/EngineFingerprint.h`. Move `BRIGHT_SDK_FILE_NAME` to the root `CMakeLists.txt`. In `Engine/CMakeLists.txt`, add the header list, the custom command, the generated source and the `POST_BUILD` copy. Done when `build/bin/EngineFingerprint.txt` exists, editing, adding, renaming or deleting a header and rebuilding changes it, editing a `.cpp` does not, and a second build with no changes does not relink the engine.
-- [ ] A3. Install `EngineFingerprint.txt` and `EngineFingerprint.cmake` in `cmake/EnginePackage.cmake`. Done when check mode, run on an installed engine's SDK file, accepts the fingerprint of the source build.
-- [ ] A4. Add `Tests/Runtime/EngineFingerprintTests.cpp`. It runs the script with `BRIGHT_CMAKE_COMMAND` on a small made-up engine folder and SDK file in a temporary directory. Cover: the same content in two folders gives the same value; changing, adding and renaming a header, and changing the build type, each give another value; a changed `.cpp` and a changed file date do not; check mode accepts a match, and prints the marker and fails on a mismatch. Also check that the `EngineFingerprint.txt` beside the test executable equals `Core::EngineFingerprint()`.
+- [x] A1. Add `cmake/EngineFingerprint.cmake` with the write and check modes from 2.2. Done when running it twice on the same SDK file gives the same value, and check mode fails and prints the marker for another value.
+- [x] A2. Add `Engine/Source/Core/EngineFingerprint.h`. Move `BRIGHT_SDK_FILE_NAME` to the root `CMakeLists.txt`. In `Engine/CMakeLists.txt`, add the header list, the custom command, the generated source and the `POST_BUILD` copy. Done when `build/bin/EngineFingerprint.txt` exists, editing, adding, renaming or deleting a header and rebuilding changes it, editing a `.cpp` does not, and a second build with no changes does not relink the engine.
+- [x] A3. Install `EngineFingerprint.txt` and `EngineFingerprint.cmake` in `cmake/EnginePackage.cmake`. Done when check mode, run on an installed engine's SDK file, accepts the fingerprint of the source build.
+- [x] A4. Add `Tests/Runtime/EngineFingerprintTests.cpp`. It runs the script with `BRIGHT_CMAKE_COMMAND` on a small made-up engine folder and SDK file in a temporary directory. Cover: the same content in two folders gives the same value; changing, adding and renaming a header, and changing the build type, each give another value; a changed `.cpp` and a changed file date do not; check mode accepts a match, and prints the marker and fails on a mismatch. Also check that the `EngineFingerprint.txt` beside the test executable equals `Core::EngineFingerprint()`.
 
 ### B. Stamps
-- [ ] B1. Move the version file into `Editor/Source/CompileCache.h/.cpp` (`VersionFileName`, `WriteVersion`), use it in `IsCurrent`, and call `WriteVersion` from `HotReload::RunCompiler` where the folder is configured. Update `Tests/Editor/CompileCacheTests.cpp` to match.
-- [ ] B2. Change `Engine/Source/Runtime/EngineStamp.h/.cpp` to the fingerprint and the file name `EngineFingerprint.txt`.
-- [ ] B3. Change the three existing texts in `Editor/Source/EditorText.cpp` and `Engine/Source/Core/EngineText.cpp`.
-- [ ] B4. In `Tests/Editor/EditorTests.cpp`, rename `GameCodeFromAnotherEngineVersionIsNotLoadedOrBuilt` to `GameCodeFromAnotherEngineBuildIsNotLoadedOrBuilt` and write another fingerprint instead of `0.0.1`. Add a case where `Binaries/` holds only an `EngineVersion.txt` with the current version: the module must not be loaded or built.
+- [x] B1. Move the version file into `Editor/Source/CompileCache.h/.cpp` (`VersionFileName`, `WriteVersion`), use it in `IsCurrent`, and call `WriteVersion` from `HotReload::RunCompiler` where the folder is configured. Update `Tests/Editor/CompileCacheTests.cpp` to match.
+- [x] B2. Change `Engine/Source/Runtime/EngineStamp.h/.cpp` to the fingerprint and the file name `EngineFingerprint.txt`.
+- [x] B3. Change the three existing texts in `Editor/Source/EditorText.cpp` and `Engine/Source/Core/EngineText.cpp`.
+- [x] B4. In `Tests/Editor/EditorTests.cpp`, rename `GameCodeFromAnotherEngineVersionIsNotLoadedOrBuilt` to `GameCodeFromAnotherEngineBuildIsNotLoadedOrBuilt` and write another fingerprint instead of `0.0.1`. Add a case where `Binaries/` holds only an `EngineVersion.txt` with the current version: the module must not be loaded or built.
 
 ### C. Compiling
 - [ ] C1. Add the marker, script name and folder constants to `Editor/Source/EditorLayout.h`, and the texts `EngineChanged` and `EngineChangedError` to `Editor/Source/EditorText.h/.cpp`.
