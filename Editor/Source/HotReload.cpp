@@ -10,13 +10,12 @@
 #include "EditorLayout.h"
 #include "EditorText.h"
 #include "Runtime/EngineStamp.h"
+#include "Runtime/GameSources.h"
 #include "Runtime/ProjectLayout.h"
 #include "Runtime/ProjectTemplates.h"
 
 #include <algorithm>
-#include <array>
 #include <regex>
-#include <string_view>
 #include <thread>
 
 namespace DeimosForge::Editor
@@ -25,14 +24,6 @@ namespace DeimosForge::Editor
     {
         constexpr std::chrono::milliseconds CancelTimeout(2000);
         constexpr const char* WarningSeverity = "warning";
-        constexpr std::array<std::string_view, 2> CompiledExtensions = { ".cpp", ".h" };
-        constexpr std::array<std::string_view, 4> WatchedExtensions = { ".cpp", ".h", ".hpp", ".inl" };
-
-        template <size_t Count>
-        bool IsOneOf(std::string_view extension, const std::array<std::string_view, Count>& extensions)
-        {
-            return std::find(extensions.begin(), extensions.end(), extension) != extensions.end();
-        }
 
         std::filesystem::path SdkPath()
         {
@@ -106,40 +97,6 @@ namespace DeimosForge::Editor
         return {};
     }
 
-    bool HotReload::HasSources(const Runtime::Project& project)
-    {
-        std::error_code error;
-        for (std::filesystem::recursive_directory_iterator it(project.GetScriptsDirectory(), error), end; !error && it != end; it.increment(error))
-        {
-            std::string extension = it->path().extension().string();
-            if (IsOneOf(extension, CompiledExtensions))
-            {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    bool HotReload::IsModuleCurrent(const Runtime::Project& project)
-    {
-        std::error_code error;
-        std::filesystem::file_time_type compiled = std::filesystem::last_write_time(project.GetGameModulePath(), error);
-        std::filesystem::path scripts = project.GetScriptsDirectory();
-        if (error || std::filesystem::last_write_time(scripts, error) > compiled)
-        {
-            return false;
-        }
-        for (std::filesystem::recursive_directory_iterator it(scripts, error), end; !error && it != end; it.increment(error))
-        {
-            bool isSource = it->is_directory(error) || IsOneOf(Core::ToLower(it->path().extension().string()), WatchedExtensions);
-            if (isSource && it->last_write_time(error) > compiled)
-            {
-                return false;
-            }
-        }
-        return true;
-    }
-
     bool HotReload::GenerateProjectFiles()
     {
         Runtime::Project& project = m_context.GetProjectService().GetProject();
@@ -169,7 +126,7 @@ namespace DeimosForge::Editor
     void HotReload::OnProjectOpened()
     {
         GenerateProjectFiles();
-        if (!HasSources(m_context.GetProjectService().GetProject()))
+        if (!Runtime::GameSources::HasSources(m_context.GetProjectService().GetProject()))
         {
             m_statusText = Text(EditorText::NoGameCode);
             return;
@@ -210,8 +167,7 @@ namespace DeimosForge::Editor
 
     void HotReload::NotifySourceChanged(const std::filesystem::path& path)
     {
-        std::string extension = Core::ToLower(path.extension().string());
-        if (!IsOneOf(extension, WatchedExtensions))
+        if (!Runtime::GameSources::IsSource(path))
         {
             return;
         }
@@ -296,7 +252,7 @@ namespace DeimosForge::Editor
     void HotReload::StartCompile()
     {
         m_isEngineChanged = false;
-        if (!HasSources(m_context.GetProjectService().GetProject()))
+        if (!Runtime::GameSources::HasSources(m_context.GetProjectService().GetProject()))
         {
             m_state = CompileState::Idle;
             m_statusText = Text(EditorText::NoGameCode);
