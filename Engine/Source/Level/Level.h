@@ -94,6 +94,8 @@ namespace DeimosForge::Level
         const std::vector<std::unique_ptr<LevelCollection>>& GetCollections() const { return m_collections; }
 
         Core::Result<LevelObject*> CreateObject(const Reflection::TypeInfo& type, LevelCollection* collection = nullptr, LevelObject* parent = nullptr, const Core::Guid& id = {}, Initialization initialization = Initialization::Immediate);
+        void NumberNewObjects() { m_numbersNewObjects = true; }
+        Core::Guid NewObjectId();
         LevelObject* AdoptObject(std::unique_ptr<LevelObject> object, LevelCollection* collection, LevelObject* parent, Initialization initialization);
         void InitializeObject(LevelObject& object);
         void InitializeHierarchy(LevelObject& root);
@@ -334,6 +336,7 @@ namespace DeimosForge::Level
         std::vector<LevelObjectComponent*> m_pendingComponentDestroy;
         std::unordered_set<Core::Guid> m_replacedPendingDestroy;
         bool m_isPlaying = false;
+        bool m_numbersNewObjects = false;
         bool m_isPaused = false;
         bool m_isEnding = false;
         float m_time = 0.0f;
@@ -344,6 +347,7 @@ namespace DeimosForge::Level
         float m_fixedAccumulator = 0.0f;
         float m_timeScale = 1.0f;
         uint64_t m_frameCount = 0;
+        uint64_t m_numberedObjectCount = 0;
         uint64_t m_hierarchyRevision = 0;
         void* m_userData = nullptr;
         Serialization::JsonDocument m_settings;

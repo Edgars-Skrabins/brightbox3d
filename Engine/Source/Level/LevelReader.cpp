@@ -241,14 +241,14 @@ namespace DeimosForge::Level
             return object;
         }
 
-        Core::Guid AssignIdentity(LevelObject& object, const Core::Guid& sourceId, const LevelReader::ReadContext& context, bool isAssetRoot)
+        Core::Guid AssignIdentity(Level& level, LevelObject& object, const Core::Guid& sourceId, const LevelReader::ReadContext& context, bool isAssetRoot)
         {
             if (context.asset.IsValid())
             {
                 object.SetLink({ isAssetRoot ? context.asset : Core::Guid{}, sourceId, isAssetRoot });
                 return isAssetRoot ? context.derivedRoot : LevelSerializer::DeriveId(context.derivedRoot, sourceId);
             }
-            return context.freshIds || !sourceId.IsValid() ? Core::Guid::Generate() : sourceId;
+            return context.freshIds || !sourceId.IsValid() ? level.NewObjectId() : sourceId;
         }
 
         void ReadObjectFields(LevelObject& object, const JsonValue& node, const std::string& typeName, bool missing)
@@ -311,14 +311,14 @@ namespace DeimosForge::Level
             {
                 return ReadLinkedNode(level, collection, parent, node, LevelSerializer::DeriveId(context.derivedRoot, savedId), context, LinkPlacement::Embedded);
             }
-            return ReadLinkedNode(level, collection, parent, node, context.freshIds ? Core::Guid::Generate() : savedId, context, LinkPlacement::Linked);
+            return ReadLinkedNode(level, collection, parent, node, context.freshIds ? level.NewObjectId() : savedId, context, LinkPlacement::Linked);
         }
 
         std::string typeName = GetString(node, Serialization::TypeKey, LevelObject::StaticType().GetName());
         bool missing = false;
         std::unique_ptr<LevelObject> object = CreateObject(typeName, missing);
         Core::Guid sourceId = Core::Guid::Parse(GetString(node, LevelFileSchema::Id));
-        Core::Guid id = AssignIdentity(*object, sourceId, context, isAssetRoot);
+        Core::Guid id = AssignIdentity(level, *object, sourceId, context, isAssetRoot);
         ReadObjectFields(*object, node, typeName, missing);
         ReadComponents(*object, node);
 
@@ -382,7 +382,7 @@ namespace DeimosForge::Level
         }
         ReadContext context;
         context.asset = asset;
-        context.derivedRoot = instanceId.IsValid() ? instanceId : Core::Guid::Generate();
+        context.derivedRoot = instanceId.IsValid() ? instanceId : level.NewObjectId();
         LevelObjectLinking::SourceIndex bySource;
         context.bySource = &bySource;
         LevelObject* object = ReadNode(level, collection, parent, **root, context, true);

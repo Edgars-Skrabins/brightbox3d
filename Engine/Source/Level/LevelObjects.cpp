@@ -26,12 +26,14 @@ namespace DeimosForge::Level
             return Core::Error(type.IsAbstract() ? Core::EngineText::TypeAbstract : Core::EngineText::ConstructorFailed, type.GetName());
         }
         std::unique_ptr<LevelObject> object(static_cast<LevelObject*>(created.release()));
-        if (id.IsValid())
-        {
-            object->m_state.id = id;
-        }
+        object->m_state.id = id.IsValid() ? id : NewObjectId();
         object->m_state.name = type.GetName();
         return AdoptObject(std::move(object), collection, parent, initialization);
+    }
+
+    Core::Guid Level::NewObjectId()
+    {
+        return m_numbersNewObjects ? LevelSerializer::DeriveId({}, { 0, ++m_numberedObjectCount }) : Core::Guid::Generate();
     }
 
     LevelObject* Level::AdoptObject(std::unique_ptr<LevelObject> object, LevelCollection* collection, LevelObject* parent, Initialization initialization)

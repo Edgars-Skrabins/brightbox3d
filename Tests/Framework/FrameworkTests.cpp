@@ -13,6 +13,7 @@ using namespace DeimosForge;
 using namespace DeimosForge::Tests;
 using Framework::GameplaySlot;
 using Framework::LevelGameplaySettings;
+using DeimosForge::Level::LevelObject;
 using RuntimeLevel = DeimosForge::Level::Level;
 
 namespace DeimosForge::Tests
@@ -143,6 +144,21 @@ TEST(FrameworkTests, StartAndEndRunInSpecOrder)
     EXPECT_EQ(Filter(":Load"), (std::vector<std::string>{ "LevelBehavior:Load", "GameMode:Load", "GameState:Load" }));
     EXPECT_EQ(Filter(":Start"), (std::vector<std::string>{ "LevelBehavior:Start", "GameMode:Start", "GameState:Start" }));
     EXPECT_EQ(Filter(":End"), (std::vector<std::string>{ "GameState:End", "GameMode:End", "LevelBehavior:End" }));
+}
+
+TEST(FrameworkTests, ObjectsSpawnedInEveryGameGetTheSameIds)
+{
+    std::vector<Core::Guid> ids[2];
+    for (std::vector<Core::Guid>& spawned : ids)
+    {
+        RuntimeLevel level;
+        Framework::GameSession::Start(level);
+        level.ForEachObject([&](LevelObject& object) { spawned.push_back(object.GetId()); });
+        spawned.push_back((*level.CreateObject<LevelObject>())->GetId());
+        level.EndPlay();
+    }
+    EXPECT_GT(ids[0].size(), 1u);
+    EXPECT_EQ(ids[0], ids[1]);
 }
 
 TEST(FrameworkTests, HotReloadKeepsGameStateValuesAndPossession)

@@ -231,6 +231,6 @@ Baseline before starting: 571 tests, 569 passed, 2 skipped (`ShaderDumpTests.Dum
 - [x] F2. Update the automation flags, the repository layout where it changed, and the workflow rules in `CLAUDE.md`, and add `RunReport`, `InputScript`, `GameSources` and `GameTest` to its tables.
 
 ### Z. Wrap-up
-- [x] Z1. Build and run `./build/bin/DeimosTests`. Everything passes, with only the two known skips.
+- [ ] Z1. Build and run `./build/bin/DeimosTests`. Everything passes, with only the two known skips.
 - [x] Z2. Manual check on a copy of each sample: run the four commands from Part 1, break a script and run them again, and read each JSON file. Look at the screenshot from the `--input` run.
 - [x] Z3. Say in the pull request that Windows was not built or run. The new code has no platform branches except what `Window` already has.
