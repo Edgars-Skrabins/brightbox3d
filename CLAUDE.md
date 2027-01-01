@@ -1,6 +1,6 @@
 # BrightBox3D
 
-C++20 3D and 2D game engine: an Unreal-style gameplay framework, a Unity-style editor, and C++ hot reload. The authoritative design is `specs/shared/SPEC.md`; §17 there records implementation decisions. Feature specs live next to it in `specs/shared/`; `specs/personal/` is gitignored. The README only describes the engine, its tech stack and how to build and launch it; it never mentions other engines.
+C++20 3D and 2D game engine: an Unreal-style gameplay framework, a Unity-style editor, and C++ hot reload. Feature specs live in `specs/shared/`; `specs/personal/` is gitignored. The README only describes the engine, its tech stack and how to build and launch it; it never mentions other engines.
 
 ## Repository layout
 
@@ -15,7 +15,7 @@ C++20 3D and 2D game engine: an Unreal-style gameplay framework, a Unity-style e
 | `Tests/<Area>` | GoogleTest suite `BrightTests`. `System/` builds and runs a full packaged game |
 | `Samples/ArenaDemo`, `Samples/PlatformerDemo` | Sample 3D and 2D game projects, used by the system tests |
 | `cmake/` | `Dependencies.cmake` (FetchContent), `BrightReflection.cmake`, `BrightGame.cmake` (game module builds), `EnginePackage.cmake` (the SDK file and the portable engine folder), `EngineFingerprint.cmake` (the hash of everything scripts compile against, used by the engine build and before every script compile), `ThirdPartyLicenses.cmake` (the license list shipped with the engine and with games), `ModuleDependencies.cmake` (allowed module includes) and `CheckModuleDependencies.cmake` (the build-time check) |
-| `specs/` | `shared/`: the engine design (`SPEC.md`) and numbered feature specs, committed. `personal/`: private notes and reference images, gitignored |
+| `specs/` | `shared/`: feature and bug fix specs, committed. `personal/`: private notes and reference images, gitignored |
 
 ## Tech stack
 
