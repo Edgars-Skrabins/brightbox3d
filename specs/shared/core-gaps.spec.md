@@ -1,7 +1,7 @@
 # Core gaps — Spec
 
 **Type:** feature
-**Status:** draft
+**Status:** approved
 **Last updated:** 2027-01-01
 
 # Part 1 — Business logic and usage
