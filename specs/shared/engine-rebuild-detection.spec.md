@@ -43,6 +43,7 @@ Three related problems come from the same cause:
   - Blocking Play while game code is outdated. The level plays without its scripts, as it does today after a version change.
   - Engine source copied into a project (`0011-engine-source-in-project.md`), which is separate work.
   - Detecting a different compiler or changed engine compiler flags, other than the build type.
+  - Compiling scripts with a portable engine whose folder has square brackets in its path. The CMake shipped with it does not pass the C++20 flag there, with or without this fix.
   - Watching engine headers continuously. They are checked when a compile starts.
 
 # Part 2 — Technical details
@@ -65,23 +66,25 @@ One script computes the fingerprint everywhere, so there is only one algorithm. 
 | `BrightGame.cmake`, `BrightReflection.cmake` | `${BRIGHT_ENGINE_SOURCE_DIR}/cmake` | `cmake/<file name>` |
 | Build type | `${BRIGHT_ENGINE_BUILD_TYPE}` | `BuildType` |
 
+Headers are searched for in the folders above, unless the SDK file sets `BRIGHT_ENGINE_HEADER_LIST`. Then exactly the headers in that list are hashed, and a missing one counts as a change. Only the portable engine's SDK file sets it. Files left behind by an earlier installation, or added by the operating system, are therefore ignored there, and brackets in its path cannot break the search.
+
 The fingerprint is the SHA-256 of the sorted list of names and content hashes. Absolute paths and file dates never go into it. The version is covered because `Core/EngineInfo.h` is an engine header.
 
 The script has two modes:
 
-- **Write:** with `-DOUTPUT_SOURCE=<.cpp>` and `-DOUTPUT_TEXT=<.txt>`, it writes the C++ source that defines the fingerprint, and a text file with only the fingerprint and no newline.
+- **Write:** with `-DOUTPUT_SOURCE=<.cpp>`, `-DOUTPUT_TEXT=<.txt>` and `-DOUTPUT_HEADERS=<.txt>`, it writes the C++ source that defines the fingerprint, a text file with only the fingerprint and no newline, and the list of hashed headers.
 - **Check:** with `-DEXPECTED=<fingerprint>` and `-DMISMATCH_MARKER=<token>`, it does nothing if they match. Otherwise it prints the marker on its own line and fails.
 
 ### Engine build
 
 - `Engine/Source/Core/EngineFingerprint.h` (new) declares `const char* EngineFingerprint();` in `BrightBox3D::Core`. It must be a function: `CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS` does not make data usable from other modules without `dllimport`.
-- `Engine/CMakeLists.txt` runs the script in write mode through `add_custom_command`. Both outputs go to `${BRIGHT_GENERATED_DIR}/Fingerprint/`, outside `Generated/Engine`, so the fingerprint is not part of its own input. The `.cpp` is added to the `BrightBox3D` target.
+- `Engine/CMakeLists.txt` runs the script in write mode through `add_custom_command`. All outputs go to `${BRIGHT_GENERATED_DIR}/Fingerprint/`, outside `Generated/Engine`, so the fingerprint is not part of its own input. The `.cpp` is added to the `BrightBox3D` target.
 - The command depends on the script, the SDK file, the two hashed CMake files, and every hashed header:
   - The header list needs its own `GLOB_RECURSE ... CONFIGURE_DEPENDS`. `BRIGHT_ENGINE_SOURCES` leaves out the other platform's headers, but the script hashes them. Using it would cause a mismatch that no rebuild fixes.
   - The list is also written to a file under `Generated/Fingerprint/` that the command depends on, and that is only rewritten when the list changes. This makes deleting or renaming a header run the command again.
 - A `POST_BUILD` step on `BrightBox3D` copies `EngineFingerprint.txt` beside the library, so the file always describes the library next to it.
 - `BRIGHT_SDK_FILE_NAME` is now set in `cmake/EnginePackage.cmake`, which is included after `Engine`. Move it to the root `CMakeLists.txt`, before `add_subdirectory(Engine)`.
-- `cmake/EnginePackage.cmake` installs `EngineFingerprint.txt` beside the library and `EngineFingerprint.cmake` into `cmake/`.
+- `cmake/EnginePackage.cmake` installs `EngineFingerprint.txt` beside the library, and `EngineFingerprint.cmake` and the header list (`EngineHeaders.txt`) into `cmake/`.
 
 ### Stamps
 
@@ -132,6 +135,7 @@ The script has two modes:
 8. **Name:** engine fingerprint (`Core::EngineFingerprint`, `EngineFingerprint.txt`). *Rejected:* engine build ID, because not every build gets a new one, and engine interface hash.
 9. **One algorithm, in CMake.** The engine build and the editor's check run the same script, so they cannot drift apart. *Rejected:* a second implementation in C++.
 10. **File name:** `<name>.spec.md` without a number, following the global workflow.
+11. **Portable engines check a shipped header list** (2027-01-01, from the review). `cmake --install` never deletes old files, so searching the folder would refuse every compile after a header was removed or renamed between two installations. A header added to a portable engine is not noticed by itself, but it has no effect until a listed header includes it. *Rejected:* deleting leftover headers while installing, which could remove files the user added.
 
 # Part 3 — Implementation TODO
 
@@ -169,6 +173,10 @@ Baseline before starting: 562 tests in `BrightTests` at bbc4cbb. Before changing
 ### F. Documentation
 - [x] F1. Update the `EngineStamp` entry in section 17.7 of `specs/shared/SPEC.md` to describe the fingerprint, the refused compile and the full recompile.
 - [x] F2. Add `EngineFingerprint.cmake` to the `cmake/` row of the repository layout table in `CLAUDE.md`.
+
+### G. Review findings
+- [x] G1. Write, install and use the header list as described in 2.2, in `cmake/EngineFingerprint.cmake`, `cmake/EnginePackage.cmake`, `CMakeLists.txt` and `Engine/CMakeLists.txt`.
+- [x] G2. Test the list in a folder with brackets, including leftover, changed and missing headers (`EngineFingerprintTests.cpp`), and a second installation over a folder with a removed header (`PortableEngineTests.cpp`).
 
 ### Z. Wrap-up
 - [x] Z1. Full build without new warnings, then the full `BrightTests` run, using the commands in `CLAUDE.md`. Compare the result with the baseline.
