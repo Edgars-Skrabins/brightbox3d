@@ -35,6 +35,16 @@ namespace DeimosForge::Runtime
 
     Core::Result<InputScript> InputScript::Load(const std::filesystem::path& path)
     {
+        Core::Result<InputScript> script = Read(path);
+        if (!script)
+        {
+            return Core::Error(Core::EngineText::InputFileFailed, path.string(), script.GetError().GetText());
+        }
+        return script;
+    }
+
+    Core::Result<InputScript> InputScript::Read(const std::filesystem::path& path)
+    {
         Serialization::JsonDocument document;
         if (Core::Result<void> loaded = Serialization::LoadJsonFile(path, document); !loaded)
         {

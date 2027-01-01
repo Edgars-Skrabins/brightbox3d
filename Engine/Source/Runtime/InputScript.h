@@ -60,6 +60,7 @@ namespace DeimosForge::Runtime
             Action action;
         };
 
+        static Core::Result<InputScript> Read(const std::filesystem::path& path);
         static Core::Result<Action> ReadAction(const Serialization::JsonValue& entry);
         static void Perform(const Action& action, Platform::InputState& input);
 

@@ -25,7 +25,7 @@ namespace
     {
         Core::Result<InputScript> script = LoadScript(json);
         ASSERT_FALSE(script) << json;
-        EXPECT_EQ(script.GetError().GetText(), Core::Text(EngineText::InputEntryInvalid, position, reason));
+        EXPECT_TRUE(script.GetError().GetText().ends_with(Core::Text(EngineText::InputEntryInvalid, position, reason))) << script.GetError().GetText();
     }
 }
 
