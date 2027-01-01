@@ -18,6 +18,7 @@ namespace DeimosForge::Core
         PlayerModuleOutdated,
         PlayerStartupLevelFailed,
         SavedScreenshot,
+        RunResultsFailed,
         CssUnknownPseudoClass,
         CssUnsupportedSelector,
         CssMissingBrace,

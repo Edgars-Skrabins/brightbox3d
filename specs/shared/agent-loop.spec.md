@@ -1,7 +1,7 @@
 # Agent loop — Spec
 
 **Type:** feature
-**Status:** approved
+**Status:** in progress
 **Last updated:** 2027-01-01
 
 # Part 1 — Business logic and usage
@@ -68,11 +68,10 @@ class RunReport
 {
 public:
     explicit RunReport(std::filesystem::path path);
-    void SetProject(const std::string& name);
+    void SetProject(const std::string& name, const std::filesystem::path& root);
     void CountFrame();
     void AddScreenshot(const std::filesystem::path& path);
     void AddTest(GameTestResult result);
-    bool HasFailed() const;
     int Finish(int crashExitCode = 0);
 };
 ```
@@ -99,7 +98,7 @@ It listens to the log from construction and keeps its lists and their mutex in a
 }
 ```
 
-Keys live in `Runtime/RunReportSchema.h`. Each of the three entry lists keeps at most 1,000 entries; the rest are counted in `omittedEntries`. `outcome` is the enum `GameTestOutcome { Passed, Failed, NotRun }`. Paths inside the project are written relative to it.
+Keys live in `Runtime/RunReportSchema.h`. Each of the three entry lists keeps at most 1,000 entries; the rest are counted in `omittedEntries`. `outcome` is the enum `GameTestOutcome { Passed, Failed, NotRun }`. Paths inside the project are written relative to it. `gameLog` holds every entry the game logged, errors and warnings included, in the order they came. `file` and `line` are left out when an entry has none. `program` comes from the new `FileSystem::ExecutablePath()`.
 
 **Scripted input.** New `Engine/Source/Platform/KeyNames.h/.cpp` maps `Key` and `MouseButton` to and from their enum names. New `Engine/Source/Runtime/InputScript.h/.cpp` loads a file with `static Core::Result<InputScript> Load(path)` and applies one frame's events with `void Apply(int frame, Platform::InputState& input) const`. The file is a list, in frame order:
 
@@ -193,8 +192,8 @@ Read Part 1 and Part 2 before starting. Work through the tasks in order and tick
 Baseline before starting: 571 tests, 569 passed, 2 skipped (`ShaderDumpTests.DumpMetal`, `EveryKind/FaultGuardTests.ContainsTheFaultEveryTime/5`), on macOS with Metal.
 
 ### A. Results and exit codes
-- [ ] A1. Add `TotalErrors` and `SetListener` to `Core::Log`. Store and copy the listener under the log's mutex and call it outside, so a listener that logs can't deadlock. Tests in `Tests/Core/LogTests.cpp`: the total survives `Clear()` and more than 10,000 entries, the listener sees every entry, and several threads can log while the listener is set and removed.
-- [ ] A2. Add `Runtime/RunReportSchema.h` and `Runtime/RunReport.h/.cpp` as described in 2.2, with texts in `EngineText`. Tests in a new `Tests/Runtime/RunReportTests.cpp`: a file exists and says unfinished right after construction; a clean run returns 0; one logged error returns 1 and appears with file and line; a warning alone returns 0; entries over the limit are counted; a path that can't be written makes `Finish` return 1; destroying a report while other threads log is safe.
+- [x] A1. Add `TotalErrors` and `SetListener` to `Core::Log`. Store and copy the listener under the log's mutex and call it outside, so a listener that logs can't deadlock. Tests in `Tests/Core/LogTests.cpp`: the total survives `Clear()` and more than 10,000 entries, the listener sees every entry, and several threads can log while the listener is set and removed.
+- [x] A2. Add `Runtime/RunReportSchema.h` and `Runtime/RunReport.h/.cpp` as described in 2.2, with texts in `EngineText`. Tests in a new `Tests/Runtime/RunReportTests.cpp`: a file exists and says unfinished right after construction; a clean run returns 0; one logged error returns 1 and appears with file and line; a warning alone returns 0; entries over the limit are counted; a path that can't be written makes `Finish` return 1; destroying a report while other threads log is safe.
 
 ### B. Repeatable frames and input
 - [ ] B1. Add `FrameTiming` to `Runtime::FrameClock`. Test: `Fixed` returns exactly 1/60 s however long the frame took.

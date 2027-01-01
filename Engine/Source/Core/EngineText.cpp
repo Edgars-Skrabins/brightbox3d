@@ -15,6 +15,7 @@ namespace DeimosForge::Core
             { "PlayerModuleOutdated", "The game code was compiled with another build of the engine. Open the project in the editor to compile it again", 0 },
             { "PlayerStartupLevelFailed", "Startup level could not be loaded: {}", 1 },
             { "SavedScreenshot", "Saved screenshot '{}'", 1 },
+            { "RunResultsFailed", "The run's results could not be written to '{}'", 1 },
             { "CssUnknownPseudoClass", "unknown CSS pseudo-class ':{}'", 1 },
             { "CssUnsupportedSelector", "unsupported CSS selector '{}'", 1 },
             { "CssMissingBrace", "missing '}'", 0 },

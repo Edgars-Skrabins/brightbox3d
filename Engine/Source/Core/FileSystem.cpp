@@ -123,31 +123,37 @@ namespace DeimosForge::Core
         return !error;
     }
 
-    std::filesystem::path FileSystem::ExecutableDirectory()
+    std::filesystem::path FileSystem::ExecutablePath()
     {
 #if defined(_WIN32)
         wchar_t buffer[MAX_PATH];
         DWORD length = GetModuleFileNameW(nullptr, buffer, MAX_PATH);
-        return std::filesystem::path(std::wstring(buffer, length)).parent_path();
+        return std::filesystem::path(std::wstring(buffer, length));
 #elif defined(__APPLE__)
         char buffer[4096];
         uint32_t size = sizeof(buffer);
         if (_NSGetExecutablePath(buffer, &size) != 0)
         {
-            return std::filesystem::current_path();
+            return {};
         }
         std::error_code error;
         std::filesystem::path path = std::filesystem::canonical(buffer, error);
-        return error ? std::filesystem::path(buffer).parent_path() : path.parent_path();
+        return error ? std::filesystem::path(buffer) : path;
 #else
         char buffer[4096];
         ssize_t length = readlink("/proc/self/exe", buffer, sizeof(buffer) - 1);
         if (length <= 0)
         {
-            return std::filesystem::current_path();
+            return {};
         }
-        return std::filesystem::path(std::string(buffer, static_cast<size_t>(length))).parent_path();
+        return std::filesystem::path(std::string(buffer, static_cast<size_t>(length)));
 #endif
+    }
+
+    std::filesystem::path FileSystem::ExecutableDirectory()
+    {
+        std::filesystem::path path = ExecutablePath();
+        return path.empty() ? std::filesystem::current_path() : path.parent_path();
     }
 
     std::optional<std::filesystem::path> FileSystem::FindContentDirectory(const std::filesystem::path& installedFolder, const std::filesystem::path& sourceTreeFolder)
