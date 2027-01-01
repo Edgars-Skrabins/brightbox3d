@@ -2,7 +2,10 @@
 
 #include <gtest/gtest.h>
 
+#include <atomic>
+#include <memory>
 #include <string>
+#include <thread>
 #include <vector>
 
 using namespace DeimosForge::Core;
@@ -20,6 +23,7 @@ namespace
 
         void TearDown() override
         {
+            Log::SetListener({});
             Log::Clear();
             Log::SetEcho(true);
         }
@@ -89,4 +93,68 @@ TEST_F(LogTests, ClearResetsEveryCount)
     int entries = 0;
     Log::ForEach([&](const LogEntry&) { ++entries; });
     EXPECT_EQ(entries, 0);
+}
+
+TEST_F(LogTests, TotalErrorsSurviveClearingAndOverflow)
+{
+    constexpr uint64_t MoreThanTheLimit = 10050;
+    uint64_t before = Log::TotalErrors();
+    Log::Error("first");
+    Log::Clear();
+    Log::Warning("not counted");
+    EXPECT_EQ(Log::TotalErrors(), before + 1);
+    for (uint64_t i = 0; i < MoreThanTheLimit; ++i)
+    {
+        Log::Error("many");
+    }
+    EXPECT_EQ(Log::TotalErrors(), before + 1 + MoreThanTheLimit);
+}
+
+TEST_F(LogTests, ListenerSeesEveryEntryAndMayLog)
+{
+    std::vector<std::string> heard;
+    Log::SetListener([&](const LogEntry& entry)
+    {
+        heard.push_back(entry.message);
+        if (entry.message == "question")
+        {
+            Log::Info("answer");
+        }
+    });
+    Log::Info("question");
+    Log::Write(LogLevel::Error, "problem", LogSource::Game, LogCategory::Game, "Hero.cpp", 3);
+    Log::SetListener({});
+    Log::Info("unheard");
+    EXPECT_EQ(heard, (std::vector<std::string>{ "question", "answer", "problem" }));
+}
+
+TEST_F(LogTests, ThreadsMayLogWhileTheListenerChanges)
+{
+    constexpr int ThreadCount = 4;
+    constexpr int EntriesPerThread = 2000;
+    uint64_t before = Log::TotalErrors();
+    std::atomic<int> running = ThreadCount;
+    std::vector<std::thread> threads;
+    for (int i = 0; i < ThreadCount; ++i)
+    {
+        threads.emplace_back([&]
+        {
+            for (int entry = 0; entry < EntriesPerThread; ++entry)
+            {
+                Log::Error("from a thread");
+            }
+            --running;
+        });
+    }
+    auto heard = std::make_shared<std::atomic<int>>(0);
+    while (running > 0)
+    {
+        Log::SetListener([heard](const LogEntry&) { ++*heard; });
+        Log::SetListener({});
+    }
+    for (std::thread& thread : threads)
+    {
+        thread.join();
+    }
+    EXPECT_EQ(Log::TotalErrors(), before + ThreadCount * EntriesPerThread);
 }
