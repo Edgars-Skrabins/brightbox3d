@@ -1,7 +1,6 @@
 #include "Common/TestUtilities.h"
 #include "CompileCache.h"
 #include "Core/FileSystem.h"
-#include "Runtime/EngineStamp.h"
 
 #include <gtest/gtest.h>
 
@@ -20,7 +19,7 @@ namespace
             m_toolchain.ninja = AddFile("Engine/ninja.exe");
             m_toolchain.compiler = AddFile("Compiler/cl.exe");
             m_sdk = AddFile("Engine/Sdk.cmake");
-            ASSERT_TRUE(Runtime::EngineStamp::Write(m_build));
+            ASSERT_TRUE(Editor::CompileCache::WriteVersion(m_build));
             WriteCache("Ninja");
         }
 
@@ -65,9 +64,9 @@ TEST_F(CompileCacheTests, MatchingInputsAreCurrent)
 
 TEST_F(CompileCacheTests, AnotherEngineVersionIsNotCurrent)
 {
-    ASSERT_TRUE(Core::FileSystem::WriteText(m_build / Runtime::EngineStamp::FileName, "0.0.1"));
+    ASSERT_TRUE(Core::FileSystem::WriteText(m_build / Editor::CompileCache::VersionFileName, "0.0.1"));
     EXPECT_FALSE(IsCurrent());
-    std::filesystem::remove(m_build / Runtime::EngineStamp::FileName);
+    std::filesystem::remove(m_build / Editor::CompileCache::VersionFileName);
     EXPECT_FALSE(IsCurrent());
 }
 

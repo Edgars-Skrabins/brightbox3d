@@ -1,9 +1,9 @@
 #include "CompileCache.h"
 
+#include "Core/EngineInfo.h"
 #include "Core/FileSystem.h"
 #include "Core/StringUtils.h"
 #include "EditorLayout.h"
-#include "Runtime/EngineStamp.h"
 
 #include <map>
 #include <optional>
@@ -35,6 +35,12 @@ namespace BrightBox3D::Editor::CompileCache
             return entries;
         }
 
+        bool IsSameVersion(const std::filesystem::path& buildDirectory)
+        {
+            std::optional<std::string> version = Core::FileSystem::ReadText(buildDirectory / VersionFileName);
+            return version && *version == Core::EngineVersion;
+        }
+
         bool IsSameFile(const std::string& cached, const std::filesystem::path& expected)
         {
             std::error_code error;
@@ -45,7 +51,7 @@ namespace BrightBox3D::Editor::CompileCache
     bool IsCurrent(const std::filesystem::path& buildDirectory, const Inputs& inputs)
     {
         std::optional<std::string> cache = Core::FileSystem::ReadText(buildDirectory / CacheFileName);
-        if (!cache || !Runtime::EngineStamp::IsCurrent(buildDirectory))
+        if (!cache || !IsSameVersion(buildDirectory))
         {
             return false;
         }
@@ -60,5 +66,10 @@ namespace BrightBox3D::Editor::CompileCache
         }
         std::error_code error;
         return inputs.toolchain.compiler.empty() ? std::filesystem::exists(entries[CompilerEntry], error) : IsSameFile(entries[CompilerEntry], inputs.toolchain.compiler);
+    }
+
+    bool WriteVersion(const std::filesystem::path& buildDirectory)
+    {
+        return Core::FileSystem::WriteText(buildDirectory / VersionFileName, Core::EngineVersion);
     }
 }
