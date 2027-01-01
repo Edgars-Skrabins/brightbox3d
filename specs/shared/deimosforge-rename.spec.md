@@ -181,7 +181,7 @@ Baseline before starting: 571 tests at 62be46e on macOS: 569 passed, 2 skipped (
 - [x] D2. Build and run `DeimosTests`, including the system tests that build and run both samples. The result matches the baseline.
 
 ### E. Documents
-- [ ] E1. Update `README.md` and `CLAUDE.md` with the new names, paths and commands.
+- [x] E1. Update `README.md` and `CLAUDE.md` with the new names, paths and commands.
 - ~~E2. Update `specs/shared/SPEC.md`: the names, requirement R8 and a new entry in §17.~~ Obsolete: the file was deleted (decision 12).
 - ~~E3. Update the names in the specs that are not finished.~~ Obsolete: they were deleted (decision 12).
 

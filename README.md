@@ -1,10 +1,10 @@
-# BrightBox3D
+# DeimosForge
 
-BrightBox3D is a 3D and 2D game engine with its own editor, written in C++20.
+DeimosForge is a 3D and 2D game engine with its own editor, written in C++20.
 
 This repository contains:
 
-- `Engine/`: the engine library (`libBrightBox3D`) and its shaders and fonts.
+- `Engine/`: the engine library (`libDeimosForge`) and its shaders and fonts.
 - `Editor/`: the editor application.
 - `Player/`: the standalone runtime that packaged games run on.
 - `Tools/`: the reflection code generator used by the build.
@@ -53,23 +53,23 @@ Everything is built into `build/bin/`. The first configure takes a few minutes w
 Open the sample project:
 
 ```
-./build/bin/BrightEditor Samples/ArenaDemo
+./build/bin/DeimosEditor Samples/ArenaDemo
 ```
 
 Or start the editor without arguments to get the project launcher, where you can create a new project or open a recent one:
 
 ```
-./build/bin/BrightEditor
+./build/bin/DeimosEditor
 ```
 
 Run these commands from the repository root, since the paths are relative.
 
-The editor keeps per-user settings in `~/.brightbox3d/`: the dock layout (`EditorLayout.ini`), the open panels (`EditorPanels.json`), preferences (`Preferences.json`) and recent projects (`RecentProjects.json`). Delete `EditorLayout.ini` and `EditorPanels.json` to get the default layout back.
+The editor keeps per-user settings in `~/.deimosforge/`: the dock layout (`EditorLayout.ini`), the open panels (`EditorPanels.json`), preferences (`Preferences.json`) and recent projects (`RecentProjects.json`). Delete `EditorLayout.ini` and `EditorPanels.json` to get the default layout back.
 
 ## Making a portable engine
 
 ```
-cmake --install build --prefix <folder> --component BrightEngine
+cmake --install build --prefix <folder> --component DeimosEngine
 ```
 
 The folder contains the editor, the player and everything needed to compile game code except the C++ compiler. It can be moved or renamed, and does not need this repository. The editor finds the compiler itself; without one, everything except compiling game code still works.
@@ -77,7 +77,7 @@ The folder contains the editor, the player and everything needed to compile game
 ## Running tests
 
 ```
-./build/bin/BrightTests
+./build/bin/DeimosTests
 ```
 
 The end-to-end tests compile, package and run the sample games, so they need CMake: on your `PATH`, or installed with Visual Studio.

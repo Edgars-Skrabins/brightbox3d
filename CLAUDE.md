@@ -1,4 +1,4 @@
-# BrightBox3D
+# DeimosForge
 
 C++20 3D and 2D game engine: an Unreal-style gameplay framework, a Unity-style editor, and C++ hot reload. Feature specs live in `specs/shared/`; `specs/personal/` is gitignored. The README only describes the engine, its tech stack and how to build and launch it; it never mentions other engines.
 
@@ -6,15 +6,15 @@ C++20 3D and 2D game engine: an Unreal-style gameplay framework, a Unity-style e
 
 | Path | Contents |
 |---|---|
-| `Engine/Source/<Module>` | Engine shared library `libBrightBox3D`. Modules: `Core`, `Math`, `Platform`, `RHI` (Metal + DX11), `Reflection`, `Serialization`, `Assets`, `Geometry`, `Level`, `Rendering`, `Physics` (Jolt), `UI`, `Framework`, `Runtime`. Each module is its own CMake object library |
+| `Engine/Source/<Module>` | Engine shared library `libDeimosForge`. Modules: `Core`, `Math`, `Platform`, `RHI` (Metal + DX11), `Reflection`, `Serialization`, `Assets`, `Geometry`, `Level`, `Rendering`, `Physics` (Jolt), `UI`, `Framework`, `Runtime`. Each module is its own CMake object library |
 | `Engine/Content` | Runtime content shipped with games: HLSL shaders, fonts. `Shaders/ShaderBindings.h` holds every shader slot number for both HLSL and C++. `Shaders/ThirdParty` is fetched at configure time and gitignored |
-| `Editor/Source` | Editor. Built as the static lib `BrightEditorCore` plus the `BrightEditor` exe. `Panels/` holds dockable windows, `Services/` the editor services owned by `EditorContext`, `Commands/` the command system, `ImGui/` the backends |
+| `Editor/Source` | Editor. Built as the static lib `DeimosEditorCore` plus the `DeimosEditor` exe. `Panels/` holds dockable windows, `Services/` the editor services owned by `EditorContext`, `Commands/` the command system, `ImGui/` the backends |
 | `Editor/Content` | Editor-only content: `AssetTemplates/` and `ScriptTemplates/` (starter files), and `Fonts/ThirdParty/Lucide` (icon font, fetched at configure time and gitignored) |
-| `Player/Source` | `BrightPlayer`, the standalone runtime used by packaged games |
-| `Tools/BrightHeaderTool` | Reflection code generator. It writes a `.gen.cpp` per reflected header |
-| `Tests/<Area>` | GoogleTest suite `BrightTests`. `System/` builds and runs a full packaged game |
+| `Player/Source` | `DeimosPlayer`, the standalone runtime used by packaged games |
+| `Tools/DeimosHeaderTool` | Reflection code generator. It writes a `.gen.cpp` per reflected header |
+| `Tests/<Area>` | GoogleTest suite `DeimosTests`. `System/` builds and runs a full packaged game |
 | `Samples/ArenaDemo`, `Samples/PlatformerDemo` | Sample 3D and 2D game projects, used by the system tests |
-| `cmake/` | `Dependencies.cmake` (FetchContent), `BrightReflection.cmake`, `BrightGame.cmake` (game module builds), `EnginePackage.cmake` (the SDK file and the portable engine folder), `EngineFingerprint.cmake` (the hash of everything scripts compile against, used by the engine build and before every script compile), `ThirdPartyLicenses.cmake` (the license list shipped with the engine and with games), `ModuleDependencies.cmake` (allowed module includes) and `CheckModuleDependencies.cmake` (the build-time check) |
+| `cmake/` | `Dependencies.cmake` (FetchContent), `DeimosReflection.cmake`, `DeimosGame.cmake` (game module builds), `EnginePackage.cmake` (the SDK file and the portable engine folder), `EngineFingerprint.cmake` (the hash of everything scripts compile against, used by the engine build and before every script compile), `ThirdPartyLicenses.cmake` (the license list shipped with the engine and with games), `ModuleDependencies.cmake` (allowed module includes) and `CheckModuleDependencies.cmake` (the build-time check) |
 | `specs/` | `shared/`: feature and bug fix specs, committed. `personal/`: private notes and reference images, gitignored |
 
 ## Tech stack
@@ -31,16 +31,16 @@ C++20 3D and 2D game engine: an Unreal-style gameplay framework, a Unity-style e
 ```bash
 cmake -S . -B build
 cmake --build build -j
-./build/bin/BrightTests
-./build/bin/BrightEditor Samples/ArenaDemo
+./build/bin/DeimosTests
+./build/bin/DeimosEditor Samples/ArenaDemo
 ```
 
-To regenerate the sample's authored assets (Level, Player Variant) after changing the system test: `BRIGHT_EXPORT_SAMPLE=1 ./build/bin/BrightTests --gtest_filter='*SystemTests.*'`.
+To regenerate the sample's authored assets (Level, Player Variant) after changing the system test: `DEIMOS_EXPORT_SAMPLE=1 ./build/bin/DeimosTests --gtest_filter='*SystemTests.*'`.
 
 Editor automation flags, useful for visual checks: `--select <name>`, `--play`, `--build`, `--frames N`, `--screenshot <png>`, `--play-screenshot <png>`, `--create-project` (add `--2d` for a 2D project), `--add-panel <EditorWindow id>` (for example `--add-panel Terminal`). To check UI work, take a screenshot and look at it:
 
 ```bash
-./build/bin/BrightEditor Samples/ArenaDemo --select Crate --frames 60 --screenshot /tmp/shot.png
+./build/bin/DeimosEditor Samples/ArenaDemo --select Crate --frames 60 --screenshot /tmp/shot.png
 ```
 
 ## Architecture
@@ -74,14 +74,14 @@ Editor automation flags, useful for visual checks: `--select <name>`, `--play`, 
   - camelCase for locals and parameters.
   - `m_` prefix for members.
   - Allman braces, 4-space indent.
-- **Namespaces:** `BrightBox3D::<Module>` (for example `BrightBox3D::Rendering`); editor code goes in `BrightBox3D::Editor`.
+- **Namespaces:** `DeimosForge::<Module>` (for example `DeimosForge::Rendering`); editor code goes in `DeimosForge::Editor`.
 - **Includes:**
   - In a `.cpp`, the file's own header comes first.
   - Then project headers, alphabetical, as `"Module/File.h"`.
   - Then third-party headers (`<imgui.h>`), then std headers.
 - **Singletons** use `static T& Get()`, backed by `static T* x = new T();`.
 - **Reflection:**
-  - Typed designated initializers, fields in declaration order: `BrightClass(.category = Categories::Gameplay, .icon = Icon::Flag, .abstract = true)`, `BrightProperty(.edit = Edit::Anywhere, .category = Categories::Physics)`, `BrightUIProperty(.access = UIAccess::Read)`, `BrightEnum()`, plus `BrightBody()` in the class.
+  - Typed designated initializers, fields in declaration order: `DeimosClass(.category = Categories::Gameplay, .icon = Icon::Flag, .abstract = true)`, `DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Physics)`, `DeimosUIProperty(.access = UIAccess::Read)`, `DeimosEnum()`, plus `DeimosBody()` in the class.
   - Never pass strings as metadata. Categories are `constexpr Reflection::Category` values and display names are `constexpr Reflection::DisplayName` values (`.displayName = DisplayNames::Position`), both in each module's `Categories.h`. Without a display name, the member name is prettified.
   - CMake generates `.gen.cpp` files; never edit them.
 - **No strings in typed APIs:** use enums and types so the IDE lists what's possible.
@@ -93,13 +93,13 @@ Editor automation flags, useful for visual checks: `--select <name>`, `--play`, 
 - **Editor text:** no user-visible string literal in editor code. Add an entry to `Editor/Source/EditorText.h/.cpp` and use `Text(EditorText::X)` or `Text(EditorText::X, args...)` (`std::format` placeholders). ImGui `##` IDs and persistence keys are the only other strings. Window titles come from `EditorWindow` (`WindowTitle`).
 - **Commands:** every toolbar button, menu item and shortcut is a command. Add a `CommandId`, register it in `Editor/Source/EditorCommands.cpp`, and draw it with `CommandButton`, `CommandMenuItem` or `DrawToolbar`. Panels dispatch their own scope with `CommandRegistry::Get().DispatchShortcuts(scope)`.
 - **Editor colors:** never hard-code a color. Add an entry to `EditorColor` / `ColorInfos` in `Editor/Source/EditorPreferences.*` and read it with `EditorColorVec4` / `EditorColorU32`. Theme-wide ImGui colors are derived in `Editor/Source/Theme.cpp`.
-- **Icons:** use `Icon::` (every Lucide icon is generated into `Core/Icon.h`) and draw it with `IconGlyph(Icon::X)` or `IconLabel`. Icon-only buttons use `IconButton(Icon::X, EditorText::Tooltip)`, or `CommandButton(id, 0, CommandButtonStyle::IconOnly)` for commands, so the glyph is centered. Classes declare theirs with `BrightClass(.icon = ...)`.
+- **Icons:** use `Icon::` (every Lucide icon is generated into `Core/Icon.h`) and draw it with `IconGlyph(Icon::X)` or `IconLabel`. Icon-only buttons use `IconButton(Icon::X, EditorText::Tooltip)`, or `CommandButton(id, 0, CommandButtonStyle::IconOnly)` for commands, so the glyph is centered. Classes declare theirs with `DeimosClass(.icon = ...)`.
 - **Selection highlight:** wrap list and tree panels in `PushSelectionColors()` / `PopSelectionColors()`.
 - **Window ids:** window titles end in a fixed `###Id` from `EditorWindow`, and the first instance of a panel uses it without a suffix. Never change an id, or saved layouts are lost.
 - **Asset file names:** a file named after an object gets its path from `AssetDatabase::MakeUniquePath(folder, name, type)`, which makes the name valid and unique.
 - **Inspector hooks:** an object hides properties that don't apply by overriding `EngineObject::IsPropertyVisible` (compare `property.GetValuePointer(this)` with the member, no names). `OnPropertyEdited(property)` runs only for user edits in the Inspector, before `OnPropertiesChanged`; loads and undo call only `OnPropertiesChanged`.
 - **Panels:** dockable panels derive from `EditorPanel` (`Editor/Source/Panels/EditorPanel.h`) and open their window with `BeginWindow()`. Any panel can exist more than once, so per-instance state lives in the panel, never in a service. Look panels up through `EditorApplication` (`GetActiveLevelView()`, `GetAssets()`, ...), which returns `nullptr` when none is open. They are owned by `PanelHost`. Panels save their own state with `SaveState` / `LoadState` into `EditorPanels.json`.
-- **Logging:** engine and editor code log through `Core::Log` (tagged `LogSource::Engine`). Game code logs through `BrightBox3D::Debug::Log` / `LogWarning` / `LogError` (`Core/Debug.h`, tagged `LogSource::Game` with the caller's file and line).
+- **Logging:** engine and editor code log through `Core::Log` (tagged `LogSource::Engine`). Game code logs through `DeimosForge::Debug::Log` / `LogWarning` / `LogError` (`Core/Debug.h`, tagged `LogSource::Game` with the caller's file and line).
 
 ## Code quality
 
@@ -145,8 +145,8 @@ Editor automation flags, useful for visual checks: `--select <name>`, `--play`, 
 | `SampleProjectTests` | `Tests/System/SampleProjectTests.h` | Authoring, building and running a sample project end to end |
 | `InspectorEdit` | `Editor/Source/Panels/Inspector/InspectorEdit.h` | Turning a drag or typed value in the Inspector into one undo step |
 | `CollectionEditService` | `Editor/Source/Services/CollectionEditService.h` | Creating, adding, renaming and removing Level Collections with undo |
-| `TestUtilities` | `Tests/Common/TestUtilities.h` | `MakeTempDirectory` (deleted when the test ends), `TestOutputPath` (reads `BRIGHT_TEST_OUTPUT`), `CreateTestRenderContext`, `Succeeded(result)` (asserts a `Core::Result` and prints its error) |
+| `TestUtilities` | `Tests/Common/TestUtilities.h` | `MakeTempDirectory` (deleted when the test ends), `TestOutputPath` (reads `DEIMOS_TEST_OUTPUT`), `CreateTestRenderContext`, `Succeeded(result)` (asserts a `Core::Result` and prints its error) |
 
 ## Workflow rules
 
-- Run `BrightTests` before presenting work. For editor UI changes, also check a screenshot.
+- Run `DeimosTests` before presenting work. For editor UI changes, also check a screenshot.
