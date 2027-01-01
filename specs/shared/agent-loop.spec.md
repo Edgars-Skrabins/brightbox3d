@@ -179,7 +179,7 @@ Failures that are not logged today get an error: an unknown `--select` name, a s
 8. **How does a test name its Level?** By path, the way files are named on disk. Tests are code and have no Inspector to pick an asset in.
 9. **Real time or fixed time?** Fixed 1/60 s in automated runs. It makes runs repeatable and lets them go faster than real time.
 10. **Input by frame or by seconds?** By frame, since frames are fixed and `--frames` counts them too.
-11. **Is the key name table reflected?** No. `Platform` may not depend on `Reflection`, and a table with a `static_assert` on its size is enough.
+11. **Is the key name table reflected?** No. `Platform` may not depend on `Reflection`. A `switch` over the enum is enough, and the compiler warns when a key has no name.
 12. **One process per test?** No. A fresh Level isolates tests, and a crash already stops the run with a clear result.
 13. **Where does the report live?** In `Runtime`, the only engine module both applications use that may depend on the log, JSON and `Framework`.
 
@@ -196,10 +196,10 @@ Baseline before starting: 571 tests, 569 passed, 2 skipped (`ShaderDumpTests.Dum
 - [x] A2. Add `Runtime/RunReportSchema.h` and `Runtime/RunReport.h/.cpp` as described in 2.2, with texts in `EngineText`. Tests in a new `Tests/Runtime/RunReportTests.cpp`: a file exists and says unfinished right after construction; a clean run returns 0; one logged error returns 1 and appears with file and line; a warning alone returns 0; entries over the limit are counted; a path that can't be written makes `Finish` return 1; destroying a report while other threads log is safe.
 
 ### B. Repeatable frames and input
-- [ ] B1. Add `FrameTiming` to `Runtime::FrameClock`. Test: `Fixed` returns exactly 1/60 s however long the frame took.
-- [ ] B2. Add `Platform/KeyNames.h/.cpp`. Test: every `Key` and `MouseButton` value goes to a name and back.
-- [ ] B3. Add `Runtime/InputScript.h/.cpp`. Tests in `Tests/Runtime/InputScriptTests.cpp`: each kind of event reaches an `InputState` on its frame; `WasKeyPressed` is true for one frame only; an unknown key, an empty event and frames out of order each give an error naming the entry.
-- [ ] B4. Add `InputSource` to `Platform::Window`. Test in `Tests/Platform/InputStateTests.cpp` or a new window test with a hidden window: with `Script`, a focus loss does not reset a held key. Move the callback bodies into named member functions so the test can call them.
+- [x] B1. Add `FrameTiming` to `Runtime::FrameClock`. Test: `Fixed` returns exactly 1/60 s however long the frame took.
+- [x] B2. Add `Platform/KeyNames.h/.cpp`. Test: every `Key` and `MouseButton` value goes to a name and back.
+- [x] B3. Add `Runtime/InputScript.h/.cpp`. Tests in `Tests/Runtime/InputScriptTests.cpp`: each kind of event reaches an `InputState` on its frame; `WasKeyPressed` is true for one frame only; an unknown key, an empty event and frames out of order each give an error naming the entry.
+- [x] B4. Add `InputSource` to `Platform::Window`. Test in `Tests/Platform/InputStateTests.cpp` or a new window test with a hidden window: with `Script`, a focus loss does not reset a held key. Move the callback bodies into named member functions so the test can call them.
 
 ### C. The player
 - [ ] C1. Move `HasSources` and `IsModuleCurrent` to `Runtime/GameSources.h/.cpp` and update `HotReload`, `GameBuilder` and their tests.
