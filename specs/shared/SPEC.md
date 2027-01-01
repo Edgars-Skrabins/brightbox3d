@@ -405,7 +405,7 @@ Decisions made during implementation that the earlier sections did not pin down.
 
 ### 17.6 Verification status
 
-- `.github/workflows/ci.yml` builds the engine and runs `BrightTests` on Windows/DX11 and macOS/Metal for every push to `main` and every pull request.
+- There is no CI. `BrightTests` is run locally. Windows/DX11 was last verified by CI on 2027-01-01.
 
 ### 17.7 Architecture (spec 0002)
 
@@ -419,8 +419,6 @@ Decisions made during implementation that the earlier sections did not pin down.
 - Game code compiles with Ninja (built with the editor) so saves right after a build are always picked up. A compile can be cancelled; the module is built into `Binaries/Staging` and copied into place only after success.
 - The editor finds the tools itself (`Toolchain`), in the background: CMake next to the editor, on `PATH` or from Visual Studio, and the compiler with `vswhere` and `vcvars64` on Windows or `xcrun` on macOS. Without a compiler the toolbar links to the download, and everything except compiling works.
 - `cmake/EnginePackage.cmake` installs a portable engine folder (component `BrightEngine`). Its `BrightBox3DSDK.cmake` finds everything relative to itself. On Windows it includes the C++ runtime libraries, and Build Game copies them into the game, together with `ThirdPartyLicenses.txt`. A new library must be added to `cmake/ThirdPartyLicenses.cmake`.
-- `.github/workflows/ci.yml` builds and tests every push to `main` and every pull request.
-- Pushing a tag `v<EngineVersion>` runs `.github/workflows/release.yml`, which builds, tests and packages the engine on Windows and creates a draft release.
 - Without a graphics card, DirectX 11 falls back to the Windows software renderer (WARP).
 - The engine has a fingerprint: a hash of its headers, the generated and RapidJSON headers, the CMake files scripts are compiled with and the build type (`Core::EngineFingerprint`, computed by `cmake/EngineFingerprint.cmake`, and `EngineFingerprint.txt` beside the library). `Binaries/` and the compile cache record it (`EngineStamp`). Game code with another fingerprint is not loaded, played or built until all scripts are compiled again.
 - Every compile first checks that the engine on disk has the fingerprint of the running editor. If the headers were edited or the engine was rebuilt, compiling and Build Game are refused until the engine is rebuilt and the editor restarted.
@@ -433,7 +431,7 @@ Decisions made during implementation that the earlier sections did not pin down.
 - Import settings are reflected structs (`TextureImportSettings`, `ModelImportSettings`) passed to `Cook` and drawn by the Inspector.
 - The create menu is data driven (`CreateMenuRegistry`); reflected placeable classes appear by category. The default dock layout is a table, and editor sizes are `EditorMetric` entries.
 - Level pseudo-properties (name, active, enabled) use one `PseudoProperty` descriptor table.
-- The DX11 split was checked only by comparing source lines; it compiles only through the Windows workflow.
+- The DX11 split was checked only by comparing source lines; it compiles only on Windows.
 
 ### 17.9 String cleanup (spec 0005)
 
