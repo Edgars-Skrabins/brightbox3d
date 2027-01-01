@@ -1,7 +1,7 @@
 # Profiler and benchmarks — Spec
 
 **Type:** feature
-**Status:** draft
+**Status:** approved
 **Last updated:** 2027-01-01
 
 # Part 1 — Business logic and usage
@@ -125,11 +125,13 @@ The costs are CPU medians from a test program on 2027-01-01 (Apple M3 Pro, 12 co
     "machine": { "device": "Metal (Apple M3 Pro)", "cores": 12 },
     "buildType": "RelWithDebInfo",
     "benchmarks": [{ "level": "MovingMeshes", "cpu": 8.0, "gpu": 3.0, "processMemory": 250000000, "gpuMemory": 130000000 }],
-    "packageSizes": [{ "platform": "macOS", "name": "Empty", "packages": [], "bytes": 9000000 }]
+    "packageSizes": [{ "platform": "macOS", "buildType": "RelWithDebInfo", "emptyGame": 9000000, "fullGame": 14000000, "packages": { "Physics": 2000000, "UI": 2500000, "Sprites": 300000, "Tilemaps": 200000 } }]
 }
 ```
 
-New `Tests/System/BenchmarkTests.cpp` compiles the project, runs each Level three times through the player with 360 frames and compares the run with the middle CPU median. Budgets are set to the measured value plus 25%. New `Tests/System/PackageSizeTests.cpp` packages an empty project, one per engine package and one with all of them, and compares their sizes with the budget, which is the measured size plus 5%. A platform without an entry is skipped with a message.
+New `Tests/System/BenchmarkTests.cpp` compiles the project, runs each Level three times through the player with 360 frames and compares the run with the middle CPU median. Budgets are set to the measured value plus 25%. The numbers above only show the form.
+
+New `Tests/System/PackageSizeTests.cpp` runs in every normal test run, so it packages only two games: an empty one and one with all packages. The size of each package is its library plus its content folder, read from the full game. All sizes are compared with their budget, which is the measured size plus 5%. A platform or build type without an entry is skipped with a message.
 
 ## 2.3 Decisions
 
@@ -178,7 +180,7 @@ Baseline before starting: run `./build/bin/DeimosTests` and write the counts her
 ### E. Benchmarks and budgets
 - [ ] E1. Create `Samples/Benchmarks` with the spawner and five Levels.
 - [ ] E2. Add `Budgets.json` and `BenchmarkTests`. Measure on the reference machine with nothing else running, and set the budgets. Test the comparison itself with made-up numbers: under and over budget, and another machine.
-- [ ] E3. Add `PackageSizeTests`, measure and set the sizes.
+- [ ] E3. Add `PackageSizeTests` with its two games, measure and set the sizes of both games and of each package. Write down how long the test takes.
 - [ ] E4. Write the first results as a table into this spec. They are the "before" values of `core-performance.spec.md`.
 
 ### F. Documentation
