@@ -171,8 +171,8 @@ Baseline before starting: 562 tests in `BrightTests` at bbc4cbb. Before changing
 - [x] F2. Add `EngineFingerprint.cmake` to the `cmake/` row of the repository layout table in `CLAUDE.md`.
 
 ### Z. Wrap-up
-- [ ] Z1. Full build without new warnings, then the full `BrightTests` run, using the commands in `CLAUDE.md`. Compare the result with the baseline.
-- [ ] Z2. Manual check with a temporary copy of `Samples/ArenaDemo`:
+- [x] Z1. Full build without new warnings, then the full `BrightTests` run, using the commands in `CLAUDE.md`. Compare the result with the baseline.
+- [x] Z2. Manual check with a temporary copy of `Samples/ArenaDemo`:
   1. Repeat the steps in Part 1. The player must refuse the old module instead of crashing. Opening the project in the editor must recompile it, and the player must then run.
   2. With the editor open, edit an engine header and compile. Take a screenshot of the refusal in the toolbar and Terminal.
   3. Undo all engine edits and check that `git status` shows only the intended changes.
