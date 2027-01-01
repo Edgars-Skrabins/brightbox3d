@@ -122,6 +122,7 @@ namespace DeimosForge::Platform
         Core::Event<const std::vector<std::filesystem::path>&> OnFileDrop;
         Core::Event<> OnCloseRequested;
 
+        static void KeepInBackground();
         static bool InitializePlatform();
         static void ShutdownPlatform();
         static void PollEvents();

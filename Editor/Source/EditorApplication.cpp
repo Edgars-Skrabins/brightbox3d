@@ -98,7 +98,6 @@ namespace DeimosForge::Editor
         desc.width = DefaultWindowWidth;
         desc.height = DefaultWindowHeight;
         desc.maximized = true;
-        desc.visible = NeedsWindow(m_options);
         m_window = std::make_unique<Platform::Window>(desc);
         if (!m_window->IsValid())
         {

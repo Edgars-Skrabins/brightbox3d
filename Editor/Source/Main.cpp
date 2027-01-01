@@ -2,6 +2,7 @@
 #include "Core/Log.h"
 #include "EditorApplication.h"
 #include "EditorCommandLine.h"
+#include "Platform/Window.h"
 
 #include <string>
 
@@ -16,6 +17,10 @@ int main(int argc, char** argv)
         Core::Log::Error(checked.GetError().GetText());
         Core::Log::Info(Core::CommandLineUsage<Editor::EditorOptions>(std::filesystem::path(argv[0]).filename().string(), Editor::EditorCommandLine));
         return 1;
+    }
+    if (Editor::IsAutomated(*options))
+    {
+        Platform::Window::KeepInBackground();
     }
     Editor::EditorApplication application(*options);
     return application.Execute();

@@ -14,6 +14,17 @@ namespace
     }
 }
 
+TEST(WindowTests, StaysHiddenInTheBackground)
+{
+    Window window(WindowDesc{});
+    ASSERT_TRUE(window.IsValid());
+    window.Show();
+    window.Focus();
+    Window::PollEvents();
+    EXPECT_FALSE(window.IsVisible());
+    EXPECT_FALSE(window.IsFocused());
+}
+
 TEST(WindowTests, LosingFocusReleasesKeysOfDevices)
 {
     Window window(HiddenWindow());

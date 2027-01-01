@@ -170,7 +170,6 @@ namespace DeimosForge::Player
         desc.title = m_manifest.name;
         desc.width = DefaultWindowWidth;
         desc.height = DefaultWindowHeight;
-        desc.visible = !RunsTests(m_options);
         m_window = std::make_unique<Platform::Window>(desc);
         if (!m_window->IsValid())
         {

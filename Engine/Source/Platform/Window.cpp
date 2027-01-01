@@ -18,6 +18,7 @@ namespace DeimosForge::Platform
     namespace
     {
         bool s_initialized = false;
+        bool s_isInBackground = false;
 
         Window* FromHandle(GLFWwindow* handle)
         {
@@ -30,6 +31,11 @@ namespace DeimosForge::Platform
         }
     }
 
+    void Window::KeepInBackground()
+    {
+        s_isInBackground = true;
+    }
+
     bool Window::InitializePlatform()
     {
         if (s_initialized)
@@ -37,6 +43,7 @@ namespace DeimosForge::Platform
             return true;
         }
         glfwSetErrorCallback(&ErrorCallback);
+        glfwInitHint(GLFW_COCOA_MENUBAR, s_isInBackground ? GLFW_FALSE : GLFW_TRUE);
         if (!glfwInit())
         {
             return false;
@@ -91,7 +98,7 @@ namespace DeimosForge::Platform
         glfwDefaultWindowHints();
         glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
         glfwWindowHint(GLFW_RESIZABLE, desc.resizable ? GLFW_TRUE : GLFW_FALSE);
-        glfwWindowHint(GLFW_VISIBLE, desc.visible ? GLFW_TRUE : GLFW_FALSE);
+        glfwWindowHint(GLFW_VISIBLE, desc.visible && !s_isInBackground ? GLFW_TRUE : GLFW_FALSE);
         glfwWindowHint(GLFW_MAXIMIZED, desc.maximized ? GLFW_TRUE : GLFW_FALSE);
         glfwWindowHint(GLFW_DECORATED, desc.decorated ? GLFW_TRUE : GLFW_FALSE);
         glfwWindowHint(GLFW_SCALE_TO_MONITOR, GLFW_TRUE);
@@ -265,7 +272,10 @@ namespace DeimosForge::Platform
 
     void Window::Show()
     {
-        glfwShowWindow(m_window);
+        if (!s_isInBackground)
+        {
+            glfwShowWindow(m_window);
+        }
     }
 
     void Window::Restore()
@@ -283,7 +293,10 @@ namespace DeimosForge::Platform
 
     void Window::Focus()
     {
-        glfwFocusWindow(m_window);
+        if (!s_isInBackground)
+        {
+            glfwFocusWindow(m_window);
+        }
     }
 
     bool Window::IsFocused() const

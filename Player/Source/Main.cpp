@@ -1,5 +1,6 @@
 #include "Core/CommandLine.h"
 #include "Core/Log.h"
+#include "Platform/Window.h"
 #include "PlayerApplication.h"
 #include "PlayerCommandLine.h"
 
@@ -16,6 +17,10 @@ int main(int argc, char** argv)
         Core::Log::Error(checked.GetError().GetText());
         Core::Log::Info(Core::CommandLineUsage<Player::PlayerOptions>(std::filesystem::path(argv[0]).filename().string(), Player::PlayerCommandLine));
         return 1;
+    }
+    if (Player::IsAutomated(*options))
+    {
+        Platform::Window::KeepInBackground();
     }
     Player::PlayerApplication application(*options);
     return application.Execute();

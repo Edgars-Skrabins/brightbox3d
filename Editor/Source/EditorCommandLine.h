@@ -45,11 +45,6 @@ namespace DeimosForge::Editor
         return options.frames >= 0 || options.compile || options.build;
     }
 
-    inline bool NeedsWindow(const EditorOptions& options)
-    {
-        return options.play || !(options.compile || options.build);
-    }
-
     inline Core::Result<void> CheckOptions(const EditorOptions& options)
     {
         if (!options.input.empty() && !options.play)
