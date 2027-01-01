@@ -177,8 +177,8 @@ Baseline before starting: 571 tests at 62be46e on macOS: 569 passed, 2 skipped (
 - [x] C4. Build from an empty build folder and run `DeimosTests`. The result matches the baseline.
 
 ### D. Project file
-- [ ] D1. Rename both sample project files to `Project.deimosproject` with `git mv` and change `ProjectFileName` in `Engine/Source/Runtime/ProjectLayout.h`.
-- [ ] D2. Build and run `DeimosTests`, including the system tests that build and run both samples. The result matches the baseline.
+- [x] D1. Rename both sample project files to `Project.deimosproject` with `git mv` and change `ProjectFileName` in `Engine/Source/Runtime/ProjectLayout.h`.
+- [x] D2. Build and run `DeimosTests`, including the system tests that build and run both samples. The result matches the baseline.
 
 ### E. Documents
 - [ ] E1. Update `README.md` and `CLAUDE.md` with the new names, paths and commands.
