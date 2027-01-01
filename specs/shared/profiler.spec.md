@@ -1,0 +1,194 @@
+# Profiler and benchmarks — Spec
+
+**Type:** feature
+**Status:** approved
+**Last updated:** 2027-01-01
+
+# Part 1 — Business logic and usage
+
+Nobody can see today where a frame's time goes. The editor's status bar counts draw calls, and that is all. This spec adds a profiler that shows what the CPU and the GPU spend their time on, and a small set of benchmark scenes with budgets, so a change that makes the engine slower, hungrier or bigger is noticed.
+
+- **Users:** game developers looking for what slows their game, AI agents and scripts that measure a change, and people working on the engine.
+- **Usage:**
+  - **Command line:** `DeimosPlayer --project <project> --frames 600 --profile profile.json` runs the game without a visible window and as fast as it can, and writes the result. `--level Levels/Boss.level` picks another Level than the startup one. It also works without `--profile`, for example to take a screenshot of a Level.
+  - **Editor:** the Profiler panel (Window > New Profiler). Record starts and stops it. The top shows a graph of the last 300 frames with CPU and GPU time. A click on a frame stops recording and selects it. Below are a tree of what the CPU did in that frame, with time, own time and number of calls, and a table of GPU passes. Before the first recording the panel says to press Record.
+  - **Scripts:** a game can measure its own code:
+
+    ```cpp
+    constexpr Core::ProfileMarker FindPath{ "FindPath" };
+
+    void Enemy::Think()
+    {
+        Core::ProfileScope scope(FindPath);
+    }
+    ```
+
+  - **Benchmarks:** `DEIMOS_RUN_BENCHMARKS=1 ./build/bin/DeimosTests --gtest_filter='BenchmarkTests.*'` runs every benchmark and compares it with its budget.
+- **Rules:**
+  - The profiler does nothing until it is asked to record. A scope then costs one check.
+  - Every kind of object and component shows up under its own name, so a slow script is found without adding anything to it.
+  - No time is dropped silently. What could not be measured is missing from the result or marked as such, never shown as 0.
+  - `--profile` leaves out the first 60 frames, in which assets load and shaders compile. It needs `--frames` with more than 60.
+  - Time budgets are only checked on the machine they were set on. On any other machine the benchmarks run and print their numbers, and the test says it did not compare them.
+  - Size budgets are always checked by a normal `DeimosTests` run.
+- **Out of scope:**
+  - Export for other tools, flame graphs, and profiling a game on another device. The JSON and the tree answer the questions this spec is about.
+  - Counting single memory allocations. Total memory is enough for budgets.
+  - Making anything faster. That is `core-performance.spec.md`, which uses these benchmarks.
+
+# Part 2 — Technical details
+
+## 2.1 Tools and libraries
+
+No new dependencies. GPU times use `MTLCounterSampleBuffer` on macOS and timestamp queries on Windows. Checked on 2027-01-01 on an Apple M3 Pro: sampling at the start and end of a render pass is supported, sampling per draw is not. A pass that draws nothing returns no end time.
+
+## 2.2 Structure
+
+### Recording
+
+New `Engine/Source/Core/Profiler.h/.cpp`:
+
+| Type | Job |
+|---|---|
+| `ProfileMarker` | `{ const char* name; }`, a `constexpr` value. Each module keeps its own in `<Module>/ProfileMarkers.h` |
+| `ProfileScope` | Measures from construction to destruction |
+| `Profiler` | `IsRecording()` (one relaxed atomic read), `EndFrame()`, `NameThread(name)`, `BeginGpuFrame()`, `AddGpuFrame(...)` |
+| `ProfileRecorder` | Recording is on while at least one exists. It gets each finished `ProfileFrame` through a callback on the main thread |
+| `ProfileFrame` | Frame number, CPU and GPU milliseconds, wait for the GPU, a tree of `ProfileNode` (name, thread, total, own, calls, children) and a list of GPU passes |
+
+A scope writes its marker, start and end to a list of its own thread, guarded by that thread's own mutex, so threads don't wait for each other. `EndFrame` on the main thread takes all lists, copies the names and builds the tree. Nesting comes from which interval contains which on the same thread. A scope that a memory fault skipped is therefore just missing and breaks nothing. Names are copied every frame, before a hot reload can unload the module they are in. Repeated children with the same name are merged into one node with a call count.
+
+Scopes go into: `Level::Update` and its parts (starts, fixed steps, updates, late updates, destroying), `PhysicsLevel` step and sync, `Renderer` collection and each render pass (`RenderPass::GetMarker()`), render features and camera overlays, `AssetDatabase` load and cook, `LevelStreaming`, and the wait in `Device::BeginFrame`. `GameCall::RunUpdate` adds a scope with the object's type name, which gives a time per kind of object and component. `EditorPlaySession::Tick` has its own scope, so the played game is one branch of the editor's tree.
+
+### GPU
+
+`Device::BeginFrame` asks `Profiler::IsRecording()`. If so, each `BeginRenderPass` gets a start and end time under its `debugName`, and the finished frame goes to `Profiler::AddGpuFrame` with its frame number.
+
+- **Metal:** one sample buffer per frame in flight for up to 256 passes, sampled at the start of the vertex stage and the end of the fragment stage, read in the command buffer's completed handler. The frame's time is `GPUEndTime - GPUStartTime`. Where the device doesn't support sampling, only the frame's time is given.
+- **DX11:** a pair of timestamp queries per pass and one disjoint query per frame, read without waiting once the results are there. A disjoint frame has no GPU time.
+
+GPU results arrive a few frames late. A `ProfileFrame` is delivered when they are there, or without them after `MaxGpuDelay` (8) frames. Passes with the same name are added up. Apple GPUs work on passes at the same time, so their times can add up to more than the frame; the panel and the README say so.
+
+### Memory
+
+`Platform::ProcessMemory()` (`Platform/ProcessMemory.h`, Mach `phys_footprint` or Windows `PrivateUsage`) and `RHI::Device::GetMemoryUsage()` (`currentAllocatedSize`, or `IDXGIAdapter3::QueryVideoMemoryInfo`).
+
+### Command line
+
+`PlayerCommandLine.h` gets `--profile <json>` and `--level <path>` (relative to `Assets/`, only with `--project`). A profile run is an automated run as defined by `agent-loop.spec.md`: fixed 1/60 s steps, exit codes and `--results` work as there. Like a test run, it renders at 1280 × 720 into a texture without a swapchain. A hidden window would not do: measured, its frames are held to 120 per second even with `PresentMode::Immediate`.
+
+New `Engine/Source/Runtime/ProfileReport.h/.cpp` collects frames and writes:
+
+```json
+{
+    "version": 1,
+    "engineVersion": "0.3.0",
+    "machine": { "device": "Metal (Apple M3 Pro)", "cores": 12 },
+    "buildType": "RelWithDebInfo",
+    "level": "Levels/MovingMeshes.level",
+    "frames": 540,
+    "cpu": { "mean": 4.1, "median": 4.0, "p95": 4.6, "max": 9.2 },
+    "gpu": { "mean": 2.2, "median": 2.2, "p95": 2.4, "max": 2.9 },
+    "waitForGpu": { "mean": 0.1, "median": 0.0, "p95": 0.4, "max": 1.1 },
+    "scopes": [{ "path": "Level.Update/Enemy", "thread": "Main", "calls": 200, "mean": 0.8, "median": 0.8, "p95": 0.9, "max": 1.4, "ownMean": 0.3 }],
+    "gpuPasses": [{ "name": "GBuffer", "mean": 0.7, "median": 0.7, "p95": 0.8, "max": 0.9 }],
+    "statistics": { "drawCalls": 9610, "visibleObjects": 5000 },
+    "memory": { "process": 182000000, "processPeak": 190000000, "gpu": 96000000 },
+    "worstFrame": { "frame": 212, "cpu": 9.2, "scopes": [{ "path": "Level.Update/Enemy", "milliseconds": 5.1 }] }
+}
+```
+
+All times are milliseconds per frame. `cpu` is the frame without `waitForGpu`. `statistics` holds the medians of every `RenderStatistics` counter. `scopes` is sorted by mean time, longest first, so the answer is at the top. A missing GPU time leaves its key out.
+
+### Editor panel
+
+`EditorWindow::Profiler` (appended to the enum, id `Profiler`), `Editor/Source/Panels/Profiler/ProfilerPanel.h/.cpp` with the parts `FrameGraph.h/.cpp` and `ProfileTree.h/.cpp`, and the command `NewProfiler`. Each panel has its own `ProfileRecorder` and history of 300 frames, created when recording starts and dropped when it is closed.
+
+### Benchmarks
+
+A new project `Samples/Benchmarks` with the packages Physics and Sprites. Each Level holds a camera, a light and one object with a `BenchmarkSpawner` component (`BenchmarkKind kind`, `int count`), which fills the Level in `OnGameStart` at fixed positions.
+
+| Level | Contents | Known cost today |
+|---|---|---|
+| `IdleObjects` | 50,000 objects with a component that overrides nothing | update 5.5 ms |
+| `StaticMeshes` | 5,000 cubes and spheres, shadow-casting light | drawing 3.9 ms |
+| `MovingMeshes` | the same, all moving every frame | drawing 6.2 ms |
+| `PhysicsBodies` | 2,000 falling boxes | physics 1.3 ms |
+| `Sprites` | 10,000 animated sprites | not measured |
+
+The costs are CPU medians from a test program on 2027-01-01 (Apple M3 Pro, 12 cores, 1280 × 720) before the package split. They show the order of size to expect, not budgets.
+
+`Samples/Benchmarks/Budgets.json`:
+
+```json
+{
+    "machine": { "device": "Metal (Apple M3 Pro)", "cores": 12 },
+    "buildType": "RelWithDebInfo",
+    "benchmarks": [{ "level": "MovingMeshes", "cpu": 8.0, "gpu": 3.0, "processMemory": 250000000, "gpuMemory": 130000000 }],
+    "packageSizes": [{ "platform": "macOS", "buildType": "RelWithDebInfo", "emptyGame": 9000000, "fullGame": 14000000, "packages": { "Physics": 2000000, "UI": 2500000, "Sprites": 300000, "Tilemaps": 200000 } }]
+}
+```
+
+New `Tests/System/BenchmarkTests.cpp` compiles the project, runs each Level three times through the player with 360 frames and compares the run with the middle CPU median. Budgets are set to the measured value plus 25%. The numbers above only show the form.
+
+New `Tests/System/PackageSizeTests.cpp` runs in every normal test run, so it packages only two games: an empty one and one with all packages. The size of each package is its library plus its content folder, read from the full game. All sizes are compared with their budget, which is the measured size plus 5%. A platform or build type without an entry is skipped with a message.
+
+## 2.3 Decisions
+
+1. **Own profiler or a library such as Tracy?** Own. The command line and agents need small summaries as JSON, and Tracy brings its own viewer and protocol.
+2. **Compile the scopes out of shipped games?** No. An unused scope costs one check, and one build of the engine serves the editor and the games.
+3. **How are threads' measurements collected?** A list and a mutex per thread. A lock-free ring buffer would be faster by nanoseconds but has a fixed size and drops entries.
+4. **A scope per object or per type?** One per call, merged by type name. That makes recording a Level with 10,000 objects a little slower, and only while recording.
+5. **How is nesting found?** From the times. Tracking depth would go wrong when a memory fault jumps out of a scope.
+6. **Can the editor write a profile file?** No. The editor's own work would be in it. The player measures the real game.
+7. **Separate file or part of `--results`?** Separate. One says whether the run worked, the other is a measurement, often of many runs.
+8. **Where is the profiler's GPU switch?** There is none; the device asks the profiler. Two switches could disagree.
+9. **Why a percentage over the measured value as budget?** 25% is above what the same benchmark differs between runs and catches real slowdowns. Sizes don't vary, so 5% is enough.
+10. **Why are benchmarks tests and not their own program?** They need the same helpers, and `DeimosTests` is the command everybody runs.
+11. **Why not part of every test run?** They take minutes and are only right on a quiet machine.
+
+**Depends on:** `agent-loop.spec.md` (automated runs, `RunReport`, `InputScript`, the texture target of test runs) and `packages.spec.md` (package projects, render features, camera overlays, sizes), both merged first. It can be built at the same time as `core-gaps.spec.md`. Both touch `PlayerApplication`, `EditorPlaySession`, the command line tables, the text files and the docs; whichever is merged second merges `main` and resolves these. `core-performance.spec.md` needs this one.
+
+# Part 3 — Implementation TODO
+
+Read Part 1 and Part 2 before starting. Work through the tasks in order and tick each one when it is done.
+
+Baseline before starting: run `./build/bin/DeimosTests` and write the counts here.
+
+### A. CPU recording
+- [ ] A1. Add `Core/Profiler.h/.cpp`. Tests in `Tests/Core/ProfilerTests.cpp`: nothing is recorded without a recorder; nested scopes give the right tree and own times; repeated children are merged and counted; scopes of a second thread appear under its name; a marker name whose memory is changed after `EndFrame` is unchanged in the frame; two recorders both get the frame, and recording stops with the last one.
+- [ ] A2. Add the scopes listed in 2.2 and a `ProfileMarkers.h` per module. Call `EndFrame` once per loop in the player and the editor. Test: updating a Level with two kinds of components gives one node per type with the right number of calls.
+- [ ] A3. Test that a memory fault inside a scope leaves the next frame's tree correct (next to `GameIsolationTests`).
+
+### B. GPU times
+- [ ] B1. Add GPU frames to `Profiler`, delivered late and matched by number. Test with made-up results: in time, late, and never.
+- [ ] B2. Implement Metal. Tests in `Tests/RHI/GpuTimingTests.cpp`: a frame with two passes that draw gives both names with times above 0; a pass without draws has no time; more than 256 passes don't crash; nothing is sampled while not recording.
+- [ ] B3. Implement DX11 to match.
+
+### C. Command line
+- [ ] C1. Add `ProcessMemory` and `GetMemoryUsage` for both platforms. Test: process memory grows after touching 64 MB, GPU memory after creating a large texture.
+- [ ] C2. Add `Runtime/ProfileReport.h/.cpp` and its schema. Tests in `Tests/Runtime/ProfileReportTests.cpp` with made-up frames: mean, median, p95 and max are right; the first 60 frames are left out; scopes are sorted; a missing GPU time leaves the key out.
+- [ ] C3. Add `--profile` and `--level` to the player. `--profile` without `--frames`, or with 60 or less, and `--level` without `--project` are errors.
+- [ ] C4. Extend `Tests/System/AutomatedRunTests.cpp`: a profile run exits with 0 and its file holds the project's own component by name; a Level that doesn't exist gives 1; an error in game code still gives 1.
+
+### D. Editor panel
+- [ ] D1. Add the window, command, menu entry and texts for the Profiler panel. Update the lists in `PanelHost`, `PanelLayoutFile`, `DockTabButtons` and `MainMenu`.
+- [ ] D2. Add the frame graph with recording, pausing and selecting. Colors are `EditorColor` entries, sizes `EditorMetric` entries.
+- [ ] D3. Add the CPU tree and the GPU pass table.
+- [ ] D4. Extend the panel tests: two panels record independently, and closing the last one stops recording. Check with `--add-panel Profiler --play --frames 120 --screenshot`. The panel opens recording when added by `--add-panel`, so the screenshot has content.
+
+### E. Benchmarks and budgets
+- [ ] E1. Create `Samples/Benchmarks` with the spawner and five Levels.
+- [ ] E2. Add `Budgets.json` and `BenchmarkTests`. Measure on the reference machine with nothing else running, and set the budgets. Test the comparison itself with made-up numbers: under and over budget, and another machine.
+- [ ] E3. Add `PackageSizeTests` with its two games, measure and set the sizes of both games and of each package. Write down how long the test takes.
+- [ ] E4. Write the first results as a table into this spec. They are the "before" values of `core-performance.spec.md`.
+
+### F. Documentation
+- [ ] F1. Update `README.md`: profiling from the command line and the editor, measuring own code, running the benchmarks, what overlapping GPU passes mean.
+- [ ] F2. Update `CLAUDE.md`: new files and sample, the scope rule for new systems, the benchmark command, and when to change a budget (only on purpose, with the reason in the commit).
+
+### Z. Wrap-up
+- [ ] Z1. Build, run `./build/bin/DeimosTests`, then the benchmarks.
+- [ ] Z2. Measure the profiler itself: `StaticMeshes` with the scopes removed locally, with them but not recording, and recording. Not recording must be within 1% of removed. Write the numbers here.
+- [ ] Z3. Manual check: record ArenaDemo while playing in the editor, click a slow frame, reload a script while recording.
+- [ ] Z4. Say in the pull request that Windows was not built and that DX11 GPU times and memory are untested.
