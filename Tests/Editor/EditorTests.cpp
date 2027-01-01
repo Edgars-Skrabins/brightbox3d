@@ -1,5 +1,7 @@
 #include "Assets/AssetDatabase.h"
 #include "Common/TestUtilities.h"
+#include "CompileCache.h"
+#include "Core/EngineInfo.h"
 #include "Core/EngineText.h"
 #include "Core/FileSystem.h"
 #include "Core/Log.h"
@@ -731,22 +733,29 @@ TEST_F(ProjectFixture, LegacyProjectGameModeMovesIntoLevels)
     EXPECT_FALSE(saved.HasMember("gameMode"));
 }
 
-TEST_F(ProjectFixture, GameCodeFromAnotherEngineVersionIsNotLoadedOrBuilt)
+TEST_F(ProjectFixture, GameCodeFromAnotherEngineBuildIsNotLoadedOrBuilt)
 {
     Runtime::Project& project = m_context.GetProjectService().GetProject();
     WriteFile(project.GetScriptsDirectory() / "Spinner.cpp", "");
     ASSERT_TRUE(Core::FileSystem::WriteText(project.GetGameModulePath(), "not a library"));
-    ASSERT_TRUE(Core::FileSystem::WriteText(project.GetBinariesDirectory() / Runtime::EngineStamp::FileName, "0.0.1"));
-    Editor::HotReload reload(m_context);
-    reload.OnProjectOpened();
-    EXPECT_FALSE(reload.GetModule().IsLoaded());
-    EXPECT_EQ(reload.GetStatusText(), Editor::Text(Editor::EditorText::GameCodeOutdated));
+    auto expectOutdated = [&]
+    {
+        Editor::HotReload reload(m_context);
+        reload.OnProjectOpened();
+        EXPECT_FALSE(reload.GetModule().IsLoaded());
+        EXPECT_EQ(reload.GetStatusText(), Editor::Text(Editor::EditorText::GameCodeOutdated));
 
-    std::filesystem::path output = Editor::GameBuilder::DefaultOutput(m_context);
-    Core::Result<void, Editor::EditorError> built = Editor::GameBuilder::Build(m_context, output);
-    ASSERT_FALSE(built);
-    EXPECT_EQ(built.GetError().GetId(), Editor::EditorText::BuildNeedsCompile);
-    EXPECT_FALSE(std::filesystem::exists(output));
+        std::filesystem::path output = Editor::GameBuilder::DefaultOutput(m_context);
+        Core::Result<void, Editor::EditorError> built = Editor::GameBuilder::Build(m_context, output);
+        ASSERT_FALSE(built);
+        EXPECT_EQ(built.GetError().GetId(), Editor::EditorText::BuildNeedsCompile);
+        EXPECT_FALSE(std::filesystem::exists(output));
+    };
+
+    ASSERT_TRUE(Core::FileSystem::WriteText(project.GetBinariesDirectory() / Editor::CompileCache::VersionFileName, Core::EngineVersion));
+    expectOutdated();
+    ASSERT_TRUE(Core::FileSystem::WriteText(project.GetBinariesDirectory() / Runtime::EngineStamp::FileName, "another build"));
+    expectOutdated();
 }
 
 TEST_F(ProjectFixture, ScriptsThatWereNeverCompiledStopTheBuild)
