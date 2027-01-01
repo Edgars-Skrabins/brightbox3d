@@ -186,11 +186,11 @@ Baseline before starting: 571 tests at 62be46e on macOS: 569 passed, 2 skipped (
 - ~~E3. Update the names in the specs that are not finished.~~ Obsolete: they were deleted (decision 12).
 
 ### Z. Wrap-up
-- [ ] Z1. Search all tracked files and file names, ignoring case, for `bright` and `bbproject`. Only these may remain: `brightness`, `BrightnessAt`, `accentBright` and this spec.
-- [ ] Z2. Search the generated output for the old name: `build/Generated`, the file names in `build/bin`, the text inside the built library and programs (`strings`), and a portable engine folder made with `cmake --install build --prefix <folder> --component DeimosEngine`. The path of the local folder `brightbox3d` may still appear.
-- [ ] Z3. Create a 3D and a 2D project in a temporary folder with `DeimosEditor --create-project`. Check that each has `Project.deimosproject` and a `CMakeLists.txt` with the new names, and no old name anywhere. Build the 3D project with `--build`.
-- [ ] Z4. Take screenshots of the launcher and of the editor with `Samples/ArenaDemo` open, and check that they show the new name. Check that the editor created `~/.deimosforge` and left `~/.brightbox3d` unchanged.
-- [ ] Z5. Run the full `DeimosTests` suite once more on macOS, and state in the pull request that Windows is unverified.
+- [x] Z1. Search all tracked files and file names, ignoring case, for `bright` and `bbproject`. Only these may remain: `brightness`, `BrightnessAt`, `accentBright` and this spec.
+- [x] Z2. Search the generated output for the old name: `build/Generated`, the file names in `build/bin`, the text inside the built library and programs (`strings`), and a portable engine folder made with `cmake --install build --prefix <folder> --component DeimosEngine`. The path of the local folder `brightbox3d` may still appear.
+- [x] Z3. Create a 3D and a 2D project in a temporary folder with `DeimosEditor --create-project`. Check that each has `Project.deimosproject` and a `CMakeLists.txt` with the new names, and no old name anywhere. Build the 3D project with `--build`.
+- [x] Z4. Take screenshots of the launcher and of the editor with `Samples/ArenaDemo` open, and check that they show the new name. Check that the editor created `~/.deimosforge` and left `~/.brightbox3d` unchanged.
+- [x] Z5. Run the full `DeimosTests` suite once more on macOS, and state in the pull request that Windows is unverified.
 
 ### After the merge
 - [ ] M1. On the user's go-ahead, rename the GitHub repository and update the remote address as described in 2.4. These two M tasks happen after the spec is marked `done`, and are reported to the user instead of being committed.
