@@ -6,7 +6,10 @@
 #include <signal.h>
 #include <sys/ucontext.h>
 
+#include <unistd.h>
+
 #include <algorithm>
+#include <cstdio>
 #include <array>
 #include <cstdlib>
 #include <exception>
@@ -46,6 +49,28 @@ namespace BrightBox3D::Core::FaultGuardPlatform
         std::array<struct sigaction, NSIG> s_previousActions{};
         std::terminate_handler s_previousTerminate = nullptr;
 
+        void Trace(const char* where, int signal, uintptr_t address, const ucontext_t* context)
+        {
+            stack_t kernel{};
+            int result = sigaltstack(nullptr, &kernel);
+            sigset_t mask;
+            pthread_sigmask(SIG_SETMASK, nullptr, &mask);
+            uint64_t thread = 0;
+            pthread_threadid_np(nullptr, &thread);
+            uintptr_t here = reinterpret_cast<uintptr_t>(__builtin_frame_address(0));
+            uintptr_t low = reinterpret_cast<uintptr_t>(kernel.ss_sp);
+            char line[512];
+            int length = snprintf(line, sizeof(line), "TRACE %s thread=%llu signal=%d address=%lx here=%lx onAlt=%d alt=%lx+%lx flags=%x result=%d mask=%x stack=%lx-%lx ucOnstack=%d ucMask=%x ucSp=%lx\n",
+                where, thread, signal, address, here, here >= low && here < low + kernel.ss_size, low, kernel.ss_size, kernel.ss_flags, result, mask, s_stack.low, s_stack.high,
+                context ? context->uc_onstack : -1, context ? context->uc_sigmask : 0,
+#if defined(__aarch64__)
+                context ? static_cast<uintptr_t>(__darwin_arm_thread_state64_get_sp(context->uc_mcontext->__ss)) : 0);
+#else
+                static_cast<uintptr_t>(0));
+#endif
+            write(STDERR_FILENO, line, static_cast<size_t>(length));
+        }
+
         StackBounds CurrentStack()
         {
             pthread_t thread = pthread_self();
@@ -83,6 +108,7 @@ namespace BrightBox3D::Core::FaultGuardPlatform
 
         [[noreturn]] void ReturnToGuard()
         {
+            Trace("return", 0, 0, nullptr);
             siglongjmp(s_current->target, 1);
         }
 
@@ -109,6 +135,7 @@ namespace BrightBox3D::Core::FaultGuardPlatform
 
         void OnSignal(int signal, siginfo_t* info, void* context)
         {
+            Trace("handler", signal, reinterpret_cast<uintptr_t>(info->si_addr), static_cast<ucontext_t*>(context));
             if (s_current)
             {
                 s_current->address = reinterpret_cast<uintptr_t>(info->si_addr);
@@ -184,9 +211,11 @@ namespace BrightBox3D::Core::FaultGuardPlatform
         FrameScope scope(frame);
         if (sigsetjmp(frame.target, 1) == 0)
         {
+            Trace("enter", 0, 0, nullptr);
             step(context);
             return StepResult::Completed;
         }
+        Trace("faulted", 0, 0, nullptr);
         fault.kind = frame.kind;
         fault.address = frame.address;
         fault.frames.assign(frame.frames.begin(), frame.frames.begin() + frame.frameCount);
