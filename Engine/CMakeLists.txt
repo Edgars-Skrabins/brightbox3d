@@ -43,6 +43,29 @@ elseif(WIN32)
     target_compile_definitions(BrightBox3D PUBLIC NOMINMAX WIN32_LEAN_AND_MEAN)
 endif()
 
+file(GLOB_RECURSE BRIGHT_FINGERPRINT_HEADERS CONFIGURE_DEPENDS
+    ${BRIGHT_ENGINE_SOURCE_ROOT}/*.h
+    ${BRIGHT_GENERATED_DIR}/Engine/*.h
+    ${rapidjson_SOURCE_DIR}/include/*.h)
+get_filename_component(BRIGHT_FINGERPRINT_DIR ${BRIGHT_FINGERPRINT_FILE} DIRECTORY)
+file(GENERATE OUTPUT ${BRIGHT_FINGERPRINT_DIR}/Headers.txt CONTENT "${BRIGHT_FINGERPRINT_HEADERS}")
+add_custom_command(
+    OUTPUT ${BRIGHT_FINGERPRINT_DIR}/EngineFingerprint.cpp ${BRIGHT_FINGERPRINT_FILE}
+    COMMAND ${CMAKE_COMMAND} -DBRIGHT_SDK=${BRIGHT_BIN_DIR}/${BRIGHT_SDK_FILE_NAME} -DOUTPUT_SOURCE=${BRIGHT_FINGERPRINT_DIR}/EngineFingerprint.cpp -DOUTPUT_TEXT=${BRIGHT_FINGERPRINT_FILE} -P ${CMAKE_SOURCE_DIR}/cmake/EngineFingerprint.cmake
+    DEPENDS
+        ${BRIGHT_FINGERPRINT_HEADERS}
+        ${BRIGHT_FINGERPRINT_DIR}/Headers.txt
+        ${BRIGHT_BIN_DIR}/${BRIGHT_SDK_FILE_NAME}
+        ${CMAKE_SOURCE_DIR}/cmake/BrightGame.cmake
+        ${CMAKE_SOURCE_DIR}/cmake/BrightReflection.cmake
+        ${CMAKE_SOURCE_DIR}/cmake/EngineFingerprint.cmake
+    COMMENT "Computing the engine fingerprint"
+    VERBATIM)
+target_sources(BrightBox3D PRIVATE ${BRIGHT_FINGERPRINT_DIR}/EngineFingerprint.cpp)
+add_custom_command(TARGET BrightBox3D POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${BRIGHT_FINGERPRINT_FILE} $<TARGET_FILE_DIR:BrightBox3D>
+    VERBATIM)
+
 foreach(module ${BRIGHT_MODULES})
     set(module_sources "")
     foreach(source ${BRIGHT_ENGINE_SOURCES})

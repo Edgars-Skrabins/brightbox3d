@@ -34,6 +34,8 @@ include(cmake/BrightReflection.cmake)
 include(cmake/GenerateIcons.cmake)
 
 set(BRIGHT_GENERATED_DIR ${CMAKE_BINARY_DIR}/Generated)
+set(BRIGHT_SDK_FILE_NAME BrightBox3DSDK.cmake)
+set(BRIGHT_FINGERPRINT_FILE ${BRIGHT_GENERATED_DIR}/Fingerprint/EngineFingerprint.txt)
 bright_generate_icons(${lucide_SOURCE_DIR}/font/info.json ${BRIGHT_GENERATED_DIR}/Engine/Core/Icon.h ${BRIGHT_GENERATED_DIR}/Editor/IconGlyphs.h)
 
 add_subdirectory(Tools/BrightHeaderTool)
