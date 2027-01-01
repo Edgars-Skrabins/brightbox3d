@@ -9,7 +9,7 @@
 #include <set>
 #include <string>
 
-using namespace BrightBox3D;
+using namespace DeimosForge;
 using Editor::EditorText;
 
 namespace

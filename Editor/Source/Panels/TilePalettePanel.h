@@ -3,7 +3,7 @@
 #include "Panels/EditorPanel.h"
 #include "TileBrush.h"
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class EditorApplication;
 

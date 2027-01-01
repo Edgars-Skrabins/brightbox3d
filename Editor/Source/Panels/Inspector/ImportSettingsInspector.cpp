@@ -6,7 +6,7 @@
 
 #include <imgui.h>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     void ImportSettingsInspector::Draw(const Core::Guid& guid)
     {

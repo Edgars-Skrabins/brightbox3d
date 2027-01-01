@@ -10,7 +10,7 @@
 #include <imgui.h>
 #include <ImGuizmo.h>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     EditorGui::EditorGui(Platform::Window& window, RHI::Device& device, Rendering::ShaderLibrary& shaders, const std::filesystem::path& layoutPath) : m_layoutPath(layoutPath.string())
     {

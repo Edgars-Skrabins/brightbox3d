@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <new>
 
-namespace BrightBox3D::Tests
+namespace DeimosForge::Tests
 {
     BrightClass()
     class TestSpawnPoint : public Framework::PlayerStart

@@ -1,6 +1,6 @@
 #include "Core/Utf8.h"
 
-namespace BrightBox3D::Core::Utf8
+namespace DeimosForge::Core::Utf8
 {
     namespace
     {

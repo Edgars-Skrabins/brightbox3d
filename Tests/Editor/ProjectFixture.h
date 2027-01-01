@@ -8,7 +8,7 @@
 
 #include <filesystem>
 
-namespace BrightBox3D::Tests
+namespace DeimosForge::Tests
 {
     class ProjectFixture : public ::testing::Test
     {

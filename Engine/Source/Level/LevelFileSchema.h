@@ -1,6 +1,6 @@
 #pragma once
 
-namespace BrightBox3D::Level::LevelFileSchema
+namespace DeimosForge::Level::LevelFileSchema
 {
     inline constexpr int CurrentVersion = 1;
 

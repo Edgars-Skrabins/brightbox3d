@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <mutex>
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     namespace
     {

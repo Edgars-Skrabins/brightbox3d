@@ -1,6 +1,6 @@
 #pragma once
 
-namespace BrightBox3D::Runtime
+namespace DeimosForge::Runtime
 {
     class FrameClock
     {

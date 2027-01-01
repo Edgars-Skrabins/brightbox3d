@@ -6,7 +6,7 @@
 #include <optional>
 #include <string>
 
-namespace BrightBox3D::Runtime::EngineStamp
+namespace DeimosForge::Runtime::EngineStamp
 {
     bool IsCurrent(const std::filesystem::path& directory)
     {

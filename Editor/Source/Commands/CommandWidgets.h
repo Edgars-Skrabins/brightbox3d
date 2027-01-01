@@ -4,7 +4,7 @@
 
 #include <span>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     struct ToolbarItem
     {

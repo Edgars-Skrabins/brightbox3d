@@ -4,7 +4,7 @@
 
 #include <algorithm>
 
-namespace BrightBox3D::UI
+namespace DeimosForge::UI
 {
     ElementState DocumentState::Capture(const Element& element)
     {

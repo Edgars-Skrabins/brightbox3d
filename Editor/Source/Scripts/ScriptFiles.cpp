@@ -15,7 +15,7 @@
 #include <system_error>
 #include <vector>
 
-namespace BrightBox3D::Editor::ScriptFiles
+namespace DeimosForge::Editor::ScriptFiles
 {
     namespace
     {

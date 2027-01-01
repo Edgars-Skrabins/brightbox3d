@@ -12,7 +12,7 @@
 #include <type_traits>
 #include <vector>
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     class Level;
     class LevelCollection;

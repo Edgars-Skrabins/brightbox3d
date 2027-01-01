@@ -3,7 +3,7 @@
 #include "Level/LevelObject.h"
 
 BrightClass()
-class @CLASS@ : public BrightBox3D::Level::LevelObject
+class @CLASS@ : public DeimosForge::Level::LevelObject
 {
     BrightBody()
 public:

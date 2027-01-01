@@ -6,7 +6,7 @@
 
 #include <algorithm>
 
-namespace BrightBox3D::RHI
+namespace DeimosForge::RHI
 {
     DX11Swapchain::DX11Swapchain(ID3D11Device* device, IDXGIFactory2* factory, Platform::Window& window, PresentMode presentMode) : m_device(device), m_window(window), m_vsync(presentMode == PresentMode::VSync)
     {

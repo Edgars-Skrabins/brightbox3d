@@ -3,7 +3,7 @@
 #include "Framework/GameModeBase.h"
 #include "Level/Level.h"
 
-namespace BrightBox3D::Framework
+namespace DeimosForge::Framework
 {
     void GameStateBase::CarryReferences(Reflection::ReferenceCarrier& carrier)
     {

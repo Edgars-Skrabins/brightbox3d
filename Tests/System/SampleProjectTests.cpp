@@ -11,7 +11,7 @@
 #include <cstdlib>
 #include <thread>
 
-namespace BrightBox3D::Tests
+namespace DeimosForge::Tests
 {
     namespace
     {
@@ -160,7 +160,7 @@ namespace BrightBox3D::Tests
         ASSERT_NO_FATAL_FAILURE(CompileGameCode());
         ASSERT_NO_FATAL_FAILURE(SaveAuthoredLevel());
         ASSERT_NO_FATAL_FAILURE(BuildGame());
-        std::filesystem::path screenshot = TestOutputPath("BrightBox3D_" + m_sample.name + ".png");
+        std::filesystem::path screenshot = TestOutputPath("DeimosForge_" + m_sample.name + ".png");
         VerifyRun(RunPackagedGame(screenshot), screenshot);
     }
 }

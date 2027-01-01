@@ -4,13 +4,13 @@
 
 #include <string>
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     class Level;
     class LevelCollection;
 }
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class EditorContext;
 

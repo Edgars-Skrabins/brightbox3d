@@ -5,7 +5,7 @@
 
 #include <algorithm>
 
-namespace BrightBox3D::RHI
+namespace DeimosForge::RHI
 {
     namespace
     {

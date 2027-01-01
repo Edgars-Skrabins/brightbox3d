@@ -10,7 +10,7 @@
 #include <iterator>
 #include <numeric>
 
-namespace BrightBox3D::Core
+namespace DeimosForge::Core
 {
     namespace
     {

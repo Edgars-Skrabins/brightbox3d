@@ -14,7 +14,7 @@
 #include <filesystem>
 #include <vector>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     std::string ParentFolder(const std::string& path)
     {
@@ -33,7 +33,7 @@ namespace BrightBox3D::Editor
     }
 }
 
-namespace BrightBox3D::Editor::AssetsFolderTree
+namespace DeimosForge::Editor::AssetsFolderTree
 {
     namespace
     {

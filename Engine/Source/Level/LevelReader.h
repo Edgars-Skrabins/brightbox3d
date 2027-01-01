@@ -8,19 +8,19 @@
 
 #include <memory>
 
-namespace BrightBox3D::Assets
+namespace DeimosForge::Assets
 {
     class Asset;
 }
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     class Level;
     class LevelCollection;
     class LevelObject;
 }
 
-namespace BrightBox3D::Level::LevelReader
+namespace DeimosForge::Level::LevelReader
 {
     struct ReadContext
     {

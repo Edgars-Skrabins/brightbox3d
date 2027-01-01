@@ -2,7 +2,7 @@
 
 #include "Reflection/EngineObject.h"
 
-namespace BrightBox3D::Geometry
+namespace DeimosForge::Geometry
 {
     BrightClass()
     struct ModelImportSettings : public Reflection::EngineObject

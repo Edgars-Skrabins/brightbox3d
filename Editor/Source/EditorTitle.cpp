@@ -4,7 +4,7 @@
 #include "EditorContext.h"
 #include "EditorText.h"
 
-namespace BrightBox3D::Editor::EditorTitle
+namespace DeimosForge::Editor::EditorTitle
 {
     std::string Make(const EditorContext& context)
     {

@@ -9,7 +9,7 @@
 #include <optional>
 #include <string>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     enum class CommandScope
     {

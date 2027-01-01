@@ -6,7 +6,7 @@
 #include "Level/LevelSerializer.h"
 #include "Runtime/ProjectLayout.h"
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     using Serialization::FindMember;
     using Serialization::GetBool;

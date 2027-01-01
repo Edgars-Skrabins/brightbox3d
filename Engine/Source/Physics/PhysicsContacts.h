@@ -10,7 +10,7 @@
 #include <mutex>
 #include <vector>
 
-namespace BrightBox3D::Physics
+namespace DeimosForge::Physics
 {
     struct ContactEvent
     {

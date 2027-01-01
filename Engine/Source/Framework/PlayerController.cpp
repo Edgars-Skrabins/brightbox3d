@@ -9,7 +9,7 @@
 #include "Platform/Input.h"
 #include "Reflection/GameCall.h"
 
-namespace BrightBox3D::Framework
+namespace DeimosForge::Framework
 {
     using Reflection::GameCall;
     using Reflection::GameCallback;

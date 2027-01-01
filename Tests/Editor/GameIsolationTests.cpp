@@ -18,7 +18,7 @@
 #include <string>
 #include <thread>
 
-using namespace BrightBox3D;
+using namespace DeimosForge;
 using Level::LevelObject;
 using Reflection::GameCallback;
 using Tests::FailingComponent;
@@ -32,7 +32,7 @@ namespace
 #include "Level/LevelObject.h"
 
 BrightClass()
-class Culprit : public BrightBox3D::Level::LevelObjectComponent
+class Culprit : public DeimosForge::Level::LevelObjectComponent
 {
     BrightBody()
 public:
@@ -48,7 +48,7 @@ public:
 int* volatile s_missing = nullptr;
 )";
     const std::string CrashingUpdate = "void Culprit::OnGameUpdate(float deltaTime) { *s_missing = 1; }\n";
-    const std::string WorkingUpdate = "void Culprit::OnGameUpdate(float deltaTime) { BrightBox3D::Debug::Log(\"working again\"); }\n";
+    const std::string WorkingUpdate = "void Culprit::OnGameUpdate(float deltaTime) { DeimosForge::Debug::Log(\"working again\"); }\n";
     const std::string ThrowingUpdate = "void Culprit::OnGameUpdate(float deltaTime) { throw std::runtime_error(\"thrown by a script\"); }\n";
     const std::string CrashingStatic = WorkingUpdate + "int StartBadly() { *s_missing = 1; return 1; }\nint s_bad = StartBadly();\n";
 

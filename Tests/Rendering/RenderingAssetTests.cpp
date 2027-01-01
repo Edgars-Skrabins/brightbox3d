@@ -24,9 +24,9 @@
 #include <string>
 #include <vector>
 
-using namespace BrightBox3D;
-using namespace BrightBox3D::Geometry;
-using namespace BrightBox3D::Rendering;
+using namespace DeimosForge;
+using namespace DeimosForge::Geometry;
+using namespace DeimosForge::Rendering;
 
 namespace
 {

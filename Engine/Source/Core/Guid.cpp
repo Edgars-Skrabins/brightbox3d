@@ -3,7 +3,7 @@
 #include <mutex>
 #include <random>
 
-namespace BrightBox3D::Core
+namespace DeimosForge::Core
 {
     namespace
     {

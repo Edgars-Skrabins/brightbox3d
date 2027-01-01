@@ -11,12 +11,12 @@
 
 #include <vector>
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     class Level;
 }
 
-namespace BrightBox3D::Framework
+namespace DeimosForge::Framework
 {
     class PlayableLevelObject;
     class PlayerStart;

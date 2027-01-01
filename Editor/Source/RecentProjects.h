@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     BrightClass()
     class RecentProjects : public Reflection::EngineObject

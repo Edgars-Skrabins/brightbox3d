@@ -2,7 +2,7 @@
 
 #include <chrono>
 
-namespace BrightBox3D::Core
+namespace DeimosForge::Core
 {
     class Stopwatch
     {

@@ -12,12 +12,12 @@
 #include <string>
 #include <vector>
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     class LevelObject;
 }
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     enum class LocationSnapshot
     {

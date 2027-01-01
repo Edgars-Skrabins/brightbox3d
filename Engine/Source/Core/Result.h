@@ -8,7 +8,7 @@
 #include <utility>
 #include <variant>
 
-namespace BrightBox3D::Core
+namespace DeimosForge::Core
 {
     template <typename T>
     concept PointerLike = std::is_pointer_v<T> || requires(const T& value) { value.operator->(); };

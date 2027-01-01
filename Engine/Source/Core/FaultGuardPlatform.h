@@ -2,7 +2,7 @@
 
 #include "Core/FaultGuard.h"
 
-namespace BrightBox3D::Core::FaultGuardPlatform
+namespace DeimosForge::Core::FaultGuardPlatform
 {
     using Step = void (*)(void*);
 

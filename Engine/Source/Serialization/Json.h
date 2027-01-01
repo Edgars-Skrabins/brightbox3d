@@ -8,7 +8,7 @@
 #include <optional>
 #include <string>
 
-namespace BrightBox3D::Serialization
+namespace DeimosForge::Serialization
 {
     using JsonDocument = rapidjson::Document;
     using JsonValue = rapidjson::Value;

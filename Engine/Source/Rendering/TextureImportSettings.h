@@ -3,7 +3,7 @@
 #include "Reflection/EngineObject.h"
 #include "Rendering/TextureAsset.h"
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     enum class TextureProfile
     {

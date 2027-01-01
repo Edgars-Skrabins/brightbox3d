@@ -11,7 +11,7 @@
 #include <cstdio>
 #include <limits>
 
-namespace BrightBox3D::UI
+namespace DeimosForge::UI
 {
     using Reflection::PropertyFlagUIRead;
     using Reflection::PropertyFlagUIWrite;

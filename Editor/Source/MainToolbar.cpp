@@ -8,7 +8,7 @@
 
 #include <imgui.h>
 
-namespace BrightBox3D::Editor::MainToolbar
+namespace DeimosForge::Editor::MainToolbar
 {
     namespace
     {

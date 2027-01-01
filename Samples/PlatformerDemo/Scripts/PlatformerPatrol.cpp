@@ -10,14 +10,14 @@ void PlatformerPatrol::OnGameStart()
 
 void PlatformerPatrol::OnGameUpdate(float deltaTime)
 {
-    BrightBox3D::Math::Vector3 position = GetTransform().GetPosition();
+    DeimosForge::Math::Vector3 position = GetTransform().GetPosition();
     position.x += m_direction * m_speed * deltaTime;
     if (position.x > m_start + m_distance || position.x < m_start)
     {
         m_direction = position.x < m_start ? 1.0f : -1.0f;
     }
     GetTransform().SetPosition(position);
-    if (auto* sprite = GetOwner()->GetComponent<BrightBox3D::Rendering::SpriteRenderer>())
+    if (auto* sprite = GetOwner()->GetComponent<DeimosForge::Rendering::SpriteRenderer>())
     {
         sprite->SetFlipX(m_direction < 0.0f);
     }

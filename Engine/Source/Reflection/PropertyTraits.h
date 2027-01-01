@@ -13,7 +13,7 @@
 #include <type_traits>
 #include <vector>
 
-namespace BrightBox3D::Reflection
+namespace DeimosForge::Reflection
 {
     template <typename E>
     const EnumInfo& StaticEnum();

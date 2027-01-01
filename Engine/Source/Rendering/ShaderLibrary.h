@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     using ShaderDefines = std::vector<std::pair<std::string, std::string>>;
 

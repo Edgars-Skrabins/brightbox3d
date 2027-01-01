@@ -4,7 +4,7 @@
 
 #include <cstdlib>
 
-namespace BrightBox3D::Tests
+namespace DeimosForge::Tests
 {
     namespace
     {

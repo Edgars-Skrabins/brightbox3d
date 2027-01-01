@@ -9,7 +9,7 @@
 #include <mutex>
 #include <set>
 
-namespace BrightBox3D::Reflection
+namespace DeimosForge::Reflection
 {
     namespace
     {

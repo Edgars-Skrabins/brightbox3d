@@ -13,7 +13,7 @@
 #include "Reflection/TypeRegistry.h"
 #include "Serialization/ObjectSerializer.h"
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     using Serialization::FindMember;
     using Serialization::GetBool;

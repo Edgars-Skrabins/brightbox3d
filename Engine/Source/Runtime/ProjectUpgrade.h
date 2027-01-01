@@ -8,7 +8,7 @@
 #include <span>
 #include <string>
 
-namespace BrightBox3D::Runtime
+namespace DeimosForge::Runtime
 {
     enum class ProjectCompatibility : uint8_t
     {

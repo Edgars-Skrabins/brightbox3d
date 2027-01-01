@@ -8,8 +8,8 @@
 #include "Rendering/SpriteAnimator.h"
 #include "Rendering/SpriteRenderer.h"
 
-using namespace BrightBox3D;
-using BrightBox3D::Platform::Key;
+using namespace DeimosForge;
+using DeimosForge::Platform::Key;
 
 namespace
 {

@@ -6,7 +6,7 @@
 
 #include <string>
 
-namespace BrightBox3D::Runtime
+namespace DeimosForge::Runtime
 {
     BrightClass()
     class ProjectSettings : public Reflection::EngineObject

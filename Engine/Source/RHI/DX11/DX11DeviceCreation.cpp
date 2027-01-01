@@ -1,6 +1,6 @@
 #include "RHI/DX11/DX11DeviceCreation.h"
 
-namespace BrightBox3D::RHI::DX11DeviceCreation
+namespace DeimosForge::RHI::DX11DeviceCreation
 {
     namespace
     {

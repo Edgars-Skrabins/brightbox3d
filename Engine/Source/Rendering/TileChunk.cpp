@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <charconv>
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     namespace
     {

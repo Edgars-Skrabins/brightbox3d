@@ -1,5 +1,5 @@
 <Screen>
     <Panel class="root">
-        <Label text="Hello BrightBox3D" />
+        <Label text="Hello DeimosForge" />
     </Panel>
 </Screen>

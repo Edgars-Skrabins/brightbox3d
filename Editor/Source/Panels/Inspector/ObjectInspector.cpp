@@ -13,7 +13,7 @@
 #include <imgui.h>
 #include <misc/cpp/imgui_stdlib.h>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     using Level::LevelObject;
     using Level::LevelObjectComponent;

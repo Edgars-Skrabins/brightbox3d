@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <string>
 
-namespace BrightBox3D::Tests
+namespace DeimosForge::Tests
 {
     BrightClass()
     class UITestPlayer : public Level::LevelObject

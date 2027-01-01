@@ -1,6 +1,6 @@
 #pragma once
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     enum class TemplateAccess
     {

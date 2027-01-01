@@ -1,11 +1,11 @@
 #pragma once
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class SelectionService;
 }
 
-namespace BrightBox3D::Editor::SelectionOverlay
+namespace DeimosForge::Editor::SelectionOverlay
 {
     void Draw(SelectionService& selection);
 }

@@ -3,7 +3,7 @@
 #include "Rendering/DebugDraw.h"
 #include "Rendering/RenderPass.h"
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     struct LineVertex;
     struct RenderView;

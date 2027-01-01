@@ -11,7 +11,7 @@
 #include <cmath>
 #include <limits>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     using Rendering::SpriteOrder;
     using Rendering::SpriteRenderer;

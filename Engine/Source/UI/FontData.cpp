@@ -10,7 +10,7 @@
 #include <thread>
 #include <unordered_map>
 
-namespace BrightBox3D::UI
+namespace DeimosForge::UI
 {
     namespace
     {

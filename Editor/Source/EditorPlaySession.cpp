@@ -9,7 +9,7 @@
 #include "Platform/Input.h"
 #include "Rendering/Renderer.h"
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     namespace
     {

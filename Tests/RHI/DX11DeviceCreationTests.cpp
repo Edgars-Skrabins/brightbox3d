@@ -4,7 +4,7 @@
 
 #include <gtest/gtest.h>
 
-using namespace BrightBox3D::RHI::DX11DeviceCreation;
+using namespace DeimosForge::RHI::DX11DeviceCreation;
 
 namespace
 {

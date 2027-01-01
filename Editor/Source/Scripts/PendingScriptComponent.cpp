@@ -5,7 +5,7 @@
 #include "Level/LevelObjectComponent.h"
 #include "Reflection/TypeRegistry.h"
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     void PendingScriptComponent::Request(const Core::Guid& object, const std::string& className)
     {

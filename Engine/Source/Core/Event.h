@@ -5,7 +5,7 @@
 #include <utility>
 #include <vector>
 
-namespace BrightBox3D::Core
+namespace DeimosForge::Core
 {
     using EventHandle = uint64_t;
 

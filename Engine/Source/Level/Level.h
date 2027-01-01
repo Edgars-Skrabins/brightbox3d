@@ -21,7 +21,7 @@
 #include <unordered_set>
 #include <vector>
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     struct LevelObjectRuntimeState
     {

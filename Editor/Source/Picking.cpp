@@ -6,7 +6,7 @@
 #include "Rendering/MeshRenderer.h"
 #include "SpritePicking.h"
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     PickResult PickObject(const Level::Level& level, const Math::Ray& ray)
     {

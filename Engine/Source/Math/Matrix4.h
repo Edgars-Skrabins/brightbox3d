@@ -3,7 +3,7 @@
 #include "Math/Quaternion.h"
 #include "Math/Vector4.h"
 
-namespace BrightBox3D::Math
+namespace DeimosForge::Math
 {
     struct Matrix4
     {

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(BrightBox3D LANGUAGES C CXX)
+project(DeimosForge LANGUAGES C CXX)
 
 if(APPLE)
     enable_language(OBJC OBJCXX)
@@ -26,7 +26,7 @@ foreach(config DEBUG RELEASE RELWITHDEBINFO MINSIZEREL)
     set(CMAKE_LIBRARY_OUTPUT_DIRECTORY_${config} ${BRIGHT_BIN_DIR})
 endforeach()
 
-option(BRIGHT_BUILD_TESTS "Build BrightBox3D unit tests" ON)
+option(BRIGHT_BUILD_TESTS "Build DeimosForge unit tests" ON)
 
 include(cmake/Dependencies.cmake)
 include(cmake/BrightExecutable.cmake)
@@ -34,7 +34,7 @@ include(cmake/BrightReflection.cmake)
 include(cmake/GenerateIcons.cmake)
 
 set(BRIGHT_GENERATED_DIR ${CMAKE_BINARY_DIR}/Generated)
-set(BRIGHT_SDK_FILE_NAME BrightBox3DSDK.cmake)
+set(BRIGHT_SDK_FILE_NAME DeimosForgeSDK.cmake)
 set(BRIGHT_FINGERPRINT_FILE ${BRIGHT_GENERATED_DIR}/Fingerprint/EngineFingerprint.txt)
 set(BRIGHT_HEADER_LIST_FILE ${BRIGHT_GENERATED_DIR}/Fingerprint/EngineHeaders.txt)
 bright_generate_icons(${lucide_SOURCE_DIR}/font/info.json ${BRIGHT_GENERATED_DIR}/Engine/Core/Icon.h ${BRIGHT_GENERATED_DIR}/Editor/IconGlyphs.h)

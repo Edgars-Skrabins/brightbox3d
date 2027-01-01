@@ -1,6 +1,6 @@
 #include "Rendering/MeshRenderer.h"
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     void MeshRenderer::SetMaterial(size_t slot, const Assets::AssetReference<MaterialAsset>& material)
     {

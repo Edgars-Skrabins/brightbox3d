@@ -5,13 +5,13 @@
 
 #include <memory>
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     class Level;
     class LevelObject;
 }
 
-namespace BrightBox3D::Physics
+namespace DeimosForge::Physics
 {
     class Rigidbody;
 

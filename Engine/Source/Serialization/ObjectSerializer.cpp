@@ -11,7 +11,7 @@
 
 #include <cstring>
 
-namespace BrightBox3D::Serialization
+namespace DeimosForge::Serialization
 {
     using namespace Reflection;
 

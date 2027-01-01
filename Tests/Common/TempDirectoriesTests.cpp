@@ -4,7 +4,7 @@
 
 #include <fstream>
 
-using namespace BrightBox3D;
+using namespace DeimosForge;
 
 TEST(TempDirectoriesTests, DirectoriesAreRemovedWithTheirContent)
 {

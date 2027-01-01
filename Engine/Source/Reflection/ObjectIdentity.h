@@ -4,7 +4,7 @@
 
 #include <string>
 
-namespace BrightBox3D::Reflection
+namespace DeimosForge::Reflection
 {
     struct ObjectIdentity
     {

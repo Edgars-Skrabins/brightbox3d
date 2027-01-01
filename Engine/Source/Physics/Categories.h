@@ -2,7 +2,7 @@
 
 #include "Reflection/Metadata.h"
 
-namespace BrightBox3D::Reflection::Categories
+namespace DeimosForge::Reflection::Categories
 {
     inline constexpr Category Body{ "Body" };
     inline constexpr Category Collider{ "Collider" };

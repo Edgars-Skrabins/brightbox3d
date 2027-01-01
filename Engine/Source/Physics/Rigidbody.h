@@ -6,7 +6,7 @@
 
 #include <cstdint>
 
-namespace BrightBox3D::Physics
+namespace DeimosForge::Physics
 {
     BrightEnum()
     enum class MotionType

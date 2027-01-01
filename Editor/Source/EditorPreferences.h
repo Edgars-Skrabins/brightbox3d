@@ -10,7 +10,7 @@
 #include <cstdint>
 #include <filesystem>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     enum class EditorColor
     {

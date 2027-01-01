@@ -4,7 +4,7 @@
 
 #include <optional>
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     class SpriteSheet;
     struct SpriteFrame;

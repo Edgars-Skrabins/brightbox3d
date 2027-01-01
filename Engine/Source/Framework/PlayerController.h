@@ -8,7 +8,7 @@
 #include "Platform/Key.h"
 #include "Reflection/EngineObject.h"
 
-namespace BrightBox3D::Framework
+namespace DeimosForge::Framework
 {
     class Camera;
     class PlayableLevelObject;

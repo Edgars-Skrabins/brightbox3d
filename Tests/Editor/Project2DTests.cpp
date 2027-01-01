@@ -18,8 +18,8 @@
 #include <filesystem>
 #include <vector>
 
-using namespace BrightBox3D;
-using BrightBox3D::Level::LevelObject;
+using namespace DeimosForge;
+using DeimosForge::Level::LevelObject;
 
 namespace
 {

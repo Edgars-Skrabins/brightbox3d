@@ -11,7 +11,7 @@
 #include <cstdlib>
 #include <string>
 
-namespace BrightBox3D::Platform::Shell
+namespace DeimosForge::Platform::Shell
 {
     void OpenInCodeEditor(const std::filesystem::path& file, int line)
     {

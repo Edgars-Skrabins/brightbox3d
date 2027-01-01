@@ -5,7 +5,7 @@
 #include <string>
 #include <string_view>
 
-namespace BrightBox3D::Core
+namespace DeimosForge::Core
 {
     struct Version
     {

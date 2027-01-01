@@ -1,6 +1,6 @@
 #pragma once
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class EditorApplication;
 
@@ -11,7 +11,7 @@ namespace BrightBox3D::Editor
     };
 }
 
-namespace BrightBox3D::Editor::AssetsBottomBar
+namespace DeimosForge::Editor::AssetsBottomBar
 {
     float Height();
     void Draw(EditorApplication& application, SizeSlider slider);

@@ -4,7 +4,7 @@
 #include "EditorContext.h"
 #include "Level/LevelSerializer.h"
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     void LevelSettingsCommand::Apply(EditorContext& context, const Serialization::JsonValue& settings)
     {

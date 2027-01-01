@@ -38,11 +38,11 @@
 #include <thread>
 #include <vector>
 
-using namespace BrightBox3D;
-using BrightBox3D::Editor::EditorContext;
-using BrightBox3D::Level::LevelObject;
-using BrightBox3D::Level::LevelSerializer;
-using BrightBox3D::Tests::ProjectFixture;
+using namespace DeimosForge;
+using DeimosForge::Editor::EditorContext;
+using DeimosForge::Level::LevelObject;
+using DeimosForge::Level::LevelSerializer;
+using DeimosForge::Tests::ProjectFixture;
 
 namespace
 {
@@ -453,7 +453,7 @@ TEST_F(ProjectFixture, HotReloadCompilesAndPreservesState)
 #include "Level/LevelObject.h"
 
 BrightClass()
-class Scorer : public BrightBox3D::Level::LevelObject
+class Scorer : public DeimosForge::Level::LevelObject
 {
     BrightBody()
 public:
@@ -503,7 +503,7 @@ void Scorer::OnGameUpdate(float deltaTime)
 #include "Level/LevelObject.h"
 
 BrightClass()
-class Scorer : public BrightBox3D::Level::LevelObject
+class Scorer : public DeimosForge::Level::LevelObject
 {
     BrightBody()
 public:
@@ -523,7 +523,7 @@ public:
 void Scorer::OnGameUpdate(float deltaTime)
 {
     m_score += 10;
-    BrightBox3D::Debug::Log("Scorer updated");
+    DeimosForge::Debug::Log("Scorer updated");
 }
 )");
     ASSERT_TRUE(compile()) << reload.GetStatusText();
@@ -575,7 +575,7 @@ TEST_F(ProjectFixture, CancellingACompileStopsQuicklyAndKeepsTheModule)
 #include "Level/LevelObject.h"
 
 BrightClass()
-class Counter : public BrightBox3D::Level::LevelObject
+class Counter : public DeimosForge::Level::LevelObject
 {
     BrightBody()
 public:
@@ -625,7 +625,7 @@ TEST_F(ProjectFixture, ProjectsInNonAsciiFoldersRecompileAfterHeaderEdits)
     std::filesystem::path scripts = m_context.GetProjectService().GetProject().GetScriptsDirectory();
     auto writeHeader = [&](const std::string& member)
     {
-        WriteFile(scripts / "Traveller.h", "#pragma once\n\n#include \"Level/LevelObject.h\"\n\nBrightClass()\nclass Traveller : public BrightBox3D::Level::LevelObject\n{\n    BrightBody()\npublic:\n    BrightProperty(.edit = Edit::Anywhere)\n    int " + member + " = 0;\n};\n");
+        WriteFile(scripts / "Traveller.h", "#pragma once\n\n#include \"Level/LevelObject.h\"\n\nBrightClass()\nclass Traveller : public DeimosForge::Level::LevelObject\n{\n    BrightBody()\npublic:\n    BrightProperty(.edit = Edit::Anywhere)\n    int " + member + " = 0;\n};\n");
     };
     WriteFile(scripts / "Traveller.cpp", "#include \"Traveller.h\"\n");
     Editor::HotReload reload(m_context);
@@ -655,7 +655,7 @@ TEST_F(ProjectFixture, FailedReloadRestoresThePreviousModuleAndSaysSo)
 #include "Level/LevelObject.h"
 
 BrightClass()
-class Keeper : public BrightBox3D::Level::LevelObject
+class Keeper : public DeimosForge::Level::LevelObject
 {
     BrightBody()
 public:

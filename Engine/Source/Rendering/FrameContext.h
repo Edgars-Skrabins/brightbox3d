@@ -9,7 +9,7 @@
 
 #include <vector>
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     struct RenderView;
 

@@ -15,7 +15,7 @@
 
 #include <algorithm>
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     namespace
     {

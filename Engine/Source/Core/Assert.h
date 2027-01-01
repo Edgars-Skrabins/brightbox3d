@@ -2,7 +2,7 @@
 
 #include <string>
 
-namespace BrightBox3D::Core
+namespace DeimosForge::Core
 {
     [[noreturn]] void AssertionFailed(const char* expression, const std::string& message, const char* file, int line);
 }
@@ -12,6 +12,6 @@ namespace BrightBox3D::Core
     { \
         if (!(condition)) \
         { \
-            ::BrightBox3D::Core::AssertionFailed(#condition, message, __FILE__, __LINE__); \
+            ::DeimosForge::Core::AssertionFailed(#condition, message, __FILE__, __LINE__); \
         } \
     } while (false)

@@ -4,7 +4,7 @@
 #include <optional>
 #include <string>
 
-namespace BrightBox3D::Runtime::ProjectTemplates
+namespace DeimosForge::Runtime::ProjectTemplates
 {
     inline constexpr const char* GeneratedMarker = "bright_add_game_module";
 

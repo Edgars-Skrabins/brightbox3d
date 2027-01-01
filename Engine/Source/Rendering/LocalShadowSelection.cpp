@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace BrightBox3D::Rendering::LocalShadowSelection
+namespace DeimosForge::Rendering::LocalShadowSelection
 {
     namespace
     {

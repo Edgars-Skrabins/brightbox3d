@@ -4,7 +4,7 @@
 #include "Level/LevelObjectComponent.h"
 #include "Rendering/SpriteAnimation.h"
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     BrightClass(.category = Categories::Sprite, .icon = Icon::Film)
     class SpriteAnimator : public Level::LevelObjectComponent

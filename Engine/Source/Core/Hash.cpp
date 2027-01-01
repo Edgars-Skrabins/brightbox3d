@@ -1,6 +1,6 @@
 #include "Core/Hash.h"
 
-namespace BrightBox3D::Core
+namespace DeimosForge::Core
 {
     uint64_t HashBytes(const void* data, size_t size, uint64_t seed)
     {

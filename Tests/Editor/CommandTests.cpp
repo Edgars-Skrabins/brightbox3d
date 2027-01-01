@@ -10,7 +10,7 @@
 #include <filesystem>
 #include <vector>
 
-using namespace BrightBox3D;
+using namespace DeimosForge;
 using Editor::CommandId;
 using Editor::CommandRegistry;
 using Editor::CommandScope;

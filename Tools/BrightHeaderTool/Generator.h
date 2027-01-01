@@ -4,7 +4,7 @@
 
 #include <string>
 
-namespace BrightBox3D::HeaderTool
+namespace DeimosForge::HeaderTool
 {
     struct GeneratorResult
     {

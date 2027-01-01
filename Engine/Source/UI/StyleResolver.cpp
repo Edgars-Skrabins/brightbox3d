@@ -8,7 +8,7 @@
 #include <utility>
 #include <vector>
 
-namespace BrightBox3D::UI::StyleResolver
+namespace DeimosForge::UI::StyleResolver
 {
     namespace
     {

@@ -8,7 +8,7 @@
 #include <functional>
 #include <vector>
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     class GpuResourceCache;
     class ShaderLibrary;

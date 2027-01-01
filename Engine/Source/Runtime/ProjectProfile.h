@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace BrightBox3D::Runtime
+namespace DeimosForge::Runtime
 {
     BrightEnum()
     enum class ProjectKind

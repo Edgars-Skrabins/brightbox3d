@@ -7,7 +7,7 @@
 #include "Level/LevelSerializer.h"
 #include "Services/LevelCommands.h"
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     Level::Level* CollectionEditService::GetEditableLevel() const
     {

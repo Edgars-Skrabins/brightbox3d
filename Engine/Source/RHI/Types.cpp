@@ -2,7 +2,7 @@
 
 #include <iterator>
 
-namespace BrightBox3D::RHI
+namespace DeimosForge::RHI
 {
     namespace
     {

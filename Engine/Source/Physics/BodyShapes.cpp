@@ -7,7 +7,7 @@
 
 #include <cmath>
 
-namespace BrightBox3D::Physics
+namespace DeimosForge::Physics
 {
     namespace
     {

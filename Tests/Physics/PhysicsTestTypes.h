@@ -6,7 +6,7 @@
 
 #include <gtest/gtest.h>
 
-namespace BrightBox3D::Tests
+namespace DeimosForge::Tests
 {
     BrightClass()
     class CollisionRecorder : public Level::LevelObjectComponent

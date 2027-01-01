@@ -9,7 +9,7 @@
 #include <AreaTex.h>
 #include <SearchTex.h>
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     void AntiAliasingPass::Execute(FrameContext& frame)
     {

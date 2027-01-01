@@ -9,7 +9,7 @@
 #include <malloc.h>
 #include <utility>
 
-namespace BrightBox3D::Core::FaultGuardPlatform
+namespace DeimosForge::Core::FaultGuardPlatform
 {
     namespace
     {

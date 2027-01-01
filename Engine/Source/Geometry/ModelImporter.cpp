@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-namespace BrightBox3D::Geometry
+namespace DeimosForge::Geometry
 {
     namespace
     {

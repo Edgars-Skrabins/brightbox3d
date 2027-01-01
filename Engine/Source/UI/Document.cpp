@@ -15,7 +15,7 @@
 
 #include <utility>
 
-namespace BrightBox3D::UI
+namespace DeimosForge::UI
 {
     using Reflection::GameCall;
     using Reflection::GameCallback;

@@ -18,7 +18,7 @@
 #include <cstring>
 #include <vector>
 
-namespace BrightBox3D::RHI
+namespace DeimosForge::RHI
 {
     namespace
     {

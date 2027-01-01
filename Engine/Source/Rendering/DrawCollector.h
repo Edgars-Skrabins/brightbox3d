@@ -10,23 +10,23 @@
 #include <string>
 #include <vector>
 
-namespace BrightBox3D::Geometry
+namespace DeimosForge::Geometry
 {
     struct EmbeddedMaterial;
 }
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     class Level;
 }
 
-namespace BrightBox3D::RHI
+namespace DeimosForge::RHI
 {
     class Sampler;
     class Texture;
 }
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     class GpuResourceCache;
     class Light;

@@ -2,7 +2,7 @@
 
 #include "Assets/JsonAsset.h"
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     BrightClass()
     class LevelAsset : public Assets::JsonAsset

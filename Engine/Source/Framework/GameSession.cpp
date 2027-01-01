@@ -9,7 +9,7 @@
 #include "Reflection/TypeRegistry.h"
 #include "Serialization/ObjectSerializer.h"
 
-namespace BrightBox3D::Framework
+namespace DeimosForge::Framework
 {
     using Reflection::GameCall;
     using Reflection::GameCallback;

@@ -2,7 +2,7 @@
 
 #include "MacroNames.h"
 
-namespace BrightBox3D::HeaderTool
+namespace DeimosForge::HeaderTool
 {
     namespace
     {

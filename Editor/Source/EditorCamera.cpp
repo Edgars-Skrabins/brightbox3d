@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     namespace
     {

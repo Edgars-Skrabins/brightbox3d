@@ -2,7 +2,7 @@
 
 #include <array>
 
-namespace BrightBox3D::Editor::EditorLayout
+namespace DeimosForge::Editor::EditorLayout
 {
     inline constexpr const char* ContentFolder = "EditorContent";
     inline constexpr const char* SourceTreeEditorFolder = "Editor";
@@ -15,7 +15,7 @@ namespace BrightBox3D::Editor::EditorLayout
     inline constexpr const char* ScriptTemplatesFolder = "ScriptTemplates";
     inline constexpr const char* TemplateFileSuffix = ".in";
 
-    inline constexpr const char* UserSettingsFolder = ".brightbox3d";
+    inline constexpr const char* UserSettingsFolder = ".deimosforge";
     inline constexpr const char* PortableSettingsFolder = "UserSettings";
     inline constexpr const char* LayoutFileName = "EditorLayout.ini";
     inline constexpr const char* PreferencesFileName = "Preferences.json";
@@ -45,7 +45,7 @@ namespace BrightBox3D::Editor::EditorLayout
 #endif
 
     inline constexpr const char* ShippedCMakeFolder = "BuildTools/bin";
-    inline constexpr const char* SdkFileName = "BrightBox3DSDK.cmake";
+    inline constexpr const char* SdkFileName = "DeimosForgeSDK.cmake";
     inline constexpr const char* SdkVariable = "BRIGHT_SDK";
     inline constexpr const char* CMakeScriptsFolder = "cmake";
     inline constexpr const char* FingerprintScriptFileName = "EngineFingerprint.cmake";

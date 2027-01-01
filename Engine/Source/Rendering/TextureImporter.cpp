@@ -7,7 +7,7 @@
 
 #include <stb_image.h>
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     namespace
     {

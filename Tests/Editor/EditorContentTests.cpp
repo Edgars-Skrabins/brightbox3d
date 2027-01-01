@@ -8,7 +8,7 @@
 #include <optional>
 #include <string>
 
-using namespace BrightBox3D;
+using namespace DeimosForge;
 
 TEST(EditorContentTests, StarterTemplatesExistForEveryTextAssetType)
 {

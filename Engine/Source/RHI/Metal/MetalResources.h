@@ -6,7 +6,7 @@
 
 #include <cstdint>
 
-namespace BrightBox3D::RHI
+namespace DeimosForge::RHI
 {
     constexpr uint32_t FramesInFlight = 3;
     constexpr uint32_t VertexBufferBase = 16;

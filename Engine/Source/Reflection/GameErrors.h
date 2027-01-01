@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace BrightBox3D::Reflection
+namespace DeimosForge::Reflection
 {
     enum class GameErrorKind
     {

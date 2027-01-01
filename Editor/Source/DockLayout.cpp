@@ -6,7 +6,7 @@
 
 #include <array>
 
-namespace BrightBox3D::Editor::DockLayout
+namespace DeimosForge::Editor::DockLayout
 {
     namespace
     {

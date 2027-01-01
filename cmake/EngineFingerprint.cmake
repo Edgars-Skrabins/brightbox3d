@@ -55,7 +55,7 @@ file(WRITE ${OUTPUT_HEADERS} "${header_lines}\n")
 file(WRITE ${OUTPUT_TEXT} "${fingerprint}")
 file(WRITE ${OUTPUT_SOURCE} "#include \"Core/EngineFingerprint.h\"
 
-namespace BrightBox3D::Core
+namespace DeimosForge::Core
 {
     const char* EngineFingerprint()
     {

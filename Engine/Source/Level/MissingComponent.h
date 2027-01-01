@@ -4,7 +4,7 @@
 
 #include <string>
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     BrightClass()
     class MissingComponent : public LevelObjectComponent

@@ -9,7 +9,7 @@
 #include <string_view>
 #include <vector>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     EditorText CommandScopeLabel(CommandScope scope);
 

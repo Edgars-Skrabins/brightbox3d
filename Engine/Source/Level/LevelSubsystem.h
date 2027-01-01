@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     class LevelObjectComponent;
     class Level;

@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <chrono>
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     namespace
     {

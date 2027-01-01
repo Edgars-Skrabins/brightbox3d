@@ -5,12 +5,12 @@
 
 #include <string>
 
-namespace BrightBox3D::Reflection
+namespace DeimosForge::Reflection
 {
     class TypeInfo;
 }
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     enum class ScriptTemplate
     {

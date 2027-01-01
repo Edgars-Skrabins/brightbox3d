@@ -10,7 +10,7 @@
 
 #include <algorithm>
 
-namespace BrightBox3D::Editor::SpriteSheetView
+namespace DeimosForge::Editor::SpriteSheetView
 {
     namespace
     {

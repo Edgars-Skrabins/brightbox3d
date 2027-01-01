@@ -11,7 +11,7 @@
 #include <charconv>
 #include <cstdlib>
 
-namespace BrightBox3D::Serialization
+namespace DeimosForge::Serialization
 {
     Core::Result<void> ParseJson(const std::string& text, JsonDocument& document)
     {

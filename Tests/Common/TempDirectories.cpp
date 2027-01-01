@@ -5,7 +5,7 @@
 #include <fstream>
 #include <system_error>
 
-namespace BrightBox3D::Tests
+namespace DeimosForge::Tests
 {
     namespace
     {

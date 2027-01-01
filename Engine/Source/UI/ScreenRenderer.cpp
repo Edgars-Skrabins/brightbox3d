@@ -14,7 +14,7 @@
 #include <cstddef>
 #include <utility>
 
-namespace BrightBox3D::UI
+namespace DeimosForge::UI
 {
     ScreenRenderer& ScreenRenderer::Get()
     {

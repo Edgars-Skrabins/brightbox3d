@@ -13,8 +13,8 @@
 #include <stdexcept>
 #include <thread>
 
-using namespace BrightBox3D;
-using BrightBox3D::Level::LevelObject;
+using namespace DeimosForge;
+using DeimosForge::Level::LevelObject;
 
 TEST(StreamingTests, LoadsAndUnloadsCollectionsDuringPlay)
 {

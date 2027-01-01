@@ -3,7 +3,7 @@
 #include "Assets/Asset.h"
 #include "Serialization/Json.h"
 
-namespace BrightBox3D::Assets
+namespace DeimosForge::Assets
 {
     BrightClass()
     class JsonAsset : public Asset

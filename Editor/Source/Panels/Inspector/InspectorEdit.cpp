@@ -2,7 +2,7 @@
 
 #include <imgui_internal.h>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     bool InspectorEdit::NeedsSnapshot(const Core::Guid& target, uint64_t revision)
     {

@@ -19,7 +19,7 @@
 #include <string>
 #include <vector>
 
-namespace BrightBox3D::Editor::EngineClassesView
+namespace DeimosForge::Editor::EngineClassesView
 {
     namespace
     {

@@ -4,7 +4,7 @@
 
 #include <filesystem>
 
-namespace BrightBox3D::Player
+namespace DeimosForge::Player
 {
     struct PlayerOptions
     {

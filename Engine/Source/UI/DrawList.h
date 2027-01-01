@@ -7,12 +7,12 @@
 #include <cstdint>
 #include <vector>
 
-namespace BrightBox3D::RHI
+namespace DeimosForge::RHI
 {
     class Texture;
 }
 
-namespace BrightBox3D::UI
+namespace DeimosForge::UI
 {
     enum class DrawMode : uint32_t
     {

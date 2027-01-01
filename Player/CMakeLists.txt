@@ -1,5 +1,5 @@
 add_executable(BrightPlayer ${CMAKE_CURRENT_SOURCE_DIR}/Source/Main.cpp ${CMAKE_CURRENT_SOURCE_DIR}/Source/PlayerApplication.cpp ${CMAKE_CURRENT_SOURCE_DIR}/Source/PlayerApplication.h ${CMAKE_CURRENT_SOURCE_DIR}/Source/PlayerCommandLine.h)
-target_link_libraries(BrightPlayer PRIVATE BrightBox3D BrightStb)
+target_link_libraries(BrightPlayer PRIVATE DeimosForge BrightStb)
 bright_use_utf8_code_page(BrightPlayer)
 if(APPLE)
     set_target_properties(BrightPlayer PROPERTIES BUILD_RPATH "@executable_path;${BRIGHT_BIN_DIR}")

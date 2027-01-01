@@ -4,7 +4,7 @@
 #include "Level/LevelBehavior.h"
 
 BrightClass(.category = Arena)
-class ArenaLevelBehavior : public BrightBox3D::Level::LevelBehavior
+class ArenaLevelBehavior : public DeimosForge::Level::LevelBehavior
 {
     BrightBody()
 public:

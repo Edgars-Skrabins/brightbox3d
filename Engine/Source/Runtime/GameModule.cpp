@@ -14,7 +14,7 @@
 #include <optional>
 #include <string_view>
 
-namespace BrightBox3D::Runtime
+namespace DeimosForge::Runtime
 {
     namespace
     {

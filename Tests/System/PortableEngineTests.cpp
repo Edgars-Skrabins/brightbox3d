@@ -16,7 +16,7 @@
 
 #include <cstdlib>
 
-using namespace BrightBox3D;
+using namespace DeimosForge;
 
 namespace
 {

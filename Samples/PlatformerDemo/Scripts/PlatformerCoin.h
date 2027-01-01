@@ -4,7 +4,7 @@
 #include "PlatformerCategories.h"
 
 BrightClass(.category = Platformer)
-class PlatformerCoin : public BrightBox3D::Level::LevelObjectComponent
+class PlatformerCoin : public DeimosForge::Level::LevelObjectComponent
 {
     BrightBody()
 public:

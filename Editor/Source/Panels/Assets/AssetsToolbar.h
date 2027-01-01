@@ -4,12 +4,12 @@
 
 #include <string>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class EditorApplication;
 }
 
-namespace BrightBox3D::Editor::AssetsToolbar
+namespace DeimosForge::Editor::AssetsToolbar
 {
     void DrawCreateButton(EditorApplication& application, AssetsPanelState& state);
     void DrawSearch(AssetsPanelState& state);

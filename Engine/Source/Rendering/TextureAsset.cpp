@@ -2,7 +2,7 @@
 
 #include "Serialization/BinaryStream.h"
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     namespace
     {

@@ -2,7 +2,7 @@
 
 #include "RHI/DX11/DX11Conversions.h"
 
-namespace BrightBox3D::RHI
+namespace DeimosForge::RHI
 {
     ID3D11RenderTargetView* DX11Texture::GetRenderView(ID3D11Device* device, uint32_t mip, uint32_t layer)
     {

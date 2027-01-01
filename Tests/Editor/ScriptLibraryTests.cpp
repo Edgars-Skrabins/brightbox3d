@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-using namespace BrightBox3D;
+using namespace DeimosForge;
 using Editor::ScriptEntry;
 using Editor::ScriptLibrary;
 

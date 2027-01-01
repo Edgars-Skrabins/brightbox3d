@@ -7,7 +7,7 @@
 
 #include <cstddef>
 
-namespace BrightBox3D::RHI
+namespace DeimosForge::RHI
 {
     class DX11DynamicRing
     {

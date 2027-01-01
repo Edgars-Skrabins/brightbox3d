@@ -2,7 +2,7 @@
 
 #include "Core/EngineText.h"
 
-namespace BrightBox3D::Core::CommandLineText
+namespace DeimosForge::Core::CommandLineText
 {
     std::string Usage(std::string_view program, std::string_view options)
     {

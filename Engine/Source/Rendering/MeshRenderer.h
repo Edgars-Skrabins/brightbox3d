@@ -10,7 +10,7 @@
 
 #include <vector>
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     BrightClass(.category = Categories::Rendering, .icon = Icon::Box)
     class MeshRenderer : public Level::LevelObjectComponent, public Geometry::MeshSource

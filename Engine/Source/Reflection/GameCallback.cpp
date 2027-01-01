@@ -3,7 +3,7 @@
 #include <array>
 #include <cstddef>
 
-namespace BrightBox3D::Reflection
+namespace DeimosForge::Reflection
 {
     namespace
     {

@@ -5,7 +5,7 @@ extern "C" void* objc_autoreleasePoolPush();
 extern "C" void objc_autoreleasePoolPop(void* pool);
 #endif
 
-namespace BrightBox3D::Platform
+namespace DeimosForge::Platform
 {
 #if defined(__APPLE__)
     AutoreleasePool::AutoreleasePool() : m_pool(objc_autoreleasePoolPush())

@@ -3,7 +3,7 @@
 #include "Rendering/FrameContext.h"
 #include "Shaders/ShaderBindings.h"
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     void GBufferPass::Execute(FrameContext& frame)
     {

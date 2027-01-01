@@ -2,7 +2,7 @@
 
 #include "Rendering/FrameContext.h"
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     void TransparentPass::Execute(FrameContext& frame)
     {

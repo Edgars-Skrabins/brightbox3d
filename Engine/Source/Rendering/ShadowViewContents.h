@@ -7,13 +7,13 @@
 #include <cstdint>
 #include <vector>
 
-namespace BrightBox3D::RHI
+namespace DeimosForge::RHI
 {
     class Sampler;
     class Texture;
 }
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     class GpuResourceCache;
     class ShaderLibrary;

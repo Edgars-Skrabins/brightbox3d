@@ -6,7 +6,7 @@
 #include "Rendering/SpriteRenderer.h"
 #include "Rendering/Tilemap.h"
 
-namespace BrightBox3D::Editor::ObjectBounds
+namespace DeimosForge::Editor::ObjectBounds
 {
     Math::Bounds Local(const Level::LevelObject& object)
     {

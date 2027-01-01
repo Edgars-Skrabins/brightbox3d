@@ -1,6 +1,6 @@
 #include "RHI/DX11/DX11Conversions.h"
 
-namespace BrightBox3D::RHI
+namespace DeimosForge::RHI
 {
     DXGI_FORMAT ToDXGI(Format format)
     {

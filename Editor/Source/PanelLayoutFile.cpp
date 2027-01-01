@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace BrightBox3D::Editor::PanelLayoutFile
+namespace DeimosForge::Editor::PanelLayoutFile
 {
     namespace
     {

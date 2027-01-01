@@ -4,7 +4,7 @@
 #include "Level/LevelObjectComponent.h"
 #include "Math/Matrix4.h"
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     enum class TransformSpace
     {

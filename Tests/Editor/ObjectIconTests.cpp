@@ -7,9 +7,9 @@
 
 #include <gtest/gtest.h>
 
-using namespace BrightBox3D;
-using BrightBox3D::Core::Icon;
-using BrightBox3D::Editor::ObjectIcons;
+using namespace DeimosForge;
+using DeimosForge::Core::Icon;
+using DeimosForge::Editor::ObjectIcons;
 
 TEST(ObjectIconTests, ClassIconWinsOverComponentIcon)
 {

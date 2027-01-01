@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-namespace BrightBox3D::UI
+namespace DeimosForge::UI
 {
     class Element;
 
@@ -19,7 +19,7 @@ namespace BrightBox3D::UI
     };
 }
 
-namespace BrightBox3D::UI::DocumentState
+namespace DeimosForge::UI::DocumentState
 {
     ElementState Capture(const Element& element);
     Element* Restore(Element& element, const ElementState& state);

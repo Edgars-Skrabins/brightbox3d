@@ -3,7 +3,7 @@
 #include "Framework/PlayerController.h"
 
 BrightClass()
-class @CLASS@ : public BrightBox3D::Framework::PlayerController
+class @CLASS@ : public DeimosForge::Framework::PlayerController
 {
     BrightBody()
 public:

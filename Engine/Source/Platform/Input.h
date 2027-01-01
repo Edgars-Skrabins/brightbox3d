@@ -3,7 +3,7 @@
 #include "Math/Vector2.h"
 #include "Platform/Key.h"
 
-namespace BrightBox3D::Platform
+namespace DeimosForge::Platform
 {
     class Window;
 

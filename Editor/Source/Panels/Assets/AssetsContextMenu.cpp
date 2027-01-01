@@ -19,7 +19,7 @@
 
 #include <imgui.h>
 
-namespace BrightBox3D::Editor::AssetsContextMenu
+namespace DeimosForge::Editor::AssetsContextMenu
 {
     namespace
     {

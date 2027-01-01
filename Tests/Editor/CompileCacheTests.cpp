@@ -4,7 +4,7 @@
 
 #include <gtest/gtest.h>
 
-using namespace BrightBox3D;
+using namespace DeimosForge;
 
 namespace
 {

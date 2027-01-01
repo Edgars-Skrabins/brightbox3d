@@ -16,8 +16,8 @@
 #include <string>
 #include <vector>
 
-using namespace BrightBox3D;
-using namespace BrightBox3D::Rendering;
+using namespace DeimosForge;
+using namespace DeimosForge::Rendering;
 
 namespace
 {
@@ -171,7 +171,7 @@ TEST_F(LocalShadowPassTests, APointLightDarkensTheFloorBehindTheCube)
     Light& light = AddLight(LightType::Point, { -2.5f, 1.0f, 0.0f });
     light.SetIntensity(80.0f);
     light.SetRange(8.0f);
-    ExpectShadowOnlyBehindTheCube({ 1.0f, 0.0f, 0.0f }, { -1.5f, 0.0f, -1.5f }, "BrightBox3D_LocalShadowPoint");
+    ExpectShadowOnlyBehindTheCube({ 1.0f, 0.0f, 0.0f }, { -1.5f, 0.0f, -1.5f }, "DeimosForge_LocalShadowPoint");
 }
 
 TEST_F(LocalShadowPassTests, ASpotLightDarkensTheFloorBehindTheCube)
@@ -180,7 +180,7 @@ TEST_F(LocalShadowPassTests, ASpotLightDarkensTheFloorBehindTheCube)
     light.SetIntensity(40.0f);
     light.SetRange(8.0f);
     light.SetSpotAngles(50.0f, 60.0f);
-    ExpectShadowOnlyBehindTheCube({ 1.2f, 0.0f, 0.0f }, { -2.0f, 0.0f, -1.0f }, "BrightBox3D_LocalShadowSpot");
+    ExpectShadowOnlyBehindTheCube({ 1.2f, 0.0f, 0.0f }, { -2.0f, 0.0f, -1.0f }, "DeimosForge_LocalShadowSpot");
 }
 
 TEST_F(LocalShadowPassTests, ShadowsAreDrawnAgainOnlyWhenTheyChange)

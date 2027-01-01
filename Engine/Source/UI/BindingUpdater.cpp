@@ -4,7 +4,7 @@
 #include "Core/Log.h"
 #include "UI/Element.h"
 
-namespace BrightBox3D::UI
+namespace DeimosForge::UI
 {
     void BindingUpdater::ReportError(const Core::Error& error)
     {

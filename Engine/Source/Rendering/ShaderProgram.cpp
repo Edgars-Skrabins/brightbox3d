@@ -5,7 +5,7 @@
 #include <functional>
 #include <iterator>
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     namespace
     {

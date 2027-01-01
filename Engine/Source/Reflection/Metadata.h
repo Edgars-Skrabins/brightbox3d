@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <string_view>
 
-namespace BrightBox3D::Reflection
+namespace DeimosForge::Reflection
 {
     struct Category
     {
@@ -108,7 +108,7 @@ namespace BrightBox3D::Reflection
         using Reflection::Edit;
         using Reflection::UIAccess;
         using Choices = Reflection::PropertyChoices;
-        namespace Categories = ::BrightBox3D::Reflection::Categories;
-        namespace DisplayNames = ::BrightBox3D::Reflection::DisplayNames;
+        namespace Categories = ::DeimosForge::Reflection::Categories;
+        namespace DisplayNames = ::DeimosForge::Reflection::DisplayNames;
     }
 }

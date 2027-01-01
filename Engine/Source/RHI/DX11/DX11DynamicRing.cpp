@@ -2,7 +2,7 @@
 
 #include <cstring>
 
-namespace BrightBox3D::RHI
+namespace DeimosForge::RHI
 {
     void DX11DynamicRing::Initialize(ID3D11Device* device, D3D11_BIND_FLAG bind, size_t size)
     {

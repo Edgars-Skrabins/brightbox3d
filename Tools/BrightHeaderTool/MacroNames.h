@@ -1,6 +1,6 @@
 #pragma once
 
-namespace BrightBox3D::HeaderTool::MacroNames
+namespace DeimosForge::HeaderTool::MacroNames
 {
     inline constexpr const char* Class = "BrightClass";
     inline constexpr const char* Enum = "BrightEnum";

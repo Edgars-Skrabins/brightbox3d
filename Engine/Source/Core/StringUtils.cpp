@@ -6,7 +6,7 @@
 #include <windows.h>
 #endif
 
-namespace BrightBox3D::Core
+namespace DeimosForge::Core
 {
     std::vector<std::string> Split(std::string_view text, char separator)
     {

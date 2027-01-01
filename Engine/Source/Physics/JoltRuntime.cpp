@@ -7,7 +7,7 @@
 #include <algorithm>
 #include <thread>
 
-namespace BrightBox3D::Physics
+namespace DeimosForge::Physics
 {
     namespace
     {

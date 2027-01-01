@@ -1,6 +1,6 @@
 #pragma once
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     void RegisterRenderingAssets();
 }

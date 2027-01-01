@@ -2,7 +2,7 @@
 
 #include "Reflection/Metadata.h"
 
-namespace BrightBox3D::Reflection::Categories
+namespace DeimosForge::Reflection::Categories
 {
     inline constexpr Category Animation{ "Animation" };
     inline constexpr Category BaseColor{ "Base Color" };

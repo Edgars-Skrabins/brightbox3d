@@ -3,7 +3,7 @@
 #include "EditorPreferences.h"
 #include "EditorText.h"
 
-namespace BrightBox3D::Editor::PlayModeOverlay
+namespace DeimosForge::Editor::PlayModeOverlay
 {
     namespace
     {

@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-namespace BrightBox3D::Editor::AssetFileImport
+namespace DeimosForge::Editor::AssetFileImport
 {
     void ImportFiles(const std::vector<std::filesystem::path>& files, const std::string& folder);
 }

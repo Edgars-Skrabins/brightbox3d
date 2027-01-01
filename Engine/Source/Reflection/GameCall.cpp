@@ -5,7 +5,7 @@
 #include <exception>
 #include <optional>
 
-namespace BrightBox3D::Reflection
+namespace DeimosForge::Reflection
 {
     namespace
     {

@@ -2,7 +2,7 @@
 
 #include "Reflection/TypeRegistry.h"
 
-namespace BrightBox3D::Reflection
+namespace DeimosForge::Reflection
 {
     namespace
     {

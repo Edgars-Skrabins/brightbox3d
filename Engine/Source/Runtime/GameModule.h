@@ -7,12 +7,12 @@
 #include <string>
 #include <vector>
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     struct ReplacementBatch;
 }
 
-namespace BrightBox3D::Runtime
+namespace DeimosForge::Runtime
 {
     class GameModule
     {

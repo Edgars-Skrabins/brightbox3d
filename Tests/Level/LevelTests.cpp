@@ -17,18 +17,18 @@
 #include <string>
 #include <type_traits>
 
-using namespace BrightBox3D;
-using BrightBox3D::Level::LevelObject;
-using BrightBox3D::Level::LevelCollection;
-using BrightBox3D::Level::LevelSerializer;
-using BrightBox3D::Level::LevelObjectLibrary;
-using BrightBox3D::Level::LevelCollectionAsset;
-using BrightBox3D::Level::MissingComponent;
+using namespace DeimosForge;
+using DeimosForge::Level::LevelObject;
+using DeimosForge::Level::LevelCollection;
+using DeimosForge::Level::LevelSerializer;
+using DeimosForge::Level::LevelObjectLibrary;
+using DeimosForge::Level::LevelCollectionAsset;
+using DeimosForge::Level::MissingComponent;
 
-using namespace BrightBox3D::Tests;
-using RuntimeLevel = BrightBox3D::Level::Level;
+using namespace DeimosForge::Tests;
+using RuntimeLevel = DeimosForge::Level::Level;
 
-namespace BrightBox3D::Tests
+namespace DeimosForge::Tests
 {
     std::vector<std::string>& LifecycleLog()
     {
@@ -146,7 +146,7 @@ TEST(LevelTests, CreatingWrongTypesReturnsTypedErrors)
     EXPECT_EQ(notAnObject.GetError().GetArguments().front(), RecordingComponent::StaticType().GetName());
 
     LevelObject* object = *level.CreateObject(LevelObject::StaticType());
-    Core::Result<BrightBox3D::Level::LevelObjectComponent*> transform = object->AddComponent(BrightBox3D::Level::Transform::StaticType());
+    Core::Result<DeimosForge::Level::LevelObjectComponent*> transform = object->AddComponent(DeimosForge::Level::Transform::StaticType());
     ASSERT_FALSE(transform);
     EXPECT_EQ(transform.GetError().GetId(), Core::EngineText::NotAComponent);
     EXPECT_EQ(object->GetComponents().size(), 0u);
@@ -401,10 +401,10 @@ namespace
     void ReplaceTypes(RuntimeLevel& level, std::initializer_list<const Reflection::TypeInfo*> types)
     {
         std::vector<const Reflection::TypeInfo*> replaced(types);
-        BrightBox3D::Level::ReplacementBatch batch;
-        BrightBox3D::Level::ObjectReplacer::Extract(level, [&](const Reflection::TypeInfo& type) { return std::find(replaced.begin(), replaced.end(), &type) != replaced.end(); }, batch);
-        BrightBox3D::Level::ObjectReplacer::DestroyExtracted(batch);
-        BrightBox3D::Level::ObjectReplacer::Restore(batch);
+        DeimosForge::Level::ReplacementBatch batch;
+        DeimosForge::Level::ObjectReplacer::Extract(level, [&](const Reflection::TypeInfo& type) { return std::find(replaced.begin(), replaced.end(), &type) != replaced.end(); }, batch);
+        DeimosForge::Level::ObjectReplacer::DestroyExtracted(batch);
+        DeimosForge::Level::ObjectReplacer::Restore(batch);
     }
 }
 
@@ -487,17 +487,17 @@ TEST(ReplacementTests, MissingTypesReturnWithTheirData)
     Core::Guid id = object->GetId();
     object->SetName("Hero");
     object->SetMissingType("TestPlayer", "{\"m_lives\": 9}");
-    auto missing = std::make_unique<BrightBox3D::Level::MissingComponent>();
+    auto missing = std::make_unique<DeimosForge::Level::MissingComponent>();
     missing->SetMissing("RecordingComponent", "{\"m_label\": \"kept\", \"m_power\": 4.0}");
     RuntimeLevel::AttachComponent(*object, std::move(missing));
     LevelObject* unknown = *level.CreateObject(LevelObject::StaticType(), nullptr, object);
     Core::Guid unknownId = unknown->GetId();
     unknown->SetMissingType("StillGone", "{}");
 
-    BrightBox3D::Level::ReplacementBatch batch;
-    BrightBox3D::Level::ObjectReplacer::ExtractReturned(level, batch);
-    BrightBox3D::Level::ObjectReplacer::DestroyExtracted(batch);
-    BrightBox3D::Level::ObjectReplacer::Restore(batch);
+    DeimosForge::Level::ReplacementBatch batch;
+    DeimosForge::Level::ObjectReplacer::ExtractReturned(level, batch);
+    DeimosForge::Level::ObjectReplacer::DestroyExtracted(batch);
+    DeimosForge::Level::ObjectReplacer::Restore(batch);
 
     LevelObject* restored = level.FindObject(id);
     ASSERT_NE(restored, nullptr);
@@ -543,15 +543,15 @@ TEST(ReplacementTests, RuntimeStateStructsSurviveReplacementWhole)
     level.BeginPlay();
     level.Update(0.016f);
 
-    BrightBox3D::Level::LevelObjectRuntimeState objectBefore = RuntimeLevel::GetRuntimeState(*player);
-    BrightBox3D::Level::ComponentRuntimeState componentBefore = RuntimeLevel::GetRuntimeState(*component);
-    BrightBox3D::Level::ComponentRuntimeState transformBefore = RuntimeLevel::GetRuntimeState(player->GetTransform());
+    DeimosForge::Level::LevelObjectRuntimeState objectBefore = RuntimeLevel::GetRuntimeState(*player);
+    DeimosForge::Level::ComponentRuntimeState componentBefore = RuntimeLevel::GetRuntimeState(*component);
+    DeimosForge::Level::ComponentRuntimeState transformBefore = RuntimeLevel::GetRuntimeState(player->GetTransform());
     Core::Guid id = player->GetId();
     ReplaceTypes(level, { &TestPlayer::StaticType(), &RecordingComponent::StaticType() });
 
     auto* replaced = static_cast<TestPlayer*>(level.FindObject(id));
     ASSERT_NE(replaced, nullptr);
-    BrightBox3D::Level::LevelObjectRuntimeState objectAfter = RuntimeLevel::GetRuntimeState(*replaced);
+    DeimosForge::Level::LevelObjectRuntimeState objectAfter = RuntimeLevel::GetRuntimeState(*replaced);
     EXPECT_EQ(objectAfter.object.id, objectBefore.object.id);
     EXPECT_EQ(objectAfter.object.name, objectBefore.object.name);
     EXPECT_EQ(objectAfter.object.isActive, objectBefore.object.isActive);
@@ -567,7 +567,7 @@ TEST(ReplacementTests, RuntimeStateStructsSurviveReplacementWhole)
     EXPECT_FLOAT_EQ(replaced->GetTransform().GetLocalPosition().z, 3.0f);
     EXPECT_EQ(RuntimeLevel::GetRuntimeState(replaced->GetTransform()).component.localId, transformBefore.component.localId);
     ASSERT_EQ(replaced->GetComponents().size(), 1u);
-    BrightBox3D::Level::ComponentRuntimeState componentAfter = RuntimeLevel::GetRuntimeState(*replaced->GetComponents()[0]);
+    DeimosForge::Level::ComponentRuntimeState componentAfter = RuntimeLevel::GetRuntimeState(*replaced->GetComponents()[0]);
     EXPECT_EQ(componentAfter.component.localId, componentBefore.component.localId);
     EXPECT_EQ(componentAfter.component.isEnabled, componentBefore.component.isEnabled);
     EXPECT_EQ(componentAfter.engine.hasStarted, componentBefore.engine.hasStarted);

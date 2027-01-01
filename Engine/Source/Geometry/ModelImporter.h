@@ -2,7 +2,7 @@
 
 #include "Assets/AssetImporter.h"
 
-namespace BrightBox3D::Geometry
+namespace DeimosForge::Geometry
 {
     class ModelImporter : public Assets::AssetImporter
     {

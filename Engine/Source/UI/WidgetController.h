@@ -5,13 +5,13 @@
 
 #include <string>
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     class Level;
     class LevelObject;
 }
 
-namespace BrightBox3D::UI
+namespace DeimosForge::UI
 {
     class Document;
     class Element;

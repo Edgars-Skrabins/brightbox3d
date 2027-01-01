@@ -1,17 +1,17 @@
 #pragma once
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     class LevelCollection;
     class LevelObject;
 }
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class EditorApplication;
 }
 
-namespace BrightBox3D::Editor::LevelContentsContextMenu
+namespace DeimosForge::Editor::LevelContentsContextMenu
 {
     void DrawCreateMenu(EditorApplication& application, Level::LevelObject* parent);
     void DrawObjectMenu(EditorApplication& application, Level::LevelObject& object);

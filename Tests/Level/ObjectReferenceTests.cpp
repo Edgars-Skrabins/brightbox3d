@@ -12,12 +12,12 @@
 #include <string>
 #include <vector>
 
-using namespace BrightBox3D;
-using namespace BrightBox3D::Tests;
-using BrightBox3D::Level::LevelObject;
-using BrightBox3D::Level::LevelObjectLibrary;
-using BrightBox3D::Level::LevelSerializer;
-using RuntimeLevel = BrightBox3D::Level::Level;
+using namespace DeimosForge;
+using namespace DeimosForge::Tests;
+using DeimosForge::Level::LevelObject;
+using DeimosForge::Level::LevelObjectLibrary;
+using DeimosForge::Level::LevelSerializer;
+using RuntimeLevel = DeimosForge::Level::Level;
 
 namespace
 {

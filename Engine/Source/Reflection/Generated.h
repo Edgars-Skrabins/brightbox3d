@@ -7,7 +7,7 @@
 
 #include <type_traits>
 
-namespace BrightBox3D::Reflection
+namespace DeimosForge::Reflection
 {
     constexpr uint32_t EditFlags(Edit edit)
     {

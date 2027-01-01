@@ -2,12 +2,12 @@
 
 #include "Panels/Assets/AssetsPanelState.h"
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class EditorApplication;
 }
 
-namespace BrightBox3D::Editor::EngineClassesView
+namespace DeimosForge::Editor::EngineClassesView
 {
     void DrawFolderTree(AssetsPanelState& state);
     void DrawBreadcrumbs(AssetsPanelState& state);

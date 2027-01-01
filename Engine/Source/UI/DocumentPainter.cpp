@@ -12,7 +12,7 @@
 #include <algorithm>
 #include <vector>
 
-namespace BrightBox3D::UI::DocumentPainter
+namespace DeimosForge::UI::DocumentPainter
 {
     namespace
     {

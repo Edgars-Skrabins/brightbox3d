@@ -9,7 +9,7 @@
 #include <filesystem>
 #include <memory>
 
-namespace BrightBox3D::Runtime
+namespace DeimosForge::Runtime
 {
     class RenderContext
     {

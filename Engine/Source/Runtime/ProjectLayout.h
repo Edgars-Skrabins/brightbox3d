@@ -4,7 +4,7 @@
 
 #include <string>
 
-namespace BrightBox3D::Runtime::ProjectLayout
+namespace DeimosForge::Runtime::ProjectLayout
 {
     inline constexpr const char* ProjectFileName = "Project.bbproject";
     inline constexpr const char* UpgradeMarkerFileName = "UnfinishedUpgrade.json";

@@ -5,8 +5,8 @@
 #include <cstdlib>
 #include <iostream>
 
-using namespace BrightBox3D;
-using namespace BrightBox3D::RHI;
+using namespace DeimosForge;
+using namespace DeimosForge::RHI;
 
 TEST(ShaderDumpTests, DumpMetal)
 {

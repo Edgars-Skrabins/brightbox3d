@@ -6,7 +6,7 @@
 
 #include <cstdlib>
 
-namespace BrightBox3D::Core
+namespace DeimosForge::Core
 {
     void AssertionFailed(const char* expression, const std::string& message, const char* file, int line)
     {

@@ -8,7 +8,7 @@
 #include <memory>
 #include <type_traits>
 
-namespace BrightBox3D::Reflection
+namespace DeimosForge::Reflection
 {
     class GameCall
     {

@@ -6,7 +6,7 @@
 
 #include <string>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     inline std::string IconLabel(Icon icon, const std::string& text)
     {

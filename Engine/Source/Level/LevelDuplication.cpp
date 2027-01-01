@@ -9,7 +9,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     using Serialization::FindMember;
     using Serialization::GetString;

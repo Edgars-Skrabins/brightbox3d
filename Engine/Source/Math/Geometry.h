@@ -5,7 +5,7 @@
 #include <array>
 #include <limits>
 
-namespace BrightBox3D::Math
+namespace DeimosForge::Math
 {
     struct Bounds
     {

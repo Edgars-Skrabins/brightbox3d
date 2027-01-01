@@ -5,7 +5,7 @@
 
 #include <vector>
 
-namespace BrightBox3D::Geometry
+namespace DeimosForge::Geometry
 {
     BrightClass()
     class ModelAsset : public Assets::Asset

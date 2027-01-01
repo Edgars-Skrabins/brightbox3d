@@ -32,15 +32,15 @@ add_custom_target(BrightModuleCheck
     COMMENT "Checking engine module dependencies"
     VERBATIM)
 
-add_library(BrightBox3D SHARED)
-add_dependencies(BrightBox3D BrightModuleCheck)
-target_include_directories(BrightBox3D PUBLIC ${BRIGHT_ENGINE_SOURCE_ROOT} ${CMAKE_CURRENT_SOURCE_DIR}/Content ${BRIGHT_GENERATED_DIR}/Engine)
-target_link_libraries(BrightBox3D PUBLIC BrightRapidJson)
+add_library(DeimosForge SHARED)
+add_dependencies(DeimosForge BrightModuleCheck)
+target_include_directories(DeimosForge PUBLIC ${BRIGHT_ENGINE_SOURCE_ROOT} ${CMAKE_CURRENT_SOURCE_DIR}/Content ${BRIGHT_GENERATED_DIR}/Engine)
+target_link_libraries(DeimosForge PUBLIC BrightRapidJson)
 if(APPLE)
-    target_link_libraries(BrightBox3D PUBLIC "-framework Cocoa" "-framework CoreServices" "-framework IOKit" "-framework QuartzCore" "-framework Metal")
+    target_link_libraries(DeimosForge PUBLIC "-framework Cocoa" "-framework CoreServices" "-framework IOKit" "-framework QuartzCore" "-framework Metal")
 elseif(WIN32)
-    target_link_libraries(BrightBox3D PUBLIC d3d11 dxgi d3dcompiler dbghelp shell32)
-    target_compile_definitions(BrightBox3D PUBLIC NOMINMAX WIN32_LEAN_AND_MEAN)
+    target_link_libraries(DeimosForge PUBLIC d3d11 dxgi d3dcompiler dbghelp shell32)
+    target_compile_definitions(DeimosForge PUBLIC NOMINMAX WIN32_LEAN_AND_MEAN)
 endif()
 
 file(GLOB_RECURSE BRIGHT_FINGERPRINT_HEADERS CONFIGURE_DEPENDS
@@ -61,9 +61,9 @@ add_custom_command(
         ${CMAKE_SOURCE_DIR}/cmake/EngineFingerprint.cmake
     COMMENT "Computing the engine fingerprint"
     VERBATIM)
-target_sources(BrightBox3D PRIVATE ${BRIGHT_FINGERPRINT_DIR}/EngineFingerprint.cpp)
-add_custom_command(TARGET BrightBox3D POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${BRIGHT_FINGERPRINT_FILE} $<TARGET_FILE_DIR:BrightBox3D>
+target_sources(DeimosForge PRIVATE ${BRIGHT_FINGERPRINT_DIR}/EngineFingerprint.cpp)
+add_custom_command(TARGET DeimosForge POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${BRIGHT_FINGERPRINT_FILE} $<TARGET_FILE_DIR:DeimosForge>
     VERBATIM)
 
 foreach(module ${BRIGHT_MODULES})
@@ -77,7 +77,7 @@ foreach(module ${BRIGHT_MODULES})
     add_library(${module_target} OBJECT ${module_sources})
     target_include_directories(${module_target} PUBLIC ${BRIGHT_ENGINE_SOURCE_ROOT} ${CMAKE_CURRENT_SOURCE_DIR}/Content ${BRIGHT_GENERATED_DIR}/Engine)
     target_link_libraries(${module_target} PUBLIC BrightRapidJson ${BRIGHT_MODULE_LIBRARIES_${module}})
-    target_compile_definitions(${module_target} PRIVATE BRIGHT_MODULE_NAME="BrightBox3D")
+    target_compile_definitions(${module_target} PRIVATE BRIGHT_MODULE_NAME="DeimosForge")
     if(APPLE)
         target_compile_definitions(${module_target} PRIVATE ENABLE_HLSL)
     elseif(WIN32)
@@ -90,7 +90,7 @@ foreach(module ${BRIGHT_MODULES})
     endif()
     add_dependencies(${module_target} BrightModuleCheck)
     bright_generate_reflection(${module_target} ${BRIGHT_ENGINE_SOURCE_ROOT}/${module} ${BRIGHT_ENGINE_SOURCE_ROOT})
-    target_link_libraries(BrightBox3D PRIVATE ${module_target})
+    target_link_libraries(DeimosForge PRIVATE ${module_target})
 endforeach()
 
 if(APPLE)

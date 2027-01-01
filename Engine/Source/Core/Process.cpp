@@ -14,7 +14,7 @@
 extern char** environ;
 #endif
 
-namespace BrightBox3D::Core
+namespace DeimosForge::Core
 {
     bool ProcessHandle::Attach(std::intptr_t native)
     {

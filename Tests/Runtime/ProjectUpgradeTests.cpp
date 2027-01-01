@@ -19,7 +19,7 @@
 #include <windows.h>
 #endif
 
-using namespace BrightBox3D;
+using namespace DeimosForge;
 using Runtime::ProjectCompatibility;
 namespace ProjectUpgrade = Runtime::ProjectUpgrade;
 

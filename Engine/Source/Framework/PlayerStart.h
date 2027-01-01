@@ -4,7 +4,7 @@
 #include "Level/Categories.h"
 #include "Level/LevelObject.h"
 
-namespace BrightBox3D::Framework
+namespace DeimosForge::Framework
 {
     BrightClass(.category = Categories::Gameplay, .icon = Icon::Flag)
     class PlayerStart : public Level::LevelObject

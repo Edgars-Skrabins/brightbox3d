@@ -5,7 +5,7 @@
 
 #include <cstdint>
 
-namespace BrightBox3D::Geometry
+namespace DeimosForge::Geometry
 {
     class MeshSource
     {

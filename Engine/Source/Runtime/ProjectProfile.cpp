@@ -5,7 +5,7 @@
 
 #include <algorithm>
 
-namespace BrightBox3D::Runtime::ProjectProfile
+namespace DeimosForge::Runtime::ProjectProfile
 {
     void Apply(ProjectKind kind, const std::vector<std::string>& layerNames, const std::vector<int32_t>& layerIds)
     {

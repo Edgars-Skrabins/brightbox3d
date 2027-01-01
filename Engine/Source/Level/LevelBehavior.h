@@ -3,7 +3,7 @@
 #include "Level/Categories.h"
 #include "Reflection/EngineObject.h"
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     class Level;
 

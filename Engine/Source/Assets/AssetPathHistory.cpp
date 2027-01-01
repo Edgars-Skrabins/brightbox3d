@@ -3,7 +3,7 @@
 #include "Assets/AssetFileSchema.h"
 #include "Core/FileSystem.h"
 
-namespace BrightBox3D::Assets
+namespace DeimosForge::Assets
 {
     void AssetDatabase::LoadPathHistory()
     {

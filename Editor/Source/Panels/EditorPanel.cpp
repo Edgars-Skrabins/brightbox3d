@@ -7,7 +7,7 @@
 
 #include <string>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     std::string EditorPanel::GetWindowName() const
     {

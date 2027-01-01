@@ -6,7 +6,7 @@
 
 #include <utility>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     PlayModeController::PlayModeController(EditorContext& context, PlaySession& session, UnsavedChangesDialog& unsavedChanges) : m_context(context), m_session(session), m_unsavedChanges(unsavedChanges)
     {

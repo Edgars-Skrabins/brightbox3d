@@ -6,7 +6,7 @@
 #include <exception>
 #include <stdexcept>
 
-namespace BrightBox3D::Tests
+namespace DeimosForge::Tests
 {
     using Reflection::GameCallback;
 

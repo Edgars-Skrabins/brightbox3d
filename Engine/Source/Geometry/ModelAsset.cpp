@@ -2,7 +2,7 @@
 
 #include "Serialization/BinaryStream.h"
 
-namespace BrightBox3D::Geometry
+namespace DeimosForge::Geometry
 {
     namespace
     {

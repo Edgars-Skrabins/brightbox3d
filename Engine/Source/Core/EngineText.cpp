@@ -4,7 +4,7 @@
 
 #include <iterator>
 
-namespace BrightBox3D::Core
+namespace DeimosForge::Core
 {
     namespace
     {

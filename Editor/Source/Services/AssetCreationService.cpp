@@ -11,7 +11,7 @@
 
 #include <functional>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     using Level::LevelObject;
     using Level::LevelSerializer;

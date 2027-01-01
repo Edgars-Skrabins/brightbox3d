@@ -2,7 +2,7 @@
 
 int main(int argc, char** argv)
 {
-    BrightBox3D::Editor::EditorApplication application;
+    DeimosForge::Editor::EditorApplication application;
     if (!application.Initialize(argc, argv))
     {
         return 1;

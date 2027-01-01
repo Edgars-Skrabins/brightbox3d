@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace BrightBox3D::UI
+namespace DeimosForge::UI
 {
     void DrawList::Clear()
     {

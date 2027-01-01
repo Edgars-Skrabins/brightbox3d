@@ -6,13 +6,13 @@
 #include <filesystem>
 #include <string>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class ScriptLibrary;
     struct ScriptEntry;
 }
 
-namespace BrightBox3D::Editor::ScriptFiles
+namespace DeimosForge::Editor::ScriptFiles
 {
     std::string JoinFolder(const std::string& parent, const std::string& name);
     std::string FolderName(const std::string& folder);

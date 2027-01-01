@@ -167,7 +167,7 @@ Baseline before starting: 571 tests at 62be46e on macOS: 569 passed, 2 skipped (
 
 ### B. Engine name and namespace
 - [x] B1. Replace `BrightBox3D` with `DeimosForge` and `brightbox3d` with `deimosforge` in all tracked files except `specs/`, `README.md` and `CLAUDE.md`. This covers the namespace, `EngineInfo.h`, `EditorLayout.h`, `ProjectLauncher.cpp`, the CMake project, target and SDK file, the header tool's output, the starter content, the samples, the tests and `release.yml`.
-- [ ] B2. Build from an empty build folder and run the full test suite. The result matches the baseline.
+- [x] B2. Build from an empty build folder and run the full test suite. The result matches the baseline.
 
 ### C. The `Bright` prefix
 - [ ] C1. Rename `Tools/BrightHeaderTool/` and the three `cmake/Bright*.cmake` files as listed in 2.3, with `git mv`.

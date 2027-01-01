@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     BrightClass()
     class TileSet : public Assets::Asset

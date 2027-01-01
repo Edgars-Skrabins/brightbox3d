@@ -12,7 +12,7 @@
 #include <sstream>
 #include <system_error>
 
-namespace BrightBox3D::Core
+namespace DeimosForge::Core
 {
     namespace
     {

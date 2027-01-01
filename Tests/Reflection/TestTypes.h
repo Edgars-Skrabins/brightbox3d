@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-namespace BrightBox3D::Tests
+namespace DeimosForge::Tests
 {
     BrightEnum()
     enum class TestMode : uint8_t

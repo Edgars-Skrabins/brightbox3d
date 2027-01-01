@@ -9,12 +9,12 @@
 
 #include <cstdint>
 
-namespace BrightBox3D::Geometry
+namespace DeimosForge::Geometry
 {
     class BoxSource;
 }
 
-namespace BrightBox3D::Physics
+namespace DeimosForge::Physics
 {
     BrightEnum()
     enum class ColliderShape

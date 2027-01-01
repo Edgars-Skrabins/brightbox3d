@@ -11,7 +11,7 @@
 #include <filesystem>
 #include <memory>
 
-using namespace BrightBox3D;
+using namespace DeimosForge;
 
 TEST(LevelFileFormatTests, SampleCollectionsRewriteToTheSameJson)
 {

@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <map>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     namespace
     {

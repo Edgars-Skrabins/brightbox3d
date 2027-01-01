@@ -11,19 +11,19 @@
 #include <optional>
 #include <unordered_map>
 
-namespace BrightBox3D::Platform
+namespace DeimosForge::Platform
 {
     class Window;
 }
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     class GpuResourceCache;
     class ShaderLibrary;
 }
 
 
-namespace BrightBox3D::UI
+namespace DeimosForge::UI
 {
     class ScreenRenderer
     {

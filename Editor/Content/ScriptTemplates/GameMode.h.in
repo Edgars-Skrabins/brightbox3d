@@ -3,7 +3,7 @@
 #include "Framework/GameModeBase.h"
 
 BrightClass()
-class @CLASS@ : public BrightBox3D::Framework::GameModeBase
+class @CLASS@ : public DeimosForge::Framework::GameModeBase
 {
     BrightBody()
 public:

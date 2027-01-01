@@ -6,13 +6,13 @@
 #include <functional>
 #include <string>
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     class LevelObject;
     class LevelObjectComponent;
 }
 
-namespace BrightBox3D::Level::LevelOverrides
+namespace DeimosForge::Level::LevelOverrides
 {
     using OverrideVisitor = std::function<void(const LevelObjectComponent* live, const LevelObjectComponent* prototype, const std::string& property, bool equal)>;
 

@@ -4,7 +4,7 @@
 
 #include <filesystem>
 
-namespace BrightBox3D::Editor::CompileCache
+namespace DeimosForge::Editor::CompileCache
 {
     inline constexpr const char* VersionFileName = "EngineVersion.txt";
 

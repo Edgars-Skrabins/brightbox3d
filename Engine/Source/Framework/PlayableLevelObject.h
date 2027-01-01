@@ -3,7 +3,7 @@
 #include "Level/Categories.h"
 #include "Level/LevelObject.h"
 
-namespace BrightBox3D::Framework
+namespace DeimosForge::Framework
 {
     class Camera;
     class PlayerController;

@@ -8,7 +8,7 @@
 #include <filesystem>
 #include <string>
 
-namespace BrightBox3D::Runtime
+namespace DeimosForge::Runtime
 {
     class Project;
 

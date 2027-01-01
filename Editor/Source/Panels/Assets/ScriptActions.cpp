@@ -12,7 +12,7 @@
 
 #include <imgui.h>
 
-namespace BrightBox3D::Editor::ScriptActions
+namespace DeimosForge::Editor::ScriptActions
 {
     namespace
     {

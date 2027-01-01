@@ -9,7 +9,7 @@
 #include <memory>
 #include <vector>
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     class LocalShadowPass final : public RenderPass
     {

@@ -1,6 +1,6 @@
 #pragma once
 
-namespace BrightBox3D::Platform
+namespace DeimosForge::Platform
 {
     class AutoreleasePool
     {

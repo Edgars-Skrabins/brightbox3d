@@ -11,7 +11,7 @@
 #include "Services/SelectionService.h"
 #include "Services/UndoService.h"
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class EditorContext
     {

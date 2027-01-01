@@ -10,7 +10,7 @@
 #include <string>
 #include <unordered_map>
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     struct PropertyOverride
     {

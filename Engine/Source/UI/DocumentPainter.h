@@ -1,22 +1,22 @@
 #pragma once
 
-namespace BrightBox3D::RHI
+namespace DeimosForge::RHI
 {
     class Device;
 }
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     class GpuResourceCache;
 }
 
-namespace BrightBox3D::UI
+namespace DeimosForge::UI
 {
     class DrawList;
     class Element;
 }
 
-namespace BrightBox3D::UI::DocumentPainter
+namespace DeimosForge::UI::DocumentPainter
 {
     void Draw(const Element& root, DrawList& drawList, RHI::Device& device, Rendering::GpuResourceCache& resources);
 }

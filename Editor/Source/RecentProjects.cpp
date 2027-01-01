@@ -6,7 +6,7 @@
 
 #include <algorithm>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     void RecentProjects::Load(const std::filesystem::path& path)
     {

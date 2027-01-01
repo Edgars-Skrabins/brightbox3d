@@ -1,6 +1,6 @@
 #pragma once
 
-namespace BrightBox3D::Core::EngineLayout
+namespace DeimosForge::Core::EngineLayout
 {
     inline constexpr const char* ContentFolder = "EngineContent";
     inline constexpr const char* SourceTreeEngineFolder = "Engine";

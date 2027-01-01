@@ -11,7 +11,7 @@
 #include <cstring>
 #include <utility>
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     namespace
     {

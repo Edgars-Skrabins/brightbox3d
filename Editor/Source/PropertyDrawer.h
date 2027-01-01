@@ -8,12 +8,12 @@
 #include <functional>
 #include <string>
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     class Level;
 }
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     enum class RowLabel
     {

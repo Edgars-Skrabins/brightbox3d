@@ -3,7 +3,7 @@
 #include "Core/Event.h"
 #include "Platform/Window.h"
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class ImGuiPlatform
     {

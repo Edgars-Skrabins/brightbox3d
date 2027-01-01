@@ -56,11 +56,11 @@ function(bright_generate_icons info_json engine_output editor_output)
     math(EXPR minimum "${minimum}" OUTPUT_FORMAT HEXADECIMAL)
     math(EXPR maximum "${maximum}" OUTPUT_FORMAT HEXADECIMAL)
 
-    set(icon_header "#pragma once\n\n#include <cstdint>\n\nnamespace BrightBox3D::Core\n{\n    enum class Icon : uint16_t\n    {\n        None,\n${enum_entries}        Count\n    };\n}\n")
+    set(icon_header "#pragma once\n\n#include <cstdint>\n\nnamespace DeimosForge::Core\n{\n    enum class Icon : uint16_t\n    {\n        None,\n${enum_entries}        Count\n    };\n}\n")
     file(WRITE ${engine_output}.tmp "${icon_header}")
     configure_file(${engine_output}.tmp ${engine_output} COPYONLY)
 
-    set(glyph_header "#pragma once\n\n#include \"Core/Icon.h\"\n\n#include <cstddef>\n\nnamespace BrightBox3D::Editor\n{\n    using Core::Icon;\n\n    inline constexpr unsigned short IconRangeMin = ${minimum};\n    inline constexpr unsigned short IconRangeMax = ${maximum};\n\n    inline constexpr const char* IconGlyphs[] = {\n        \"\",\n${glyph_entries}    };\n\n    static_assert(sizeof(IconGlyphs) / sizeof(IconGlyphs[0]) == static_cast<size_t>(Core::Icon::Count));\n\n    inline const char* IconGlyph(Core::Icon icon)\n    {\n        return IconGlyphs[static_cast<size_t>(icon)];\n    }\n}\n")
+    set(glyph_header "#pragma once\n\n#include \"Core/Icon.h\"\n\n#include <cstddef>\n\nnamespace DeimosForge::Editor\n{\n    using Core::Icon;\n\n    inline constexpr unsigned short IconRangeMin = ${minimum};\n    inline constexpr unsigned short IconRangeMax = ${maximum};\n\n    inline constexpr const char* IconGlyphs[] = {\n        \"\",\n${glyph_entries}    };\n\n    static_assert(sizeof(IconGlyphs) / sizeof(IconGlyphs[0]) == static_cast<size_t>(Core::Icon::Count));\n\n    inline const char* IconGlyph(Core::Icon icon)\n    {\n        return IconGlyphs[static_cast<size_t>(icon)];\n    }\n}\n")
     file(WRITE ${editor_output}.tmp "${glyph_header}")
     configure_file(${editor_output}.tmp ${editor_output} COPYONLY)
 endfunction()

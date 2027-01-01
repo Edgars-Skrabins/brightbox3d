@@ -3,7 +3,7 @@
 #include "Core/FileSystem.h"
 #include "Core/StringUtils.h"
 
-namespace BrightBox3D::Core
+namespace DeimosForge::Core
 {
     namespace
     {

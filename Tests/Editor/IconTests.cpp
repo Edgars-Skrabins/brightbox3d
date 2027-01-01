@@ -5,7 +5,7 @@
 
 #include <string>
 
-using namespace BrightBox3D;
+using namespace DeimosForge;
 
 namespace
 {

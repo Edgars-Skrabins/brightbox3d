@@ -7,17 +7,17 @@
 #include <string>
 #include <unordered_map>
 
-namespace BrightBox3D::Reflection
+namespace DeimosForge::Reflection
 {
     class TypeInfo;
 }
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     class LevelObject;
 }
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class ObjectIcons
     {

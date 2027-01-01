@@ -7,7 +7,7 @@
 #include <array>
 #include <cstring>
 
-namespace BrightBox3D::Rendering::MipGenerator
+namespace DeimosForge::Rendering::MipGenerator
 {
     namespace
     {

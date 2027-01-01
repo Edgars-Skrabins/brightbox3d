@@ -2,7 +2,7 @@
 
 #include "Platform/Window.h"
 
-namespace BrightBox3D::Platform
+namespace DeimosForge::Platform
 {
     namespace
     {

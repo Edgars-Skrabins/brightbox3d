@@ -3,7 +3,7 @@
 #include "Assets/TextAsset.h"
 #include "UI/FontData.h"
 
-namespace BrightBox3D::UI
+namespace DeimosForge::UI
 {
     BrightClass()
     class ScreenAsset : public Assets::TextAsset

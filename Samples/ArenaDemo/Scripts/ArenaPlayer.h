@@ -4,7 +4,7 @@
 #include "Framework/PlayableLevelObject.h"
 
 BrightClass(.category = Arena)
-class ArenaPlayer : public BrightBox3D::Framework::PlayableLevelObject
+class ArenaPlayer : public DeimosForge::Framework::PlayableLevelObject
 {
     BrightBody()
 public:

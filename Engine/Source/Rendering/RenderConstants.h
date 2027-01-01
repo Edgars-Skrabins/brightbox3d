@@ -5,7 +5,7 @@
 
 #include <cstdint>
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     constexpr uint32_t MaxLights = 128;
     constexpr uint32_t CascadeCount = 4;

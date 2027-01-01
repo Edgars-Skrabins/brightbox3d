@@ -4,7 +4,7 @@
 #include "Framework/GameStateBase.h"
 
 BrightClass(.category = Arena)
-class ArenaGameState : public BrightBox3D::Framework::GameStateBase
+class ArenaGameState : public DeimosForge::Framework::GameStateBase
 {
     BrightBody()
 public:

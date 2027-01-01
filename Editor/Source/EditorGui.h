@@ -5,24 +5,24 @@
 #include <memory>
 #include <string>
 
-namespace BrightBox3D::Platform
+namespace DeimosForge::Platform
 {
     class Window;
 }
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     class ShaderLibrary;
 }
 
-namespace BrightBox3D::RHI
+namespace DeimosForge::RHI
 {
     class CommandList;
     class Device;
     class Texture;
 }
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class ImGuiPlatform;
     class ImGuiRenderer;

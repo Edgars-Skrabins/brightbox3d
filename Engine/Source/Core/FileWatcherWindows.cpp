@@ -4,7 +4,7 @@
 #include <thread>
 #include <windows.h>
 
-namespace BrightBox3D::Core
+namespace DeimosForge::Core
 {
     struct FileWatcher::Implementation
     {

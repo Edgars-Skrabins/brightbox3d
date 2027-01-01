@@ -4,7 +4,7 @@
 
 #import <Foundation/Foundation.h>
 
-namespace BrightBox3D::Platform::Shell
+namespace DeimosForge::Platform::Shell
 {
     Core::Result<void> MoveToTrash(const std::filesystem::path& path)
     {

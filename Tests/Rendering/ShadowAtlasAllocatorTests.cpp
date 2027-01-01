@@ -6,7 +6,7 @@
 
 #include <vector>
 
-using namespace BrightBox3D::Rendering;
+using namespace DeimosForge::Rendering;
 
 namespace
 {

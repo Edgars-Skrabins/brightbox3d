@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-using namespace BrightBox3D;
+using namespace DeimosForge;
 
 TEST(Utf8Tests, EncodeDecodeRoundTripsEveryLength)
 {

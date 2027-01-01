@@ -9,7 +9,7 @@
 #include <string>
 #include <unordered_set>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class EditorContext;
 

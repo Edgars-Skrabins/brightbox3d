@@ -10,7 +10,7 @@
 #include <string_view>
 #include <variant>
 
-namespace BrightBox3D::Core
+namespace DeimosForge::Core
 {
     template <typename Options>
     struct CommandLineOption

@@ -8,7 +8,7 @@
 
 #include <memory>
 
-namespace BrightBox3D::Physics
+namespace DeimosForge::Physics
 {
     constexpr JPH::ObjectLayer StaticLayer = 0;
     constexpr JPH::ObjectLayer MovingLayer = 1;

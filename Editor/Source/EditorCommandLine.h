@@ -5,7 +5,7 @@
 #include <filesystem>
 #include <string>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     struct EditorOptions
     {

@@ -4,7 +4,7 @@
 #include <imgui.h>
 #include <imgui_internal.h>
 
-using namespace BrightBox3D;
+using namespace DeimosForge;
 
 TEST(InspectorEditTests, ADragIsOneEditThatStartsWhereItBegan)
 {

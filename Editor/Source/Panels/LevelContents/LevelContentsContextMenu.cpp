@@ -11,7 +11,7 @@
 
 #include <imgui.h>
 
-namespace BrightBox3D::Editor::LevelContentsContextMenu
+namespace DeimosForge::Editor::LevelContentsContextMenu
 {
     namespace
     {

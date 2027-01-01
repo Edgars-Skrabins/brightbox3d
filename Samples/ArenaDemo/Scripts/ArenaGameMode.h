@@ -4,7 +4,7 @@
 #include "Framework/GameModeBase.h"
 
 BrightClass(.category = Arena)
-class ArenaGameMode : public BrightBox3D::Framework::GameModeBase
+class ArenaGameMode : public DeimosForge::Framework::GameModeBase
 {
     BrightBody()
 public:

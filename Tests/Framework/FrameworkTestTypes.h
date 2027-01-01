@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace BrightBox3D::Tests
+namespace DeimosForge::Tests
 {
     std::vector<std::string>& FrameworkLog();
 

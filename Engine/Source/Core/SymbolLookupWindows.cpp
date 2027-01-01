@@ -7,7 +7,7 @@
 #include <cstddef>
 #include <mutex>
 
-namespace BrightBox3D::Core
+namespace DeimosForge::Core
 {
     namespace
     {

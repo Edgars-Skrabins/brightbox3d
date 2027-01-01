@@ -1,11 +1,11 @@
 #pragma once
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class HotReload;
 }
 
-namespace BrightBox3D::Editor::MainToolbar
+namespace DeimosForge::Editor::MainToolbar
 {
     void Draw(const HotReload& hotReload);
 }

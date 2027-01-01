@@ -9,7 +9,7 @@
 #include "Physics/PhysicsWorldImplementation.h"
 #include "Physics/Rigidbody.h"
 
-namespace BrightBox3D::Physics
+namespace DeimosForge::Physics
 {
     static_assert(Rigidbody::InvalidBodyId == JPH::BodyID::cInvalidBodyID);
 

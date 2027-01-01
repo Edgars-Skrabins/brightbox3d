@@ -1,6 +1,6 @@
 #pragma once
 
-namespace BrightBox3D::Editor::MainMenu
+namespace DeimosForge::Editor::MainMenu
 {
     void Draw();
 }

@@ -6,7 +6,7 @@
 
 #include <string>
 
-namespace BrightBox3D::Assets
+namespace DeimosForge::Assets
 {
     BrightClass(.abstract = true)
     class Asset : public Reflection::EngineObject

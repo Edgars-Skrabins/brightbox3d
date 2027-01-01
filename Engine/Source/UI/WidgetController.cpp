@@ -3,7 +3,7 @@
 #include "Level/Level.h"
 #include "UI/Document.h"
 
-namespace BrightBox3D::UI
+namespace DeimosForge::UI
 {
     Element* WidgetController::Find(const std::string& name) const
     {

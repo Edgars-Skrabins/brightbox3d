@@ -7,7 +7,7 @@
 #include <string>
 #include <utility>
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     class ModelTextures
     {

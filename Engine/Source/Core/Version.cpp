@@ -7,7 +7,7 @@
 #include <format>
 #include <vector>
 
-namespace BrightBox3D::Core
+namespace DeimosForge::Core
 {
     namespace
     {

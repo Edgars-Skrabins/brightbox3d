@@ -9,7 +9,7 @@
 #include <string_view>
 #include <vector>
 
-namespace BrightBox3D::UI
+namespace DeimosForge::UI
 {
     std::vector<std::string> SplitWords(std::string_view text);
     std::optional<float> ParseNumber(std::string_view text);

@@ -7,12 +7,12 @@
 
 #include <optional>
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     class Tilemap;
 }
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class EditorApplication;
     class TilePalettePanel;

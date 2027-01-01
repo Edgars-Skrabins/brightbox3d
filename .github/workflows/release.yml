@@ -44,7 +44,7 @@ jobs:
       - name: Package
         shell: bash
         env:
-          PACKAGE: BrightBox3D-${{ steps.version.outputs.version }}
+          PACKAGE: DeimosForge-${{ steps.version.outputs.version }}
         run: |
           cmake --install build --prefix "dist/$PACKAGE" --component BrightEngine
           cd dist
@@ -74,4 +74,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.windows.outputs.version }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --draft --verify-tag --generate-notes --title "BrightBox3D $VERSION"
+        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --draft --verify-tag --generate-notes --title "DeimosForge $VERSION"

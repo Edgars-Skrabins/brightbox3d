@@ -5,7 +5,7 @@
 #include <cctype>
 #include <string>
 
-using namespace BrightBox3D::Assets;
+using namespace DeimosForge::Assets;
 
 TEST(AssetTypeTests, EveryExtensionMapsToItsType)
 {

@@ -3,7 +3,7 @@
 #include <set>
 #include <sstream>
 
-namespace BrightBox3D::HeaderTool
+namespace DeimosForge::HeaderTool
 {
     GeneratorResult Generate(const ParseResult& parsed, const std::string& includePath, const std::string& uniqueId)
     {
@@ -19,7 +19,7 @@ namespace BrightBox3D::HeaderTool
 
         for (const ReflectedEnum& reflected : parsed.enums)
         {
-            out << "namespace BrightBox3D::Reflection\n{\n";
+            out << "namespace DeimosForge::Reflection\n{\n";
             out << "    template <>\n";
             out << "    const EnumInfo& StaticEnum<::" << reflected.qualifiedName << ">()\n    {\n";
             out << "        static const EnumInfo info{ \"" << reflected.name << "\", {\n";
@@ -34,9 +34,9 @@ namespace BrightBox3D::HeaderTool
         for (const ReflectedClass& reflected : parsed.classes)
         {
             std::string qualified = "::" + reflected.qualifiedName;
-            std::string reflection = "::BrightBox3D::Reflection::";
+            std::string reflection = "::DeimosForge::Reflection::";
 
-            out << "namespace BrightBox3D::Reflection\n{\n";
+            out << "namespace DeimosForge::Reflection\n{\n";
             out << "    template <>\n";
             out << "    struct TypeBuilder<" << qualified << ">\n    {\n";
             out << "        static void Build(TypeInfo& type)\n        {\n";
@@ -82,13 +82,13 @@ namespace BrightBox3D::HeaderTool
         int index = 0;
         for (const ReflectedEnum& reflected : parsed.enums)
         {
-            out << "    ::BrightBox3D::Reflection::EnumRegistration s_enumRegistration_" << uniqueId << "_" << index++
-                << "(::BrightBox3D::Reflection::StaticEnum<::" << reflected.qualifiedName << ">());\n";
+            out << "    ::DeimosForge::Reflection::EnumRegistration s_enumRegistration_" << uniqueId << "_" << index++
+                << "(::DeimosForge::Reflection::StaticEnum<::" << reflected.qualifiedName << ">());\n";
         }
         index = 0;
         for (const ReflectedClass& reflected : parsed.classes)
         {
-            out << "    ::BrightBox3D::Reflection::TypeRegistration s_typeRegistration_" << uniqueId << "_" << index++
+            out << "    ::DeimosForge::Reflection::TypeRegistration s_typeRegistration_" << uniqueId << "_" << index++
                 << "(&::" << reflected.qualifiedName << "::StaticType);\n";
         }
         out << "}\n";

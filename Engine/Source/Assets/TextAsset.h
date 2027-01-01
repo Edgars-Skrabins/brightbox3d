@@ -4,7 +4,7 @@
 
 #include <string>
 
-namespace BrightBox3D::Assets
+namespace DeimosForge::Assets
 {
     BrightClass()
     class TextAsset : public Asset

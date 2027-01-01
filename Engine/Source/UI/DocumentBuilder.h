@@ -18,7 +18,7 @@ namespace pugi
     class xml_node;
 }
 
-namespace BrightBox3D::UI
+namespace DeimosForge::UI
 {
     class Document;
     class StyleSheet;

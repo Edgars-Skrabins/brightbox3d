@@ -1,11 +1,11 @@
 #pragma once
 
-namespace BrightBox3D::UI
+namespace DeimosForge::UI
 {
     class Element;
 }
 
-namespace BrightBox3D::UI::LayoutSync
+namespace DeimosForge::UI::LayoutSync
 {
     void Calculate(Element& root, float width, float height);
 }

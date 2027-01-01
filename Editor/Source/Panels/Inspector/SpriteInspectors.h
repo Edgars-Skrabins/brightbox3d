@@ -2,7 +2,7 @@
 
 #include "Panels/Inspector/ReflectedAssetInspector.h"
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class EditorApplication;
 

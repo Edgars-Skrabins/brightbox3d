@@ -1,6 +1,6 @@
 #pragma once
 
-namespace BrightBox3D::Reflection
+namespace DeimosForge::Reflection
 {
     enum class GameCallback
     {

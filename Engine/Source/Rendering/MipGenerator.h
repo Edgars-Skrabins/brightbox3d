@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace BrightBox3D::Rendering::MipGenerator
+namespace DeimosForge::Rendering::MipGenerator
 {
     enum class MipEncoding
     {

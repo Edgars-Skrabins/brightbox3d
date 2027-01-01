@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace BrightBox3D::Runtime::BuildLayout
+namespace DeimosForge::Runtime::BuildLayout
 {
     inline constexpr const char* PlayerExecutableName = "BrightPlayer";
     inline constexpr const char* LicensesFileName = "ThirdPartyLicenses.txt";

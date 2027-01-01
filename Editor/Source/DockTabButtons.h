@@ -2,12 +2,12 @@
 
 #include <imgui.h>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class EditorApplication;
 }
 
-namespace BrightBox3D::Editor::DockTabButtons
+namespace DeimosForge::Editor::DockTabButtons
 {
     void Draw(EditorApplication& application);
 }

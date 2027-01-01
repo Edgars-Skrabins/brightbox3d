@@ -11,17 +11,17 @@
 #include <unordered_map>
 #include <unordered_set>
 
-namespace BrightBox3D::Assets
+namespace DeimosForge::Assets
 {
     struct AssetRecord;
 }
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     class Renderer;
 }
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     struct ThumbnailArea
     {

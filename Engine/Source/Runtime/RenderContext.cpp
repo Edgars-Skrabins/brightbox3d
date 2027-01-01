@@ -4,7 +4,7 @@
 #include "Core/FileSystem.h"
 #include "UI/ScreenRenderer.h"
 
-namespace BrightBox3D::Runtime
+namespace DeimosForge::Runtime
 {
     namespace
     {

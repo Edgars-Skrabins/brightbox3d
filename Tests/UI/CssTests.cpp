@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-using namespace BrightBox3D::UI;
+using namespace DeimosForge::UI;
 
 namespace
 {

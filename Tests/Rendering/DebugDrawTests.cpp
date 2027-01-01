@@ -2,7 +2,7 @@
 
 #include <gtest/gtest.h>
 
-using namespace BrightBox3D;
+using namespace DeimosForge;
 using Rendering::DebugDraw;
 
 TEST(DebugDrawTests, TimedSphereIsDrawnUntilItsDurationEnds)

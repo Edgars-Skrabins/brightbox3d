@@ -2,7 +2,7 @@
 
 #include <filesystem>
 
-namespace BrightBox3D::Runtime::EngineStamp
+namespace DeimosForge::Runtime::EngineStamp
 {
     inline constexpr const char* FileName = "EngineFingerprint.txt";
 

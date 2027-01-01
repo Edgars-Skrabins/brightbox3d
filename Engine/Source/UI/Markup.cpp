@@ -4,7 +4,7 @@
 #include <iterator>
 #include <string>
 
-namespace BrightBox3D::UI
+namespace DeimosForge::UI
 {
     namespace
     {

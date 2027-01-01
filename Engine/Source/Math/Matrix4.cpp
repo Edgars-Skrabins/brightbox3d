@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <array>
 
-namespace BrightBox3D::Math
+namespace DeimosForge::Math
 {
     namespace
     {

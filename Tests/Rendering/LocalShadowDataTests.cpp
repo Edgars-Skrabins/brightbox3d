@@ -9,8 +9,8 @@
 #include <cstddef>
 #include <memory>
 
-using namespace BrightBox3D;
-using namespace BrightBox3D::Rendering;
+using namespace DeimosForge;
+using namespace DeimosForge::Rendering;
 
 namespace
 {

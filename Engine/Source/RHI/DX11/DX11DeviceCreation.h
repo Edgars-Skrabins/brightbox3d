@@ -3,7 +3,7 @@
 #include <d3d11.h>
 #include <wrl/client.h>
 
-namespace BrightBox3D::RHI::DX11DeviceCreation
+namespace DeimosForge::RHI::DX11DeviceCreation
 {
     enum class DebugLayer
     {

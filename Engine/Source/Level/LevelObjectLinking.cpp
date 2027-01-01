@@ -10,7 +10,7 @@
 #include <algorithm>
 #include <memory>
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     using Serialization::JsonDocument;
     using Serialization::JsonValue;

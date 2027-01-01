@@ -3,12 +3,12 @@
 #include "Level/LevelObjectLinking.h"
 #include "Reflection/TypeInfo.h"
 
-namespace BrightBox3D::Level
+namespace DeimosForge::Level
 {
     class LevelObject;
 }
 
-namespace BrightBox3D::Level::ReferenceMapping
+namespace DeimosForge::Level::ReferenceMapping
 {
     void Remap(LevelObject& root, const LevelObjectLinking::SourceIndex& targets);
     bool ValuesEqual(const Reflection::PropertyInfo& property, const Reflection::EngineObject& a, const LevelObject& ownerA, const Reflection::EngineObject& b, const LevelObject& ownerB);

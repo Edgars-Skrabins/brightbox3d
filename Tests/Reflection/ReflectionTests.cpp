@@ -7,10 +7,10 @@
 
 #include <gtest/gtest.h>
 
-using namespace BrightBox3D;
-using namespace BrightBox3D::Reflection;
-using namespace BrightBox3D::Serialization;
-using namespace BrightBox3D::Tests;
+using namespace DeimosForge;
+using namespace DeimosForge::Reflection;
+using namespace DeimosForge::Serialization;
+using namespace DeimosForge::Tests;
 
 TEST(ReflectionTests, RegistersTypesWithHierarchy)
 {

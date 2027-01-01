@@ -2,7 +2,7 @@
 
 #include "Rendering/RenderPass.h"
 
-namespace BrightBox3D::Rendering
+namespace DeimosForge::Rendering
 {
     class LightingPass final : public RenderPass
     {

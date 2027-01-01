@@ -4,7 +4,7 @@
 
 #include <optional>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     enum class DragDropPayload
     {

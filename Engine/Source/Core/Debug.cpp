@@ -2,7 +2,7 @@
 
 #include "Core/Log.h"
 
-namespace BrightBox3D
+namespace DeimosForge
 {
     namespace
     {

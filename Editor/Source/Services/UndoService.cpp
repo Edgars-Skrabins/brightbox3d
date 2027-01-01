@@ -4,7 +4,7 @@
 #include "EditorText.h"
 #include "Services/LevelCommands.h"
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     void UndoService::Undo()
     {

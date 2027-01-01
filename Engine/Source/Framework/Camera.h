@@ -8,7 +8,7 @@
 #include "Rendering/RenderView.h"
 #include "UI/UIAssets.h"
 
-namespace BrightBox3D::Framework
+namespace DeimosForge::Framework
 {
     BrightClass(.category = Categories::Gameplay, .icon = Icon::Video)
     class Camera : public Level::LevelObject

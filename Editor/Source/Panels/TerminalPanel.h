@@ -9,7 +9,7 @@
 #include <cstdint>
 #include <string>
 
-namespace BrightBox3D::Editor
+namespace DeimosForge::Editor
 {
     class EditorApplication;
 

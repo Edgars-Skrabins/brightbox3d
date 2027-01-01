@@ -5,7 +5,7 @@
 #include "Rendering/SpriteAnimation.h"
 
 BrightClass(.category = Platformer)
-class PlatformerHero : public BrightBox3D::Framework::PlayableLevelObject
+class PlatformerHero : public DeimosForge::Framework::PlayableLevelObject
 {
     BrightBody()
 public:
@@ -22,10 +22,10 @@ private:
     float m_jumpSpeed = 9.0f;
 
     BrightProperty(.edit = Edit::DefaultsOnly, .category = Animation)
-    BrightBox3D::Assets::AssetReference<BrightBox3D::Rendering::SpriteAnimation> m_idle;
+    DeimosForge::Assets::AssetReference<DeimosForge::Rendering::SpriteAnimation> m_idle;
 
     BrightProperty(.edit = Edit::DefaultsOnly, .category = Animation)
-    BrightBox3D::Assets::AssetReference<BrightBox3D::Rendering::SpriteAnimation> m_run;
+    DeimosForge::Assets::AssetReference<DeimosForge::Rendering::SpriteAnimation> m_run;
 
     bool m_wasOnGround = false;
 };

@@ -4,7 +4,7 @@
 
 #include <d3d11_1.h>
 
-namespace BrightBox3D::RHI
+namespace DeimosForge::RHI
 {
     DXGI_FORMAT ToDXGI(Format format);
     DXGI_FORMAT TypelessDepth(Format format);
