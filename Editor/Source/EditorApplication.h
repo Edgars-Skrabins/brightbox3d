@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CreateScriptDialog.h"
+#include "EditorCommandLine.h"
 #include "EditorContext.h"
 #include "FrameCapture.h"
 #include "GameFaultDialog.h"
@@ -10,6 +11,7 @@
 #include "Platform/Window.h"
 #include "RecoveryDialog.h"
 #include "Runtime/RenderContext.h"
+#include "Runtime/RunReport.h"
 #include "UnsavedChangesDialog.h"
 
 #include <memory>
@@ -44,14 +46,12 @@ namespace DeimosForge::Editor
     class EditorApplication
     {
     public:
-        EditorApplication();
+        explicit EditorApplication(const EditorOptions& options);
         ~EditorApplication();
 
-        bool Initialize(int argc, char** argv);
-        void Run();
-        void Shutdown();
-        int GetExitCode() const { return m_exitCode; }
+        int Execute();
 
+        Runtime::RunReport& GetReport() { return m_report; }
         EditorContext& GetContext() { return m_context; }
         RHI::Device& GetDevice() { return m_renderContext->GetDevice(); }
         RHI::Swapchain& GetSwapchain() { return *m_renderContext->GetSwapchain(); }
@@ -90,12 +90,14 @@ namespace DeimosForge::Editor
         void RequestCloseLevelObjectEditor();
         void RequestExit();
         void Close();
-        void ReportFailure();
         void ResetLayout();
         void OpenFileInEditor(const std::string& path, int line);
         void RevealInFileBrowser(const std::filesystem::path& path);
 
     private:
+        bool Initialize();
+        void Run();
+        void Shutdown();
         bool CreateWindowAndDevice();
         void CreateGui();
         void CreatePanels();
@@ -109,8 +111,11 @@ namespace DeimosForge::Editor
         void RenderFrame();
         void HandleEditingErrors();
         void CloseAfterDeviceLoss();
+        void CloseByHand();
         void UpdateTitle();
 
+        EditorOptions m_options;
+        Runtime::RunReport m_report;
         std::unique_ptr<Platform::Window> m_window;
         std::unique_ptr<Runtime::RenderContext> m_renderContext;
         std::unique_ptr<EditorGui> m_gui;
@@ -136,6 +141,5 @@ namespace DeimosForge::Editor
         PendingScriptComponent m_pendingScriptComponent;
         std::string m_lastTitle;
         bool m_running = true;
-        int m_exitCode = 0;
     };
 }

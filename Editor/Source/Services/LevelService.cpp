@@ -91,7 +91,8 @@ namespace DeimosForge::Editor
     {
         Runtime::Project& project = m_context.GetProjectService().GetProject();
         Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
-        if (project.GetStartupLevel().IsValid() && database.FindRecord(project.GetStartupLevel()))
+        m_isStartupLevelMissing = project.GetStartupLevel().IsValid() && !database.FindRecord(project.GetStartupLevel());
+        if (project.GetStartupLevel().IsValid() && !m_isStartupLevelMissing)
         {
             OpenLevel(project.GetStartupLevel());
             return;

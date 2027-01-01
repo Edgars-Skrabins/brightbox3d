@@ -5,7 +5,6 @@
 #include "Core/EngineText.h"
 #include "Core/Log.h"
 #include "CreateMenuRegistry.h"
-#include "EditorCommandLine.h"
 #include "EditorCommands.h"
 #include "EditorCreateMenu.h"
 #include "EditorDockSpace.h"
@@ -45,10 +44,9 @@ namespace DeimosForge::Editor
     {
         constexpr int DefaultWindowWidth = 1600;
         constexpr int DefaultWindowHeight = 960;
-        constexpr int FailedExitCode = 1;
     }
 
-    EditorApplication::EditorApplication() : m_panels(std::make_unique<PanelHost>(*this))
+    EditorApplication::EditorApplication(const EditorOptions& options) : m_options(options), m_report(options.results), m_panels(std::make_unique<PanelHost>(*this))
     {
     }
 
@@ -57,16 +55,24 @@ namespace DeimosForge::Editor
         Shutdown();
     }
 
-    bool EditorApplication::Initialize(int argc, char** argv)
+    int EditorApplication::Execute()
     {
-        Core::Result<EditorOptions> options = Core::ParseCommandLine<EditorOptions>(argc, argv, EditorCommandLine);
-        if (!options)
+        bool initialized = Initialize();
+        if (initialized)
         {
-            Core::Log::Error(options.GetError().GetText());
-            Core::Log::Info(Core::CommandLineUsage<EditorOptions>(std::filesystem::path(argv[0]).filename().string(), EditorCommandLine));
-            return false;
+            Run();
         }
-        m_frameCapture.Configure(*options);
+        Shutdown();
+        if (IsAutomated(m_options))
+        {
+            return m_report.Finish();
+        }
+        return initialized ? 0 : 1;
+    }
+
+    bool EditorApplication::Initialize()
+    {
+        m_frameCapture.Configure(m_options);
         Core::Log::Info(Text(EditorText::EditorStarting, Core::EngineName));
         if (!CreateWindowAndDevice())
         {
@@ -76,8 +82,12 @@ namespace DeimosForge::Editor
         CreatePanels();
         CreateSessions();
         SubscribeWindowEvents();
-        m_dockSpace->RequestPanel(options->addPanel);
-        m_startupActions->Apply(*options);
+        m_dockSpace->RequestPanel(m_options.addPanel);
+        if (!m_playSession->LoadInputScript(m_options.input))
+        {
+            return false;
+        }
+        m_startupActions->Apply();
         return true;
     }
 
@@ -88,6 +98,7 @@ namespace DeimosForge::Editor
         desc.width = DefaultWindowWidth;
         desc.height = DefaultWindowHeight;
         desc.maximized = true;
+        desc.visible = NeedsWindow(m_options);
         m_window = std::make_unique<Platform::Window>(desc);
         if (!m_window->IsValid())
         {
@@ -130,7 +141,7 @@ namespace DeimosForge::Editor
         m_hotReload = std::make_unique<HotReload>(m_context);
         SubscribeHotReloadEvents();
         m_project = std::make_unique<ProjectSession>(*this, *m_panels);
-        m_startupActions = std::make_unique<StartupActions>(*this, *m_project, m_frameCapture);
+        m_startupActions = std::make_unique<StartupActions>(*this, m_options, *m_project);
     }
 
     void EditorApplication::SubscribeHotReloadEvents()
@@ -263,11 +274,6 @@ namespace DeimosForge::Editor
         m_running = false;
     }
 
-    void EditorApplication::ReportFailure()
-    {
-        m_exitCode = FailedExitCode;
-    }
-
     void EditorApplication::OpenProjectSettings()
     {
         m_projectSettings->Open();
@@ -361,6 +367,17 @@ namespace DeimosForge::Editor
         m_unsavedChangesDialog.Request([this] { Close(); });
     }
 
+    void EditorApplication::CloseByHand()
+    {
+        if (IsAutomated(m_options))
+        {
+            Core::Log::Error(Core::Text(Core::EngineText::RunClosedEarly));
+            Close();
+            return;
+        }
+        RequestExit();
+    }
+
     void EditorApplication::ResetLayout()
     {
         m_dockSpace->RequestReset();
@@ -427,11 +444,10 @@ namespace DeimosForge::Editor
         m_context.GetRecoveryService().KeepForNextSession();
         std::string message = Core::Text(Core::EngineText::GraphicsDeviceLost);
         Core::Log::Error(message);
-        if (!m_frameCapture.HasFrameLimit())
+        if (!IsAutomated(m_options))
         {
             Platform::Shell::ShowError(Core::EngineName, message);
         }
-        ReportFailure();
         Close();
     }
 
@@ -496,10 +512,19 @@ namespace DeimosForge::Editor
             m_gui->Render(commands, backbuffer);
             present.push_back(&GetSwapchain());
         }
-        bool capture = m_frameCapture.CountFrame();
+        bool isCounted = !m_startupActions->IsPending();
+        if (isCounted)
+        {
+            m_report.CountFrame();
+        }
+        bool capture = isCounted && m_frameCapture.CountFrame();
         if (capture)
         {
-            m_frameCapture.Save(GetDevice(), commands, GetSwapchain(), *m_gui, *m_playSession);
+            if (m_options.play && !m_playSession->IsActive())
+            {
+                Core::Log::Error(Text(EditorText::PlayModeNotRunning));
+            }
+            m_frameCapture.Save(GetDevice(), commands, GetSwapchain(), *m_gui, *m_playSession, m_report);
         }
         GetDevice().EndFrame(present);
         m_playSession->FinishFrame();
@@ -512,7 +537,7 @@ namespace DeimosForge::Editor
 
     void EditorApplication::Run()
     {
-        Runtime::FrameClock clock(Runtime::FrameTiming::RealTime);
+        Runtime::FrameClock clock(IsAutomated(m_options) ? Runtime::FrameTiming::Fixed : Runtime::FrameTiming::RealTime);
         while (m_running)
         {
             Platform::AutoreleasePool pool;
@@ -521,10 +546,10 @@ namespace DeimosForge::Editor
             {
                 m_window->SetShouldClose(false);
                 m_window->Restore();
-                RequestExit();
+                CloseByHand();
             }
             float deltaTime = clock.Tick();
-            if (m_window->IsMinimized() && !m_context.GetLevelService().IsPlaying())
+            if (m_window->IsMinimized() && !IsAutomated(m_options) && !m_context.GetLevelService().IsPlaying())
             {
                 Runtime::FrameClock::WaitWhileMinimized();
                 continue;

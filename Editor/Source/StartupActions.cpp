@@ -2,49 +2,53 @@
 
 #include "Core/Log.h"
 #include "EditorApplication.h"
+#include "EditorCommandLine.h"
 #include "EditorText.h"
-#include "FrameCapture.h"
 #include "HotReload.h"
 #include "ProjectSession.h"
+#include "Runtime/GameSources.h"
 #include "Runtime/Project.h"
 
 namespace DeimosForge::Editor
 {
-    StartupActions::StartupActions(EditorApplication& application, ProjectSession& project, FrameCapture& frameCapture) : m_application(application), m_project(project), m_frameCapture(frameCapture)
+    StartupActions::StartupActions(EditorApplication& application, const EditorOptions& options, ProjectSession& project) : m_application(application), m_options(options), m_project(project)
     {
     }
 
-    void StartupActions::Apply(const EditorOptions& options)
+    void StartupActions::Apply()
     {
-        m_options = options;
-        bool hasActions = m_options.build || m_options.play;
         CreateRequestedProject();
-        const std::filesystem::path& project = m_options.createProject.empty() ? m_options.project : m_options.createProject;
-        if (!project.empty() && !m_project.Open(project) && hasActions)
+        if (!OpenRequestedProject())
         {
-            m_application.ReportFailure();
-            m_application.Close();
+            if (IsAutomated(m_options))
+            {
+                m_application.Close();
+            }
             return;
         }
         SelectRequestedObject();
-        m_isPending = hasActions;
+        m_isPending = IsAutomated(m_options) || m_options.play;
     }
 
     void StartupActions::Run()
     {
-        if (!m_isPending)
-        {
-            return;
-        }
-        m_frameCapture.RestartCount();
-        if (m_application.GetHotReload()->IsCompiling())
+        if (!m_isPending || m_application.GetHotReload()->IsCompiling())
         {
             return;
         }
         m_isPending = false;
-        if (m_options.build && m_application.GetContext().GetProjectService().HasProject())
+        if (m_options.build)
         {
             Build();
+        }
+        if (!HasUsableGameCode())
+        {
+            Core::Log::Error(Text(EditorText::NothingRunWithoutScripts));
+            if (IsAutomated(m_options))
+            {
+                m_application.Close();
+            }
+            return;
         }
         if (m_options.play)
         {
@@ -66,26 +70,60 @@ namespace DeimosForge::Editor
         }
     }
 
+    bool StartupActions::OpenRequestedProject()
+    {
+        const std::filesystem::path& path = m_options.createProject.empty() ? m_options.project : m_options.createProject;
+        if (path.empty())
+        {
+            bool needsProject = m_options.compile || m_options.build || m_options.play;
+            if (needsProject)
+            {
+                Core::Log::Error(Text(EditorText::NoProjectToRun));
+            }
+            return !needsProject;
+        }
+        if (!m_project.Open(path))
+        {
+            return false;
+        }
+        EditorContext& context = m_application.GetContext();
+        const Runtime::Project& project = context.GetProjectService().GetProject();
+        m_application.GetReport().SetProject(project.GetName(), project.GetRoot());
+        if (context.GetLevelService().IsStartupLevelMissing())
+        {
+            Core::Log::Write(IsAutomated(m_options) ? Core::LogLevel::Error : Core::LogLevel::Warning, Text(EditorText::StartupLevelMissing));
+        }
+        return true;
+    }
+
     void StartupActions::SelectRequestedObject() const
     {
-        const Level::Level* level = m_application.GetContext().GetLevelService().GetEditLevel();
-        if (m_options.select.empty() || !level)
+        if (m_options.select.empty())
         {
             return;
         }
-        if (const Level::LevelObject* selected = level->FindObjectByName(m_options.select))
+        EditorContext& context = m_application.GetContext();
+        const Level::Level* level = context.GetLevelService().GetEditLevel();
+        const Level::LevelObject* selected = level ? level->FindObjectByName(m_options.select) : nullptr;
+        if (!selected)
         {
-            m_application.GetContext().GetSelectionService().Select(selected->GetId());
+            Core::Log::Error(Text(EditorText::SelectedObjectMissing, m_options.select));
+            return;
         }
+        context.GetSelectionService().Select(selected->GetId());
     }
 
-    void StartupActions::Build()
+    bool StartupActions::HasUsableGameCode() const
+    {
+        const Runtime::Project& project = m_application.GetContext().GetProjectService().GetProject();
+        return !Runtime::GameSources::HasSources(project) || m_application.GetHotReload()->GetState() == CompileState::Succeeded;
+    }
+
+    void StartupActions::Build() const
     {
         if (Core::Result<void, EditorError> built = m_application.WriteGame(); !built)
         {
             Core::Log::Error(Text(EditorText::BuildFailed, built.GetError().GetText()));
-            m_application.ReportFailure();
         }
-        m_frameCapture.SetFrameLimit(1);
     }
 }

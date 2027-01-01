@@ -5,6 +5,11 @@
 #include <filesystem>
 #include <memory>
 
+namespace DeimosForge::Runtime
+{
+    class RunReport;
+}
+
 namespace DeimosForge::Editor
 {
     class EditorGui;
@@ -15,15 +20,12 @@ namespace DeimosForge::Editor
     {
     public:
         void Configure(const EditorOptions& options);
-        void SetFrameLimit(int frames) { m_frameLimit = frames; }
-        bool HasFrameLimit() const { return m_frameLimit >= 0; }
-        void RestartCount() { m_frameCount = 0; }
         bool CountFrame();
-        void Save(RHI::Device& device, RHI::CommandList& commands, const RHI::Swapchain& swapchain, EditorGui& gui, EditorPlaySession& playSession) const;
+        void Save(RHI::Device& device, RHI::CommandList& commands, const RHI::Swapchain& swapchain, EditorGui& gui, EditorPlaySession& playSession, Runtime::RunReport& report) const;
 
     private:
         static std::unique_ptr<RHI::Texture> CreateTarget(RHI::Device& device, const RHI::Swapchain& swapchain);
-        static void SaveTexture(RHI::Device& device, RHI::Texture* texture, const std::filesystem::path& path);
+        static void SaveTexture(RHI::Device& device, RHI::Texture* texture, const std::filesystem::path& path, Runtime::RunReport& report);
 
         std::filesystem::path m_screenshot;
         std::filesystem::path m_playScreenshot;

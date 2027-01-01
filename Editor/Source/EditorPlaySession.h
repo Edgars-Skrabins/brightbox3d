@@ -3,8 +3,11 @@
 #include "PlaySession.h"
 #include "Platform/Window.h"
 #include "RHI/Device.h"
+#include "Runtime/InputScript.h"
 
+#include <filesystem>
 #include <memory>
+#include <optional>
 
 namespace DeimosForge::Rendering
 {
@@ -21,6 +24,7 @@ namespace DeimosForge::Editor
         EditorPlaySession(EditorContext& context, EditorApplication& application);
         ~EditorPlaySession() override;
 
+        bool LoadInputScript(const std::filesystem::path& path);
         bool Start() override;
         void Stop() override;
         void Tick(float deltaTime) override;
@@ -42,6 +46,8 @@ namespace DeimosForge::Editor
         EditorApplication& m_application;
         std::unique_ptr<Platform::Window> m_window;
         std::unique_ptr<RHI::Swapchain> m_swapchain;
+        std::optional<Runtime::InputScript> m_inputScript;
+        int m_frame = 0;
         bool m_wantsStop = false;
         bool m_hasRenderFault = false;
     };

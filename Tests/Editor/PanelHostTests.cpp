@@ -29,7 +29,7 @@ namespace
         }
 
         std::filesystem::path m_directory = Tests::MakeTempDirectory("PanelHost");
-        Editor::EditorApplication m_application;
+        Editor::EditorApplication m_application{ Editor::EditorOptions() };
         Editor::PanelHost m_panels{ m_application };
     };
 }

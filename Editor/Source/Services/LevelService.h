@@ -23,6 +23,7 @@ namespace DeimosForge::Editor
         bool OpenLevel(const Core::Guid& levelAsset);
         void AdoptLevel(std::unique_ptr<Level::Level> level);
         void OpenStartupLevel();
+        bool IsStartupLevelMissing() const { return m_isStartupLevelMissing; }
         bool NewLevel(const std::string& relativePath);
         bool SaveLevel();
         bool IsDirty() const;
@@ -52,5 +53,6 @@ namespace DeimosForge::Editor
         Level::LevelCollection* m_activeCollection = nullptr;
         PlaySession* m_playSession = nullptr;
         uint64_t m_levelRevision = 0;
+        bool m_isStartupLevelMissing = false;
     };
 }
