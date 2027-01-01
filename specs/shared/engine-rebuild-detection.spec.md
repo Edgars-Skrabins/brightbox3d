@@ -1,7 +1,7 @@
 # Engine rebuild detection — Spec
 
 **Type:** bug fix
-**Status:** in progress
+**Status:** done
 **Last updated:** 2027-01-01
 
 # Part 1 — Business logic and usage
@@ -184,4 +184,4 @@ Baseline before starting: 562 tests in `BrightTests` at bbc4cbb. Before changing
   1. Repeat the steps in Part 1. The player must refuse the old module instead of crashing. Opening the project in the editor must recompile it, and the player must then run.
   2. With the editor open, edit an engine header and compile. Take a screenshot of the refusal in the toolbar and Terminal.
   3. Undo all engine edits and check that `git status` shows only the intended changes.
-- [ ] Z3. Check that the Windows job passes on the pull request, since the exported function and the generated source cannot be checked on macOS.
+- [ ] ~~Z3. Check that the Windows job passes on the pull request, since the exported function and the generated source cannot be checked on macOS.~~ Not done: the user dropped CI on 2027-01-01, before the Windows job had finished. This change has not been built or tested on Windows.
