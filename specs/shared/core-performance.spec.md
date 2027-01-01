@@ -1,7 +1,7 @@
 # Core performance — Spec
 
 **Type:** feature
-**Status:** draft
+**Status:** approved
 **Last updated:** 2027-01-01
 
 # Part 1 — Business logic and usage
@@ -111,6 +111,8 @@ For each object, the collector takes the simplest level whose error is smaller t
 - `TexturePixelFormat` and `RHI::Format` get `BC1`, `BC3` (each also sRGB) and `BC5`. `FormatBytesPerPixel` is joined by `FormatRowPitch(format, width)` and `FormatRowCount(format, height)`, which `UpdateTexture` uses in both backends. The mip levels are made before compressing.
 - `Surface.hlsl` works out the third part of a normal from the other two for every normal map, compressed or not, so there is one way to read them.
 
+**Known limit:** textures shown in game UI are compressed like all others in a 3D project, and smooth gradients in UI art can show blocks. The remedy is to turn off Compress for that texture. There is no automatic exception, since an image doesn't say where it is used.
+
 Both importers get a new version number, which makes every project import its models and textures again.
 
 ## 2.3 Decisions
@@ -138,7 +140,7 @@ Baseline before starting: run `./build/bin/DeimosTests` and the benchmarks, and 
 
 ### A. Measuring
 - [ ] A1. Add the benchmark Levels `DetailedMeshes` (300 spheres of about 100,000 triangles, from near to far) and `Textures` (32 materials with 2048 × 2048 color, normal and roughness maps). `BenchmarkTests` writes their models and images into its copy of the project, so the repository stays small.
-- [ ] A2. Add a picture test, `Tests/Rendering/ReferenceImageTests.cpp`: it draws a fixed scene with opaque, masked, transparent, mirrored, unevenly scaled and shadow-casting meshes, and compares it with a reference made by the code before this spec. Both are drawn on the same machine, with a small tolerance per pixel.
+- [ ] A2. Add a picture test, `Tests/Rendering/ReferenceImageTests.cpp`: it draws a fixed scene with opaque, masked, transparent, mirrored, unevenly scaled and shadow-casting meshes, and compares it with `Tests/Rendering/Reference/Meshes.png`, with a small tolerance per pixel. Make that image with the code before this spec, on the reference machine of `Budgets.json`, and commit it together with the machine's device name and the build type. GPUs differ slightly, so the test follows the rule of the time budgets: it compares only on the machine the image was made on, and otherwise skips with a message. A change that is meant to alter the picture makes a new image, with the reason in the commit.
 - [ ] A3. Write a table with all benchmarks, their numbers before, and a column per block into this spec.
 
 ### B. Instancing
@@ -171,7 +173,7 @@ Baseline before starting: run `./build/bin/DeimosTests` and the benchmarks, and 
 - [ ] F2. Add `BlockCompression` with tests: a compressed and expanded gradient stays within a small error; transparency and both parts of a normal survive.
 - [ ] F3. Use it in `TextureImporter` and raise the version. Tests for each row of the table in 2.2, and that 2D projects stay uncompressed.
 - [ ] F4. Change reading normals in `Surface.hlsl`. Update the three CPU readers and test picking a sprite by its transparency with a compressed texture.
-- [ ] F5. Compare screenshots of both samples. Measure memory and the import time of 32 textures, which also decides D3.
+- [ ] F5. Compare screenshots of both samples, and of a UI image with a smooth gradient with Compress on and off. Mention the limit and its remedy in `README.md`. Measure memory and the import time of 32 textures, which also decides D3.
 
 ### G. Documentation
 - [ ] G1. Update `CLAUDE.md`: how to add data per object or per material, that game code never runs in a job, the new shared utilities and library. Update the tech stack in `README.md`.
