@@ -238,7 +238,7 @@ namespace DeimosForge::Player
     {
         RHI::Device& device = m_renderContext->GetDevice();
         RHI::Swapchain& swapchain = *m_renderContext->GetSwapchain();
-        Runtime::FrameClock clock;
+        Runtime::FrameClock clock(Runtime::FrameTiming::RealTime);
         int frame = 0;
         while (!m_window->ShouldClose())
         {

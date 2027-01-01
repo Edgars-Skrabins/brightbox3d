@@ -512,7 +512,7 @@ namespace DeimosForge::Editor
 
     void EditorApplication::Run()
     {
-        Runtime::FrameClock clock;
+        Runtime::FrameClock clock(Runtime::FrameTiming::RealTime);
         while (m_running)
         {
             Platform::AutoreleasePool pool;

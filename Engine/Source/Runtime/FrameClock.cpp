@@ -6,12 +6,16 @@
 
 namespace DeimosForge::Runtime
 {
-    FrameClock::FrameClock() : m_previous(Platform::Window::GetTime())
+    FrameClock::FrameClock(FrameTiming timing) : m_timing(timing), m_previous(Platform::Window::GetTime())
     {
     }
 
     float FrameClock::Tick()
     {
+        if (m_timing == FrameTiming::Fixed)
+        {
+            return AutomatedDeltaTime;
+        }
         double now = Platform::Window::GetTime();
         double deltaTime = std::min(now - m_previous, MaxFrameDeltaTime);
         m_previous = now;
