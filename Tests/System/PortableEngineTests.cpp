@@ -30,6 +30,11 @@ namespace
             m_root = Tests::MakeTempDirectory("Portable Engine");
             m_engine = m_root / "Installed Engine";
             m_project = m_root / "My Projects" / ProjectName;
+            ASSERT_NO_FATAL_FAILURE(InstallEngine());
+        }
+
+        void InstallEngine() const
+        {
             Core::ProcessResult installed = Core::Process::Run({ BRIGHT_CMAKE_COMMAND, "--install", BRIGHT_BUILD_DIR, "--prefix", m_engine.string(), "--component", BRIGHT_PACKAGE_COMPONENT, "--config", BRIGHT_BUILD_CONFIGURATION });
             ASSERT_EQ(installed.exitCode, 0) << installed.output;
         }
@@ -207,4 +212,15 @@ TEST_F(PortableEngineTests, GameCodeFromAnotherEngineBuildIsCompiledAgain)
     EXPECT_EQ(std::filesystem::last_write_time(compiled / "CMakeCache.txt"), configuredAt);
     EXPECT_TRUE(Runtime::EngineStamp::IsCurrent(binaries));
     EXPECT_TRUE(Runtime::EngineStamp::IsCurrent(compiled));
+}
+
+TEST_F(PortableEngineTests, AnEngineReinstalledOverAnOlderOneCompilesScripts)
+{
+    ASSERT_NO_FATAL_FAILURE(CreateProject());
+    ASSERT_TRUE(Core::FileSystem::WriteText(m_engine / "Engine" / "Source" / "Core" / "RemovedSince.h", "#pragma once\n"));
+    ASSERT_NO_FATAL_FAILURE(InstallEngine());
+    ASSERT_TRUE(std::filesystem::exists(m_engine / "Engine" / "Source" / "Core" / "RemovedSince.h"));
+    Core::ProcessResult built = BuildGame();
+    EXPECT_EQ(built.exitCode, 0) << built.output;
+    EXPECT_TRUE(std::filesystem::exists(GetOutput())) << built.output;
 }

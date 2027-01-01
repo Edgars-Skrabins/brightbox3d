@@ -2,6 +2,7 @@
 #include "Core/EngineFingerprint.h"
 #include "Core/FileSystem.h"
 #include "Core/Process.h"
+#include "Runtime/EngineStamp.h"
 
 #include <gtest/gtest.h>
 
@@ -57,11 +58,16 @@ namespace
             return Core::Process::Run(command, engine);
         }
 
+        static std::filesystem::path GetHeaderList(const std::filesystem::path& engine)
+        {
+            return engine / "Output" / "Headers.txt";
+        }
+
         static std::string Compute(const std::filesystem::path& engine)
         {
             std::filesystem::path text = engine / "Output" / "Fingerprint.txt";
             std::filesystem::path source = engine / "Output" / "Fingerprint.cpp";
-            Core::ProcessResult result = RunScript(engine, { "-DOUTPUT_TEXT=" + text.generic_string(), "-DOUTPUT_SOURCE=" + source.generic_string() });
+            Core::ProcessResult result = RunScript(engine, { "-DOUTPUT_TEXT=" + text.generic_string(), "-DOUTPUT_SOURCE=" + source.generic_string(), "-DOUTPUT_HEADERS=" + GetHeaderList(engine).generic_string() });
             EXPECT_EQ(result.exitCode, 0) << result.output;
             std::string fingerprint = Core::FileSystem::ReadText(text).value_or("");
             EXPECT_EQ(fingerprint.size(), 64u);
@@ -127,9 +133,31 @@ TEST_F(EngineFingerprintTests, CheckReportsAMismatch)
     EXPECT_NE(changed.output.find(Marker), std::string::npos) << changed.output;
 }
 
+TEST_F(EngineFingerprintTests, AHeaderListLimitsTheCheckToItsHeaders)
+{
+    std::string fingerprint = Compute(m_engine);
+    std::filesystem::path installed = m_engine.parent_path() / "Engine [dev]";
+    std::filesystem::copy(m_engine, installed, std::filesystem::copy_options::recursive);
+    WriteSdk(installed, "RelWithDebInfo");
+    std::string sdk = Core::FileSystem::ReadText(installed / "Sdk.cmake").value_or("");
+    Write(installed / "Sdk.cmake", sdk + "set(BRIGHT_ENGINE_HEADER_LIST \"" + GetHeaderList(installed).generic_string() + "\")\n");
+    Write(installed / "Engine/Source/Core/Leftover.h", "");
+    Core::ProcessResult matching = Check(installed, fingerprint);
+    EXPECT_EQ(matching.exitCode, 0) << matching.output;
+
+    std::filesystem::path header = installed / "Engine/Source/Core/Object.h";
+    std::string original = Core::FileSystem::ReadText(header).value_or("");
+    Write(header, "changed");
+    EXPECT_NE(Check(installed, fingerprint).output.find(Marker), std::string::npos);
+    Write(header, original);
+    EXPECT_EQ(Check(installed, fingerprint).exitCode, 0);
+    std::filesystem::remove(header);
+    EXPECT_NE(Check(installed, fingerprint).output.find(Marker), std::string::npos);
+}
+
 TEST_F(EngineFingerprintTests, TheEngineOnDiskMatchesTheRunningEngine)
 {
-    std::optional<std::string> onDisk = Core::FileSystem::ReadText(Core::FileSystem::ExecutableDirectory() / "EngineFingerprint.txt");
+    std::optional<std::string> onDisk = Core::FileSystem::ReadText(Core::FileSystem::ExecutableDirectory() / Runtime::EngineStamp::FileName);
     ASSERT_TRUE(onDisk);
     EXPECT_EQ(*onDisk, Core::EngineFingerprint());
 }
