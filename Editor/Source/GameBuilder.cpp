@@ -202,6 +202,10 @@ namespace BrightBox3D::Editor
         {
             return EditorError(EditorText::SavingLevelFailed);
         }
+        if (!Runtime::EngineStamp::IsCurrent(Core::FileSystem::ExecutableDirectory()))
+        {
+            return EditorError(EditorText::BuildWithChangedEngine);
+        }
         std::filesystem::path module = project.GetGameModulePath();
         bool hasGameCode = HotReload::HasSources(project);
         if (hasGameCode && std::filesystem::exists(module) && !Runtime::EngineStamp::IsCurrent(project.GetBinariesDirectory()))

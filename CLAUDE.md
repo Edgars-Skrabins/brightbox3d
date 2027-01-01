@@ -14,7 +14,7 @@ C++20 3D and 2D game engine: an Unreal-style gameplay framework, a Unity-style e
 | `Tools/BrightHeaderTool` | Reflection code generator. It writes a `.gen.cpp` per reflected header |
 | `Tests/<Area>` | GoogleTest suite `BrightTests`. `System/` builds and runs a full packaged game |
 | `Samples/ArenaDemo`, `Samples/PlatformerDemo` | Sample 3D and 2D game projects, used by the system tests |
-| `cmake/` | `Dependencies.cmake` (FetchContent), `BrightReflection.cmake`, `BrightGame.cmake` (game module builds), `EnginePackage.cmake` (the SDK file and the portable engine folder), `ThirdPartyLicenses.cmake` (the license list shipped with the engine and with games), `ModuleDependencies.cmake` (allowed module includes) and `CheckModuleDependencies.cmake` (the build-time check) |
+| `cmake/` | `Dependencies.cmake` (FetchContent), `BrightReflection.cmake`, `BrightGame.cmake` (game module builds), `EnginePackage.cmake` (the SDK file and the portable engine folder), `EngineFingerprint.cmake` (the hash of everything scripts compile against, used by the engine build and before every script compile), `ThirdPartyLicenses.cmake` (the license list shipped with the engine and with games), `ModuleDependencies.cmake` (allowed module includes) and `CheckModuleDependencies.cmake` (the build-time check) |
 | `specs/` | `shared/`: the engine design (`SPEC.md`) and numbered feature specs, committed. `personal/`: private notes and reference images, gitignored |
 
 ## Tech stack

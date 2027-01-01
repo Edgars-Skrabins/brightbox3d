@@ -300,6 +300,10 @@ namespace BrightBox3D::Editor
 
     Core::Result<void, EditorError> EditorApplication::WriteGame()
     {
+        if (m_hotReload->IsEngineChanged())
+        {
+            return EditorError(EditorText::BuildWithChangedEngine);
+        }
         if (m_hotReload->GetState() == CompileState::Failed)
         {
             return EditorError(EditorText::BuildWithFailedCompile);

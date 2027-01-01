@@ -44,6 +44,7 @@ namespace BrightBox3D::Editor
         CompileState GetState() const { return m_state; }
         bool IsCompiling() const { return m_state == CompileState::Compiling; }
         bool IsCompilerMissing() const { return m_isCompilerMissing; }
+        bool IsEngineChanged() const { return m_isEngineChanged; }
         const std::string& GetStatusText() const { return m_statusText; }
         Runtime::GameModule& GetModule() { return m_module; }
         std::filesystem::path GetModulePath() const;
@@ -60,6 +61,7 @@ namespace BrightBox3D::Editor
         void FinishToolchainSearch();
         void RunCompiler(const Toolchain& toolchain);
         void FinishCompile();
+        void RefuseChangedEngine();
         void ReportCompilerOutput(const std::string& output);
         std::filesystem::path GetStagingModulePath() const;
         Core::Result<void, EditorError> PromoteStagedModule();
@@ -68,6 +70,7 @@ namespace BrightBox3D::Editor
         std::future<Core::Result<Toolchain, EditorError>> m_toolchainSearch;
         std::optional<Toolchain> m_toolchain;
         bool m_isCompilerMissing = false;
+        bool m_isEngineChanged = false;
         Core::AsyncProcess m_process;
         Runtime::GameModule m_module;
         CompileState m_state = CompileState::Idle;

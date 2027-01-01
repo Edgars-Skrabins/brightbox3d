@@ -420,7 +420,9 @@ Decisions made during implementation that the earlier sections did not pin down.
 - The editor finds the tools itself (`Toolchain`), in the background: CMake next to the editor, on `PATH` or from Visual Studio, and the compiler with `vswhere` and `vcvars64` on Windows or `xcrun` on macOS. Without a compiler the toolbar links to the download, and everything except compiling works.
 - `cmake/EnginePackage.cmake` installs a portable engine folder (component `BrightEngine`). Its `BrightBox3DSDK.cmake` finds everything relative to itself. On Windows it includes the C++ runtime libraries, and Build Game copies them into the game, together with `ThirdPartyLicenses.txt`. A new library must be added to `cmake/ThirdPartyLicenses.cmake`.
 - Without a graphics card, DirectX 11 falls back to the Windows software renderer (WARP).
-- `Binaries/` and the compile cache record the engine version (`EngineStamp`). Game code from another version is not loaded, played or built until it is compiled again. The compile cache is also discarded when the project, engine, CMake or compiler has moved (`CompileCache`).
+- The engine has a fingerprint: a hash of its headers, the generated and RapidJSON headers, the CMake files scripts are compiled with and the build type (`Core::EngineFingerprint`, computed by `cmake/EngineFingerprint.cmake`, and `EngineFingerprint.txt` beside the library). `Binaries/` and the compile cache record it (`EngineStamp`). Game code with another fingerprint is not loaded, played or built until all scripts are compiled again.
+- Every compile first checks that the engine on disk has the fingerprint of the running editor. If the headers were edited or the engine was rebuilt, compiling and Build Game are refused until the engine is rebuilt and the editor restarted.
+- The compile cache is discarded when the engine version changes, or when the project, engine, CMake or compiler has moved (`CompileCache`).
 
 ### 17.8 Code quality (spec 0004)
 
