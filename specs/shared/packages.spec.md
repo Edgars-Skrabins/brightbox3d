@@ -1,7 +1,7 @@
 # Packages — Spec
 
 **Type:** feature
-**Status:** draft
+**Status:** approved
 **Last updated:** 2027-01-01
 
 # Part 1 — Business logic and usage
@@ -41,6 +41,7 @@ This spec splits the engine into a small core and packages that a project adds. 
   - Removing a package that another one needs is refused, and the message names which.
   - Removing a package never deletes data from Levels or assets. Components from a missing package stay in the files as missing components and work again when the package is back. The log names the package they belong to.
   - Opening a project whose Git packages aren't downloaded yet downloads them. Without a connection the project still opens, an error names the package, and scripts don't compile until it is there.
+  - Package and feature names hold only letters, digits and `_`, and start with a letter. Anything else is an error that names the file.
   - Folder and Git packages contain C++ that is compiled and run like the project's own scripts. Only add packages you trust.
 - **Out of scope:**
   - Assets, shaders, new asset types and editor panels inside folder and Git packages. They carry game code only. Each of these needs its own design (several asset roots, editor plug-ins), and nothing in this spec uses them.
@@ -109,6 +110,8 @@ A package has its code in `Source/`. A feature is a folder `Features/<Name>/Sour
 }
 ```
 
+Both files can come from someone else, and names become folder paths (`Cache/Packages/<Name>`, `Features/<Name>`, `PackageContent/<Package>`). `PackageManifest` and `ProjectPackages` therefore check every package, feature and dependency name while reading, before any path is built from it, and refuse the whole file if one is wrong.
+
 New files in `Engine/Source/Runtime/`:
 
 | File | Job |
@@ -119,7 +122,7 @@ New files in `Engine/Source/Runtime/`:
 | `EnginePackages.h/.cpp` | Finds the engine's packages, their libraries and content; `LoadLibraries(names)` through `Core::SharedLibrary`, never unloaded |
 | `PackageCheck.h/.cpp` | Checks a whole list: known names, needed packages present, same major version and at least the needed one, matching engine version, no name twice |
 
-New files in `Editor/Source/Packages/`: `PackageInstaller.h/.cpp` (add, change, remove, download) and `GitPackages.h/.cpp` (runs `git` through `Core::Process`). Git packages are downloaded to `<Project>/Cache/Packages/<Name>`, which is already ignored by Git. `git` runs with `GIT_TERMINAL_PROMPT=0`, so it fails instead of waiting for a password, and addresses are passed after `--`.
+New files in `Editor/Source/Packages/`: `PackageInstaller.h/.cpp` (add, change, remove, download) and `GitPackages.h/.cpp` (runs `git` through `Core::Process`). Git packages are downloaded to `<Project>/Cache/Packages/<Name>`, which is already ignored by Git. `git` runs with `GIT_TERMINAL_PROMPT=0`, so it fails instead of waiting for a password, and addresses are passed after `--`. An address, revision or commit that starts with `-` is refused, wherever it comes from. Deleting or replacing a download never touches anything outside `Cache/Packages`: `GitPackages` checks that the resolved folder is directly inside it, and removes a link there without following it.
 
 ### Only what a project added is active
 
@@ -208,7 +211,7 @@ Baseline before starting: run `./build/bin/DeimosTests` and write the counts her
 - [ ] B5. Check that no class has static data that is read from another library without a function, which Windows would not link.
 
 ### C. Package files and active modules
-- [ ] C1. Add `PackageSchema`, `PackageManifest`, `ProjectPackages`, `EnginePackages` and `PackageCheck`, and the four `Package.json` files. Tests in `Tests/Runtime/PackageTests.cpp`: both files are read and written without loss; each rule of `PackageCheck` has a failing case that names the packages; a damaged file is an error, not a crash.
+- [ ] C1. Add `PackageSchema`, `PackageManifest`, `ProjectPackages`, `EnginePackages` and `PackageCheck`, and the four `Package.json` files. Tests in `Tests/Runtime/PackageTests.cpp`: both files are read and written without loss; each rule of `PackageCheck` has a failing case that names the packages; a damaged file is an error, not a crash; a name with `../` is refused in `Package.json` and in `Packages.json`, for a package, a feature and a dependency.
 - [ ] C2. Add `ActiveModules` and use it in `TypeRegistry`, `Level::CreateSubsystems` and `AssetDatabase`. Tests: an inactive module's types can't be found or listed; no physics world is made; its assets aren't cooked and a build with such an asset succeeds with a warning; a Level with a collider loads, saves and loads again with the collider's values kept, and works once Physics is active.
 - [ ] C3. Set the active modules in `ProjectService`. Hide or explain the editor parts listed in 2.2. Check with screenshots of a project without packages.
 - [ ] C4. `Project::Create` writes `Packages.json`: empty for 3D, Sprites for 2D. Update `Project2DTests` and `ProjectTemplateTests`. Give `SampleDescription` a list of packages.
@@ -222,7 +225,7 @@ Baseline before starting: run `./build/bin/DeimosTests` and write the counts her
 
 ### E. Adding and removing
 - [ ] E1. Add `PackageInstaller`: add, change and remove for engine and folder packages, with the packages they need. Nothing is written when the check fails.
-- [ ] E2. Add `GitPackages`: turn a revision into a commit, download, and use the recorded commit when a project opens. Tests use a local repository made by the test: a tag is recorded as its commit; moving the tag changes nothing until the package is added again; deleting the cache and opening the project downloads the same commit; an unknown address or revision gives an error and leaves `Packages.json` as it was.
+- [ ] E2. Add `GitPackages`: turn a revision into a commit, download, and use the recorded commit when a project opens. Tests use a local repository made by the test: a tag is recorded as its commit; moving the tag changes nothing until the package is added again; deleting the cache and opening the project downloads the same commit; an unknown address or revision, and one that starts with `-`, gives an error and leaves `Packages.json` as it was; replacing a download that is a link to a folder elsewhere leaves that folder untouched.
 - [ ] E3. Add `--list-packages`, `--add-package`, `--remove-package` and `--upgrade` as automated runs, and the `packages` list in `RunReport`. Test each with exit code and JSON, including removing a package another one needs.
 - [ ] E4. Add `Panels/ProjectSettings/PackagesSection.h/.cpp` and draw it in `ProjectSettingsPanel`. A change goes through `ProjectSession`, so unsaved changes are asked about. Check with a screenshot.
 
