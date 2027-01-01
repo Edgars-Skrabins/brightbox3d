@@ -1,7 +1,7 @@
 # Rename to DeimosForge — Spec
 
 **Type:** feature
-**Status:** approved
+**Status:** in progress
 **Last updated:** 2027-01-01
 
 # Part 1 — Business logic and usage
@@ -53,7 +53,7 @@ Words that only contain "bright" stay: `brightness`, `BrightnessAt`, `accentBrig
 
 ## 2.3 Structure
 
-The old name appears in about 816 tracked files. Redo the inventory at the start, because other work is merged first.
+The old name appears in about 820 tracked files. Redo the inventory at the start, because other work is merged first.
 
 **Files and folders to rename with `git mv`:**
 
@@ -158,15 +158,15 @@ The old `~/.brightbox3d` folder can be deleted at any time.
 
 Read Part 1 and Part 2 before starting. Work through the tasks in order and tick each one when it is done. Every block ends with a build and passing tests, and is committed and pushed.
 
-Baseline before starting: 521 test macros in `Tests/` at bbc4cbb. The number of tests that run is recorded in A2.
+Baseline before starting: 571 tests at 62be46e on macOS: 569 passed, 2 skipped (`ShaderDumpTests.DumpMetal` and one `FaultGuardTests.ContainsTheFaultEveryTime` case), 0 failed.
 
 ### A. Preparation
-- [ ] A1. Confirm that the pull requests of `fix/macos-fault-handling` and `fix/engine-rebuild-detection` are merged, then merge `origin/main` into `feature/deimosforge-rename`. If either is still open, stop and report it.
-- [ ] A2. Configure and build in the worktree, run `BrightTests`, and write the numbers of passed, skipped and failed tests into the baseline line above. Any failure here exists before the rename and is reported, not fixed.
-- [ ] A3. Redo the inventory of old names in file contents and file names with a case-insensitive search for `bright` and `bbproject`. Add any form that the table in 2.2 does not cover to this spec. If the new name for it does not follow from the table, ask the user.
+- [x] A1. Confirm that the pull requests of `fix/macos-fault-handling` and `fix/engine-rebuild-detection` are merged, then merge `origin/main` into `feature/deimosforge-rename`. If either is still open, stop and report it.
+- [x] A2. Configure and build in the worktree, run `BrightTests`, and write the numbers of passed, skipped and failed tests into the baseline line above. Any failure here exists before the rename and is reported, not fixed.
+- [x] A3. Redo the inventory of old names in file contents and file names with a case-insensitive search for `bright` and `bbproject`. Add any form that the table in 2.2 does not cover to this spec. If the new name for it does not follow from the table, ask the user.
 
 ### B. Engine name and namespace
-- [ ] B1. Replace `BrightBox3D` with `DeimosForge` and `brightbox3d` with `deimosforge` in all tracked files except `specs/`, `README.md` and `CLAUDE.md`. This covers the namespace, `EngineInfo.h`, `EditorLayout.h`, `ProjectLauncher.cpp`, the CMake project, target and SDK file, the header tool's output, the starter content, the samples, the tests and `release.yml`.
+- [x] B1. Replace `BrightBox3D` with `DeimosForge` and `brightbox3d` with `deimosforge` in all tracked files except `specs/`, `README.md` and `CLAUDE.md`. This covers the namespace, `EngineInfo.h`, `EditorLayout.h`, `ProjectLauncher.cpp`, the CMake project, target and SDK file, the header tool's output, the starter content, the samples, the tests and `release.yml`.
 - [ ] B2. Build from an empty build folder and run the full test suite. The result matches the baseline.
 
 ### C. The `Bright` prefix
