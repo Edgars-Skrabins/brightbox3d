@@ -21,27 +21,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Build
-        run: |
-          sw_vers; uname -a; sysctl kern.bootargs hw.pagesize
-          cmake -S . -B build
-          cmake --build build --target BrightTests -j "$(sysctl -n hw.ncpu)"
-
       - name: Diagnose
         run: |
           set +e
-          for filter in '*FaultGuard*:*PlayModeFault*' '*PlayModeFault*' '*PlayModeFault*/18' '*PlayModeFault*/14:*PlayModeFault*/18'; do
-            echo "=== $filter"
-            ./build/bin/BrightTests "--gtest_filter=$filter" > out.txt 2>&1
-            echo "exit $?"
-            grep -E 'TRACE|RUN|FAILED' out.txt | tail -n 60
-          done
-          lldb --batch \
-            -o 'settings set platform.plugin.darwin.ignored-exceptions EXC_BAD_ACCESS|EXC_BAD_INSTRUCTION|EXC_ARITHMETIC' \
-            -o 'process launch --stop-at-entry' \
-            -o 'process handle SIGSEGV SIGBUS SIGFPE SIGTRAP SIGABRT --stop false --notify false --pass true' \
-            -o 'process handle SIGILL --stop true --notify true --pass true' \
-            -o 'continue' \
-            -k 'thread list' -k 'thread backtrace -c 12' -k 'register read' -k 'disassemble --pc --count 8' -k 'memory region $sp' -k 'memory region --all' \
-            -- ./build/bin/BrightTests '--gtest_filter=*FaultGuard*:*PlayModeFault*' > lldb.txt 2>&1
-          tail -n 900 lldb.txt
+          sw_vers
+          clang -w -O0 .github/diag/jump.c -o jump
+          ./jump; echo "zeroed buffer: exit $?"
+          ./jump x; echo "filled buffer: exit $?"
+          lldb --batch -o 'b main' -o run -o 'disassemble -n sigsetjmp' -o 'disassemble -n setjmp' -o 'disassemble -n longjmp' -o 'disassemble -n _sigunaltstack' ./jump
