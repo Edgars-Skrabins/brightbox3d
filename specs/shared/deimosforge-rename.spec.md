@@ -1,7 +1,7 @@
 # Rename to DeimosForge — Spec
 
 **Type:** feature
-**Status:** in progress
+**Status:** done
 **Last updated:** 2027-01-01
 
 # Part 1 — Business logic and usage
@@ -194,4 +194,4 @@ Baseline before starting: 571 tests at 62be46e on macOS: 569 passed, 2 skipped (
 
 ### After the merge
 - [ ] M1. On the user's go-ahead, rename the GitHub repository and update the remote address as described in 2.4. These two M tasks happen after the spec is marked `done`, and are reported to the user instead of being committed.
-- [ ] M2. Give the user the steps in 2.5.
+- ~~M2. Give the user the steps in 2.5.~~ Obsolete: the overseer handles the local folder with the user.
