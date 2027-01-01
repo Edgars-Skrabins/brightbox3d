@@ -1,6 +1,6 @@
 # Spec 0033: Crashes in game code are handled fully on macOS
 
-Status: **in progress** (requested 2026-12-28)
+Status: **done** (requested 2026-12-28, implemented 2027-01-01)
 Written: 2026-12-28
 Last updated: 2027-01-01
 
