@@ -100,7 +100,7 @@ The script has two modes:
 
 - `RunCompiler` puts the check first in its command list: `<cmake> -DBRIGHT_SDK=<SdkPath()> -DEXPECTED=<Core::EngineFingerprint()> -DMISMATCH_MARKER=<marker> -P <script>`. `AsyncProcess` stops at the first failing command, so nothing is configured or compiled on a mismatch.
 - The marker, the script's file name and the `cmake` folder name are constants in `EditorLayout`. The script is in the `cmake` folder next to `Engine/`, found from `Core::FileSystem::EngineSourceDirectory()`. This works in both the source tree and the portable engine.
-- If `EngineStamp::IsCurrent(buildDirectory)` is false, the build command gets `--clean-first`. This recompiles every script and keeps the CMake configuration.
+- If `EngineStamp::IsCurrent(buildDirectory)` is false, the build command gets `--clean-first`. This recompiles every script and keeps the CMake configuration. The outdated fingerprint is removed first, so a compile that stops halfway never leaves a folder that looks current.
 - `FinishCompile` writes `EngineStamp::Write(buildDirectory)` only when the build succeeded, before promoting the module. A cancelled or failed compile therefore cleans again next time.
 - When the process fails and its output contains the marker, `FinishCompile` sets `m_isEngineChanged`, the state `Failed` and the status `EngineChanged`. It logs `EngineChangedError` once instead of the compiler output and `GameCodeCompileFailed`, then calls `OnCompileFailed`. `StartCompile` and `OnProjectClosed` reset the flag. `bool IsEngineChanged() const` exposes it.
 
@@ -152,23 +152,23 @@ Baseline before starting: 562 tests in `BrightTests` at bbc4cbb. Before changing
 - [x] B4. In `Tests/Editor/EditorTests.cpp`, rename `GameCodeFromAnotherEngineVersionIsNotLoadedOrBuilt` to `GameCodeFromAnotherEngineBuildIsNotLoadedOrBuilt` and write another fingerprint instead of `0.0.1`. Add a case where `Binaries/` holds only an `EngineVersion.txt` with the current version: the module must not be loaded or built.
 
 ### C. Compiling
-- [ ] C1. Add the marker, script name and folder constants to `Editor/Source/EditorLayout.h`, and the texts `EngineChanged` and `EngineChangedError` to `Editor/Source/EditorText.h/.cpp`.
-- [ ] C2. In `Editor/Source/HotReload.h/.cpp`, run the check as the first command and handle a mismatch as described in 2.2, including `IsEngineChanged()` and resetting the flag.
-- [ ] C3. In the same files, add `--clean-first` when the compile folder's fingerprint is not current, and write that fingerprint after a successful build.
+- [x] C1. Add the marker, script name and folder constants to `Editor/Source/EditorLayout.h`, and the texts `EngineChanged` and `EngineChangedError` to `Editor/Source/EditorText.h/.cpp`.
+- [x] C2. In `Editor/Source/HotReload.h/.cpp`, run the check as the first command and handle a mismatch as described in 2.2, including `IsEngineChanged()` and resetting the flag.
+- [x] C3. In the same files, add `--clean-first` when the compile folder's fingerprint is not current, and write that fingerprint after a successful build.
 
 ### D. Building the game
-- [ ] D1. Add `EditorText::BuildWithChangedEngine`. Return it from `EditorApplication::WriteGame` and `GameBuilder::Build` as described in 2.2.
+- [x] D1. Add `EditorText::BuildWithChangedEngine`. Return it from `EditorApplication::WriteGame` and `GameBuilder::Build` as described in 2.2.
 
 ### E. End-to-end tests
-- [ ] E1. Add tests to `Tests/System/PortableEngineTests.cpp`, using an installed engine in a temporary folder:
+- [x] E1. Add tests to `Tests/System/PortableEngineTests.cpp`, using an installed engine in a temporary folder:
   - After a header in the installed engine is edited, `--build` exits with 1, its output contains `EngineChangedError`, and no game is written. After the edit is undone, `--build` succeeds.
   - After another value is written to the installed `EngineFingerprint.txt`, `--build` exits with 1 and its output contains `BuildWithChangedEngine`.
   - After another value is written to the fingerprints in the project's `Binaries/` and `Cache/Build/`, `--build` succeeds, every script's object file is newer than before, and both fingerprints are current again. The CMake configuration is kept.
   - With another value in `Binaries/`, `BrightPlayer --project` exits with 1, reports `PlayerModuleOutdated` and does not load the module.
 
 ### F. Documentation
-- [ ] F1. Update the `EngineStamp` entry in section 17.7 of `specs/shared/SPEC.md` to describe the fingerprint, the refused compile and the full recompile.
-- [ ] F2. Add `EngineFingerprint.cmake` to the `cmake/` row of the repository layout table in `CLAUDE.md`.
+- [x] F1. Update the `EngineStamp` entry in section 17.7 of `specs/shared/SPEC.md` to describe the fingerprint, the refused compile and the full recompile.
+- [x] F2. Add `EngineFingerprint.cmake` to the `cmake/` row of the repository layout table in `CLAUDE.md`.
 
 ### Z. Wrap-up
 - [ ] Z1. Full build without new warnings, then the full `BrightTests` run, using the commands in `CLAUDE.md`. Compare the result with the baseline.

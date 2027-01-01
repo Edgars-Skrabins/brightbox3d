@@ -422,7 +422,9 @@ Decisions made during implementation that the earlier sections did not pin down.
 - `.github/workflows/ci.yml` builds and tests every push to `main` and every pull request.
 - Pushing a tag `v<EngineVersion>` runs `.github/workflows/release.yml`, which builds, tests and packages the engine on Windows and creates a draft release.
 - Without a graphics card, DirectX 11 falls back to the Windows software renderer (WARP).
-- `Binaries/` and the compile cache record the engine version (`EngineStamp`). Game code from another version is not loaded, played or built until it is compiled again. The compile cache is also discarded when the project, engine, CMake or compiler has moved (`CompileCache`).
+- The engine has a fingerprint: a hash of its headers, the generated and RapidJSON headers, the CMake files scripts are compiled with and the build type (`Core::EngineFingerprint`, computed by `cmake/EngineFingerprint.cmake`, and `EngineFingerprint.txt` beside the library). `Binaries/` and the compile cache record it (`EngineStamp`). Game code with another fingerprint is not loaded, played or built until all scripts are compiled again.
+- Every compile first checks that the engine on disk has the fingerprint of the running editor. If the headers were edited or the engine was rebuilt, compiling and Build Game are refused until the engine is rebuilt and the editor restarted.
+- The compile cache is discarded when the engine version changes, or when the project, engine, CMake or compiler has moved (`CompileCache`).
 
 ### 17.8 Code quality (spec 0004)
 
