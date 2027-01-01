@@ -1,6 +1,7 @@
 #include "HotReload.h"
 
 #include "CompileCache.h"
+#include "Core/EngineFingerprint.h"
 #include "Core/EngineInfo.h"
 #include "Core/FileSystem.h"
 #include "Core/Log.h"
@@ -36,6 +37,29 @@ namespace BrightBox3D::Editor
         std::filesystem::path SdkPath()
         {
             return Core::FileSystem::ExecutableDirectory() / EditorLayout::SdkFileName;
+        }
+
+        std::filesystem::path FingerprintScriptPath()
+        {
+            std::filesystem::path source = Core::FileSystem::EngineSourceDirectory().value_or(Core::FileSystem::ExecutableDirectory());
+            return source.parent_path().parent_path() / EditorLayout::CMakeScriptsFolder / EditorLayout::FingerprintScriptFileName;
+        }
+
+        std::string CMakeDefinition(const char* variable, const std::string& value)
+        {
+            return std::string("-D") + variable + "=" + value;
+        }
+
+        std::vector<std::string> EngineCheckCommand(const Toolchain& toolchain)
+        {
+            return {
+                toolchain.cmake.string(),
+                CMakeDefinition(EditorLayout::SdkVariable, Core::FileSystem::ToGenericString(SdkPath())),
+                CMakeDefinition(EditorLayout::ExpectedFingerprintVariable, Core::EngineFingerprint()),
+                CMakeDefinition(EditorLayout::MismatchMarkerVariable, EditorLayout::EngineChangedMarker),
+                "-P",
+                FingerprintScriptPath().string()
+            };
         }
     }
 
@@ -179,6 +203,7 @@ namespace BrightBox3D::Editor
             m_process.TakeResult();
         }
         m_module.Unload();
+        m_isEngineChanged = false;
         m_state = CompileState::Idle;
         m_statusText = Text(EditorText::NoGameCode);
     }
@@ -270,6 +295,7 @@ namespace BrightBox3D::Editor
 
     void HotReload::StartCompile()
     {
+        m_isEngineChanged = false;
         if (!HasSources(m_context.GetProjectService().GetProject()))
         {
             m_state = CompileState::Idle;
@@ -319,13 +345,13 @@ namespace BrightBox3D::Editor
     {
         Runtime::Project& project = m_context.GetProjectService().GetProject();
         std::filesystem::path buildDirectory = project.GetCompileDirectory();
-        std::vector<std::vector<std::string>> commands;
+        std::vector<std::vector<std::string>> commands = { EngineCheckCommand(toolchain) };
         if (!CompileCache::IsCurrent(buildDirectory, { project.GetRoot(), SdkPath(), toolchain }))
         {
             std::error_code error;
             std::filesystem::remove_all(buildDirectory, error);
             CompileCache::WriteVersion(buildDirectory);
-            std::vector<std::string> configure = { toolchain.cmake.string(), "-S", project.GetRoot().string(), "-B", buildDirectory.string(), std::string("-DCMAKE_BUILD_TYPE=") + EditorLayout::GameBuildConfiguration, std::string("-D") + EditorLayout::SdkVariable + "=" + Core::FileSystem::ToGenericString(SdkPath()) };
+            std::vector<std::string> configure = { toolchain.cmake.string(), "-S", project.GetRoot().string(), "-B", buildDirectory.string(), std::string("-DCMAKE_BUILD_TYPE=") + EditorLayout::GameBuildConfiguration, CMakeDefinition(EditorLayout::SdkVariable, Core::FileSystem::ToGenericString(SdkPath())) };
             if (!toolchain.ninja.empty())
             {
                 configure.insert(configure.end(), { "-G", EditorLayout::NinjaGenerator, "-DCMAKE_MAKE_PROGRAM=" + Core::FileSystem::ToGenericString(toolchain.ninja) });
@@ -337,7 +363,14 @@ namespace BrightBox3D::Editor
             commands.push_back(configure);
         }
         unsigned int jobs = std::max(1u, std::thread::hardware_concurrency());
-        commands.push_back({ toolchain.cmake.string(), "--build", buildDirectory.string(), "--target", project.GetGameModuleName(), "--config", EditorLayout::GameBuildConfiguration, "-j", std::to_string(jobs) });
+        std::vector<std::string> build = { toolchain.cmake.string(), "--build", buildDirectory.string(), "--target", project.GetGameModuleName(), "--config", EditorLayout::GameBuildConfiguration, "-j", std::to_string(jobs) };
+        if (!Runtime::EngineStamp::IsCurrent(buildDirectory))
+        {
+            std::error_code error;
+            std::filesystem::remove(buildDirectory / Runtime::EngineStamp::FileName, error);
+            build.push_back("--clean-first");
+        }
+        commands.push_back(build);
         m_compiledSourceTime = std::filesystem::file_time_type::clock::now();
         m_process.Start(commands, project.GetRoot(), Core::ProcessConsole::Utf8, toolchain.environment);
         m_state = CompileState::Compiling;
@@ -379,6 +412,18 @@ namespace BrightBox3D::Editor
         }
     }
 
+    void HotReload::RefuseChangedEngine()
+    {
+        m_isEngineChanged = true;
+        m_state = CompileState::Failed;
+        m_statusText = Text(EditorText::EngineChanged);
+        Core::Log::Error(Text(EditorText::EngineChangedError));
+        if (OnCompileFailed)
+        {
+            OnCompileFailed();
+        }
+    }
+
     void HotReload::FinishCompile()
     {
         Core::ProcessResult result = m_process.TakeResult();
@@ -386,6 +431,11 @@ namespace BrightBox3D::Editor
         {
             m_state = CompileState::Idle;
             m_statusText = Text(EditorText::CompileCancelled);
+            return;
+        }
+        if (result.exitCode != 0 && result.output.find(EditorLayout::EngineChangedMarker) != std::string::npos)
+        {
+            RefuseChangedEngine();
             return;
         }
         double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - m_compileStart).count();
@@ -402,6 +452,7 @@ namespace BrightBox3D::Editor
             return;
         }
         ReportCompilerOutput(result.output);
+        Runtime::EngineStamp::Write(m_context.GetProjectService().GetProject().GetCompileDirectory());
         std::filesystem::path module = GetModulePath();
         if (Core::Result<void, EditorError> promoted = PromoteStagedModule(); !promoted)
         {
