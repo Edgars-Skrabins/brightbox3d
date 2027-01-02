@@ -72,10 +72,11 @@ float4 UIPS(UIOutput input) : SV_Target0
     }
     float radius = input.params.y;
     float distance = RoundedBoxDistance(input.local, input.halfSize, radius);
-    float coverage = saturate(0.5 - distance);
+    float pixelSize = max(fwidth(input.local.x), 1e-6);
+    float coverage = saturate(0.5 - distance / pixelSize);
     if (mode == 1)
     {
-        float inner = saturate(0.5 - (distance + input.params.z));
+        float inner = saturate(0.5 - (distance + input.params.z) / pixelSize);
         coverage = saturate(coverage - inner);
     }
     if (mode == 3 || mode == 4)

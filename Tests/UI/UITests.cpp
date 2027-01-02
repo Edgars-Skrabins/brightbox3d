@@ -16,6 +16,7 @@
 
 #include <gtest/gtest.h>
 
+#include <array>
 #include <filesystem>
 #include <limits>
 
@@ -398,4 +399,42 @@ TEST(UITests, LaterRulesWinOverEarlierOnesAfterDroppedRules)
     </Screen>)")));
     document.Update(BindingRoots(), UIInput(), 640.0f, 360.0f, 0.016f);
     EXPECT_FLOAT_EQ(document.Find("box")->GetWidth(), 80.0f);
+}
+
+TEST(UITests, EdgesAreSharpOnRetinaDisplays)
+{
+    constexpr uint32_t Size = 100;
+    Document document;
+    ASSERT_TRUE(Tests::Succeeded(document.LoadFromText(R"(<Screen><Panel style="margin: 10px; width: 30px; height: 30px; background-color: #ffffff; border: 2px #ff0000;" /></Screen>)")));
+    document.Update(BindingRoots(), UIInput(), 50.0f, 50.0f, 0.016f);
+    std::unique_ptr<Runtime::RenderContext> context = Tests::CreateTestRenderContext();
+    ASSERT_NE(context, nullptr);
+    RHI::Device& device = context->GetDevice();
+    RHI::TextureDesc desc;
+    desc.width = Size;
+    desc.height = Size;
+    desc.format = RHI::Format::RGBA8Unorm;
+    desc.usage = RHI::TextureUsageRenderTarget | RHI::TextureUsageSampled;
+    std::unique_ptr<RHI::Texture> target = device.CreateTexture(desc);
+    RHI::CommandList& commands = device.BeginFrame();
+    RHI::RenderPassDesc clear;
+    clear.colors.push_back({ target.get(), 0, 0, RHI::LoadAction::Clear, { 0.0f, 0.0f, 0.0f, 1.0f } });
+    commands.BeginRenderPass(clear);
+    commands.EndRenderPass();
+    ScreenRenderer::Get().RenderDocument(commands, document, target.get(), 2.0f);
+    device.EndFrame({});
+    std::vector<uint8_t> pixels;
+    ASSERT_TRUE(Rendering::ReadbackRGBA(device, *target, pixels));
+    auto pixel = [&](size_t x)
+    {
+        size_t index = (Size / 2 * Size + x) * 4;
+        return std::array<int, 3>{ pixels[index], pixels[index + 1], pixels[index + 2] };
+    };
+    const std::array<int, 3> black{ 0, 0, 0 };
+    const std::array<int, 3> red{ 255, 0, 0 };
+    const std::array<int, 3> white{ 255, 255, 255 };
+    EXPECT_EQ(pixel(19), black);
+    EXPECT_EQ(pixel(20), red);
+    EXPECT_EQ(pixel(23), red);
+    EXPECT_EQ(pixel(24), white);
 }
