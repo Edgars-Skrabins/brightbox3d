@@ -87,6 +87,7 @@ namespace DeimosForge::Editor
                 .submenu = EditorText::CreateMenu2DObject,
                 .label = EditorText::SpriteName,
                 .icon = ObjectIcons::TypeIcon(Sprites::SpriteRenderer::StaticType()),
+                .component = &Sprites::SpriteRenderer::StaticType(),
                 .create = [](const CreateMenuContext& context)
                 {
                     context.editor.GetObjectEditService().CreateSpriteObject({}, Text(EditorText::SpriteName), context.spawn, context.parent);
@@ -96,6 +97,7 @@ namespace DeimosForge::Editor
                 .submenu = EditorText::CreateMenu2DObject,
                 .label = EditorText::TilemapName,
                 .icon = ObjectIcons::TypeIcon(Tilemaps::Tilemap::StaticType()),
+                .component = &Tilemaps::Tilemap::StaticType(),
                 .create = [](const CreateMenuContext& context)
                 {
                     context.editor.GetObjectEditService().CreateTilemapObject(Text(EditorText::TilemapName), context.parent ? context.parent->GetTransform().GetPosition() : Math::Vector3(), context.parent);

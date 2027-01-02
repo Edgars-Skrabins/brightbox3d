@@ -11,6 +11,7 @@
 #include "Level/LevelFileSchema.h"
 #include "Level/LevelSerializer.h"
 #include "Physics/Collider.h"
+#include "Reflection/ActiveModules.h"
 #include "Rendering/Light.h"
 #include "Rendering/MeshRenderer.h"
 #include "Sprites/SpriteRenderer.h"
@@ -228,7 +229,10 @@ namespace DeimosForge::Editor
             {
                 Core::Log::Error(tilemap.GetError().GetText());
             }
-            object->AddComponent<Physics::Collider>()->SetShape(Physics::ColliderShape::Tilemap);
+            if (Reflection::ActiveModules::IsActive(Physics::Collider::StaticType().GetModuleName()))
+            {
+                object->AddComponent<Physics::Collider>()->SetShape(Physics::ColliderShape::Tilemap);
+            }
             FinishCreation(*object);
         }
         return object;

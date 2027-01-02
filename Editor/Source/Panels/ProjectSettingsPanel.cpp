@@ -5,8 +5,11 @@
 #include "EditorWindows.h"
 #include "Panels/InspectorPanel.h"
 #include "PropertyDrawer.h"
+#include "Reflection/ActiveModules.h"
 #include "Sprites/SortingLayers.h"
+#include "Sprites/SpriteRenderer.h"
 #include "Theme.h"
+#include "Widgets/PackageHint.h"
 
 #include <imgui.h>
 #include <misc/cpp/imgui_stdlib.h>
@@ -124,7 +127,10 @@ namespace DeimosForge::Editor
         PropertyDrawer::EndRow();
 
         ImGui::SeparatorText(Text(EditorText::SortingLayers));
-        changed |= DrawSortingLayers();
+        if (!PackageHint::Draw(Reflection::ActiveModules::GetMissingPackage(Sprites::SpriteRenderer::StaticType().GetModuleName())))
+        {
+            changed |= DrawSortingLayers();
+        }
 
         if (changed)
         {

@@ -72,9 +72,20 @@ namespace DeimosForge::Editor::AssetsContextMenu
         template <typename T>
         void DrawReflectedAssetItem(EditorContext& context, const std::string& folder)
         {
-            if (ImGui::MenuItem(Core::PrettifyName(Assets::AssetTypeName(T::Type)).c_str()))
+            if (Assets::AssetDatabase::Get().GetImporter(T::Type) && ImGui::MenuItem(Core::PrettifyName(Assets::AssetTypeName(T::Type)).c_str()))
             {
                 context.GetSelectionService().SelectAsset(CreateReflectedAsset<T>(folder));
+            }
+        }
+
+        void DrawUIItems(const std::string& folder)
+        {
+            for (Assets::AssetType type : { Assets::AssetType::Screen, Assets::AssetType::Widget, Assets::AssetType::StyleSheet })
+            {
+                if (ImGui::MenuItem(Text(EditorText::UITypeLabel, Assets::AssetTypeName(type)).c_str()))
+                {
+                    CreateTextAsset(folder, type);
+                }
             }
         }
     }
@@ -111,19 +122,11 @@ namespace DeimosForge::Editor::AssetsContextMenu
         DrawReflectedAssetItem<Sprites::SpriteAnimation>(context, folder);
         DrawReflectedAssetItem<Tilemaps::TileSet>(context, folder);
         ImGui::Separator();
-        if (ImGui::MenuItem(Text(EditorText::UITypeLabel, Assets::AssetTypeName(Assets::AssetType::Screen)).c_str()))
+        if (Assets::AssetDatabase::Get().GetImporter(Assets::AssetType::Screen))
         {
-            CreateTextAsset(folder, Assets::AssetType::Screen);
+            DrawUIItems(folder);
+            ImGui::Separator();
         }
-        if (ImGui::MenuItem(Text(EditorText::UITypeLabel, Assets::AssetTypeName(Assets::AssetType::Widget)).c_str()))
-        {
-            CreateTextAsset(folder, Assets::AssetType::Widget);
-        }
-        if (ImGui::MenuItem(Text(EditorText::UITypeLabel, Assets::AssetTypeName(Assets::AssetType::StyleSheet)).c_str()))
-        {
-            CreateTextAsset(folder, Assets::AssetType::StyleSheet);
-        }
-        ImGui::Separator();
         if (ImGui::MenuItem(IconLabel(Icon::FileCode, EditorText::ScriptEntryLabel).c_str()))
         {
             application.OpenCreateScriptDialog({ ScriptTemplate::Component, {}, {} });

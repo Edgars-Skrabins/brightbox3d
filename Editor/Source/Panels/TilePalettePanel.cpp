@@ -3,7 +3,9 @@
 #include "EditorApplication.h"
 #include "EditorPreferences.h"
 #include "EditorText.h"
+#include "Reflection/ActiveModules.h"
 #include "Theme.h"
+#include "Widgets/PackageHint.h"
 #include "Widgets/SpriteSheetView.h"
 
 #include <iterator>
@@ -102,9 +104,12 @@ namespace DeimosForge::Editor
     {
         if (BeginWindow())
         {
-            DrawTools();
-            ImGui::Separator();
-            DrawTiles();
+            if (!PackageHint::Draw(Reflection::ActiveModules::GetMissingPackage(Tilemaps::Tilemap::StaticType().GetModuleName())))
+            {
+                DrawTools();
+                ImGui::Separator();
+                DrawTiles();
+            }
         }
         if (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows))
         {

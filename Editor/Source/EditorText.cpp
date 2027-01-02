@@ -464,6 +464,7 @@ namespace DeimosForge::Editor
             { "TileToolRectangle", "Fill a rectangle", 0 },
             { "TileToolFill", "Fill an area of equal tiles", 0 },
             { "TileToolPick", "Pick a tile from the level", 0 },
+            { "PackageMissingHint", "Add the package '{}' to this project to use this.", 1 },
             { "SelectTilemapHint", "Select an object with a Tilemap to paint on it.", 0 },
             { "AssignTileSetHint", "Assign a Tile Set to the Tilemap in the Inspector.", 0 },
             { "AssignSheetHint", "Assign a Sprite Sheet to the Tile Set.", 0 },

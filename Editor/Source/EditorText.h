@@ -467,6 +467,7 @@ namespace DeimosForge::Editor
         TileToolRectangle,
         TileToolFill,
         TileToolPick,
+        PackageMissingHint,
         SelectTilemapHint,
         AssignTileSetHint,
         AssignSheetHint,
