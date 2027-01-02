@@ -8,11 +8,28 @@
 #include <rapidjson/stringbuffer.h>
 #include <rapidjson/writer.h>
 
+#include <algorithm>
 #include <charconv>
 #include <cstdlib>
 
 namespace DeimosForge::Serialization
 {
+    namespace
+    {
+        bool IsWithinDepth(const JsonValue& value, int depth)
+        {
+            if (depth > MaximumJsonDepth)
+            {
+                return false;
+            }
+            if (value.IsArray())
+            {
+                return std::all_of(value.Begin(), value.End(), [depth](const JsonValue& element) { return IsWithinDepth(element, depth + 1); });
+            }
+            return !value.IsObject() || std::all_of(value.MemberBegin(), value.MemberEnd(), [depth](const auto& member) { return IsWithinDepth(member.value, depth + 1); });
+        }
+    }
+
     Core::Result<void> ParseJson(const std::string& text, JsonDocument& document)
     {
         document.Parse<rapidjson::kParseCommentsFlag | rapidjson::kParseTrailingCommasFlag | rapidjson::kParseNanAndInfFlag>(text.c_str(), text.size());
@@ -68,6 +85,15 @@ namespace DeimosForge::Serialization
     bool SaveJsonFile(const std::filesystem::path& path, const JsonValue& value)
     {
         return Core::FileSystem::WriteText(path, WriteJson(value, JsonFormat::Pretty));
+    }
+
+    Core::Result<void> CheckJsonDepth(const JsonValue& value)
+    {
+        if (!IsWithinDepth(value, 0))
+        {
+            return Core::Error(Core::EngineText::JsonTooDeep, MaximumJsonDepth);
+        }
+        return {};
     }
 
     JsonValue MakeString(const std::string& text, JsonAllocator& allocator)

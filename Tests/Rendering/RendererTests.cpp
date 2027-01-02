@@ -3,6 +3,7 @@
 #include "Core/Log.h"
 #include "Level/Level.h"
 #include "Rendering/BuiltinAssets.h"
+#include "Rendering/DebugDraw.h"
 #include "Rendering/Light.h"
 #include "Rendering/MaterialAsset.h"
 #include "Rendering/MeshRenderer.h"
@@ -162,6 +163,29 @@ TEST_F(SceneImageTests, SunShadowsDoNotDependOnWhatWasDrawnBefore)
     CreateContext();
     Render(lamp, "Lamp");
     EXPECT_LT(CountDifferentPixels(first, Render(sunny, "SunAfterLamp")), 50);
+}
+
+TEST_F(SceneImageTests, EditorLinesAreDrawnOnlyInEditorViews)
+{
+    Level::Level level;
+    LookFrom({ 0, 0, -5 }, { 0, 0, 0 });
+    DebugDraw::Clear();
+    std::vector<uint8_t> empty = Render(level, "NoLines");
+    {
+        EditorLineScope scope;
+        DebugDraw::Box({}, { 1, 1, 1 }, Math::Color::Black());
+        DebugDraw::WireBox(Math::Matrix4::Identity(), { 2, 1, 1 }, Math::Color::Black(), 0.0f, DepthTest::Off);
+    }
+    EXPECT_EQ(CountDifferentPixels(empty, Render(level, "EditorLinesInGameView")), 0);
+    m_view.isEditorView = true;
+    EXPECT_GT(CountDifferentPixels(empty, Render(level, "EditorLinesInEditorView")), 0);
+
+    DebugDraw::Clear();
+    DebugDraw::Box({}, { 1, 1, 1 }, Math::Color::Black());
+    EXPECT_GT(CountDifferentPixels(empty, Render(level, "GameLinesInEditorView")), 0);
+    m_view.isEditorView = false;
+    EXPECT_GT(CountDifferentPixels(empty, Render(level, "GameLinesInGameView")), 0);
+    DebugDraw::Clear();
 }
 
 TEST_F(SceneImageTests, MirroredObjectsLookLikeTheirReflection)

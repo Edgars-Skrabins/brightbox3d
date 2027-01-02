@@ -133,6 +133,25 @@ TEST(SerializationTests, BinaryJsonRoundTrip)
     EXPECT_FALSE(DecodeBinaryJson(bytes.data(), bytes.size() / 2, decoded));
 }
 
+TEST(SerializationTests, TheDepthCheckAcceptsExactlyWhatCanBeReadBack)
+{
+    for (int depth : { MaximumJsonDepth, MaximumJsonDepth + 1 })
+    {
+        JsonDocument document;
+        for (int i = 0; i < depth; ++i)
+        {
+            JsonValue parent(rapidjson::kArrayType);
+            parent.PushBack(static_cast<JsonValue&>(document), document.GetAllocator());
+            static_cast<JsonValue&>(document) = parent;
+        }
+        std::vector<uint8_t> bytes = EncodeBinaryJson(document);
+        JsonDocument decoded;
+        bool isReadable = DecodeBinaryJson(bytes.data(), bytes.size(), decoded);
+        EXPECT_EQ(isReadable, depth == MaximumJsonDepth);
+        EXPECT_EQ(CheckJsonDepth(document).HasValue(), isReadable);
+    }
+}
+
 TEST(SerializationTests, ComparesAndCopiesProperties)
 {
     TestDerived a;
