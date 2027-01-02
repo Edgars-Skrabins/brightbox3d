@@ -18,6 +18,7 @@ It happens because the startup Level opens before the game module is loaded. At 
   - When the project has a game module built by this engine, it is loaded before the startup Level opens.
   - A changed value or enabled state of an unknown class is kept and written back unchanged on every save. This counts for script components and for objects whose own class is a script.
   - When the class exists again, the object gets the changed values.
+  - References from a script of a placed or duplicated Variant to the Variant's own objects lead to the copy's own objects, also when the class was unknown while the Level opened.
 - **Out of scope:**
   - Changed values that target something the Variant no longer has, such as a removed component or a renamed property. They are dropped, as before.
   - Changed values inside a nested Variant whose file is missing.
@@ -36,12 +37,15 @@ No new dependencies.
 - `Engine/Source/Level/LevelOverrides.cpp`: a placeholder (`MissingComponent`, or a `LevelObject` with a missing type) already holds its class's properties as JSON.
   - Applying an override to a placeholder sets that property in its JSON.
   - Finding overrides compares the JSON of the placed placeholder with the JSON of the Variant's placeholder, one property at a time, and the enabled state as for any component.
+- `Engine/Source/Level/MissingData.h/.cpp` (new): reads and writes that JSON for both kinds of placeholder.
+- `Engine/Source/Level/ReferenceMapping.h/.cpp`: object references inside the JSON are translated where those of known classes are: from the Variant's ids to the copy's when it is placed, and back when overrides are compared.
 
 ## 2.3 Decisions
 
 1. **Where are changed values of an unknown class kept?** In the placeholder's JSON. `ObjectReplacer` already builds the returning object from it, and it also covers a class that disappears while the Level is open. Rejected: a separate list of unapplied overrides on each object, which every reload, copy and save would have to carry.
 2. **How is the module loaded first?** With a callback on `ProjectService`, the way `HotReload` reports to the editor. Rejected: moving `OpenStartupLevel` out of `OpenProject`, because every other caller relies on an open Level.
 3. **What if a property isn't in the Variant's data, for example because it is newer than the Variant's file?** It counts as changed. Keeping a value that turns out to equal the default is harmless, because the comparison is exact again once the class is back. Dropping it could lose work.
+4. **How are references found in the JSON without the class?** (2027-01-02) Any text that is the id of an object in the same Variant is one. Ids are random 128-bit numbers, so other text doesn't match by accident. Rejected: translating references once the class is back, because by then the Variant's ids and the ids of placed objects can't be told apart.
 
 # Part 3 — Implementation TODO
 
@@ -54,6 +58,10 @@ Read Part 1 and Part 2 before starting. Work through the tasks in order and tick
 ### B. Load the game module first
 - [x] B1. Failing test in `Tests/System/AutomatedRunTests.cpp`: the editor opens a compiled project whose startup Level uses a script component without reporting a missing class.
 - [x] B2. Add `ProjectService::OnProjectOpened` and connect it in `EditorApplication.cpp`.
+
+### C. References of unknown classes
+- [x] C1. Failing test in `Tests/Level/ObjectReferenceTests.cpp`: references of a placed and a duplicated Variant lead to their own objects when the class returns.
+- [x] C2. Translate references in placeholder data in `ReferenceMapping`, with the JSON access moved to `MissingData`.
 
 ### Z. Wrap-up
 - [x] Z1. Full run of `DeimosTests`.
