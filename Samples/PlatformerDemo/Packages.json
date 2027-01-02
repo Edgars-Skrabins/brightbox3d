@@ -1,0 +1,16 @@
+{
+    "version": 1,
+    "packages": [
+        {
+            "name": "Physics",
+            "source": "Engine"
+        },
+        {
+            "name": "Sprites",
+            "source": "Engine",
+            "features": [
+                "Tilemaps"
+            ]
+        }
+    ]
+}

@@ -2,6 +2,7 @@
 
 #include "Core/Guid.h"
 #include "Runtime/ProjectLayout.h"
+#include "Runtime/ProjectPackages.h"
 #include "Runtime/ProjectSettings.h"
 #include "Serialization/Json.h"
 
@@ -35,6 +36,7 @@ namespace DeimosForge::Runtime
         std::filesystem::path GetCompileDirectory() const { return GetCacheDirectory() / ProjectLayout::CompileCacheFolder; }
         std::filesystem::path GetHotReloadCacheDirectory() const { return GetCacheDirectory() / ProjectLayout::HotReloadCacheFolder; }
         std::filesystem::path GetRecoveryDirectory() const { return GetCacheDirectory() / ProjectLayout::RecoveryFolder; }
+        const ProjectPackages& GetPackages() const { return m_packages; }
         const std::string& GetName() const { return m_settings.name; }
 
         const Core::Guid& GetStartupLevel() const { return m_settings.startupLevel; }
@@ -61,6 +63,7 @@ namespace DeimosForge::Runtime
 
         std::filesystem::path m_root;
         ProjectSettings m_settings;
+        ProjectPackages m_packages;
         Serialization::JsonDocument m_legacyGameMode;
     };
 }

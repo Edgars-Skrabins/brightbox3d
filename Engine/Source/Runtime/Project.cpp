@@ -15,6 +15,7 @@ namespace DeimosForge::Runtime
 {
     namespace
     {
+        constexpr const char* SpritesPackage = "Sprites";
         constexpr const char* LegacySettingsKey = "settings";
         constexpr const char* LegacyGameModeKey = "gameMode";
 
@@ -90,6 +91,15 @@ namespace DeimosForge::Runtime
         {
             return Core::Error(Core::EngineText::ProjectWriteFailed);
         }
+        ProjectPackages packages;
+        if (kind == ProjectKind::Game2D)
+        {
+            packages.Set({ .name = SpritesPackage });
+        }
+        if (Core::Result<void> saved = packages.Save(directory); !saved)
+        {
+            return saved;
+        }
         if (std::optional<std::string> gitIgnore = ProjectTemplates::GitIgnore())
         {
             Core::FileSystem::WriteText(directory / ProjectLayout::GitIgnoreFileName, *gitIgnore);
@@ -108,6 +118,12 @@ namespace DeimosForge::Runtime
         {
             return Core::Error(Core::EngineText::ProjectInvalid);
         }
+        Core::Result<ProjectPackages> packages = ProjectPackages::Load(directory);
+        if (!packages)
+        {
+            return packages.GetError();
+        }
+        m_packages = std::move(*packages);
         std::error_code ec;
         m_root = std::filesystem::weakly_canonical(directory, ec);
         if (ec)

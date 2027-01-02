@@ -67,6 +67,7 @@ namespace DeimosForge::Tests
     {
         m_root = MakeTempDirectory(m_sample.name);
         ASSERT_TRUE(Succeeded(Runtime::Project::Create(m_root, m_sample.name, m_sample.kind)));
+        ASSERT_TRUE(Succeeded(Runtime::ProjectPackages(m_sample.packages).Save(m_root)));
         for (const std::string& folder : m_sample.copiedFolders)
         {
             CopyFolder(GetSampleRoot() / folder, m_root / folder);

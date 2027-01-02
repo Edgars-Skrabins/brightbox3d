@@ -26,6 +26,7 @@ namespace
     const Tests::SampleDescription Platformer{
         .name = "PlatformerDemo",
         .kind = Runtime::ProjectKind::Game2D,
+        .packages = { { .name = "Physics" }, { .name = "Sprites", .features = { "Tilemaps" } } },
         .copiedFolders = { "Scripts", "Assets/Art" },
         .authoredFolders = { "Assets/Art", "Assets/Sprites", "Assets/Levels", "Assets/Prefabs" },
         .gameplayTypes = { "PlatformerHero", "PlatformerPatrol", "PlatformerCoin" },

@@ -24,6 +24,7 @@ namespace
     const Tests::SampleDescription Arena{
         .name = "ArenaDemo",
         .kind = Runtime::ProjectKind::Game3D,
+        .packages = { { .name = "Physics" }, { .name = "UI" } },
         .copiedFolders = { "Scripts", "Assets/UI", "Assets/Materials" },
         .authoredFolders = { "Assets/Levels", "Assets/Prefabs" },
         .gameplayTypes = { "ArenaPlayer", "ArenaGameMode", "ArenaGameState", "ArenaLevelBehavior" },

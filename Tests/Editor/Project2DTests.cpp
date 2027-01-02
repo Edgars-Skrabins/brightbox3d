@@ -7,6 +7,7 @@
 #include "Physics/Collider.h"
 #include "Physics/Rigidbody.h"
 #include "Rendering/TextureImportSettings.h"
+#include "Runtime/EnginePackages.h"
 #include "Runtime/Project.h"
 #include "Sprites/SpriteRenderer.h"
 #include "TileBrush.h"
@@ -33,6 +34,10 @@ namespace
         {
             m_root = Tests::MakeTempDirectory("Project2D");
             ASSERT_TRUE(Tests::Succeeded(Runtime::Project::Create(m_root, "Flat", Runtime::ProjectKind::Game2D)));
+            Core::Result<Runtime::ProjectPackages> packages = Runtime::ProjectPackages::Load(m_root);
+            ASSERT_TRUE(Tests::Succeeded(packages));
+            EXPECT_EQ(packages->GetAll(), (std::vector<Runtime::ProjectPackage>{ { .name = "Sprites" } }));
+            ASSERT_TRUE(Tests::Succeeded(Runtime::EnginePackages::AllPackages().Save(m_root)));
             std::vector<uint8_t> pixels(TextureWidth * TextureHeight * 4, 255);
             stbi_write_png((m_root / "Assets" / "Box.png").string().c_str(), TextureWidth, TextureHeight, 4, pixels.data(), TextureWidth * 4);
             m_context = std::make_unique<Editor::EditorContext>();
