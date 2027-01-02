@@ -63,6 +63,7 @@ namespace DeimosForge::Runtime
         if (!loaded)
         {
             Reflection::TypeRegistry::SetRegistered(std::move(registered));
+            Level::LevelSubsystemRegistry::UnregisterModule(m_name);
         }
         m_faultsAtLoad = Reflection::GameErrors::GetFaultCount();
         return loaded;
@@ -70,6 +71,7 @@ namespace DeimosForge::Runtime
 
     void GameModule::UnloadLibrary()
     {
+        Level::LevelSubsystemRegistry::UnregisterModule(m_name);
         m_isKeptLoaded = Reflection::GameErrors::GetFaultCount() != m_faultsAtLoad;
         if (!m_isKeptLoaded)
         {
@@ -82,10 +84,6 @@ namespace DeimosForge::Runtime
         if (m_isKeptLoaded)
         {
             Core::Log::Warning(Core::Text(Core::EngineText::ModuleKeptAfterFault));
-            for (const Reflection::TypeInfo* type : Reflection::TypeRegistry::GetFromModule(m_name))
-            {
-                Level::LevelSubsystemRegistry::Unregister(*type);
-            }
             Reflection::TypeRegistry::UnregisterModule(m_name);
             m_library.KeepLoaded();
         }

@@ -42,6 +42,7 @@ namespace DeimosForge::UI
     Element* Element::AddChild(std::unique_ptr<Element> child)
     {
         child->m_parent = this;
+        YGNodeSetMeasureFunc(m_node, nullptr);
         YGNodeInsertChild(m_node, child->m_node, YGNodeGetChildCount(m_node));
         m_children.push_back(std::move(child));
         return m_children.back().get();

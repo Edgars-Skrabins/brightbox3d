@@ -78,11 +78,21 @@ namespace DeimosForge::Level
         }
     }
 
+    void Level::NotifyComponentAdded(LevelSubsystem& subsystem, LevelObjectComponent& component)
+    {
+        GameCall::Invoke(subsystem, GameCallback::ComponentAdded, [&] { subsystem.OnComponentAdded(component); });
+    }
+
+    void Level::NotifyComponentRemoved(LevelSubsystem& subsystem, LevelObjectComponent& component)
+    {
+        GameCall::Invoke(subsystem, GameCallback::ComponentRemoved, [&] { subsystem.OnComponentRemoved(component); });
+    }
+
     void Level::NotifyComponentAdded(LevelObjectComponent& component)
     {
         for (auto& subsystem : m_subsystems)
         {
-            GameCall::Invoke(*subsystem, GameCallback::ComponentAdded, [&] { subsystem->OnComponentAdded(component); });
+            NotifyComponentAdded(*subsystem, component);
         }
     }
 
@@ -90,7 +100,7 @@ namespace DeimosForge::Level
     {
         for (auto& subsystem : m_subsystems)
         {
-            GameCall::Invoke(*subsystem, GameCallback::ComponentRemoved, [&] { subsystem->OnComponentRemoved(component); });
+            NotifyComponentRemoved(*subsystem, component);
         }
     }
 
