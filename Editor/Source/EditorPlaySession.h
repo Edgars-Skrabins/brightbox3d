@@ -26,18 +26,17 @@ namespace DeimosForge::Editor
 
         bool LoadInputScript(const std::filesystem::path& path);
         bool Start() override;
-        void Stop() override;
         void Tick(float deltaTime) override;
         void Render(RHI::CommandList& commands);
         void FinishFrame();
         void RenderTo(RHI::CommandList& commands, RHI::Texture* target);
         RHI::Swapchain* GetSwapchain() const { return m_swapchain.get(); }
-        bool WantsStop() const override { return m_wantsStop; }
+        bool WantsStop() const override { return m_wantsStop || PlaySession::WantsStop(); }
         Platform::Window* GetWindow() const { return m_window.get(); }
         void FocusWindow();
 
     protected:
-        void BeginGame() override;
+        bool IsAutomated() const override;
         void ReleaseView() override;
 
     private:

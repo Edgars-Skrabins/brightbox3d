@@ -1,0 +1,16 @@
+{
+    "$asset": "Level",
+    "version": 1,
+    "collections": [{
+            "collection": "5fdfa95935f573c1ef12e21ca4047bdd",
+            "name": "Main"
+        }],
+    "settings": {
+        "gameMode": {
+            "class": "GameModeBase",
+            "settings": {
+                "m_defaultPlayable": "04212606e0749058f9b7bd7a49c9a5fa"
+            }
+        }
+    }
+}

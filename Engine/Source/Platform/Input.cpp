@@ -74,6 +74,30 @@ namespace DeimosForge::Platform
         return (IsKeyDown(positive) ? 1.0f : 0.0f) - (IsKeyDown(negative) ? 1.0f : 0.0f);
     }
 
+    bool Input::IsGamepadButtonDown(size_t gamepad, GamepadButton button)
+    {
+        const InputState* state = State();
+        return state && state->IsGamepadButtonDown(gamepad, button);
+    }
+
+    bool Input::WasGamepadButtonPressed(size_t gamepad, GamepadButton button)
+    {
+        const InputState* state = State();
+        return state && state->WasGamepadButtonPressed(gamepad, button);
+    }
+
+    bool Input::WasGamepadButtonReleased(size_t gamepad, GamepadButton button)
+    {
+        const InputState* state = State();
+        return state && state->WasGamepadButtonReleased(gamepad, button);
+    }
+
+    float Input::GetGamepadAxis(size_t gamepad, GamepadAxis axis)
+    {
+        const InputState* state = State();
+        return state ? state->GetGamepadAxis(gamepad, axis) : 0.0f;
+    }
+
     void Input::SetCursorLocked(bool locked)
     {
         if (s_window)

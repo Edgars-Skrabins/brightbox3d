@@ -27,6 +27,19 @@ namespace DeimosForge::Runtime
             sortingLayerNames.push_back(layer.name);
             sortingLayerIds.push_back(layer.id);
         }
+        Framework::WindowSettings window = project.GetWindowSettings();
+        windowWidth = window.width;
+        windowHeight = window.height;
+        windowResizable = window.resizable;
+        windowMode = window.mode;
+        vSync = window.vSync;
+    }
+
+    Framework::WindowSettings GameManifest::GetWindowSettings() const
+    {
+        Framework::WindowSettings window{ .width = windowWidth, .height = windowHeight, .resizable = windowResizable, .mode = windowMode, .vSync = vSync };
+        window.LimitSize();
+        return window;
     }
 
     void GameManifest::ApplyProfile() const

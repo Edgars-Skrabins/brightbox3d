@@ -101,10 +101,23 @@ namespace DeimosForge::Tests
         }
     }
 
+    void SampleProjectTests::AuthorLevels()
+    {
+        Editor::LevelService& levels = m_context->GetLevelService();
+        for (const std::string& name : m_sample.furtherLevels)
+        {
+            ASSERT_TRUE(levels.NewLevel(Runtime::ProjectLayout::LevelAssetPath(name)));
+            ASSERT_NO_FATAL_FAILURE(AuthorFurtherLevel(*levels.GetEditLevel()));
+            ASSERT_NO_FATAL_FAILURE(SaveAuthoredLevel());
+        }
+        ASSERT_TRUE(levels.OpenLevel(m_context->GetProjectService().GetProject().GetStartupLevel()));
+        ASSERT_NO_FATAL_FAILURE(AuthorLevel(*levels.GetEditLevel()));
+        SaveAuthoredLevel();
+    }
+
     void SampleProjectTests::SaveAuthoredLevel()
     {
         Level::Level* level = m_context->GetLevelService().GetEditLevel();
-        AuthorLevel(*level);
         level->GetDefaultCollection()->SetDirty(true);
         ASSERT_TRUE(m_context->GetLevelService().SaveLevel());
     }
@@ -146,7 +159,14 @@ namespace DeimosForge::Tests
     {
         std::error_code ignored;
         std::filesystem::remove(screenshot, ignored);
-        return Core::Process::Run({ (m_output / m_sample.name).string(), "--frames", PackagedFrames, "--screenshot", screenshot.string() }, m_output);
+        std::vector<std::string> command = { (m_output / m_sample.name).string(), "--frames", PackagedFrames, "--screenshot", screenshot.string() };
+        if (!m_sample.input.empty())
+        {
+            std::filesystem::path input = m_root / "Input.json";
+            EXPECT_TRUE(Core::FileSystem::WriteText(input, m_sample.input));
+            command.insert(command.end(), { "--input", input.string() });
+        }
+        return Core::Process::Run(command, m_output);
     }
 
     void SampleProjectTests::VerifyRun(const Core::ProcessResult& run, const std::filesystem::path& screenshot) const
@@ -168,7 +188,7 @@ namespace DeimosForge::Tests
         }
         ASSERT_NO_FATAL_FAILURE(CreateProject());
         ASSERT_NO_FATAL_FAILURE(CompileGameCode());
-        ASSERT_NO_FATAL_FAILURE(SaveAuthoredLevel());
+        ASSERT_NO_FATAL_FAILURE(AuthorLevels());
         RunGameTests();
         ASSERT_NO_FATAL_FAILURE(BuildGame());
         std::filesystem::path screenshot = TestOutputPath("DeimosForge_" + m_sample.name + ".png");

@@ -4,9 +4,9 @@
 #include "EditorApplication.h"
 #include "EditorText.h"
 #include "Framework/Camera.h"
-#include "Framework/GameSession.h"
 #include "Platform/Input.h"
 #include "Rendering/Renderer.h"
+#include "Runtime/WindowSetup.h"
 
 #include <utility>
 
@@ -53,14 +53,11 @@ namespace DeimosForge::Editor
         {
             return false;
         }
-        Platform::WindowDesc desc;
-        desc.title = Text(EditorText::PlayModeWindowTitle, m_context.GetProjectService().GetProject().GetName());
-        desc.width = 1280;
-        desc.height = 720;
-        m_window = std::make_unique<Platform::Window>(desc);
+        const Framework::WindowSettings& settings = m_host->GetWindowSettings();
+        m_window = std::make_unique<Platform::Window>(Runtime::WindowSetup::GetWindowDesc(Text(EditorText::PlayModeWindowTitle, m_context.GetProjectService().GetProject().GetName()), settings));
         if (m_window->IsValid())
         {
-            m_swapchain = m_application.GetDevice().CreateSwapchain(*m_window, RHI::PresentMode::VSync);
+            m_swapchain = m_application.GetDevice().CreateSwapchain(*m_window, Runtime::WindowSetup::GetPresentMode(settings));
         }
         if (!m_swapchain)
         {
@@ -69,6 +66,12 @@ namespace DeimosForge::Editor
             m_window.reset();
             return false;
         }
+        Runtime::WindowSetup::ApplyMode(*m_window, settings.mode);
+        m_host->OnLevelClosing.Subscribe([this](Level::Level&) { m_application.GetRenderer().ReleaseView(PlayViewId); });
+        m_host->OnWindowSettingsChanged.Subscribe([this](const Framework::WindowSettings& settings, Framework::WindowChange change)
+        {
+            Runtime::WindowSetup::ApplyChange(*m_window, *m_swapchain, settings, change);
+        });
         m_window->OnCloseRequested.Subscribe([this] { m_wantsStop = true; });
         m_window->OnKey.Subscribe([this](const Platform::KeyEvent& event)
         {
@@ -86,23 +89,9 @@ namespace DeimosForge::Editor
         return true;
     }
 
-    void EditorPlaySession::BeginGame()
+    bool EditorPlaySession::IsAutomated() const
     {
-        if (m_application.IsAutomatedRun())
-        {
-            m_level->NumberNewObjects();
-        }
-        Framework::GameSession::Start(*m_level);
-    }
-
-    void EditorPlaySession::Stop()
-    {
-        if (!IsActive())
-        {
-            return;
-        }
-        m_application.GetDevice().WaitIdle();
-        PlaySession::Stop();
+        return m_application.IsAutomatedRun();
     }
 
     void EditorPlaySession::ReleaseView()
@@ -153,6 +142,7 @@ namespace DeimosForge::Editor
             {
                 m_inputScript->Apply(m_frame, m_window->GetInput());
             }
+            m_window->UpdateGamepads();
             m_window->GetInput().BeginFrame();
         }
         PlaySession::Tick(deltaTime);
@@ -177,12 +167,13 @@ namespace DeimosForge::Editor
 
     void EditorPlaySession::RenderLevel(RHI::CommandList& commands, RHI::Texture& backbuffer)
     {
-        Framework::Camera* camera = Framework::Camera::FindActive(*m_level);
+        Level::Level& level = *GetLevel();
+        Framework::Camera* camera = Framework::Camera::FindActive(level);
         if (camera)
         {
             Rendering::RenderView view = camera->BuildRenderView(backbuffer.GetWidth(), backbuffer.GetHeight(), PlayViewId);
-            m_application.GetRenderer().Render(commands, m_level.get(), view, &backbuffer);
-            m_application.GetRenderContext().DrawOverlays(commands, *camera, *m_level, backbuffer, m_window.get());
+            m_application.GetRenderer().Render(commands, &level, view, &backbuffer);
+            m_application.GetRenderContext().DrawOverlays(commands, *camera, level, backbuffer, m_window.get());
         }
         else
         {

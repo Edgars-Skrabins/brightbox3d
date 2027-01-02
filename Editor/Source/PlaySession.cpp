@@ -5,6 +5,7 @@
 #include "EditorText.h"
 #include "Level/LevelSerializer.h"
 #include "Runtime/RenderContext.h"
+#include "Runtime/SaveDirectory.h"
 #include "UI/ScreenRenderer.h"
 
 #include <algorithm>
@@ -23,6 +24,32 @@ namespace DeimosForge::Editor
         }
     }
 
+    std::unique_ptr<Framework::GameHost> PlaySession::CreateHost()
+    {
+        const Runtime::Project& project = m_context.GetProjectService().GetProject();
+        Framework::GameHostSettings settings;
+        settings.saveDirectory = IsAutomated() ? Runtime::SaveDirectory::ResetForAutomatedRun(project.GetRoot()) : Runtime::SaveDirectory::ForProject(project.GetRoot());
+        settings.window = project.GetWindowSettings();
+        settings.window.mode = Framework::WindowMode::Windowed;
+        settings.objectIds = IsAutomated() ? Framework::ObjectIds::Numbered : Framework::ObjectIds::Random;
+        auto host = std::make_unique<Framework::GameHost>(settings);
+        host->OnLevelClosing.Subscribe([this](Level::Level&)
+        {
+            if (m_renderContext)
+            {
+                m_renderContext->GetDevice().WaitIdle();
+                m_renderContext->OnLevelClosed();
+            }
+        });
+        host->OnLevelOpened.Subscribe([this](Level::Level&)
+        {
+            m_isPlayingEditedLevel = false;
+            DropKeptChanges();
+            m_context.GetLevelService().BumpLevelRevision();
+        });
+        return host;
+    }
+
     bool PlaySession::Start()
     {
         Level::Level* edit = m_context.GetLevelService().GetEditLevel();
@@ -35,11 +62,13 @@ namespace DeimosForge::Editor
         m_context.GetRecoveryService().Write();
         Reflection::GameErrors::Take();
         Reflection::GameErrors::ForgetReported();
+        m_isPlayingEditedLevel = true;
         bool started = RunGuarded([&]
         {
-            m_level = Level::LevelSerializer::CloneLevel(*edit);
-            m_level->GetSettings().CopyFrom(edit->GetSettings(), m_level->GetSettings().GetAllocator());
-            BeginGame();
+            std::unique_ptr<Level::Level> level = Level::LevelSerializer::CloneLevel(*edit);
+            level->GetSettings().CopyFrom(edit->GetSettings(), level->GetSettings().GetAllocator());
+            m_host = CreateHost();
+            m_host->Start(std::move(level));
         });
         if (!started)
         {
@@ -64,9 +93,9 @@ namespace DeimosForge::Editor
             return;
         }
         const Reflection::GameError& first = errors.front();
-        m_level->SetPaused(true);
+        GetLevel()->SetPaused(true);
         m_interruption = Text(EditorText::PlayModePausedByError, first.typeName);
-        if (first.object.id.IsValid() && m_level->FindObject(first.object.id))
+        if (first.object.id.IsValid() && GetLevel()->FindObject(first.object.id))
         {
             m_context.GetSelectionService().Select(first.object.id);
         }
@@ -86,10 +115,10 @@ namespace DeimosForge::Editor
     void PlaySession::Abandon()
     {
         ReleaseView();
-        if (m_level)
+        if (m_host)
         {
-            Level::Level::Abandon(*m_level);
-            static_cast<void>(m_level.release());
+            m_host->Abandon();
+            m_host.reset();
         }
         Level::LevelObjectLibrary& library = Level::LevelObjectLibrary::Get();
         library.Abandon();
@@ -99,19 +128,19 @@ namespace DeimosForge::Editor
         }
         UI::ScreenRenderer::Get().AbandonDocuments();
         Reflection::GameErrors::Take();
-        if (!m_keepChanges.empty())
-        {
-            Core::Log::Warning(Text(EditorText::KeptChangesLost));
-            m_keepChanges.clear();
-        }
+        DropKeptChanges();
         m_interruption = Text(EditorText::PlayModeStoppedByFault);
         m_context.GetLevelService().BumpLevelRevision();
         Core::Log::Warning(m_interruption);
     }
 
-    void PlaySession::BeginGame()
+    void PlaySession::DropKeptChanges()
     {
-        m_level->BeginPlay();
+        if (!m_keepChanges.empty())
+        {
+            Core::Log::Warning(Text(EditorText::KeptChangesLost));
+            m_keepChanges.clear();
+        }
     }
 
     void PlaySession::Stop()
@@ -120,23 +149,17 @@ namespace DeimosForge::Editor
         {
             return;
         }
-        bool ended = RunGuarded([&]
-        {
-            if (m_renderContext)
-            {
-                m_renderContext->OnLevelClosed();
-            }
-            m_level->EndPlay();
-        });
-        if (!ended)
+        std::unique_ptr<Level::Level> played;
+        if (!RunGuarded([&] { played = m_host->Stop(); }))
         {
             Abandon();
             return;
         }
-        std::unique_ptr<Level::Level> played = std::move(m_level);
+        m_host.reset();
         if (!RunGuarded([&] { ApplyKeptChanges(*played); }))
         {
-            m_level = std::move(played);
+            Level::Level::Abandon(*played);
+            static_cast<void>(played.release());
             Abandon();
             return;
         }
@@ -161,7 +184,7 @@ namespace DeimosForge::Editor
         {
             return;
         }
-        if (!RunGuarded([&] { m_level->Update(deltaTime); }))
+        if (!RunGuarded([&] { m_host->Update(deltaTime); }))
         {
             Abandon();
             return;
@@ -171,20 +194,20 @@ namespace DeimosForge::Editor
 
     void PlaySession::SetPaused(bool paused)
     {
-        if (m_level)
+        if (IsActive())
         {
-            m_level->SetPaused(paused);
+            GetLevel()->SetPaused(paused);
             m_interruption.clear();
         }
     }
 
     void PlaySession::Step()
     {
-        if (!m_level)
+        if (!IsActive())
         {
             return;
         }
-        if (!RunGuarded([&] { m_level->Step(m_level->GetFixedDeltaTime()); }))
+        if (!RunGuarded([&] { GetLevel()->Step(GetLevel()->GetFixedDeltaTime()); }))
         {
             Abandon();
             return;

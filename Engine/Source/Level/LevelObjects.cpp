@@ -293,6 +293,7 @@ namespace DeimosForge::Level
 
     void Level::FinalizeDestroy(const DestroyOrder& order)
     {
+        m_timers.RemoveDestroyed();
         NotifyDestroyed(order);
         std::vector<LevelObject*> late = ReleaseLateChildren(order);
         for (LevelObject* object : order.objects)
@@ -356,6 +357,7 @@ namespace DeimosForge::Level
                 ++it;
             }
         }
+        m_timers.RemoveDestroyed();
         return doomed;
     }
 
@@ -404,6 +406,7 @@ namespace DeimosForge::Level
         {
             std::vector<LevelObjectComponent*> components;
             components.swap(m_pendingComponentDestroy);
+            m_timers.RemoveDestroyed();
             for (LevelObjectComponent* component : components)
             {
                 LevelObject* owner = component->m_owner;
@@ -465,6 +468,18 @@ namespace DeimosForge::Level
             GameCall::Run(*doomed, GameCallback::Destroy);
             GameCall::Delete(std::move(doomed));
         }
+    }
+
+    void Level::MoveEngineObject(Reflection::EngineObject& object, Level& target)
+    {
+        auto it = std::ranges::find(m_engineObjects, &object, &std::unique_ptr<Reflection::EngineObject>::get);
+        if (it == m_engineObjects.end())
+        {
+            return;
+        }
+        object.m_level = &target;
+        target.m_engineObjects.push_back(std::move(*it));
+        m_engineObjects.erase(it);
     }
 
     Core::Result<LevelObject*> Level::Spawn(const Assets::AssetReference<LevelObjectVariantAsset>& variant, const Math::Vector3& position, const Math::Quaternion& rotation, LevelObject* parent)

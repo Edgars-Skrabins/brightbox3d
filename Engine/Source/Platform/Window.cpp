@@ -36,6 +36,11 @@ namespace DeimosForge::Platform
         s_isInBackground = true;
     }
 
+    bool Window::IsInBackground()
+    {
+        return s_isInBackground;
+    }
+
     bool Window::InitializePlatform()
     {
         if (s_initialized)
@@ -255,6 +260,14 @@ namespace DeimosForge::Platform
         OnFocus.Broadcast(focused);
     }
 
+    void Window::UpdateGamepads()
+    {
+        if (m_inputSource == InputSource::Devices && IsFocused())
+        {
+            m_gamepads.Update(m_input);
+        }
+    }
+
     bool Window::ShouldClose() const
     {
         return !m_window || glfwWindowShouldClose(m_window);
@@ -353,7 +366,38 @@ namespace DeimosForge::Platform
 
     void Window::SetSize(const Math::Vector2& size)
     {
+        if (IsFullscreen())
+        {
+            m_windowedSize = size;
+            return;
+        }
         glfwSetWindowSize(m_window, static_cast<int>(size.x), static_cast<int>(size.y));
+    }
+
+    bool Window::IsFullscreen() const
+    {
+        return glfwGetWindowMonitor(m_window) != nullptr;
+    }
+
+    void Window::EnterFullscreen()
+    {
+        GLFWmonitor* monitor = glfwGetPrimaryMonitor();
+        if (!monitor || IsFullscreen())
+        {
+            return;
+        }
+        m_windowedPosition = GetPosition();
+        m_windowedSize = GetSize();
+        const GLFWvidmode* desktop = glfwGetVideoMode(monitor);
+        glfwSetWindowMonitor(m_window, monitor, 0, 0, desktop->width, desktop->height, desktop->refreshRate);
+    }
+
+    void Window::LeaveFullscreen()
+    {
+        if (IsFullscreen())
+        {
+            glfwSetWindowMonitor(m_window, nullptr, static_cast<int>(m_windowedPosition.x), static_cast<int>(m_windowedPosition.y), static_cast<int>(m_windowedSize.x), static_cast<int>(m_windowedSize.y), GLFW_DONT_CARE);
+        }
     }
 
     void Window::SetCursorMode(CursorMode mode)

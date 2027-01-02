@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Guid.h"
+#include "Framework/GameHost.h"
 #include "Level/Level.h"
 #include "Reflection/GameCall.h"
 
@@ -26,22 +27,23 @@ namespace DeimosForge::Editor
         virtual ~PlaySession();
 
         virtual bool Start();
-        virtual void Stop();
+        void Stop();
         virtual void Tick(float deltaTime);
-        virtual bool WantsStop() const { return false; }
+        virtual bool WantsStop() const { return m_host && m_host->IsQuitRequested(); }
 
-        bool IsActive() const { return m_level != nullptr; }
-        Level::Level* GetLevel() const { return m_level.get(); }
-        bool IsPaused() const { return m_level && m_level->IsPaused(); }
+        bool IsActive() const { return m_host != nullptr; }
+        Level::Level* GetLevel() const { return m_host ? m_host->GetLevel() : nullptr; }
+        bool IsPaused() const { return IsActive() && GetLevel()->IsPaused(); }
         void SetPaused(bool paused);
         const std::string& GetInterruption() const { return m_interruption; }
         void Step();
 
+        bool CanKeepChanges() const { return IsActive() && m_isPlayingEditedLevel; }
         void ToggleKeepChanges(const Core::Guid& id);
         bool IsKeepingChanges(const Core::Guid& id) const { return m_keepChanges.count(id) > 0; }
 
     protected:
-        virtual void BeginGame();
+        virtual bool IsAutomated() const { return false; }
         virtual void ReleaseView() {}
         void HandleGameErrors();
         void Abandon();
@@ -63,8 +65,14 @@ namespace DeimosForge::Editor
 
         EditorContext& m_context;
         Runtime::RenderContext* m_renderContext;
-        std::unique_ptr<Level::Level> m_level;
+        std::unique_ptr<Framework::GameHost> m_host;
         std::unordered_set<Core::Guid> m_keepChanges;
         std::string m_interruption;
+
+    private:
+        std::unique_ptr<Framework::GameHost> CreateHost();
+        void DropKeptChanges();
+
+        bool m_isPlayingEditedLevel = false;
     };
 }

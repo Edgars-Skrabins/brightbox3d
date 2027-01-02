@@ -199,6 +199,23 @@ namespace DeimosForge::Runtime
         ProjectProfile::Apply(m_settings.kind, m_settings.sortingLayerNames, m_settings.sortingLayerIds);
     }
 
+    Framework::WindowSettings Project::GetWindowSettings() const
+    {
+        Framework::WindowSettings window{ .width = m_settings.windowWidth, .height = m_settings.windowHeight, .resizable = m_settings.windowResizable, .mode = m_settings.windowMode, .vSync = m_settings.vSync };
+        window.LimitSize();
+        return window;
+    }
+
+    void Project::SetWindowSettings(Framework::WindowSettings window)
+    {
+        window.LimitSize();
+        m_settings.windowWidth = window.width;
+        m_settings.windowHeight = window.height;
+        m_settings.windowResizable = window.resizable;
+        m_settings.windowMode = window.mode;
+        m_settings.vSync = window.vSync;
+    }
+
     bool Project::Save() const
     {
         return WriteSettings(m_root / FileName, m_settings);

@@ -76,3 +76,27 @@ TEST(ProjectFileTests, GameManifestRoundTripsAndReadsOldFiles)
     EXPECT_FLOAT_EQ(loaded.fixedTimeStep, manifest.fixedTimeStep);
     std::filesystem::remove_all(directory);
 }
+
+TEST(ProjectFileTests, WindowSettingsReachTheManifest)
+{
+    std::filesystem::path directory = Tests::MakeTempDirectory("WindowSettings");
+    ASSERT_TRUE(Tests::Succeeded(Runtime::Project::Create(directory, "Windowed")));
+    Runtime::Project project;
+    ASSERT_TRUE(Tests::Succeeded(project.Open(directory)));
+    EXPECT_EQ(project.GetWindowSettings().width, 1280);
+    project.SetWindowSettings({ .width = 1600, .height = 100, .resizable = false, .mode = Framework::WindowMode::Fullscreen, .vSync = false });
+    ASSERT_TRUE(project.Save());
+    Runtime::Project reopened;
+    ASSERT_TRUE(Tests::Succeeded(reopened.Open(directory)));
+    Runtime::GameManifest manifest;
+    manifest.AssignFromProject(reopened);
+    ASSERT_TRUE(manifest.Save(directory / Runtime::GameManifest::FileName));
+    Runtime::GameManifest loaded;
+    ASSERT_TRUE(Tests::Succeeded(loaded.Load(directory / Runtime::GameManifest::FileName)));
+    Framework::WindowSettings window = loaded.GetWindowSettings();
+    EXPECT_EQ(window.width, 1600);
+    EXPECT_EQ(window.height, Framework::WindowSettings::MinHeight);
+    EXPECT_FALSE(window.resizable);
+    EXPECT_EQ(window.mode, Framework::WindowMode::Fullscreen);
+    EXPECT_FALSE(window.vSync);
+}

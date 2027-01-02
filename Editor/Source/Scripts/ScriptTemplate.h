@@ -22,6 +22,7 @@ namespace DeimosForge::Editor
         PlayerController,
         LevelBehavior,
         GameTest,
+        GameData,
         Count
     };
 

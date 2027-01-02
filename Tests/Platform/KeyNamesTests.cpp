@@ -22,6 +22,16 @@ TEST(KeyNamesTests, EveryNameLeadsBackToItsButton)
     {
         EXPECT_EQ(FindMouseButton(MouseButtonName(button)), button);
     }
+    for (int index = 0; index < GamepadButtonCount; ++index)
+    {
+        GamepadButton button = static_cast<GamepadButton>(index);
+        EXPECT_EQ(FindGamepadButton(GamepadButtonName(button)), button);
+    }
+    for (int index = 0; index < GamepadAxisCount; ++index)
+    {
+        GamepadAxis axis = static_cast<GamepadAxis>(index);
+        EXPECT_EQ(FindGamepadAxis(GamepadAxisName(axis)), axis);
+    }
     EXPECT_EQ(FindKey("D"), Key::D);
     EXPECT_FALSE(FindKey("d"));
     EXPECT_FALSE(FindKey(""));

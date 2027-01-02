@@ -1,4 +1,5 @@
 #include "Editor/ProjectFixture.h"
+#include "Framework/Game.h"
 #include "PlayModeController.h"
 #include "PlaySession.h"
 #include "UnsavedChangesDialog.h"
@@ -14,7 +15,7 @@ namespace
     public:
         using PlaySession::PlaySession;
 
-        bool WantsStop() const override { return wantsStop; }
+        bool WantsStop() const override { return wantsStop || PlaySession::WantsStop(); }
 
         bool wantsStop = false;
     };
@@ -71,6 +72,20 @@ TEST_F(PlayModeControllerTests, SessionCanAskToStop)
     m_session.wantsStop = true;
     m_controller.Update(FrameTime);
     EXPECT_FALSE(m_session.IsActive());
+}
+
+TEST_F(PlayModeControllerTests, AGameThatQuitsStops)
+{
+    m_controller.RequestPlay();
+    m_controller.Update(FrameTime);
+    ASSERT_TRUE(m_session.IsActive());
+    Framework::Game::Quit();
+    m_controller.Update(FrameTime);
+    EXPECT_FALSE(m_session.IsActive());
+    m_controller.RequestPlay();
+    m_controller.Update(FrameTime);
+    m_controller.Update(FrameTime);
+    EXPECT_TRUE(m_session.IsActive()) << "the next game has not quit";
 }
 
 TEST_F(PlayModeControllerTests, PlayLeavesTheEditedVariantFirst)

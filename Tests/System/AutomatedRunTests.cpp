@@ -107,6 +107,22 @@ void WalkingMode::OnGameEnd()
 }
 )";
 
+    constexpr const char* SavingMode = R"(#include "SavingMode.h"
+#include "Core/Debug.h"
+#include "Framework/Game.h"
+using DeimosForge::Framework::Game;
+void SavingMode::OnGameUpdate(float)
+{
+    DeimosForge::Debug::Log("saves found: " + std::to_string(Game::GetSaves().size()));
+    if (!Game::Save("slot"))
+    {
+        DeimosForge::Debug::LogError("not saved");
+    }
+    Game::Quit();
+}
+void SavingMode::OnGameEnd() {}
+)";
+
     constexpr const char* FailingTest = R"(#include "FailingTest.h"
 #include "Level/Level.h"
 void FailingTest::OnGameUpdate(float)
@@ -176,6 +192,7 @@ void ThrowingTest::OnGameUpdate(float)
             WriteScript(s_game, "ThrowingMode", GameModeHeader, ThrowingMode);
             WriteScript(s_game, "CrashingMode", GameModeHeader, CrashingMode);
             WriteScript(s_game, "WalkingMode", GameModeHeader, WalkingMode);
+            WriteScript(s_game, "SavingMode", GameModeHeader, SavingMode);
             WriteScript(s_game, ScriptComponent, ComponentHeader, "#include \"Patrol.h\"\n");
             WriteScript(s_game, "FailingTest", GameTestHeader, FailingTest);
             WriteScript(s_game, "MayCrashTest", GameTestHeader, MayCrashTest);
@@ -209,7 +226,7 @@ void ThrowingTest::OnGameUpdate(float)
             Editor::EditorContext context;
             ASSERT_TRUE(Tests::Succeeded(context.GetProjectService().OpenProject(s_game)));
             s_levels[MainLevel] = context.GetProjectService().GetProject().GetStartupLevel();
-            for (const char* name : { "ThrowingMode", "CrashingMode", "WalkingMode", "Marker" })
+            for (const char* name : { "ThrowingMode", "CrashingMode", "WalkingMode", "SavingMode", "Marker" })
             {
                 ASSERT_TRUE(context.GetLevelService().NewLevel(std::string("Levels/") + name + ".level"));
                 Level::Level& level = *context.GetLevelService().GetEditLevel();
@@ -364,6 +381,18 @@ TEST_F(AutomatedRunTests, InputMovesAnObjectTheSameDistanceEveryTime)
     EXPECT_TRUE(WalkDistance(first).starts_with("walked 1.0")) << WalkDistance(first);
     EXPECT_EQ(WalkDistance(first), WalkDistance(second));
     EXPECT_EQ(WalkDistance(first), WalkDistance(edited));
+}
+
+TEST_F(AutomatedRunTests, EveryRunStartsWithoutSavesAndEndsWhenTheGameQuits)
+{
+    for (const RunResult& run : { PlayLevel("SavingMode"), PlayLevel("SavingMode") })
+    {
+        EXPECT_EQ(run.exitCode, 0) << run.output;
+        EXPECT_EQ(run.results[Schema::Frames].GetInt(), 1);
+        EXPECT_NE(run.output.find("saves found: 0"), std::string::npos) << run.output;
+    }
+    EXPECT_TRUE(std::filesystem::exists(s_game / "Cache" / "AutomatedSaves" / "slot.save"));
+    EXPECT_FALSE(std::filesystem::exists(s_game / "Cache" / "Saves"));
 }
 
 TEST_F(AutomatedRunTests, ChangedScriptsAreNotPlayed)

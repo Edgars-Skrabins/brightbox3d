@@ -1,9 +1,9 @@
 #pragma once
 
 #include "Core/Result.h"
+#include "Framework/GameHost.h"
 #include "Level/Level.h"
 #include "Runtime/GameManifest.h"
-#include "Runtime/RenderContext.h"
 #include "Runtime/RunReport.h"
 
 #include <cstdint>
@@ -23,9 +23,10 @@ namespace DeimosForge::Player
     class GameTestRunner
     {
     public:
-        using FrameFunction = std::function<void(Level::Level& level, int frame)>;
+        using HostFactory = std::function<std::unique_ptr<Framework::GameHost>()>;
+        using FrameFunction = std::function<void(Framework::GameHost& host, int frame)>;
 
-        GameTestRunner(Runtime::RunReport& report, const Runtime::GameManifest& manifest, Runtime::RenderContext& renderContext, FrameFunction runFrame);
+        GameTestRunner(Runtime::RunReport& report, const Runtime::GameManifest& manifest, HostFactory createHost, FrameFunction runFrame);
 
         void Run(const std::string& testName);
         void ReportCrash();
@@ -35,17 +36,16 @@ namespace DeimosForge::Player
         void PlayTest(const Reflection::TypeInfo& type);
         Core::Result<std::unique_ptr<Level::Level>> LoadLevel(const Reflection::TypeInfo& type) const;
         void RunFrames(Framework::GameTest& test);
-        void CloseLevel();
         void AddFailure(const std::string& message);
         void FinishTest();
 
         Runtime::RunReport& m_report;
         const Runtime::GameManifest& m_manifest;
-        Runtime::RenderContext& m_renderContext;
+        HostFactory m_createHost;
         FrameFunction m_runFrame;
         std::deque<const Reflection::TypeInfo*> m_waiting;
         std::optional<Runtime::GameTestResult> m_running;
-        std::unique_ptr<Level::Level> m_level;
+        std::unique_ptr<Framework::GameHost> m_host;
         uint64_t m_errorsBefore = 0;
     };
 }

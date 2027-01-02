@@ -8,6 +8,7 @@
 #include "Level/LevelFileStamps.h"
 #include "Level/LevelObject.h"
 #include "Level/LevelSubsystem.h"
+#include "Level/LevelTimers.h"
 #include "Math/Quaternion.h"
 #include "Math/Vector3.h"
 #include "Reflection/GameCallback.h"
@@ -200,6 +201,7 @@ namespace DeimosForge::Level
         void SetTimeScale(float timeScale) { m_timeScale = timeScale < 0.0f ? 0.0f : timeScale; }
         float GetFixedInterpolation() const { return m_fixedAccumulator / m_fixedDeltaTime; }
         uint64_t GetFrameCount() const { return m_frameCount; }
+        LevelTimers& GetTimers() { return m_timers; }
 
         template <typename T>
         T* GetSubsystem() const
@@ -230,6 +232,7 @@ namespace DeimosForge::Level
 
         Reflection::EngineObject* CreateEngineObject(const Reflection::TypeInfo& type);
         void DestroyEngineObject(Reflection::EngineObject* object);
+        void MoveEngineObject(Reflection::EngineObject& object, Level& target);
         const std::vector<std::unique_ptr<Reflection::EngineObject>>& GetEngineObjects() const { return m_engineObjects; }
 
         template <typename T>
@@ -355,6 +358,7 @@ namespace DeimosForge::Level
         uint64_t m_numberedObjectCount = 0;
         uint64_t m_hierarchyRevision = 0;
         void* m_userData = nullptr;
+        LevelTimers m_timers{ *this };
         Serialization::JsonDocument m_settings;
     };
 }

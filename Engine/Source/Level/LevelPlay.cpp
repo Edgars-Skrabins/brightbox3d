@@ -131,6 +131,7 @@ namespace DeimosForge::Level
         ++m_frameCount;
 
         RunPendingStarts();
+        m_timers.Run();
 
         m_fixedAccumulator += m_deltaTime;
         if (mode == TickMode::Stepping && m_fixedAccumulator < m_fixedDeltaTime)
@@ -279,6 +280,7 @@ namespace DeimosForge::Level
         {
             GameCall::Run(*subsystem, GameCallback::GameEnd);
         }
+        m_timers.Clear();
         DiscardDestroyed();
         m_isEnding = false;
         m_isPlaying = false;

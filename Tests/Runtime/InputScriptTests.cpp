@@ -37,6 +37,8 @@ TEST(InputScriptTests, EventsReachTheInputOnTheirFrame)
         { "frame": 2, "mousePosition": [640, 360] },
         { "frame": 2, "scroll": [0, 1.5] },
         { "frame": 2, "text": "aē" },
+        { "frame": 2, "gamepad": 1, "button": "South", "down": true },
+        { "frame": 2, "gamepad": 2, "axis": "LeftX", "value": -0.5 },
         { "frame": 4, "key": "D", "down": false }
     ])");
     ASSERT_TRUE(Tests::Succeeded(script));
@@ -57,6 +59,8 @@ TEST(InputScriptTests, EventsReachTheInputOnTheirFrame)
     EXPECT_EQ(input.GetMousePosition().y, 360.0f);
     EXPECT_EQ(input.GetScrollDelta().y, 1.5f);
     EXPECT_EQ(input.GetTextInput(), U"a\u0113");
+    EXPECT_TRUE(input.WasGamepadButtonPressed(0, Platform::GamepadButton::South));
+    EXPECT_FLOAT_EQ(input.GetGamepadAxis(1, Platform::GamepadAxis::LeftX), -0.5f);
 
     advance(3);
     EXPECT_TRUE(input.IsKeyDown(Key::D));
@@ -75,6 +79,10 @@ TEST(InputScriptTests, ErrorsNameTheEntry)
     std::string outOfOrder = Core::Text(EngineText::InputFramesOutOfOrder);
     ExpectInvalid("[" + valid + R"(, { "frame": 6, "key": "Dee", "down": true }])", 2, Core::Text(EngineText::InputUnknownKey, "Dee"));
     ExpectInvalid(R"([{ "frame": 1, "mouseButton": "Lefty", "down": true }])", 1, Core::Text(EngineText::InputUnknownMouseButton, "Lefty"));
+    ExpectInvalid(R"([{ "frame": 1, "gamepad": 1, "button": "A", "down": true }])", 1, Core::Text(EngineText::InputUnknownGamepadButton, "A"));
+    ExpectInvalid(R"([{ "frame": 1, "gamepad": 1, "axis": "X", "value": 1 }])", 1, Core::Text(EngineText::InputUnknownGamepadAxis, "X"));
+    ExpectInvalid(R"([{ "frame": 1, "gamepad": 5, "button": "South", "down": true }])", 1, Core::Text(EngineText::InputUnknownGamepad, Platform::MaxGamepads));
+    ExpectInvalid(R"([{ "frame": 1, "gamepad": 1, "button": "South", "value": 1 }])", 1, noAction);
     ExpectInvalid("[" + valid + R"(, { "frame": 6 }])", 2, noAction);
     ExpectInvalid(R"([{ "frame": 1, "key": "D" }])", 1, noAction);
     ExpectInvalid(R"([{ "frame": 1, "scroll": [0, 1], "text": "a" }])", 1, noAction);

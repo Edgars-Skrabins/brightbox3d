@@ -1,0 +1,12 @@
+#pragma once
+
+#include "Framework/GameData.h"
+
+DeimosClass()
+class @CLASS@ : public DeimosForge::Framework::GameData
+{
+    DeimosBody()
+public:
+    DeimosProperty()
+    int progress = 0;
+};

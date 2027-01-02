@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/FaultGuard.h"
+#include "Framework/GameHost.h"
 #include "GameTestRunner.h"
 #include "Level/Level.h"
 #include "Platform/Window.h"
@@ -42,9 +43,11 @@ namespace DeimosForge::Player
         bool LoadInputScript();
         bool LoadGameModule();
         void ShowFailure(const std::string& message) const;
-        bool LoadStartupLevel();
+        std::filesystem::path GetSaveDirectory() const;
+        std::unique_ptr<Framework::GameHost> CreateHost();
+        bool StartGame();
         void SubscribeInput();
-        void AdvanceFrame(Level::Level& level, int frame, float deltaTime);
+        void AdvanceFrame(Framework::GameHost& host, int frame, float deltaTime);
         bool PresentFrame(Level::Level& level, FrameCapture capture);
         void RenderFrame(RHI::CommandList& commands, Level::Level& level, RHI::Texture& target);
         std::unique_ptr<RHI::Texture> CreateTarget(uint32_t width, uint32_t height, RHI::Format format);
@@ -60,7 +63,7 @@ namespace DeimosForge::Player
         std::unique_ptr<Runtime::RenderContext> m_renderContext;
         std::unique_ptr<RHI::Texture> m_testTarget;
         Runtime::GameModule m_module;
-        std::unique_ptr<Level::Level> m_level;
+        std::unique_ptr<Framework::GameHost> m_host;
         std::unique_ptr<GameTestRunner> m_testRunner;
     };
 }
