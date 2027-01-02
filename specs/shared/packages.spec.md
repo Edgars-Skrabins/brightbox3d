@@ -239,8 +239,8 @@ Measured on 2027-01-02, on top of the unmerged `agent-loop` branch: 607 tests, 2
 - [x] F2. Update the samples: ArenaDemo gets Physics and UI, PlatformerDemo gets Physics and Sprites with Tilemaps. Edit the authored assets by hand, because `DEIMOS_EXPORT_SAMPLE=1` gives every object a new id. Their system and game tests pass.
 
 ### G. Documentation
-- [ ] G1. Update `CLAUDE.md`: repository layout, package and extension point rules, module boundaries, the names that moved, and how to add an engine package.
-- [ ] G2. Update `README.md`: repository contents, and a Packages section with the commands and the two files.
+- [x] G1. Update `CLAUDE.md`: repository layout, package and extension point rules, module boundaries, the names that moved, and how to add an engine package.
+- [x] G2. Update `README.md`: repository contents, and a Packages section with the commands and the two files.
 
 ### Z. Wrap-up
 - [ ] Z1. Full build and `./build/bin/DeimosTests`.
