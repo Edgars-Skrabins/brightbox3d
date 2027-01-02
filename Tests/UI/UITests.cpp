@@ -387,3 +387,15 @@ TEST(UITests, FontsFollowTheirAssets)
     EXPECT_EQ(fonts.Get("Title.ttf"), fonts.GetDefault());
     database.Close();
 }
+
+TEST(UITests, LaterRulesWinOverEarlierOnesAfterDroppedRules)
+{
+    Document document;
+    ASSERT_TRUE(Tests::Succeeded(document.LoadFromText(R"(<Screen>
+        <Style>Panel:unknown { width: 10px; } Panel:unknown { width: 20px; } .box { width: 50px; }</Style>
+        <Style>.box { width: 80px; }</Style>
+        <Panel name="box" class="box" />
+    </Screen>)")));
+    document.Update(BindingRoots(), UIInput(), 640.0f, 360.0f, 0.016f);
+    EXPECT_FLOAT_EQ(document.Find("box")->GetWidth(), 80.0f);
+}
