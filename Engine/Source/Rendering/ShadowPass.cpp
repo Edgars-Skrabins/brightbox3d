@@ -101,6 +101,7 @@ namespace DeimosForge::Rendering
     void ShadowPass::RenderCascade(FrameContext& frame, uint32_t cascade, const Math::Matrix4& shadowMatrix, RHI::Pipeline* pipeline)
     {
         Math::Frustum frustum = Math::Frustum::FromViewProjection(shadowMatrix);
+        frustum.planes[Math::Frustum::NearPlane] = { Math::Vector3::Zero(), 0.0f };
         std::vector<const DrawItem*> casters;
         for (const DrawItem& item : frame.drawItems)
         {

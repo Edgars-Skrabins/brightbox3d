@@ -145,6 +145,25 @@ TEST_F(SceneImageTests, SunShadowsDoNotDependOnWhatWasDrawnBefore)
     EXPECT_LT(CountDifferentPixels(first, Render(sunny, "SunAfterLamp")), 50);
 }
 
+TEST_F(SceneImageTests, ObjectsHighAboveTheViewCastSunShadows)
+{
+    LookFrom({ 0, 6, -12 }, { 0, 0, 0 });
+    auto render = [&](float height)
+    {
+        Level::Level level;
+        AddMesh(level, BuiltinAssets::Plane(), { 0, 0, 0 }, { 4, 1, 4 });
+        AddMesh(level, BuiltinAssets::Cube(), { 0, height, 0 }, { 6, 1, 6 });
+        AddLight(level, LightType::Directional, {}, { 90, 0, 0 });
+        return Render(level, "SlabAt" + std::to_string(static_cast<int>(height)));
+    };
+    std::vector<uint8_t> low = render(50.0f);
+    size_t center = (Height / 2 * Width + Width / 2) * 4;
+    size_t corner = ((Height - 1) * Width) * 4;
+    EXPECT_LT(low[center], low[corner] / 2);
+    EXPECT_LT(CountDifferentPixels(low, render(130.0f)), 50);
+    EXPECT_LT(CountDifferentPixels(low, render(900.0f)), 50);
+}
+
 TEST_F(SceneImageTests, EditorLinesAreDrawnOnlyInEditorViews)
 {
     Level::Level level;

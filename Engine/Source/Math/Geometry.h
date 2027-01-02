@@ -45,6 +45,8 @@ namespace DeimosForge::Math
 
     struct Frustum
     {
+        static constexpr size_t NearPlane = 4;
+
         std::array<Plane, 6> planes;
 
         static Frustum FromViewProjection(const Matrix4& viewProjection);
