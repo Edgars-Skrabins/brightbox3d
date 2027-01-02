@@ -115,6 +115,58 @@ Packages from a folder or Git are compiled into the game, so only add code you t
 
 A project made with an older engine version is upgraded when you open it in the editor, or with `--upgrade`. The upgrade keeps a backup next to the project and adds every engine package.
 
+## Writing games
+
+Scripts reach the running game through `Framework::Game`. `Samples/PlatformerDemo` uses most of what follows.
+
+### Levels
+
+```cpp
+Framework::Game::OpenLevel(m_nextLevel);
+Framework::Game::Quit();
+```
+
+`m_nextLevel` is an `Assets::AssetReference<Level::LevelAsset>` property, set in the Inspector. The Level changes after the current frame. If the new one can't be loaded, the game goes on in the old one and an error is logged.
+
+### Game data and saves
+
+Only game data stays when the Level changes. It is a class in `Scripts/`, created with Create > Script > Game Data, and its properties are also what a save holds:
+
+```cpp
+Framework::Game::GetData<HeroProgress>()->coins += 1;
+Core::Result<void> saved = Framework::Game::Save("slot1");
+Core::Result<void> loaded = Framework::Game::Load("slot1");
+```
+
+`GetSaves()` lists the saves, newest first, and `DeleteSave` removes one. A packaged game keeps them in the user's application data folder (`~/Library/Application Support` or `%APPDATA%`) under the name of its executable. Playing in the editor uses `Cache/Saves` in the project. Automated runs always start without saves.
+
+### Timers
+
+```cpp
+GetLevel()->GetTimers().After(*this, 2.0f, [this] { OpenDoor(); });
+GetLevel()->GetTimers().Every(*this, 0.5f, [this] { Blink(); });
+```
+
+Timers follow the Level's pause and time scale, and end with the object they belong to. Changing scripts while the game runs drops them.
+
+### Input
+
+An action has up to four bindings, and the strongest one counts:
+
+```cpp
+constexpr Framework::ButtonAction Jump{ Key::Space, GamepadButton::South };
+constexpr Framework::AxisAction MoveX{ { Key::A, Key::D }, GamepadAxis::LeftX };
+
+if (controller->WasPressed(Jump)) { ... }
+float direction = controller->GetAxis(MoveX);
+```
+
+The first player has the keyboard, the mouse and the first gamepad; the others have a gamepad each, up to four.
+
+### Window
+
+Project Settings > Window sets the size, whether it can be resized, fullscreen and VSync. Scripts change it with `SetWindowSize`, `SetWindowMode` and `SetVSync`.
+
 ## Automated runs
 
 Scripts and AI agents can compile, test, play and package a project from the command line. Each command can write its results as JSON with `--results`.
@@ -149,12 +201,14 @@ Package the game:
 | 1 | Something failed or an error was logged; the results file lists the errors with their file and line |
 | 3 | The player crashed |
 
-Automated runs advance the game by exactly 1/60 s per frame, so the same commands give the same game. They run in the background without showing a window. The input file is a list of events in frame order, with `key`, `mouseButton`, `mousePosition`, `scroll` or `text`:
+Automated runs advance the game by exactly 1/60 s per frame, so the same commands give the same game. They run in the background without showing a window. The input file is a list of events in frame order, with `key`, `mouseButton`, `mousePosition`, `scroll` or `text`, or for a gamepad from 1 to 4 `button` or `axis`:
 
 ```json
 [
     { "frame": 10, "key": "D", "down": true },
-    { "frame": 40, "key": "D", "down": false }
+    { "frame": 40, "key": "D", "down": false },
+    { "frame": 50, "gamepad": 1, "button": "South", "down": true },
+    { "frame": 50, "gamepad": 1, "axis": "LeftX", "value": 0.5 }
 ]
 ```
 
