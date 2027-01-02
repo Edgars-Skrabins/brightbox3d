@@ -1,8 +1,8 @@
 # Core gaps — Spec
 
 **Type:** feature
-**Status:** approved
-**Last updated:** 2027-01-01
+**Status:** in progress
+**Last updated:** 2027-01-02
 
 # Part 1 — Business logic and usage
 
@@ -121,7 +121,7 @@ They run in `Level::Tick` after the pending starts and before the fixed steps, e
 
 `Platform/Key.h` gets `GamepadButton` (`South`, `East`, `West`, `North`, `LeftBumper`, `RightBumper`, `LeftTrigger`, `RightTrigger`, `Back`, `Start`, `LeftStick`, `RightStick`, `DpadUp`, `DpadDown`, `DpadLeft`, `DpadRight`) and `GamepadAxis` (`LeftX`, `LeftY`, `RightX`, `RightY`, `LeftTrigger`, `RightTrigger`). Up is positive on both sticks. A trigger counts as a pressed button from half way.
 
-`InputState` keeps `MaxGamepads` (4) states with `ButtonStates`, as it does for keys. New `Platform/GamepadDevices.h/.cpp` gives each connected gamepad a place and copies its state into the `InputState` of the focused window; `Window::UpdateGamepads()` is called after `PollEvents`. Sticks have a round dead zone of 0.15, after which values start at 0 again. A window with `InputSource::Script` reads no devices.
+`InputState` keeps `MaxGamepads` (4) states with `ButtonStates`, as it does for keys. New `Platform/GamepadDevices.h/.cpp` gives each connected gamepad a place and copies its state into the `InputState` of the focused window, converted to what games read (decision 14); `Window::UpdateGamepads()` is called after `PollEvents`. Sticks have a round dead zone of 0.15, after which values start at 0 again. A window with `InputSource::Script` reads no devices.
 
 New `Framework/InputAction.h`: `ButtonAction` holds up to four keys, mouse buttons and gamepad buttons, `AxisAction` up to four key pairs and gamepad axes. Both are `constexpr` and too many bindings don't compile. `PlayerController` gets `IsDown`, `WasPressed`, `WasReleased`, `GetAxis` and `GetVector(x, y)`, which is never longer than 1, so walking diagonally isn't faster. `IsKeyDown`, `WasKeyPressed` and `GetMouseDelta` stay.
 
@@ -131,6 +131,8 @@ New `Framework/InputAction.h`: `ButtonAction` holds up to four keys, mouse butto
 { "frame": 10, "gamepad": 1, "button": "South", "down": true }
 { "frame": 10, "gamepad": 1, "axis": "LeftX", "value": 0.5 }
 ```
+
+Gamepads are numbered from 1 to 4 in the file, as in Part 1. In code, `gamepad` is an index from 0, like the player index.
 
 ### Window settings
 
@@ -155,6 +157,10 @@ Automated runs always start windowed. Test and profile runs keep their own 1280 
 11. **A setting for dead zone and trigger point?** No. Constants work for common gamepads; add a setting when a game needs it.
 12. **Exclusive or borderless fullscreen?** Borderless at desktop resolution. Switching windows is quick and there is no list of display modes to handle.
 13. **Why does `Game` have no pause?** `Level::SetPaused` and the time scale exist.
+14. **Where are the dead zone and the direction of up applied?** (2027-01-02) In `GamepadDevices`, when a device is read. Scripted input and game tests then give exactly the value they name. The trigger point stays in `InputState`, so a trigger is a button however it was moved.
+15. **What does loading do to data the save doesn't know?** (2027-01-02) It gets its defaults, both single properties and game data classes that are not in the save. After loading, game data is what was saved and nothing of the game before it.
+16. **How are damaged saves listed?** (2027-01-02) They are left out of `GetSaves()`, since they have no time and can't be loaded.
+17. **Which monitor is used for fullscreen?** (2027-01-02) The primary one. Choosing a monitor is out of scope.
 
 **Depends on:** `agent-loop.spec.md` (`InputScript`, `InputSource`, `GameTest`, `GameTestRunner`, automated runs) and `packages.spec.md` (`CameraOverlay`, package projects), both merged first. It can be built at the same time as `profiler.spec.md`. Both touch `PlayerApplication`, `EditorPlaySession`, the command line tables, the text files and the docs; whichever is merged second merges `main` and resolves these. `core-performance.spec.md` comes after it.
 
@@ -162,34 +168,36 @@ Automated runs always start windowed. Test and profile runs keep their own 1280 
 
 Read Part 1 and Part 2 before starting. Work through the tasks in order and tick each one when it is done.
 
-Baseline before starting: run `./build/bin/DeimosTests` and write the counts here.
+Baseline before starting, on `feature/agent-loop` at `383612b` (2027-01-02, macOS): `./build/bin/DeimosTests` passes 605 tests and skips 2 (`ShaderDumpTests.DumpMetal` and `EveryKind/FaultGuardTests.ContainsTheFaultEveryTime/5`).
+
+The package system is built at the same time, so the work has two stages. Stage 1, before packages are merged: A2, C, D, and the parts of B1, B2 and E2 that need no `GameHost`. Stage 2, after that: everything else.
 
 ### A. Running game
 - [ ] A1. Add `GameHost` without switching, and use it in `PlayerApplication`, `GameTestRunner` and `PlaySession`. All existing play mode and isolation tests pass unchanged, including a memory fault while starting, updating and rendering.
-- [ ] A2. Add `Level::MoveEngineObject`. Tests: the object keeps its values, isn't started twice, is updated by the new Level, and isn't destroyed with the old one.
+- [x] A2. Add `Level::MoveEngineObject`. Tests: the object keeps its values, isn't started twice, is updated by the new Level, and isn't destroyed with the old one.
 - [ ] A3. Add `Game` with `OpenLevel` and `Quit`, the switch in `GameHost`, and `CameraOverlay::ReleaseLevel`. Tests in `Tests/Framework/GameHostTests.cpp`: the switch happens after the update; the last request wins; the old Level gets `OnGameEnd` and the new one a new GameMode; a missing Level logs an error and the old one goes on; opening the same Level restarts it; a switch requested in `OnGameStart` works.
 - [ ] A4. Connect the player and the editor. Tests: `Quit` stops PlayMode; a switch in PlayMode shows the new Level, drops kept changes with the warning, and stopping restores the edited Level; hot reload after a switch works; a switch in a Level with a UI screen and running streaming is safe.
 - [ ] A5. Keep the running game test across a switch. Test: a game test that opens another Level and checks an object in it.
 
 ### B. Game data and saves
-- [ ] B1. Add `GameData` and `Game::GetData`. Tests: one object per type; values survive a switch and a hot reload.
-- [ ] B2. Add `ApplicationDataDirectory`, `SaveStore` and the functions on `Game`. Tests in `Tests/Framework/SaveTests.cpp`: save, change and load; a slot name with `../`, an empty and a too long one are refused; a damaged file leaves the data as it was; a property missing in the file keeps its default; a redirected class loads; the list is sorted.
+- [ ] B1. Add `GameData` and `Game::GetData`. Tests: one object per type; values survive a switch and a hot reload. (Stage 1: `GameData` with `GetOrCreate` is done, `Game::GetData` and the switch are open.)
+- [ ] B2. Add `ApplicationDataDirectory`, `SaveStore` and the functions on `Game`. Tests in `Tests/Framework/SaveTests.cpp`: save, change and load; a slot name with `../`, an empty and a too long one are refused; a damaged file leaves the data as it was; a property missing in the file keeps its default; a redirected class loads; the list is sorted. (Stage 1: all but the functions on `Game` is done.)
 - [ ] B3. Choose the folder in each application as in the rules. Automated runs use `Cache/AutomatedSaves`, emptied at the start and before every game test. Test: two automated runs don't see each other's saves.
 - [ ] B4. Add the Game Data script template with its text.
 
 ### C. Timers
-- [ ] C1. Add `LevelTimers` and `GameCallback::Timer`. Tests in `Tests/Level/LevelTimerTests.cpp`: order and time; repeat after a slow frame; pause and time scale; cancelling, also from inside a callback; the owner destroyed, also from inside a callback; an exception disables the owner and removes its timers; a timer made in a timer.
-- [ ] C2. Drop timers when a module unloads. Test with the hot reload fixture that nothing of the old module is called.
+- [x] C1. Add `LevelTimers` and `GameCallback::Timer`. Tests in `Tests/Level/LevelTimerTests.cpp`: order and time; repeat after a slow frame; pause and time scale; cancelling, also from inside a callback; the owner destroyed, also from inside a callback; an exception disables the owner and removes its timers; a timer made in a timer.
+- [x] C2. Drop timers when a module unloads. Test with the hot reload fixture that nothing of the old module is called.
 
 ### D. Input
-- [ ] D1. Add the gamepad enums with their names in `KeyNames`, and gamepad state to `InputState`, including `Reset`. Tests: pressed and released last one frame; the dead zone; triggers as buttons; up is positive.
-- [ ] D2. Add `GamepadDevices` and `Window::UpdateGamepads`. Put the GLFW calls behind one function so places can be tested: unplugging the first gamepad doesn't move the second, and a new one takes the free place.
-- [ ] D3. Add `InputAction.h` and the functions on `PlayerController`. Tests: each kind of binding; the strongest wins; `GetVector` is at most 1; the second player doesn't get the keyboard.
-- [ ] D4. Extend `InputScript` and `GameTest`, with tests like those for keys.
+- [x] D1. Add the gamepad enums with their names in `KeyNames`, and gamepad state to `InputState`, including `Reset`. Tests: pressed and released last one frame; triggers as buttons.
+- [x] D2. Add `GamepadDevices` and `Window::UpdateGamepads`. Put the GLFW calls behind one function so places can be tested: unplugging the first gamepad doesn't move the second, and a new one takes the free place. Tests also cover the dead zone and that up is positive.
+- [x] D3. Add `InputAction.h` and the functions on `PlayerController`. Tests: each kind of binding; the strongest wins; `GetVector` is at most 1; the second player doesn't get the keyboard.
+- [x] D4. Extend `InputScript` and `GameTest`, with tests like those for keys.
 
 ### E. Window
 - [ ] E1. Add the settings to `ProjectSettings` and `GameManifest`, and a Window section to `ProjectSettingsPanel`. Sizes are limited to 320 × 240 up to 7680 × 4320. Test that they reach the manifest.
-- [ ] E2. Add `WindowSetup`, fullscreen on `Window`, and the functions on `Game`. Test with a hidden window that size and VSync are applied and that a wrong size is limited.
+- [ ] E2. Add `WindowSetup`, fullscreen on `Window`, and the functions on `Game`. Test with a hidden window that size and VSync are applied and that a wrong size is limited. (Stage 1: fullscreen on `Window` is done.)
 
 ### F. Samples and documentation
 - [ ] F1. Use actions in both samples, with gamepad bindings. Add a second Level to PlatformerDemo that the hero enters at a goal, with coins in game data and a game test that walks there. Extend `SampleProjectTests` for more than one Level.
