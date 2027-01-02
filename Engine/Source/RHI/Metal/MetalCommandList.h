@@ -1,6 +1,7 @@
 #pragma once
 
 #include "RHI/CommandList.h"
+#include "RHI/Metal/MetalGpuTimer.h"
 #include "RHI/Metal/MetalResources.h"
 #include "RHI/Metal/MetalTransientAllocator.h"
 
@@ -11,7 +12,7 @@ namespace DeimosForge::RHI
     class MetalCommandList : public CommandList
     {
     public:
-        void Begin(id<MTLCommandBuffer> commandBuffer, uint32_t frame, MetalTransientAllocator* transient);
+        void Begin(id<MTLCommandBuffer> commandBuffer, uint32_t frame, MetalTransientAllocator* transient, MetalGpuTimer* timer);
         void End();
         id<MTLCommandBuffer> GetCommandBuffer() const { return m_commandBuffer; }
 
@@ -48,6 +49,7 @@ namespace DeimosForge::RHI
         size_t m_indexOffset = 0;
         IndexFormat m_indexFormat = IndexFormat::UInt32;
         MetalTransientAllocator* m_transient = nullptr;
+        MetalGpuTimer* m_timer = nullptr;
         uint32_t m_frame = 0;
         uint32_t m_passWidth = 0;
         uint32_t m_passHeight = 0;

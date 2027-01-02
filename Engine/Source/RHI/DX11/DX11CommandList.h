@@ -3,6 +3,7 @@
 #include "RHI/CommandList.h"
 #include "RHI/DX11/DX11ConstantPool.h"
 #include "RHI/DX11/DX11DynamicRing.h"
+#include "RHI/DX11/DX11GpuTimer.h"
 #include "RHI/DX11/DX11Resources.h"
 
 #include <d3d11_1.h>
@@ -13,7 +14,7 @@ namespace DeimosForge::RHI
     class DX11CommandList : public CommandList
     {
     public:
-        void Initialize(ID3D11Device* device, ID3D11DeviceContext* context);
+        void Initialize(ID3D11Device* device, ID3D11DeviceContext* context, DX11GpuTimer* timer);
 
         void BeginRenderPass(const RenderPassDesc& desc) override;
         void EndRenderPass() override;
@@ -41,6 +42,7 @@ namespace DeimosForge::RHI
         ID3D11Device* m_device = nullptr;
         ComPtr<ID3D11DeviceContext> m_context;
         ComPtr<ID3DUserDefinedAnnotation> m_annotation;
+        DX11GpuTimer* m_timer = nullptr;
         DX11Pipeline* m_pipeline = nullptr;
         DX11DynamicRing m_vertexRing;
         DX11DynamicRing m_indexRing;

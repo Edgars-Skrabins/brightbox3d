@@ -27,11 +27,12 @@ namespace DeimosForge::RHI
         }
     }
 
-    void MetalCommandList::Begin(id<MTLCommandBuffer> commandBuffer, uint32_t frame, MetalTransientAllocator* transient)
+    void MetalCommandList::Begin(id<MTLCommandBuffer> commandBuffer, uint32_t frame, MetalTransientAllocator* transient, MetalGpuTimer* timer)
     {
         m_commandBuffer = commandBuffer;
         m_frame = frame;
         m_transient = transient;
+        m_timer = timer;
         m_encoder = nil;
         m_pipeline = nullptr;
     }
@@ -97,6 +98,7 @@ namespace DeimosForge::RHI
         uint32_t height = 0;
         ConfigureColorAttachments(pass, desc, width, height);
         ConfigureDepthAttachment(pass, desc, width, height);
+        m_timer->SamplePass(pass, desc.debugName);
         m_encoder = [m_commandBuffer renderCommandEncoderWithDescriptor:pass];
         if (!desc.debugName.empty())
         {
