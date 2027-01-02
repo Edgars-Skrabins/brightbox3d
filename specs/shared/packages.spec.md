@@ -1,7 +1,7 @@
 # Packages — Spec
 
 **Type:** feature
-**Status:** in progress
+**Status:** done
 **Last updated:** 2027-01-02
 
 # Part 1 — Business logic and usage
