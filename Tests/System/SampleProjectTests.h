@@ -24,6 +24,8 @@ namespace DeimosForge::Tests
         std::vector<std::string> authoredFolders;
         std::vector<std::string> gameplayTypes;
         std::vector<std::string> logLines;
+        std::vector<std::string> furtherLevels;
+        std::string input;
     };
 
     bool Compile(Editor::HotReload& reload);
@@ -36,6 +38,7 @@ namespace DeimosForge::Tests
 
         void TearDown() override;
         void AuthorBuildAndRun();
+        virtual void AuthorFurtherLevel(Level::Level& level) {}
         virtual void AuthorLevel(Level::Level& level) = 0;
         static void AuthorGameplaySettings(Level::Level& level, const Core::Guid& player, const std::string& gameMode, const std::string& levelBehavior);
 
@@ -45,6 +48,7 @@ namespace DeimosForge::Tests
         std::filesystem::path GetSampleRoot() const;
         void CreateProject();
         void CompileGameCode();
+        void AuthorLevels();
         void SaveAuthoredLevel();
         void RunGameTests() const;
         void BuildGame();

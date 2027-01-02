@@ -3,7 +3,7 @@
     "version": 1,
     "name": "Main",
     "objects": [{
-            "id": "e87677babae8ae48ace4e93cbdeae031",
+            "id": "448dcd68372b4d78ddd39e6b9974e31b",
             "name": "Ground",
             "$type": "LevelObject",
             "active": true,
@@ -14,11 +14,11 @@
                 "m_localScale": [1.0, 1.0, 1.0]
             },
             "components": [{
-                    "id": "1553bf5383f846bb14105536536c953e",
+                    "id": "ee12a15be1f66a3203917819c647e06b",
                     "$type": "Tilemap",
                     "enabled": true,
                     "properties": {
-                        "m_tileSet": "b3ab9502989e1c64e6702ec51029c908",
+                        "m_tileSet": "3f3aa0acd2a968c8e634efcae9a5d666",
                         "m_cellSize": [1.0, 1.0],
                         "m_color": [1.0, 1.0, 1.0, 1.0],
                         "m_lit": true,
@@ -27,7 +27,7 @@
                         "m_chunks": ["-1,-1:-1*908 1*20 -1*12 1*20 -1*12 1*20 -1*12 0*20", "-1,0:-1*12 3 -1*15 4*2 -1 5 -1*12 3 -1*75 2*4 -1*30 7 -1*869", "0,-1:-1*896 1*21 -1*11 1*21 -1*11 1*21 -1*11 0*21 -1*11", "0,0:-1*2 5 7 -1 3*2 -1 4 -1*11 3 -1*17 3 -1*13 3 -1*14 2*4 -1*953"]
                     }
                 }, {
-                    "id": "b57fbe9ee8e6b7d1746f83d7b069d46d",
+                    "id": "4ab20c6b09379341154c790bbe480270",
                     "$type": "Collider",
                     "enabled": true,
                     "properties": {
@@ -45,7 +45,7 @@
                 }],
             "children": []
         }, {
-            "id": "e6b11b6c08a9455f041fcda1f9e7c246",
+            "id": "9eb1595162c85b335535cff3e107ab25",
             "name": "PlayerStart",
             "$type": "PlayerStart",
             "active": true,
@@ -60,7 +60,57 @@
             "components": [],
             "children": []
         }, {
-            "id": "d117426775ed4f39fb3ff8226ead39be",
+            "id": "6c556f19d03cb6eeb1f105e890a76ab1",
+            "name": "Goal",
+            "$type": "LevelObject",
+            "active": true,
+            "properties": {},
+            "transform": {
+                "m_localPosition": [-8.0, 1.0, 0.0],
+                "m_localRotation": [0.0, 0.0, 0.0, 1.0],
+                "m_localScale": [2.0, 2.0, 1.0]
+            },
+            "components": [{
+                    "id": "9fc06fdbe46a035c05c68362fb85e295",
+                    "$type": "Collider",
+                    "enabled": true,
+                    "properties": {
+                        "m_shape": "Box",
+                        "m_isTrigger": true,
+                        "m_center": [0.0, 0.0, 0.0],
+                        "m_size": [0.5, 1.0, 1.0],
+                        "m_diameter": 1.0,
+                        "m_model": null,
+                        "m_meshIndex": 0,
+                        "m_convex": false,
+                        "m_friction": 0.5,
+                        "m_restitution": 0.0
+                    }
+                }, {
+                    "id": "3277d076b2f818acd0f32a113d0057a0",
+                    "$type": "SpriteRenderer",
+                    "enabled": true,
+                    "properties": {
+                        "m_sheet": "745595dfe743edb7e6b73f60bd951f67",
+                        "m_frame": 3,
+                        "m_color": [0.2, 0.25, 0.45, 1.0],
+                        "m_flipX": false,
+                        "m_flipY": false,
+                        "m_lit": true,
+                        "m_sortingLayer": 0,
+                        "m_orderInLayer": 1
+                    }
+                }, {
+                    "id": "af2a6ef96023c6b6acfa1638ab561940",
+                    "$type": "PlatformerGoal",
+                    "enabled": true,
+                    "properties": {
+                        "m_nextLevel": "5427be6bea7ece19b83eece3793f822f"
+                    }
+                }],
+            "children": []
+        }, {
+            "id": "77b157a6ca052fadb0740b78f6da3eb4",
             "name": "Hills",
             "$type": "LevelObject",
             "active": true,
@@ -71,11 +121,11 @@
                 "m_localScale": [1.0, 1.0, 1.0]
             },
             "components": [{
-                    "id": "d6fca76953b14afaa4f8b12386c0537d",
+                    "id": "3aa2fef35a3caff5bf892c2b44a17df2",
                     "$type": "SpriteRenderer",
                     "enabled": true,
                     "properties": {
-                        "m_sheet": "36e3151315f2d66247ec09aa53a5003b",
+                        "m_sheet": "69ab51525a3ace73fe4746c31eb3298d",
                         "m_frame": 0,
                         "m_color": [1.0, 1.0, 1.0, 1.0],
                         "m_flipX": false,
@@ -87,7 +137,7 @@
                 }],
             "children": []
         }, {
-            "id": "57f91ef50fc7ade7a6c1e80337789609",
+            "id": "d3640839c73d8cf063209ef76e0891f0",
             "name": "Hills",
             "$type": "LevelObject",
             "active": true,
@@ -98,11 +148,11 @@
                 "m_localScale": [1.0, 1.0, 1.0]
             },
             "components": [{
-                    "id": "5ed7ae2b2ac8e5658aad481b042f9113",
+                    "id": "a5cb6189ed24881397ade66f8292ef23",
                     "$type": "SpriteRenderer",
                     "enabled": true,
                     "properties": {
-                        "m_sheet": "36e3151315f2d66247ec09aa53a5003b",
+                        "m_sheet": "69ab51525a3ace73fe4746c31eb3298d",
                         "m_frame": 0,
                         "m_color": [1.0, 1.0, 1.0, 1.0],
                         "m_flipX": false,
@@ -114,7 +164,7 @@
                 }],
             "children": []
         }, {
-            "id": "862518c08626fbf46207a68f7612ec90",
+            "id": "8ad1178f3a9fb6008ffdd1fe39f659b1",
             "name": "Hills",
             "$type": "LevelObject",
             "active": true,
@@ -125,11 +175,11 @@
                 "m_localScale": [1.0, 1.0, 1.0]
             },
             "components": [{
-                    "id": "bc29eecb5ae54ecfa08ee54752d425aa",
+                    "id": "4044759938da0eb60a56b76d57df0738",
                     "$type": "SpriteRenderer",
                     "enabled": true,
                     "properties": {
-                        "m_sheet": "36e3151315f2d66247ec09aa53a5003b",
+                        "m_sheet": "69ab51525a3ace73fe4746c31eb3298d",
                         "m_frame": 0,
                         "m_color": [1.0, 1.0, 1.0, 1.0],
                         "m_flipX": false,
@@ -141,7 +191,7 @@
                 }],
             "children": []
         }, {
-            "id": "9938ccefb4887ce703038dc249ee3052",
+            "id": "17b3928b75edd956269c81511416e269",
             "name": "Coin",
             "$type": "LevelObject",
             "active": true,
@@ -152,30 +202,7 @@
                 "m_localScale": [1.0, 1.0, 1.0]
             },
             "components": [{
-                    "id": "25f00dcf0da63b1aca415a58ccd9d82c",
-                    "$type": "SpriteRenderer",
-                    "enabled": true,
-                    "properties": {
-                        "m_sheet": "753b33dfef15833ecd80a60afc35983d",
-                        "m_frame": 0,
-                        "m_color": [1.0, 1.0, 1.0, 1.0],
-                        "m_flipX": false,
-                        "m_flipY": false,
-                        "m_lit": false,
-                        "m_sortingLayer": 0,
-                        "m_orderInLayer": 2
-                    }
-                }, {
-                    "id": "468aca3b59d8e4358ee9ab9f60238d1a",
-                    "$type": "SpriteAnimator",
-                    "enabled": true,
-                    "properties": {
-                        "m_animation": "5a1368b5bb12546ad1fab6f4c20b1891",
-                        "m_speed": 1.0,
-                        "m_playOnStart": true
-                    }
-                }, {
-                    "id": "1fe6e8660d6736990b24359aca24c1f4",
+                    "id": "b14f2f127baf509d6f0a9740ece08c18",
                     "$type": "Collider",
                     "enabled": true,
                     "properties": {
@@ -191,14 +218,37 @@
                         "m_restitution": 0.0
                     }
                 }, {
-                    "id": "790007d289f053aed45c169acd615e78",
+                    "id": "026a080f47ad13c551e164ec53140408",
+                    "$type": "SpriteRenderer",
+                    "enabled": true,
+                    "properties": {
+                        "m_sheet": "ac9dab3f1d046efa203fda61b0478424",
+                        "m_frame": 0,
+                        "m_color": [1.0, 1.0, 1.0, 1.0],
+                        "m_flipX": false,
+                        "m_flipY": false,
+                        "m_lit": false,
+                        "m_sortingLayer": 0,
+                        "m_orderInLayer": 2
+                    }
+                }, {
+                    "id": "f1f976d4b6bdb34c9ba8ffd1800d4f12",
+                    "$type": "SpriteAnimator",
+                    "enabled": true,
+                    "properties": {
+                        "m_animation": "dd0e764a895917f1afc08ba4bc0d9676",
+                        "m_speed": 1.0,
+                        "m_playOnStart": true
+                    }
+                }, {
+                    "id": "672d609767103f3a3939f7158876e864",
                     "$type": "PlatformerCoin",
                     "enabled": true,
                     "properties": {}
                 }],
             "children": []
         }, {
-            "id": "ec5f8e4858f83bf04abfdf3bee774986",
+            "id": "d31ce9294fb65f7c666b0906564d3f04",
             "name": "Coin",
             "$type": "LevelObject",
             "active": true,
@@ -209,30 +259,7 @@
                 "m_localScale": [1.0, 1.0, 1.0]
             },
             "components": [{
-                    "id": "737c65fef1223fdc173288213b7ae1bf",
-                    "$type": "SpriteRenderer",
-                    "enabled": true,
-                    "properties": {
-                        "m_sheet": "753b33dfef15833ecd80a60afc35983d",
-                        "m_frame": 0,
-                        "m_color": [1.0, 1.0, 1.0, 1.0],
-                        "m_flipX": false,
-                        "m_flipY": false,
-                        "m_lit": false,
-                        "m_sortingLayer": 0,
-                        "m_orderInLayer": 2
-                    }
-                }, {
-                    "id": "92a7b13070baa0ea606b0cf5d19d07e1",
-                    "$type": "SpriteAnimator",
-                    "enabled": true,
-                    "properties": {
-                        "m_animation": "5a1368b5bb12546ad1fab6f4c20b1891",
-                        "m_speed": 1.0,
-                        "m_playOnStart": true
-                    }
-                }, {
-                    "id": "5d7c29e709a0de13917e175420f88a01",
+                    "id": "5ceac8f86811a9753abde6f58876477c",
                     "$type": "Collider",
                     "enabled": true,
                     "properties": {
@@ -248,14 +275,37 @@
                         "m_restitution": 0.0
                     }
                 }, {
-                    "id": "b33573ffbdc75b8e6237a687578eb705",
+                    "id": "8fa613125252c6ff392cf76adf89c82f",
+                    "$type": "SpriteRenderer",
+                    "enabled": true,
+                    "properties": {
+                        "m_sheet": "ac9dab3f1d046efa203fda61b0478424",
+                        "m_frame": 0,
+                        "m_color": [1.0, 1.0, 1.0, 1.0],
+                        "m_flipX": false,
+                        "m_flipY": false,
+                        "m_lit": false,
+                        "m_sortingLayer": 0,
+                        "m_orderInLayer": 2
+                    }
+                }, {
+                    "id": "3d53bb936fbf93bc423f708004d53382",
+                    "$type": "SpriteAnimator",
+                    "enabled": true,
+                    "properties": {
+                        "m_animation": "dd0e764a895917f1afc08ba4bc0d9676",
+                        "m_speed": 1.0,
+                        "m_playOnStart": true
+                    }
+                }, {
+                    "id": "479bbdfa31d4de1aae9a19e8730cc60f",
                     "$type": "PlatformerCoin",
                     "enabled": true,
                     "properties": {}
                 }],
             "children": []
         }, {
-            "id": "56e28929c548a27f78ba816484609d80",
+            "id": "34bc653970ad716fb9026247f0f5fa55",
             "name": "Coin",
             "$type": "LevelObject",
             "active": true,
@@ -266,30 +316,7 @@
                 "m_localScale": [1.0, 1.0, 1.0]
             },
             "components": [{
-                    "id": "7af0ffdcb109f6398a3f96618dbff4bf",
-                    "$type": "SpriteRenderer",
-                    "enabled": true,
-                    "properties": {
-                        "m_sheet": "753b33dfef15833ecd80a60afc35983d",
-                        "m_frame": 0,
-                        "m_color": [1.0, 1.0, 1.0, 1.0],
-                        "m_flipX": false,
-                        "m_flipY": false,
-                        "m_lit": false,
-                        "m_sortingLayer": 0,
-                        "m_orderInLayer": 2
-                    }
-                }, {
-                    "id": "fea124c065ceff52e24b9c690ce83419",
-                    "$type": "SpriteAnimator",
-                    "enabled": true,
-                    "properties": {
-                        "m_animation": "5a1368b5bb12546ad1fab6f4c20b1891",
-                        "m_speed": 1.0,
-                        "m_playOnStart": true
-                    }
-                }, {
-                    "id": "970d66ee36463e6435a881d81804565c",
+                    "id": "8a20e8d23edfa504223f7327f2dcfe0b",
                     "$type": "Collider",
                     "enabled": true,
                     "properties": {
@@ -305,14 +332,37 @@
                         "m_restitution": 0.0
                     }
                 }, {
-                    "id": "ba7c6f0bc6ddb392108f7d463d3ca072",
+                    "id": "6f319c7ad3c350eb9f838c34ad58da6c",
+                    "$type": "SpriteRenderer",
+                    "enabled": true,
+                    "properties": {
+                        "m_sheet": "ac9dab3f1d046efa203fda61b0478424",
+                        "m_frame": 0,
+                        "m_color": [1.0, 1.0, 1.0, 1.0],
+                        "m_flipX": false,
+                        "m_flipY": false,
+                        "m_lit": false,
+                        "m_sortingLayer": 0,
+                        "m_orderInLayer": 2
+                    }
+                }, {
+                    "id": "0475bd01f6ecbd06440fed27b1835fb5",
+                    "$type": "SpriteAnimator",
+                    "enabled": true,
+                    "properties": {
+                        "m_animation": "dd0e764a895917f1afc08ba4bc0d9676",
+                        "m_speed": 1.0,
+                        "m_playOnStart": true
+                    }
+                }, {
+                    "id": "574d0998563068f9525b9173f305fa42",
                     "$type": "PlatformerCoin",
                     "enabled": true,
                     "properties": {}
                 }],
             "children": []
         }, {
-            "id": "16c9aea1b6edba1386f8d3401ed2d4c0",
+            "id": "1811719478e8989f62a1bca4f22208d7",
             "name": "Walker",
             "$type": "LevelObject",
             "active": true,
@@ -323,11 +373,11 @@
                 "m_localScale": [1.0, 1.0, 1.0]
             },
             "components": [{
-                    "id": "757e46bfa78225f2f3ff953ddc5ecd9d",
+                    "id": "f65b6e5fa80ad40b83954bf22ce9d3e8",
                     "$type": "SpriteRenderer",
                     "enabled": true,
                     "properties": {
-                        "m_sheet": "fa0d87d5f13e7638d9dbb83f725d5fea",
+                        "m_sheet": "386ccfa64ab54d4bf74d112dae91259e",
                         "m_frame": 0,
                         "m_color": [0.5, 1.0, 0.6, 1.0],
                         "m_flipX": false,
@@ -337,16 +387,16 @@
                         "m_orderInLayer": 3
                     }
                 }, {
-                    "id": "238e0e81daae3ac6d36c82260b333d8d",
+                    "id": "620a33b89c9c325d588005bae7a78c17",
                     "$type": "SpriteAnimator",
                     "enabled": true,
                     "properties": {
-                        "m_animation": "304e54f9b20ed6e05d23120b8c5b7356",
+                        "m_animation": "61486766ec1a2fa6f4aa1ae40c90d3eb",
                         "m_speed": 1.0,
                         "m_playOnStart": true
                     }
                 }, {
-                    "id": "306b2b9fd5e828585db4a87666cc5e00",
+                    "id": "8b49c4fb27650a5b3ad2e86b7d669c59",
                     "$type": "PlatformerPatrol",
                     "enabled": true,
                     "properties": {
@@ -356,7 +406,7 @@
                 }],
             "children": []
         }, {
-            "id": "2b502eecc063756738367efc2726f38c",
+            "id": "d839d7bf138a7b203cab1e7a7bb75f7e",
             "name": "TorchLight",
             "$type": "LevelObject",
             "active": true,
@@ -367,7 +417,7 @@
                 "m_localScale": [1.0, 1.0, 1.0]
             },
             "components": [{
-                    "id": "9903897d35b4001de7790da119129a1f",
+                    "id": "edd135cdd03c68a306b3d5bb9f157d38",
                     "$type": "Light",
                     "enabled": true,
                     "properties": {
@@ -385,7 +435,7 @@
                 }],
             "children": []
         }, {
-            "id": "6eb8dcb15ca2f7ffff1d925a1badb8c5",
+            "id": "7b3c4bb43756e52b1ed9f63ed8836e91",
             "name": "TorchLight",
             "$type": "LevelObject",
             "active": true,
@@ -396,7 +446,7 @@
                 "m_localScale": [1.0, 1.0, 1.0]
             },
             "components": [{
-                    "id": "b5d0d8363b0f83ecef2abc2f2ee4ea9e",
+                    "id": "132d393a164241b127409800ac8f9192",
                     "$type": "Light",
                     "enabled": true,
                     "properties": {
@@ -414,7 +464,7 @@
                 }],
             "children": []
         }, {
-            "id": "1f8f1638529b7deeaf24ef96d1316e95",
+            "id": "30d79e3d492b1a4db8330d9bc585e95f",
             "name": "Moon",
             "$type": "LevelObject",
             "active": true,
@@ -425,7 +475,7 @@
                 "m_localScale": [1.0, 1.0, 1.0]
             },
             "components": [{
-                    "id": "1114c02a44cc70cc6dae2aefe0cff757",
+                    "id": "0bded280e150ac6458d4190b52bf339e",
                     "$type": "Light",
                     "enabled": true,
                     "properties": {

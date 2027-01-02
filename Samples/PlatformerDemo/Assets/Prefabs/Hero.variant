@@ -2,15 +2,15 @@
     "$asset": "LevelObjectVariant",
     "version": 1,
     "root": {
-        "id": "bbb41a575e7cf743d8c11227f8b20f4e",
+        "id": "6e7647ba2127cec99356ef03d3f8a19e",
         "name": "Hero",
         "$type": "PlatformerHero",
         "active": true,
         "properties": {
             "m_moveSpeed": 6.0,
             "m_jumpSpeed": 9.0,
-            "m_idle": "23bc440e1329fc6c44105b8cd4e4ad25",
-            "m_run": "304e54f9b20ed6e05d23120b8c5b7356"
+            "m_idle": "f5e9a53d06e5fba023af4cc360b64ab7",
+            "m_run": "61486766ec1a2fa6f4aa1ae40c90d3eb"
         },
         "transform": {
             "m_localPosition": [0.0, 0.0, 0.0],
@@ -18,11 +18,11 @@
             "m_localScale": [1.0, 1.0, 1.0]
         },
         "components": [{
-                "id": "48ec3b2be7d05cbdf3cceb58667feb62",
+                "id": "ae3b8752cad5ea45616c50532d2302e9",
                 "$type": "SpriteRenderer",
                 "enabled": true,
                 "properties": {
-                    "m_sheet": "fa0d87d5f13e7638d9dbb83f725d5fea",
+                    "m_sheet": "386ccfa64ab54d4bf74d112dae91259e",
                     "m_frame": 0,
                     "m_color": [1.0, 1.0, 1.0, 1.0],
                     "m_flipX": false,
@@ -32,7 +32,7 @@
                     "m_orderInLayer": 5
                 }
             }, {
-                "id": "f885e5aab23980445ecb0eaf6104c650",
+                "id": "4960b44e557f3481afd0899289a7f4a2",
                 "$type": "SpriteAnimator",
                 "enabled": true,
                 "properties": {
@@ -41,7 +41,7 @@
                     "m_playOnStart": true
                 }
             }, {
-                "id": "e13b449d959b92b4a54cdad7d0664d82",
+                "id": "fe1138d07549305de5fe08052ca9c032",
                 "$type": "Collider",
                 "enabled": true,
                 "properties": {
@@ -57,7 +57,7 @@
                     "m_restitution": 0.0
                 }
             }, {
-                "id": "a4003872e3b954052212bdf2d8e97026",
+                "id": "70dac31f6bf6f0c01d37e1b6fa775dec",
                 "$type": "Rigidbody",
                 "enabled": true,
                 "properties": {
@@ -72,7 +72,7 @@
                 }
             }],
         "children": [{
-                "id": "74279e5b77a24895535469c517b20287",
+                "id": "765cc065949060237177e538692bf76d",
                 "name": "HeroCamera",
                 "$type": "Camera",
                 "active": true,
