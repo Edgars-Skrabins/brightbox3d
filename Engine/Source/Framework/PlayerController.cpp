@@ -140,7 +140,7 @@ namespace DeimosForge::Framework
     void PlayerController::HandlePlayableDestroyed()
     {
         UnPossess();
-        if (Level::Level* level = GetLevel())
+        if (Level::Level* level = GetLevel(); level && !level->IsEnding())
         {
             if (GameModeBase* gameMode = GameModeBase::Get(*level))
             {
