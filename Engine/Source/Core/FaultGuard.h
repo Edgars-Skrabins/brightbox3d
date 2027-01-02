@@ -45,6 +45,7 @@ namespace DeimosForge::Core
 
         static bool IsActive();
         static void Raise(FaultKind kind);
+        static std::vector<void*> CurrentExceptionFrames();
 
     private:
         using Step = void (*)(void*);

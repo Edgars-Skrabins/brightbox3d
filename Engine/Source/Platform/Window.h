@@ -31,6 +31,12 @@ namespace DeimosForge::Platform
         Locked
     };
 
+    enum class InputSource
+    {
+        Devices,
+        Script
+    };
+
     enum class CursorShape
     {
         Arrow,
@@ -97,6 +103,14 @@ namespace DeimosForge::Platform
         GLFWwindow* GetHandle() const { return m_window; }
         InputState& GetInput() { return m_input; }
         const InputState& GetInput() const { return m_input; }
+        void SetInputSource(InputSource source) { m_inputSource = source; }
+
+        void ReceiveKey(const KeyEvent& event);
+        void ReceiveMouseButton(const MouseButtonEvent& event);
+        void ReceiveMouseMove(const Math::Vector2& position);
+        void ReceiveScroll(const Math::Vector2& scroll);
+        void ReceiveCharacter(uint32_t codepoint);
+        void ReceiveFocus(bool focused);
 
         Core::Event<KeyEvent> OnKey;
         Core::Event<MouseButtonEvent> OnMouseButton;
@@ -108,6 +122,7 @@ namespace DeimosForge::Platform
         Core::Event<const std::vector<std::filesystem::path>&> OnFileDrop;
         Core::Event<> OnCloseRequested;
 
+        static void KeepInBackground();
         static bool InitializePlatform();
         static void ShutdownPlatform();
         static void PollEvents();
@@ -119,6 +134,7 @@ namespace DeimosForge::Platform
     private:
         GLFWwindow* m_window = nullptr;
         InputState m_input;
+        InputSource m_inputSource = InputSource::Devices;
         CursorMode m_cursorMode = CursorMode::Normal;
         void* m_cursors[9] = {};
     };

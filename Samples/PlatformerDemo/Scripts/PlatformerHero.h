@@ -11,10 +11,9 @@ class PlatformerHero : public DeimosForge::Framework::PlayableLevelObject
 public:
     void OnGameStart() override;
     void OnGameUpdate(float deltaTime) override;
-
-private:
     bool IsOnGround() const;
 
+private:
     DeimosProperty(.edit = Edit::DefaultsOnly, .category = Movement)
     float m_moveSpeed = 6.0f;
 

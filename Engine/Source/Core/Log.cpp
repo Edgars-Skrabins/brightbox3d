@@ -27,6 +27,8 @@ namespace DeimosForge::Core
             std::deque<LogEntry> entries;
             uint64_t serial = 0;
             uint64_t revision = 0;
+            uint64_t totalErrors = 0;
+            std::function<void(const LogEntry&)> listener;
             int counts[static_cast<size_t>(LogSource::Count)][static_cast<size_t>(LogLevel::Count)] = {};
             bool echo = true;
         };
@@ -75,9 +77,6 @@ namespace DeimosForge::Core
 
     void Log::Write(LogLevel level, const std::string& message, LogSource source, LogCategory category, const std::string& file, int line)
     {
-        std::lock_guard<std::mutex> lock(Mutex());
-        LogState& state = State();
-
         LogEntry entry;
         entry.level = level;
         entry.source = source;
@@ -86,31 +85,43 @@ namespace DeimosForge::Core
         entry.category = category;
         entry.file = file;
         entry.line = line;
+        if (std::function<void(const LogEntry&)> listener = Store(entry))
+        {
+            listener(entry);
+        }
+    }
+
+    std::function<void(const LogEntry&)> Log::Store(LogEntry& entry)
+    {
+        std::lock_guard<std::mutex> lock(Mutex());
+        LogState& state = State();
         entry.serial = ++state.serial;
 
         if (state.echo)
         {
             const char* labels[] = { Text(EngineText::LogLevelInfo), Text(EngineText::LogLevelWarning), Text(EngineText::LogLevelError) };
-            std::FILE* stream = level == LogLevel::Error ? stderr : stdout;
-            if (file.empty())
+            std::FILE* stream = entry.level == LogLevel::Error ? stderr : stdout;
+            if (entry.file.empty())
             {
-                std::fprintf(stream, "[%s] [%s] %s\n", entry.timestamp.c_str(), labels[static_cast<int>(level)], message.c_str());
+                std::fprintf(stream, "[%s] [%s] %s\n", entry.timestamp.c_str(), labels[static_cast<int>(entry.level)], entry.message.c_str());
             }
             else
             {
-                std::fprintf(stream, "[%s] [%s] %s:%d: %s\n", entry.timestamp.c_str(), labels[static_cast<int>(level)], file.c_str(), line, message.c_str());
+                std::fprintf(stream, "[%s] [%s] %s:%d: %s\n", entry.timestamp.c_str(), labels[static_cast<int>(entry.level)], entry.file.c_str(), entry.line, entry.message.c_str());
             }
             std::fflush(stream);
         }
 
-        CountOf(state, source, level)++;
-        state.entries.push_back(std::move(entry));
+        CountOf(state, entry.source, entry.level)++;
+        state.totalErrors += entry.level == LogLevel::Error ? 1 : 0;
+        state.entries.push_back(entry);
         if (state.entries.size() > MaxEntries)
         {
             CountOf(state, state.entries.front().source, state.entries.front().level)--;
             state.entries.pop_front();
         }
         state.revision++;
+        return state.listener;
     }
 
     void Log::ForEach(const std::function<void(const LogEntry&)>& visitor)
@@ -156,6 +167,18 @@ namespace DeimosForge::Core
     bool Log::HasErrors(LogSource source)
     {
         return Count(LogLevel::Error, source) > 0;
+    }
+
+    uint64_t Log::TotalErrors()
+    {
+        std::lock_guard<std::mutex> lock(Mutex());
+        return State().totalErrors;
+    }
+
+    void Log::SetListener(std::function<void(const LogEntry&)> listener)
+    {
+        std::lock_guard<std::mutex> lock(Mutex());
+        State().listener.swap(listener);
     }
 
     void Log::SetEcho(bool echo)

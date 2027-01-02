@@ -43,6 +43,7 @@ namespace DeimosForge::Tests
         void CreateProject();
         void CompileGameCode();
         void SaveAuthoredLevel();
+        void RunGameTests() const;
         void BuildGame();
         void ExportAuthoredAssets() const;
         Core::ProcessResult RunPackagedGame(const std::filesystem::path& screenshot) const;

@@ -8,11 +8,13 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <set>
 
 using namespace DeimosForge;
 using namespace DeimosForge::Tests;
 using Framework::GameplaySlot;
 using Framework::LevelGameplaySettings;
+using DeimosForge::Level::LevelObject;
 using RuntimeLevel = DeimosForge::Level::Level;
 
 namespace DeimosForge::Tests
@@ -143,6 +145,24 @@ TEST(FrameworkTests, StartAndEndRunInSpecOrder)
     EXPECT_EQ(Filter(":Load"), (std::vector<std::string>{ "LevelBehavior:Load", "GameMode:Load", "GameState:Load" }));
     EXPECT_EQ(Filter(":Start"), (std::vector<std::string>{ "LevelBehavior:Start", "GameMode:Start", "GameState:Start" }));
     EXPECT_EQ(Filter(":End"), (std::vector<std::string>{ "GameState:End", "GameMode:End", "LevelBehavior:End" }));
+}
+
+TEST(FrameworkTests, NumberedObjectsGetTheSameIdsInEveryGame)
+{
+    std::vector<Core::Guid> ids[2];
+    for (std::vector<Core::Guid>& spawned : ids)
+    {
+        RuntimeLevel level;
+        UseClasses(level, "RecordingGameMode", "RecordingLevelBehavior");
+        level.NumberNewObjects();
+        Framework::GameSession::Start(level);
+        level.ForEachObject([&](LevelObject& object) { spawned.push_back(object.GetId()); });
+        spawned.push_back((*level.CreateObject<LevelObject>())->GetId());
+        level.EndPlay();
+    }
+    EXPECT_GT(ids[0].size(), 1u);
+    EXPECT_EQ(std::set<Core::Guid>(ids[0].begin(), ids[0].end()).size(), ids[0].size());
+    EXPECT_EQ(ids[0], ids[1]);
 }
 
 TEST(FrameworkTests, HotReloadKeepsGameStateValuesAndPossession)

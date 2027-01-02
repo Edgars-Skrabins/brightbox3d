@@ -18,6 +18,7 @@ namespace DeimosForge::Platform
     namespace
     {
         bool s_initialized = false;
+        bool s_isInBackground = false;
 
         Window* FromHandle(GLFWwindow* handle)
         {
@@ -30,6 +31,11 @@ namespace DeimosForge::Platform
         }
     }
 
+    void Window::KeepInBackground()
+    {
+        s_isInBackground = true;
+    }
+
     bool Window::InitializePlatform()
     {
         if (s_initialized)
@@ -37,6 +43,7 @@ namespace DeimosForge::Platform
             return true;
         }
         glfwSetErrorCallback(&ErrorCallback);
+        glfwInitHint(GLFW_COCOA_MENUBAR, s_isInBackground ? GLFW_FALSE : GLFW_TRUE);
         if (!glfwInit())
         {
             return false;
@@ -91,7 +98,7 @@ namespace DeimosForge::Platform
         glfwDefaultWindowHints();
         glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
         glfwWindowHint(GLFW_RESIZABLE, desc.resizable ? GLFW_TRUE : GLFW_FALSE);
-        glfwWindowHint(GLFW_VISIBLE, desc.visible ? GLFW_TRUE : GLFW_FALSE);
+        glfwWindowHint(GLFW_VISIBLE, desc.visible && !s_isInBackground ? GLFW_TRUE : GLFW_FALSE);
         glfwWindowHint(GLFW_MAXIMIZED, desc.maximized ? GLFW_TRUE : GLFW_FALSE);
         glfwWindowHint(GLFW_DECORATED, desc.decorated ? GLFW_TRUE : GLFW_FALSE);
         glfwWindowHint(GLFW_SCALE_TO_MONITOR, GLFW_TRUE);
@@ -105,59 +112,42 @@ namespace DeimosForge::Platform
 
         glfwSetKeyCallback(m_window, [](GLFWwindow* handle, int key, int scancode, int action, int modifiers)
         {
-            Window* window = FromHandle(handle);
             KeyEvent event;
             event.key = static_cast<Key>(key);
             event.scancode = scancode;
             event.down = action != GLFW_RELEASE;
             event.repeat = action == GLFW_REPEAT;
             event.modifiers = modifiers;
-            window->m_input.SetKey(event.key, event.down);
-            window->OnKey.Broadcast(event);
+            FromHandle(handle)->ReceiveKey(event);
         });
 
         glfwSetMouseButtonCallback(m_window, [](GLFWwindow* handle, int button, int action, int modifiers)
         {
-            Window* window = FromHandle(handle);
             MouseButtonEvent event;
             event.button = static_cast<MouseButton>(button);
             event.down = action == GLFW_PRESS;
             event.modifiers = modifiers;
-            window->m_input.SetMouseButton(event.button, event.down);
-            window->OnMouseButton.Broadcast(event);
+            FromHandle(handle)->ReceiveMouseButton(event);
         });
 
         glfwSetCursorPosCallback(m_window, [](GLFWwindow* handle, double x, double y)
         {
-            Window* window = FromHandle(handle);
-            Math::Vector2 position(static_cast<float>(x), static_cast<float>(y));
-            window->m_input.SetMousePosition(position);
-            window->OnMouseMove.Broadcast(position);
+            FromHandle(handle)->ReceiveMouseMove({ static_cast<float>(x), static_cast<float>(y) });
         });
 
         glfwSetScrollCallback(m_window, [](GLFWwindow* handle, double x, double y)
         {
-            Window* window = FromHandle(handle);
-            Math::Vector2 scroll(static_cast<float>(x), static_cast<float>(y));
-            window->m_input.AddScroll(scroll);
-            window->OnScroll.Broadcast(scroll);
+            FromHandle(handle)->ReceiveScroll({ static_cast<float>(x), static_cast<float>(y) });
         });
 
         glfwSetCharCallback(m_window, [](GLFWwindow* handle, unsigned int codepoint)
         {
-            Window* window = FromHandle(handle);
-            window->m_input.AddText(codepoint);
-            window->OnCharacter.Broadcast(codepoint);
+            FromHandle(handle)->ReceiveCharacter(codepoint);
         });
 
         glfwSetWindowFocusCallback(m_window, [](GLFWwindow* handle, int focused)
         {
-            Window* window = FromHandle(handle);
-            if (!focused)
-            {
-                window->m_input.Reset();
-            }
-            window->OnFocus.Broadcast(focused != 0);
+            FromHandle(handle)->ReceiveFocus(focused != 0);
         });
 
         glfwSetFramebufferSizeCallback(m_window, [](GLFWwindow* handle, int width, int height)
@@ -202,6 +192,69 @@ namespace DeimosForge::Platform
         }
     }
 
+    void Window::ReceiveKey(const KeyEvent& event)
+    {
+        if (m_inputSource == InputSource::Script)
+        {
+            return;
+        }
+        m_input.SetKey(event.key, event.down);
+        OnKey.Broadcast(event);
+    }
+
+    void Window::ReceiveMouseButton(const MouseButtonEvent& event)
+    {
+        if (m_inputSource == InputSource::Script)
+        {
+            return;
+        }
+        m_input.SetMouseButton(event.button, event.down);
+        OnMouseButton.Broadcast(event);
+    }
+
+    void Window::ReceiveMouseMove(const Math::Vector2& position)
+    {
+        if (m_inputSource == InputSource::Script)
+        {
+            return;
+        }
+        m_input.SetMousePosition(position);
+        OnMouseMove.Broadcast(position);
+    }
+
+    void Window::ReceiveScroll(const Math::Vector2& scroll)
+    {
+        if (m_inputSource == InputSource::Script)
+        {
+            return;
+        }
+        m_input.AddScroll(scroll);
+        OnScroll.Broadcast(scroll);
+    }
+
+    void Window::ReceiveCharacter(uint32_t codepoint)
+    {
+        if (m_inputSource == InputSource::Script)
+        {
+            return;
+        }
+        m_input.AddText(codepoint);
+        OnCharacter.Broadcast(codepoint);
+    }
+
+    void Window::ReceiveFocus(bool focused)
+    {
+        if (m_inputSource == InputSource::Script)
+        {
+            return;
+        }
+        if (!focused)
+        {
+            m_input.Reset();
+        }
+        OnFocus.Broadcast(focused);
+    }
+
     bool Window::ShouldClose() const
     {
         return !m_window || glfwWindowShouldClose(m_window);
@@ -219,7 +272,10 @@ namespace DeimosForge::Platform
 
     void Window::Show()
     {
-        glfwShowWindow(m_window);
+        if (!s_isInBackground)
+        {
+            glfwShowWindow(m_window);
+        }
     }
 
     void Window::Restore()
@@ -237,7 +293,10 @@ namespace DeimosForge::Platform
 
     void Window::Focus()
     {
-        glfwFocusWindow(m_window);
+        if (!s_isInBackground)
+        {
+            glfwFocusWindow(m_window);
+        }
     }
 
     bool Window::IsFocused() const

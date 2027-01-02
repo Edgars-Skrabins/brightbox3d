@@ -66,6 +66,63 @@ Run these commands from the repository root, since the paths are relative.
 
 The editor keeps per-user settings in `~/.deimosforge/`: the dock layout (`EditorLayout.ini`), the open panels (`EditorPanels.json`), preferences (`Preferences.json`) and recent projects (`RecentProjects.json`). Delete `EditorLayout.ini` and `EditorPanels.json` to get the default layout back.
 
+## Automated runs
+
+Scripts and AI agents can compile, test, play and package a project from the command line. Each command can write its results as JSON with `--results`.
+
+Compile the scripts:
+
+```
+./build/bin/DeimosEditor <project> --compile --results compile.json
+```
+
+Run the project's game tests, or one of them with `--test-name <class>`. Compile the scripts first:
+
+```
+./build/bin/DeimosPlayer --project <project> --test --results tests.json
+```
+
+Play 120 frames with scripted input and save the last one as an image:
+
+```
+./build/bin/DeimosPlayer --project <project> --frames 120 --input walk.json --screenshot shot.png --results run.json
+```
+
+Package the game:
+
+```
+./build/bin/DeimosEditor <project> --build --results build.json
+```
+
+| Exit code | Meaning |
+|---|---|
+| 0 | Everything asked for happened and no error was logged |
+| 1 | Something failed or an error was logged; the results file lists the errors with their file and line |
+| 3 | The player crashed |
+
+Automated runs advance the game by exactly 1/60 s per frame, so the same commands give the same game. They run in the background without showing a window. The input file is a list of events in frame order, with `key`, `mouseButton`, `mousePosition`, `scroll` or `text`:
+
+```json
+[
+    { "frame": 10, "key": "D", "down": true },
+    { "frame": 40, "key": "D", "down": false }
+]
+```
+
+A game test is a class in the project's `Scripts/` folder, created in the editor with Create > Script > Game Test. It runs in a freshly loaded Level, checks conditions and says when it is finished:
+
+```cpp
+void HeroLandsTest::OnGameUpdate(float)
+{
+    auto* hero = GetLevel()->FindObjectOfType<PlatformerHero>();
+    Expect(hero != nullptr, "The Level has no hero");
+    if (!hero || hero->IsOnGround())
+    {
+        Finish();
+    }
+}
+```
+
 ## Making a portable engine
 
 ```

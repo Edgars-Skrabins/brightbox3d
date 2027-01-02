@@ -29,7 +29,8 @@ namespace DeimosForge::Core
         Assert,
         Shader,
         Compiler,
-        Game
+        Game,
+        Count
     };
 
     struct LogEntry
@@ -58,6 +59,11 @@ namespace DeimosForge::Core
         static int Count(LogLevel level, LogSource source);
         static int Count(LogSource source);
         static bool HasErrors(LogSource source);
+        static uint64_t TotalErrors();
+        static void SetListener(std::function<void(const LogEntry&)> listener);
         static void SetEcho(bool echo);
+
+    private:
+        static std::function<void(const LogEntry&)> Store(LogEntry& entry);
     };
 }

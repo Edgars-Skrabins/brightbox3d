@@ -1,6 +1,7 @@
 #include "Level/Level.h"
 
 #include "Core/EngineText.h"
+#include "Core/Hash.h"
 #include "Core/Log.h"
 #include "Level/LevelSerializer.h"
 #include "Reflection/GameCall.h"
@@ -26,12 +27,20 @@ namespace DeimosForge::Level
             return Core::Error(type.IsAbstract() ? Core::EngineText::TypeAbstract : Core::EngineText::ConstructorFailed, type.GetName());
         }
         std::unique_ptr<LevelObject> object(static_cast<LevelObject*>(created.release()));
-        if (id.IsValid())
-        {
-            object->m_state.id = id;
-        }
+        object->m_state.id = id.IsValid() ? id : NewObjectId();
         object->m_state.name = type.GetName();
         return AdoptObject(std::move(object), collection, parent, initialization);
+    }
+
+    Core::Guid Level::NewObjectId()
+    {
+        if (!m_numbersNewObjects)
+        {
+            return Core::Guid::Generate();
+        }
+        ++m_numberedObjectCount;
+        uint64_t high = Core::HashBytes(&m_numberedObjectCount, sizeof(m_numberedObjectCount));
+        return { high, Core::HashBytes(&high, sizeof(high)) };
     }
 
     LevelObject* Level::AdoptObject(std::unique_ptr<LevelObject> object, LevelCollection* collection, LevelObject* parent, Initialization initialization)

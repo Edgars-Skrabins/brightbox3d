@@ -25,6 +25,7 @@ namespace DeimosForge::Reflection
         CarryReferences,
         Destructor,
         GameModeSetup,
+        GameTestSetup,
         PlayableDestroyed,
         Possessed,
         Unpossessed,

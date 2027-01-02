@@ -1,12 +1,15 @@
 #pragma once
 
 #include "Core/FaultGuard.h"
+#include "GameTestRunner.h"
 #include "Level/Level.h"
 #include "Platform/Window.h"
 #include "PlayerCommandLine.h"
 #include "Runtime/GameManifest.h"
 #include "Runtime/GameModule.h"
+#include "Runtime/InputScript.h"
 #include "Runtime/RenderContext.h"
+#include "Runtime/RunReport.h"
 
 #include <filesystem>
 #include <memory>
@@ -17,30 +20,46 @@ namespace DeimosForge::Player
     class PlayerApplication
     {
     public:
-        int Execute(const PlayerOptions& options);
+        explicit PlayerApplication(const PlayerOptions& options);
+        int Execute();
 
     private:
-        bool Initialize(const PlayerOptions& options);
-        bool Run();
+        enum class FrameCapture
+        {
+            None,
+            Screenshot
+        };
+
+        bool Initialize();
+        bool RunGame();
+        bool RunTests();
         void Shutdown();
         [[noreturn]] void CloseAfterFault(const Core::Fault& fault);
         bool OpenProject();
         bool OpenPackagedGame();
         bool CreateWindowAndDevice();
+        bool LoadInputScript();
         bool LoadGameModule();
         void ShowFailure(const std::string& message) const;
         bool LoadStartupLevel();
         void SubscribeInput();
-        void RenderFrame(RHI::CommandList& commands, RHI::Texture* backbuffer);
-        void SaveScreenshot(RHI::CommandList& commands, RHI::Texture* backbuffer);
+        void AdvanceFrame(Level::Level& level, int frame, float deltaTime);
+        bool PresentFrame(Level::Level& level, FrameCapture capture);
+        void RenderFrame(RHI::CommandList& commands, Level::Level& level, RHI::Texture& target);
+        std::unique_ptr<RHI::Texture> CreateTarget(uint32_t width, uint32_t height, RHI::Format format);
+        void SaveScreenshot(RHI::Texture* image);
 
         PlayerOptions m_options;
+        Runtime::RunReport m_report;
         Runtime::GameManifest m_manifest;
         std::filesystem::path m_root;
         std::filesystem::path m_modulePath;
+        Runtime::InputScript m_inputScript;
         std::unique_ptr<Platform::Window> m_window;
         std::unique_ptr<Runtime::RenderContext> m_renderContext;
+        std::unique_ptr<RHI::Texture> m_testTarget;
         Runtime::GameModule m_module;
         std::unique_ptr<Level::Level> m_level;
+        std::unique_ptr<GameTestRunner> m_testRunner;
     };
 }

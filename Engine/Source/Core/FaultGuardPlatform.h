@@ -15,4 +15,5 @@ namespace DeimosForge::Core::FaultGuardPlatform
     void PrepareThread();
     StepResult Invoke(Step step, void* context, Fault& fault);
     void Raise(FaultKind kind);
+    std::vector<void*> CurrentExceptionFrames();
 }

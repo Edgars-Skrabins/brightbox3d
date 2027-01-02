@@ -8,6 +8,7 @@
 #include <exception>
 #include <malloc.h>
 #include <utility>
+#include <vector>
 
 namespace DeimosForge::Core::FaultGuardPlatform
 {
@@ -32,6 +33,8 @@ namespace DeimosForge::Core::FaultGuardPlatform
         _purecall_handler s_previousPureCall = nullptr;
         thread_local std::terminate_handler s_previousTerminate = nullptr;
         thread_local bool s_isTerminating = false;
+        thread_local std::array<void*, MaxFrames> s_throwFrames{};
+        thread_local USHORT s_throwFrameCount = 0;
         thread_local _invalid_parameter_handler s_previousInvalidParameter = nullptr;
 
         void OnPureCall()
@@ -73,6 +76,15 @@ namespace DeimosForge::Core::FaultGuardPlatform
             std::signal(SIGABRT, OnAbort);
             FaultGuard::Raise(std::exchange(s_isTerminating, false) ? FaultKind::Terminate : FaultKind::Abort);
             std::signal(SIGABRT, SIG_DFL);
+        }
+
+        LONG CALLBACK RecordThrow(EXCEPTION_POINTERS* pointers)
+        {
+            if (pointers->ExceptionRecord->ExceptionCode == CppExceptionCode)
+            {
+                s_throwFrameCount = RtlCaptureStackBackTrace(0, MaxFrames, s_throwFrames.data(), nullptr);
+            }
+            return EXCEPTION_CONTINUE_SEARCH;
         }
 
         LONG Capture(const EXCEPTION_POINTERS* pointers, FaultRecord& record)
@@ -150,6 +162,7 @@ namespace DeimosForge::Core::FaultGuardPlatform
         {
             s_previousPureCall = _set_purecall_handler(OnPureCall);
             std::signal(SIGABRT, OnAbort);
+            AddVectoredExceptionHandler(0, RecordThrow);
             return true;
         }();
         static_cast<void>(processPrepared);
@@ -181,5 +194,10 @@ namespace DeimosForge::Core::FaultGuardPlatform
     {
         ULONG_PTR argument = static_cast<ULONG_PTR>(kind);
         RaiseException(RaisedFaultCode, EXCEPTION_NONCONTINUABLE, 1, &argument);
+    }
+
+    std::vector<void*> CurrentExceptionFrames()
+    {
+        return std::vector<void*>(s_throwFrames.begin(), s_throwFrames.begin() + s_throwFrameCount);
     }
 }

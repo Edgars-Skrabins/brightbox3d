@@ -7,6 +7,7 @@
 #include "Core/SymbolLookup.h"
 
 #include <mutex>
+#include <optional>
 #include <set>
 
 namespace DeimosForge::Reflection
@@ -54,17 +55,21 @@ namespace DeimosForge::Reflection
             return Core::ToLower(Core::FileSystem::ToGenericString(path));
         }
 
-        const Core::SourceLocation* FindGameSource(const std::vector<Core::SourceLocation>& locations, const std::filesystem::path& root)
+        std::optional<Core::SourceLocation> FindGameSource(const std::vector<void*>& frames, const std::filesystem::path& root)
         {
-            std::string prefix = ComparablePath(root);
-            for (const Core::SourceLocation& location : locations)
+            if (root.empty() || frames.empty())
             {
-                if (!prefix.empty() && Core::StartsWith(ComparablePath(location.file), prefix))
+                return std::nullopt;
+            }
+            std::string prefix = ComparablePath(root);
+            for (const Core::SourceLocation& location : Core::FindSourceLocations(frames))
+            {
+                if (Core::StartsWith(ComparablePath(location.file), prefix))
                 {
-                    return &location;
+                    return location;
                 }
             }
-            return nullptr;
+            return std::nullopt;
         }
     }
 
@@ -86,12 +91,31 @@ namespace DeimosForge::Reflection
         }
         error.kind = GameErrorKind::Fault;
         error.message = Core::DescribeFault(fault);
-        std::vector<Core::SourceLocation> locations = root.empty() ? std::vector<Core::SourceLocation>() : Core::FindSourceLocations(fault.frames);
-        if (const Core::SourceLocation* location = FindGameSource(locations, root))
+        if (std::optional<Core::SourceLocation> location = FindGameSource(fault.frames, root))
         {
             error.file = location->file;
             error.line = location->line;
             error.message = Core::Text(Core::EngineText::FaultInFunction, error.message, location->function);
+        }
+        Report(std::move(error));
+    }
+
+    void GameErrors::ReportException(const std::vector<void*>& frames, GameError error)
+    {
+        std::filesystem::path root;
+        {
+            ErrorState& state = State();
+            std::lock_guard<std::mutex> lock(state.mutex);
+            if (state.reported.contains(KeyOf(error)))
+            {
+                return;
+            }
+            root = state.sourceRoot;
+        }
+        if (std::optional<Core::SourceLocation> location = FindGameSource(frames, root))
+        {
+            error.file = location->file;
+            error.line = location->line;
         }
         Report(std::move(error));
     }

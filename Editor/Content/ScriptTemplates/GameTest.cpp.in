@@ -1,0 +1,7 @@
+#include "@CLASS@.h"
+
+void @CLASS@::OnGameUpdate(float deltaTime)
+{
+    Expect(GetLevel() != nullptr, "The test is not in a Level");
+    Finish();
+}

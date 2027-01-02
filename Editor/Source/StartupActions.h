@@ -1,30 +1,30 @@
 #pragma once
 
-#include "EditorCommandLine.h"
-
 namespace DeimosForge::Editor
 {
     class EditorApplication;
-    class FrameCapture;
     class ProjectSession;
+    struct EditorOptions;
 
     class StartupActions
     {
     public:
-        StartupActions(EditorApplication& application, ProjectSession& project, FrameCapture& frameCapture);
+        StartupActions(EditorApplication& application, const EditorOptions& options, ProjectSession& project);
 
-        void Apply(const EditorOptions& options);
+        void Apply();
         void Run();
+        bool IsPending() const { return m_isPending; }
 
     private:
         void CreateRequestedProject() const;
+        bool OpenRequestedProject();
         void SelectRequestedObject() const;
-        void Build();
+        bool HasUsableGameCode() const;
+        void Build() const;
 
         EditorApplication& m_application;
+        const EditorOptions& m_options;
         ProjectSession& m_project;
-        FrameCapture& m_frameCapture;
-        EditorOptions m_options;
         bool m_isPending = false;
     };
 }

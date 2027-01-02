@@ -53,6 +53,11 @@ namespace DeimosForge::Core
         }
     }
 
+    std::vector<void*> FaultGuard::CurrentExceptionFrames()
+    {
+        return FaultGuardPlatform::CurrentExceptionFrames();
+    }
+
     std::optional<Fault> FaultGuard::RunStep(Step step, void* context)
     {
         FaultGuardPlatform::PrepareThread();

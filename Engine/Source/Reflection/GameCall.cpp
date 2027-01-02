@@ -63,7 +63,7 @@ namespace DeimosForge::Reflection
         {
             GameError error = Describe(call);
             error.message = message;
-            GameErrors::Report(std::move(error));
+            GameErrors::ReportException(Core::FaultGuard::CurrentExceptionFrames(), std::move(error));
         }
     }
 

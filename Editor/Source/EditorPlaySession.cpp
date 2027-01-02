@@ -9,6 +9,8 @@
 #include "Platform/Input.h"
 #include "Rendering/Renderer.h"
 
+#include <utility>
+
 namespace DeimosForge::Editor
 {
     namespace
@@ -28,9 +30,26 @@ namespace DeimosForge::Editor
         }
     }
 
+    bool EditorPlaySession::LoadInputScript(const std::filesystem::path& path)
+    {
+        if (path.empty())
+        {
+            return true;
+        }
+        Core::Result<Runtime::InputScript> script = Runtime::InputScript::Load(path);
+        if (!script)
+        {
+            Core::Log::Error(script.GetError().GetText());
+            return false;
+        }
+        m_inputScript = std::move(*script);
+        return true;
+    }
+
     bool EditorPlaySession::Start()
     {
         m_wantsStop = false;
+        m_frame = 0;
         if (!PlaySession::Start())
         {
             return false;
@@ -59,6 +78,10 @@ namespace DeimosForge::Editor
                 m_window->SetCursorMode(Platform::CursorMode::Normal);
             }
         });
+        if (m_inputScript)
+        {
+            m_window->SetInputSource(Platform::InputSource::Script);
+        }
         Platform::Input::SetWindow(m_window.get());
         m_window->Focus();
         return true;
@@ -66,6 +89,10 @@ namespace DeimosForge::Editor
 
     void EditorPlaySession::BeginGame()
     {
+        if (m_application.IsAutomatedRun())
+        {
+            m_level->NumberNewObjects();
+        }
         Framework::GameSession::Start(*m_level);
     }
 
@@ -120,8 +147,13 @@ namespace DeimosForge::Editor
         {
             m_wantsStop = true;
         }
+        ++m_frame;
         if (m_window)
         {
+            if (m_inputScript)
+            {
+                m_inputScript->Apply(m_frame, m_window->GetInput());
+            }
             m_window->GetInput().BeginFrame();
         }
         PlaySession::Tick(deltaTime);

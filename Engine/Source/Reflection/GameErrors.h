@@ -32,6 +32,7 @@ namespace DeimosForge::Reflection
     public:
         static void Report(GameError error);
         static void ReportFault(const Core::Fault& fault, GameError error);
+        static void ReportException(const std::vector<void*>& frames, GameError error);
         static std::vector<GameError> Take();
         static void ForgetReported();
         static size_t GetFaultCount();

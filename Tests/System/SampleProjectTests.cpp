@@ -2,10 +2,12 @@
 
 #include "Assets/AssetDatabase.h"
 #include "Common/TestUtilities.h"
+#include "Core/FileSystem.h"
 #include "Core/SharedLibrary.h"
 #include "Framework/LevelGameplaySettings.h"
 #include "GameBuilder.h"
 #include "Reflection/TypeRegistry.h"
+#include "Runtime/BuildLayout.h"
 
 #include <chrono>
 #include <cstdlib>
@@ -106,6 +108,13 @@ namespace DeimosForge::Tests
         ASSERT_TRUE(m_context->GetLevelService().SaveLevel());
     }
 
+    void SampleProjectTests::RunGameTests() const
+    {
+        std::filesystem::path player = Core::FileSystem::ExecutableDirectory() / Runtime::BuildLayout::PlayerExecutableFileName();
+        Core::ProcessResult run = Core::Process::Run({ player.string(), "--project", m_root.string(), "--test" }, m_root);
+        EXPECT_EQ(run.exitCode, 0) << run.output;
+    }
+
     void SampleProjectTests::BuildGame()
     {
         m_output = Editor::GameBuilder::DefaultOutput(*m_context);
@@ -159,6 +168,7 @@ namespace DeimosForge::Tests
         ASSERT_NO_FATAL_FAILURE(CreateProject());
         ASSERT_NO_FATAL_FAILURE(CompileGameCode());
         ASSERT_NO_FATAL_FAILURE(SaveAuthoredLevel());
+        RunGameTests();
         ASSERT_NO_FATAL_FAILURE(BuildGame());
         std::filesystem::path screenshot = TestOutputPath("DeimosForge_" + m_sample.name + ".png");
         VerifyRun(RunPackagedGame(screenshot), screenshot);

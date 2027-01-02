@@ -92,7 +92,7 @@ namespace
             Click(ImVec2(menu.x + style.WindowPadding.x * 2.0f, menu.y + style.WindowPadding.y + (static_cast<float>(DeleteItemIndex) + 0.4f) * itemHeight), ImGuiMouseButton_Left);
         }
 
-        Editor::EditorApplication m_application;
+        Editor::EditorApplication m_application{ Editor::EditorOptions() };
         Editor::LevelContentsTree m_tree{ m_application };
         ImGuiContext* m_imgui = nullptr;
         float m_rowsTop = 0.0f;

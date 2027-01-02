@@ -48,8 +48,6 @@ namespace DeimosForge::Editor
         const std::string& GetStatusText() const { return m_statusText; }
         Runtime::GameModule& GetModule() { return m_module; }
         std::filesystem::path GetModulePath() const;
-        static bool HasSources(const Runtime::Project& project);
-        static bool IsModuleCurrent(const Runtime::Project& project);
 
         std::function<void()> OnCompileFailed;
         std::function<void()> OnReloaded;

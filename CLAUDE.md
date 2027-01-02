@@ -10,7 +10,7 @@ C++20 3D and 2D game engine: an Unreal-style gameplay framework, a Unity-style e
 | `Engine/Content` | Runtime content shipped with games: HLSL shaders, fonts. `Shaders/ShaderBindings.h` holds every shader slot number for both HLSL and C++. `Shaders/ThirdParty` is fetched at configure time and gitignored |
 | `Editor/Source` | Editor. Built as the static lib `DeimosEditorCore` plus the `DeimosEditor` exe. `Panels/` holds dockable windows, `Services/` the editor services owned by `EditorContext`, `Commands/` the command system, `ImGui/` the backends |
 | `Editor/Content` | Editor-only content: `AssetTemplates/` and `ScriptTemplates/` (starter files), and `Fonts/ThirdParty/Lucide` (icon font, fetched at configure time and gitignored) |
-| `Player/Source` | `DeimosPlayer`, the standalone runtime used by packaged games |
+| `Player/Source` | `DeimosPlayer`, the standalone runtime used by packaged games. `GameTestRunner` runs a project's game tests |
 | `Tools/DeimosHeaderTool` | Reflection code generator. It writes a `.gen.cpp` per reflected header |
 | `Tests/<Area>` | GoogleTest suite `DeimosTests`. `System/` builds and runs a full packaged game |
 | `Samples/ArenaDemo`, `Samples/PlatformerDemo` | Sample 3D and 2D game projects, used by the system tests |
@@ -37,10 +37,17 @@ cmake --build build -j
 
 To regenerate the sample's authored assets (Level, Player Variant) after changing the system test: `DEIMOS_EXPORT_SAMPLE=1 ./build/bin/DeimosTests --gtest_filter='*SystemTests.*'`.
 
-Editor automation flags, useful for visual checks: `--select <name>`, `--play`, `--build`, `--frames N`, `--screenshot <png>`, `--play-screenshot <png>`, `--create-project` (add `--2d` for a 2D project), `--add-panel <EditorWindow id>` (for example `--add-panel Terminal`). To check UI work, take a screenshot and look at it:
+Editor automation flags, useful for visual checks: `--select <name>`, `--play`, `--build`, `--frames N`, `--screenshot <png>`, `--play-screenshot <png>`, `--create-project` (add `--2d` for a 2D project), `--add-panel <EditorWindow id>` (for example `--add-panel Terminal`), `--compile`, `--input <json>` (scripted input for the played game), `--results <json>`. The player takes `--project`, `--frames`, `--screenshot`, `--input`, `--results`, `--test` and `--test-name <class>`. To check UI work, take a screenshot and look at it:
 
 ```bash
 ./build/bin/DeimosEditor Samples/ArenaDemo --select Crate --frames 60 --screenshot /tmp/shot.png
+```
+
+To check gameplay, compile the project, then run its game tests and read the JSON:
+
+```bash
+./build/bin/DeimosEditor Samples/ArenaDemo --compile --results /tmp/compile.json
+./build/bin/DeimosPlayer --project Samples/ArenaDemo --test --results /tmp/tests.json
 ```
 
 ## Architecture
@@ -53,6 +60,8 @@ Editor automation flags, useful for visual checks: `--select <name>`, `--play`, 
 - **Cooked files:** read lists with `BinaryReader::ReadList`, which never trusts a stored count.
 - **Scripts:** game code lives in `<Project>/Scripts/` (`ProjectLayout::ScriptsFolder`), separate from `Assets/`, and is compiled by `HotReload`. The editor's `ScriptLibrary` (on `EditorContext`) pairs `Name.h`/`Name.cpp` into one script; `Scripts/ScriptFiles` does create, rename (updates every script that uses the class and adds a `TypeRedirectRegistration`), move and delete (to the Trash). New scripts come from `ScriptTemplate` entries, each with `.h.in`/`.cpp.in` files in `Editor/Content/ScriptTemplates/` using the `@CLASS@` placeholder.
 - **Game errors:** every call into game code goes through `Reflection::GameCall`, which names the object and the `GameCallback`. An exception disables that object or component and pauses PlayMode; a memory fault, caught by `Core::FaultGuard`, abandons the played level and stops PlayMode. Never call a lifecycle callback directly, and never call game code while holding a lock.
+- **Automated runs** (`--frames`, `--compile`, `--build`, `--test`): any logged error makes the exit code 1, and a crash of the player makes it 3. Log an error only when something failed, and never end a run on a failure that isn't logged. Frames are a fixed 1/60 s (`FrameTiming::Fixed`), objects spawned in the game get numbered ids (`Level::NumberNewObjects`) so runs repeat exactly, and no window is ever shown (`Window::KeepInBackground`, also used by `DeimosTests`).
+- **Game tests:** classes derived from `Framework::GameTest` in a project's `Scripts/`. Each runs in a freshly loaded Level, uses `Press` / `Release` for input, `Expect` for checks and `Finish` to end.
 - **Destroying objects:** no game code may run while destroyed objects are taken out of the hierarchy (`Level::FinalizeDestroy`). Callbacks and subsystem hooks run before that, destructors after.
 - **Main loops:** every iteration of the editor and player loops opens a `Platform::AutoreleasePool`.
 - **Pipelines:** `PipelineKey` decides which pipelines are shared. New state in `RHI::PipelineDesc` must also be added to `PipelineKey` and `PipelineKeyHash`.
@@ -142,11 +151,15 @@ Editor automation flags, useful for visual checks: `--select <name>`, `--play`, 
 | `TypeInfo::GetHeaderPath`, `FileSystem::EngineSourceDirectory` | `Engine/Source/Reflection/TypeInfo.h`, `Engine/Source/Core/FileSystem.h` | Locating a reflected class's header |
 | `ReflectedAssetImporter`, `ReflectedAssetInspector` | `Engine/Source/Rendering/ReflectedAssetImporter.h`, `Editor/Source/Panels/Inspector/ReflectedAssetInspector.h` | Importing and editing assets that are one reflected object (materials, sprite sheets, animations, tile sets) |
 | `SpriteSheetView`, `TileBrush`, `ObjectBounds` | `Editor/Source/Widgets/SpriteSheetView.h`, `Editor/Source/TileBrush.h`, `Editor/Source/ObjectBounds.h` | Drawing a sheet's frames, tile lines, rectangles and fills, and the bounds of any object |
+| `RunReport` | `Engine/Source/Runtime/RunReport.h` | The results and exit code of an automated run |
+| `InputScript` | `Engine/Source/Runtime/InputScript.h` | Scripted input by frame, read from JSON |
+| `GameSources` | `Engine/Source/Runtime/GameSources.h` | Whether a project has scripts, and whether its compiled module is newer than them |
+| `GameTest` | `Engine/Source/Framework/GameTest.h` | Base class of a project's gameplay tests |
 | `SampleProjectTests` | `Tests/System/SampleProjectTests.h` | Authoring, building and running a sample project end to end |
 | `InspectorEdit` | `Editor/Source/Panels/Inspector/InspectorEdit.h` | Turning a drag or typed value in the Inspector into one undo step |
 | `CollectionEditService` | `Editor/Source/Services/CollectionEditService.h` | Creating, adding, renaming and removing Level Collections with undo |
-| `TestUtilities` | `Tests/Common/TestUtilities.h` | `MakeTempDirectory` (deleted when the test ends), `TestOutputPath` (reads `DEIMOS_TEST_OUTPUT`), `CreateTestRenderContext`, `Succeeded(result)` (asserts a `Core::Result` and prints its error) |
+| `TestUtilities` | `Tests/Common/TestUtilities.h` | `MakeTempDirectory` (deleted when the test ends), `TestOutputPath` (reads `DEIMOS_TEST_OUTPUT`), `CleanEnvironment` (starts programs without the user's settings), `CreateTestRenderContext`, `Succeeded(result)` (asserts a `Core::Result` and prints its error) |
 
 ## Workflow rules
 
-- Run `DeimosTests` before presenting work. For editor UI changes, also check a screenshot.
+- Run `DeimosTests` before presenting work. After a gameplay change in a sample, run its game tests with `--test`. For editor UI changes, also check a screenshot.

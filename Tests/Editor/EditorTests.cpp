@@ -21,6 +21,7 @@
 #include "Rendering/Light.h"
 #include "Runtime/BuildLayout.h"
 #include "Runtime/EngineStamp.h"
+#include "Runtime/GameSources.h"
 #include "Runtime/ProjectUpgrade.h"
 #include "Scripts/PendingScriptComponent.h"
 #include "Scripts/ScriptFiles.h"
@@ -310,7 +311,7 @@ TEST_F(ProjectFixture, EveryScriptTemplateCompilesAndRegisters)
         std::this_thread::sleep_for(std::chrono::milliseconds(50));
     } while ((reload.IsCompiling() || reload.GetState() == Editor::CompileState::Idle) && std::chrono::steady_clock::now() - start < std::chrono::minutes(5));
     ASSERT_EQ(reload.GetState(), Editor::CompileState::Succeeded) << reload.GetStatusText();
-    EXPECT_TRUE(Editor::HotReload::IsModuleCurrent(m_context.GetProjectService().GetProject()));
+    EXPECT_TRUE(Runtime::GameSources::IsModuleCurrent(m_context.GetProjectService().GetProject()));
     for (size_t index = 0; index < static_cast<size_t>(Editor::ScriptTemplate::Count); ++index)
     {
         const Editor::ScriptTemplateInfo& info = Editor::GetScriptTemplateInfo(static_cast<Editor::ScriptTemplate>(index));
@@ -993,17 +994,17 @@ TEST_F(ProjectFixture, ScriptsChangedAfterCompilingStopTheBuild)
     ASSERT_TRUE(Runtime::EngineStamp::Write(module.parent_path()));
     auto compileNow = [&] { std::filesystem::last_write_time(module, std::filesystem::file_time_type::clock::now()); };
     compileNow();
-    EXPECT_TRUE(Editor::HotReload::IsModuleCurrent(project));
+    EXPECT_TRUE(Runtime::GameSources::IsModuleCurrent(project));
 
     std::filesystem::last_write_time(scripts / "Enemies" / "Spinner.cpp", std::filesystem::file_time_type::clock::now() + std::chrono::seconds(1));
-    EXPECT_FALSE(Editor::HotReload::IsModuleCurrent(project));
+    EXPECT_FALSE(Runtime::GameSources::IsModuleCurrent(project));
     Core::Result<void, Editor::EditorError> built = Editor::GameBuilder::Build(m_context, Editor::GameBuilder::DefaultOutput(m_context));
     ASSERT_FALSE(built);
     EXPECT_EQ(built.GetError().GetId(), Editor::EditorText::BuildWithUncompiledChanges);
 
     std::filesystem::remove(scripts / "Enemies" / "Spinner.cpp");
     std::filesystem::last_write_time(module, std::filesystem::last_write_time(scripts / "Enemies") - std::chrono::seconds(1));
-    EXPECT_FALSE(Editor::HotReload::IsModuleCurrent(project)) << "a deleted script counts as a change";
+    EXPECT_FALSE(Runtime::GameSources::IsModuleCurrent(project)) << "a deleted script counts as a change";
 }
 
 TEST_F(ProjectFixture, ChildrenFromATemplateCannotBeDeletedInItsVariant)

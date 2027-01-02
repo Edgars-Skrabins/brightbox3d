@@ -18,6 +18,7 @@
 #include "Runtime/BuildLayout.h"
 #include "Runtime/EngineStamp.h"
 #include "Runtime/FrameClock.h"
+#include "Runtime/GameSources.h"
 #include "Runtime/Project.h"
 #include "Runtime/ProjectUpgrade.h"
 
@@ -25,6 +26,8 @@
 #include <cstdlib>
 #include <optional>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace DeimosForge::Player
 {
@@ -44,20 +47,28 @@ namespace DeimosForge::Player
         }
     }
 
-    int PlayerApplication::Execute(const PlayerOptions& options)
+    PlayerApplication::PlayerApplication(const PlayerOptions& options) : m_options(options), m_report(options.results)
+    {
+    }
+
+    int PlayerApplication::Execute()
     {
         bool succeeded = false;
         std::optional<Core::Fault> fault = Core::FaultGuard::Run([&]
         {
-            if (Initialize(options))
+            if (Initialize())
             {
-                succeeded = Run();
+                succeeded = RunsTests(m_options) ? RunTests() : RunGame();
                 Shutdown();
             }
         });
         if (fault)
         {
             CloseAfterFault(*fault);
+        }
+        if (IsAutomated(m_options))
+        {
+            return m_report.Finish();
         }
         return succeeded ? 0 : 1;
     }
@@ -72,28 +83,31 @@ namespace DeimosForge::Player
             static_cast<void>(Core::FileSystem::WriteText(log, CollectLog()));
         }
         Core::Log::Error(Core::Text(Core::EngineText::PlayerCrashed, log.string()));
-        if (m_options.frames < 0)
+        if (!IsAutomated(m_options))
         {
             Platform::Shell::ShowError(m_manifest.name, Core::Text(Core::EngineText::PlayerCrashedMessage, m_manifest.name, log.string()));
         }
+        if (m_testRunner)
+        {
+            m_testRunner->ReportCrash();
+        }
+        int exitCode = m_report.Finish(CrashExitCode);
         std::fflush(nullptr);
-        std::_Exit(CrashExitCode);
+        std::_Exit(exitCode);
     }
 
-    bool PlayerApplication::Initialize(const PlayerOptions& options)
+    bool PlayerApplication::Initialize()
     {
-        m_options = options;
         bool opened = m_options.project.empty() ? OpenPackagedGame() : OpenProject();
         if (!opened || !CreateWindowAndDevice())
         {
             return false;
         }
-        if (!LoadGameModule() || !LoadStartupLevel())
+        if (!LoadInputScript() || !LoadGameModule())
         {
             return false;
         }
         SubscribeInput();
-        Framework::GameSession::Start(*m_level);
         return true;
     }
 
@@ -110,15 +124,27 @@ namespace DeimosForge::Player
             Core::Log::Error(Core::Text(Core::EngineText::PlayerCannotOpenProject, opened.GetError().GetText()));
             return false;
         }
+        m_report.SetProject(project.GetName(), project.GetRoot());
         if (std::filesystem::exists(project.GetGameModulePath()) && !Runtime::EngineStamp::IsCurrent(project.GetBinariesDirectory()))
         {
             Core::Log::Error(Core::Text(Core::EngineText::PlayerModuleOutdated));
             return false;
         }
+        bool hasSources = Runtime::GameSources::HasSources(project);
+        if (hasSources && !Runtime::GameSources::IsModuleCurrent(project))
+        {
+            Core::Log::Error(Core::Text(Core::EngineText::PlayerScriptsNotCompiled));
+            return false;
+        }
         m_manifest.AssignFromProject(project);
+        if (!hasSources)
+        {
+            m_manifest.gameModule.clear();
+        }
         m_manifest.ApplyProfile();
         m_root = project.GetRoot();
         m_modulePath = project.GetGameModulePath();
+        Reflection::GameErrors::SetSourceRoot(project.GetScriptsDirectory());
         Assets::AssetDatabase::Get().Open(m_root, Assets::AssetDatabaseMode::Editor);
         return true;
     }
@@ -133,6 +159,7 @@ namespace DeimosForge::Player
         }
         m_manifest.ApplyProfile();
         m_modulePath = Runtime::BuildLayout::GetGameModulePath(m_root, m_manifest.gameModule);
+        m_report.SetProject(m_manifest.name, m_root);
         Assets::AssetDatabase::Get().Open(m_root, Assets::AssetDatabaseMode::Cooked);
         return true;
     }
@@ -148,14 +175,29 @@ namespace DeimosForge::Player
         {
             return false;
         }
-        m_renderContext = Runtime::RenderContext::Create(m_window.get(), Runtime::RenderContext::DefaultShaderDirectory());
+        m_renderContext = Runtime::RenderContext::Create(RunsTests(m_options) ? nullptr : m_window.get(), Runtime::RenderContext::DefaultShaderDirectory());
         return m_renderContext != nullptr;
+    }
+
+    bool PlayerApplication::LoadInputScript()
+    {
+        if (m_options.input.empty())
+        {
+            return true;
+        }
+        Core::Result<Runtime::InputScript> script = Runtime::InputScript::Load(m_options.input);
+        if (!script)
+        {
+            Core::Log::Error(script.GetError().GetText());
+            return false;
+        }
+        m_inputScript = std::move(*script);
+        return true;
     }
 
     bool PlayerApplication::LoadGameModule()
     {
-        bool isUncompiledProject = !m_options.project.empty() && !std::filesystem::exists(m_modulePath);
-        if (m_manifest.gameModule.empty() || isUncompiledProject)
+        if (m_manifest.gameModule.empty())
         {
             return true;
         }
@@ -171,7 +213,7 @@ namespace DeimosForge::Player
     void PlayerApplication::ShowFailure(const std::string& message) const
     {
         Core::Log::Error(message);
-        if (m_options.frames < 0)
+        if (!IsAutomated(m_options))
         {
             Platform::Shell::ShowError(m_manifest.name, message);
         }
@@ -194,6 +236,10 @@ namespace DeimosForge::Player
     {
         Platform::Window& window = *m_window;
         Platform::Input::SetWindow(&window);
+        if (!m_options.input.empty() || RunsTests(m_options))
+        {
+            window.SetInputSource(Platform::InputSource::Script);
+        }
         window.OnKey.Subscribe([&window](const Platform::KeyEvent& event)
         {
             if (event.down && event.key == Platform::Key::Escape && window.GetCursorMode() == Platform::CursorMode::Locked)
@@ -203,90 +249,144 @@ namespace DeimosForge::Player
         });
     }
 
-    void PlayerApplication::RenderFrame(RHI::CommandList& commands, RHI::Texture* backbuffer)
+    void PlayerApplication::RenderFrame(RHI::CommandList& commands, Level::Level& level, RHI::Texture& target)
     {
-        if (Framework::Camera* camera = Framework::Camera::FindActive(*m_level))
+        if (Framework::Camera* camera = Framework::Camera::FindActive(level))
         {
-            m_renderContext->GetRenderer().Render(commands, m_level.get(), camera->BuildRenderView(backbuffer->GetWidth(), backbuffer->GetHeight(), PlayerViewId), backbuffer);
-            Framework::RenderCameraScreen(commands, *camera, *m_level, backbuffer, m_window.get());
+            m_renderContext->GetRenderer().Render(commands, &level, camera->BuildRenderView(target.GetWidth(), target.GetHeight(), PlayerViewId), &target);
+            Framework::RenderCameraScreen(commands, *camera, level, &target, m_window.get());
             return;
         }
         RHI::RenderPassDesc pass;
-        pass.colors.push_back({ backbuffer, 0, 0, RHI::LoadAction::Clear, { 0.0f, 0.0f, 0.0f, 1.0f } });
+        pass.colors.push_back({ &target, 0, 0, RHI::LoadAction::Clear, { 0.0f, 0.0f, 0.0f, 1.0f } });
         commands.BeginRenderPass(pass);
         commands.EndRenderPass();
     }
 
-    void PlayerApplication::SaveScreenshot(RHI::CommandList& commands, RHI::Texture* backbuffer)
+    std::unique_ptr<RHI::Texture> PlayerApplication::CreateTarget(uint32_t width, uint32_t height, RHI::Format format)
     {
-        RHI::Device& device = m_renderContext->GetDevice();
-        RHI::TextureDesc copyDesc;
-        copyDesc.width = backbuffer->GetWidth();
-        copyDesc.height = backbuffer->GetHeight();
-        copyDesc.format = backbuffer->GetFormat();
-        copyDesc.usage = RHI::TextureUsageRenderTarget | RHI::TextureUsageSampled;
-        auto copy = device.CreateTexture(copyDesc);
-        commands.CopyTexture(backbuffer, copy.get());
-        device.EndFrame({ m_renderContext->GetSwapchain() });
-        if (Rendering::SavePng(device, *copy, m_options.screenshot))
-        {
-            Core::Log::Info(Core::Text(Core::EngineText::SavedScreenshot, m_options.screenshot.string()));
-        }
+        RHI::TextureDesc desc;
+        desc.width = width;
+        desc.height = height;
+        desc.format = format;
+        desc.usage = RHI::TextureUsageRenderTarget | RHI::TextureUsageSampled;
+        return m_renderContext->GetDevice().CreateTexture(desc);
     }
 
-    bool PlayerApplication::Run()
+    void PlayerApplication::SaveScreenshot(RHI::Texture* image)
+    {
+        if (!image || !Rendering::SavePng(m_renderContext->GetDevice(), *image, m_options.screenshot))
+        {
+            Core::Log::Error(Core::Text(Core::EngineText::ScreenshotFailed, m_options.screenshot.string()));
+            return;
+        }
+        m_report.AddScreenshot(m_options.screenshot);
+        Core::Log::Info(Core::Text(Core::EngineText::SavedScreenshot, m_options.screenshot.string()));
+    }
+
+    void PlayerApplication::AdvanceFrame(Level::Level& level, int frame, float deltaTime)
+    {
+        m_inputScript.Apply(frame, m_window->GetInput());
+        m_window->GetInput().BeginFrame();
+        level.Update(deltaTime);
+        Rendering::DebugDraw::Advance(deltaTime);
+        m_report.CountFrame();
+    }
+
+    bool PlayerApplication::PresentFrame(Level::Level& level, FrameCapture capture)
     {
         RHI::Device& device = m_renderContext->GetDevice();
-        RHI::Swapchain& swapchain = *m_renderContext->GetSwapchain();
-        Runtime::FrameClock clock;
-        int frame = 0;
-        while (!m_window->ShouldClose())
+        RHI::Swapchain* swapchain = m_renderContext->GetSwapchain();
+        m_renderContext->GetResources().ProcessInvalidations();
+        RHI::CommandList& commands = device.BeginFrame();
+        RHI::Texture* target = swapchain ? swapchain->AcquireNextTexture() : m_testTarget.get();
+        std::unique_ptr<RHI::Texture> image;
+        if (target)
+        {
+            RenderFrame(commands, level, *target);
+        }
+        if (target && capture == FrameCapture::Screenshot)
+        {
+            image = CreateTarget(target->GetWidth(), target->GetHeight(), target->GetFormat());
+            commands.CopyTexture(target, image.get());
+        }
+        device.EndFrame(swapchain ? std::vector<RHI::Swapchain*>{ swapchain } : std::vector<RHI::Swapchain*>());
+        Rendering::DebugDraw::Clear();
+        if (capture == FrameCapture::Screenshot)
+        {
+            SaveScreenshot(image.get());
+        }
+        if (device.IsLost())
+        {
+            ShowFailure(Core::Text(Core::EngineText::GraphicsDeviceLost));
+            return false;
+        }
+        return true;
+    }
+
+    bool PlayerApplication::RunGame()
+    {
+        if (!LoadStartupLevel())
+        {
+            return false;
+        }
+        if (IsAutomated(m_options))
+        {
+            m_level->NumberNewObjects();
+        }
+        Framework::GameSession::Start(*m_level);
+        Runtime::FrameClock clock(IsAutomated(m_options) ? Runtime::FrameTiming::Fixed : Runtime::FrameTiming::RealTime);
+        for (int frame = 1; !m_window->ShouldClose(); ++frame)
         {
             Platform::AutoreleasePool pool;
             Platform::Window::PollEvents();
-            float deltaTime = clock.Tick();
-            m_window->GetInput().BeginFrame();
-            m_level->Update(deltaTime);
-            Rendering::DebugDraw::Advance(deltaTime);
-            if (m_window->IsMinimized())
+            AdvanceFrame(*m_level, frame, clock.Tick());
+            if (m_window->IsMinimized() && !IsAutomated(m_options))
             {
                 Rendering::DebugDraw::Clear();
                 Runtime::FrameClock::WaitWhileMinimized();
                 continue;
             }
-            m_renderContext->GetResources().ProcessInvalidations();
-            RHI::CommandList& commands = device.BeginFrame();
-            RHI::Texture* backbuffer = swapchain.AcquireNextTexture();
-            if (backbuffer)
+            bool isLast = m_options.frames > 0 && frame >= m_options.frames;
+            if (!PresentFrame(*m_level, isLast && !m_options.screenshot.empty() ? FrameCapture::Screenshot : FrameCapture::None))
             {
-                RenderFrame(commands, backbuffer);
-            }
-            ++frame;
-            bool capture = m_options.frames > 0 && frame >= m_options.frames;
-            if (capture && backbuffer && !m_options.screenshot.empty())
-            {
-                SaveScreenshot(commands, backbuffer);
-                break;
-            }
-            device.EndFrame({ &swapchain });
-            Rendering::DebugDraw::Clear();
-            if (device.IsLost())
-            {
-                ShowFailure(Core::Text(Core::EngineText::GraphicsDeviceLost));
                 return false;
             }
-            if (capture)
+            if (isLast)
             {
-                break;
+                return true;
             }
         }
+        if (IsAutomated(m_options))
+        {
+            Core::Log::Error(Core::Text(Core::EngineText::RunClosedEarly));
+        }
+        return true;
+    }
+
+    bool PlayerApplication::RunTests()
+    {
+        m_testTarget = CreateTarget(DefaultWindowWidth, DefaultWindowHeight, RHI::Format::BGRA8Unorm);
+        m_testRunner = std::make_unique<GameTestRunner>(m_report, m_manifest, [this](Level::Level& level, int frame)
+        {
+            Platform::AutoreleasePool pool;
+            Platform::Window::PollEvents();
+            AdvanceFrame(level, frame, Runtime::FrameClock::AutomatedDeltaTime);
+            PresentFrame(level, FrameCapture::None);
+            m_renderContext->GetDevice().WaitIdle();
+        });
+        m_testRunner->Run(m_options.testName);
         return true;
     }
 
     void PlayerApplication::Shutdown()
     {
         m_renderContext->GetDevice().WaitIdle();
-        m_level->EndPlay();
+        if (m_level)
+        {
+            m_level->EndPlay();
+        }
+        m_testTarget.reset();
         m_renderContext.reset();
         m_level.reset();
         Level::LevelObjectLibrary::Get().Clear();

@@ -18,6 +18,7 @@ namespace DeimosForge::Core
         static bool WriteText(const std::filesystem::path& path, const std::string& text);
         static bool WriteBinary(const std::filesystem::path& path, const void* data, size_t size);
         static bool EnsureDirectory(const std::filesystem::path& path);
+        static std::filesystem::path ExecutablePath();
         static std::filesystem::path ExecutableDirectory();
         static std::filesystem::path EngineDirectory();
         static std::filesystem::path EngineContentDirectory();

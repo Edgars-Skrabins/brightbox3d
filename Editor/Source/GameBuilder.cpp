@@ -6,10 +6,10 @@
 #include "Core/StringUtils.h"
 #include "EditorContext.h"
 #include "EditorText.h"
-#include "HotReload.h"
 #include "Runtime/BuildLayout.h"
 #include "Runtime/EngineStamp.h"
 #include "Runtime/GameManifest.h"
+#include "Runtime/GameSources.h"
 
 #include <optional>
 #include <set>
@@ -71,7 +71,7 @@ namespace DeimosForge::Editor
             {
                 copies.emplace_back(licenses, output / Runtime::BuildLayout::LicensesFileName);
             }
-            bool hasGameCode = HotReload::HasSources(project);
+            bool hasGameCode = Runtime::GameSources::HasSources(project);
             if (hasGameCode)
             {
                 copies.emplace_back(project.GetGameModulePath(), Runtime::BuildLayout::GetGameModulePath(output, project.GetGameModuleName()));
@@ -207,7 +207,7 @@ namespace DeimosForge::Editor
             return EditorError(EditorText::BuildWithChangedEngine);
         }
         std::filesystem::path module = project.GetGameModulePath();
-        bool hasGameCode = HotReload::HasSources(project);
+        bool hasGameCode = Runtime::GameSources::HasSources(project);
         if (hasGameCode && std::filesystem::exists(module) && !Runtime::EngineStamp::IsCurrent(project.GetBinariesDirectory()))
         {
             return EditorError(EditorText::BuildNeedsCompile);
@@ -216,7 +216,7 @@ namespace DeimosForge::Editor
         {
             return EditorError(EditorText::BuildWithoutGameCode);
         }
-        if (hasGameCode && !HotReload::IsModuleCurrent(project))
+        if (hasGameCode && !Runtime::GameSources::IsModuleCurrent(project))
         {
             return EditorError(EditorText::BuildWithUncompiledChanges);
         }

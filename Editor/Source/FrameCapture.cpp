@@ -6,6 +6,7 @@
 #include "EditorPlaySession.h"
 #include "EditorText.h"
 #include "Rendering/TextureCapture.h"
+#include "Runtime/RunReport.h"
 
 #include <algorithm>
 
@@ -15,7 +16,8 @@ namespace DeimosForge::Editor
     {
         m_screenshot = options.screenshot;
         m_playScreenshot = options.playScreenshot;
-        m_frameLimit = options.frames;
+        bool isOneShot = options.frames < 0 && IsAutomated(options);
+        m_frameLimit = isOneShot ? 1 : options.frames;
     }
 
     bool FrameCapture::CountFrame()
@@ -24,7 +26,7 @@ namespace DeimosForge::Editor
         return m_frameLimit > 0 && m_frameCount == m_frameLimit;
     }
 
-    void FrameCapture::Save(RHI::Device& device, RHI::CommandList& commands, const RHI::Swapchain& swapchain, EditorGui& gui, EditorPlaySession& playSession) const
+    void FrameCapture::Save(RHI::Device& device, RHI::CommandList& commands, const RHI::Swapchain& swapchain, EditorGui& gui, EditorPlaySession& playSession, Runtime::RunReport& report) const
     {
         std::unique_ptr<RHI::Texture> target = CreateTarget(device, swapchain);
         gui.Render(commands, target.get());
@@ -35,8 +37,8 @@ namespace DeimosForge::Editor
             playSession.RenderTo(commands, playTarget.get());
         }
         device.EndFrame({});
-        SaveTexture(device, target.get(), m_screenshot);
-        SaveTexture(device, playTarget.get(), m_playScreenshot);
+        SaveTexture(device, target.get(), m_screenshot, report);
+        SaveTexture(device, playTarget.get(), m_playScreenshot, report);
         device.BeginFrame();
     }
 
@@ -50,11 +52,18 @@ namespace DeimosForge::Editor
         return device.CreateTexture(desc);
     }
 
-    void FrameCapture::SaveTexture(RHI::Device& device, RHI::Texture* texture, const std::filesystem::path& path)
+    void FrameCapture::SaveTexture(RHI::Device& device, RHI::Texture* texture, const std::filesystem::path& path, Runtime::RunReport& report)
     {
-        if (texture && !path.empty() && Rendering::SavePng(device, *texture, path))
+        if (path.empty())
         {
-            Core::Log::Info(Text(EditorText::SavedScreenshot, path.string()));
+            return;
         }
+        if (!texture || !Rendering::SavePng(device, *texture, path))
+        {
+            Core::Log::Error(Core::Text(Core::EngineText::ScreenshotFailed, path.string()));
+            return;
+        }
+        report.AddScreenshot(path);
+        Core::Log::Info(Text(EditorText::SavedScreenshot, path.string()));
     }
 }

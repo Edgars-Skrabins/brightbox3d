@@ -223,6 +223,21 @@ TEST_F(GameErrorFixture, FaultInAStepNamesTheInterruptedCall)
     static_cast<void>(level.release());
 }
 
+TEST_F(GameErrorFixture, AnExceptionNamesTheLineThatThrewIt)
+{
+    Level::Level level;
+    AddFailing(level);
+    FailurePlan::Get().Arm(FailureKind::StandardException, GameCallback::GameUpdate);
+    GameErrors::SetSourceRoot(std::filesystem::path(__FILE__).parent_path());
+    level.BeginPlay();
+    level.Update(0.016f);
+    GameErrors::SetSourceRoot({});
+    std::vector<Reflection::GameError> errors = GameErrors::Take();
+    ASSERT_EQ(errors.size(), 1u);
+    EXPECT_NE(errors[0].file.find("GameErrorTestTypes.cpp"), std::string::npos) << errors[0].file;
+    EXPECT_GT(errors[0].line, 0);
+}
+
 TEST_F(GameErrorFixture, RepeatedErrorsAreLoggedOnce)
 {
     Level::Level level;
