@@ -6,7 +6,6 @@
 #include "Core/FileSystem.h"
 #include "Core/Log.h"
 #include "Framework/Camera.h"
-#include "Framework/CameraScreen.h"
 #include "Framework/GameSession.h"
 #include "Level/LevelSerializer.h"
 #include "Platform/AutoreleasePool.h"
@@ -254,7 +253,7 @@ namespace DeimosForge::Player
         if (Framework::Camera* camera = Framework::Camera::FindActive(level))
         {
             m_renderContext->GetRenderer().Render(commands, &level, camera->BuildRenderView(target.GetWidth(), target.GetHeight(), PlayerViewId), &target);
-            Framework::RenderCameraScreen(commands, *camera, level, &target, m_window.get());
+            m_renderContext->DrawOverlays(commands, *camera, level, target, m_window.get());
             return;
         }
         RHI::RenderPassDesc pass;
@@ -363,7 +362,7 @@ namespace DeimosForge::Player
     bool PlayerApplication::RunTests()
     {
         m_testTarget = CreateTarget(DefaultWindowWidth, DefaultWindowHeight, RHI::Format::BGRA8Unorm);
-        m_testRunner = std::make_unique<GameTestRunner>(m_report, m_manifest, [this](Level::Level& level, int frame)
+        m_testRunner = std::make_unique<GameTestRunner>(m_report, m_manifest, *m_renderContext, [this](Level::Level& level, int frame)
         {
             Platform::AutoreleasePool pool;
             Platform::Window::PollEvents();

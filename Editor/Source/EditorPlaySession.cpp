@@ -4,7 +4,6 @@
 #include "EditorApplication.h"
 #include "EditorText.h"
 #include "Framework/Camera.h"
-#include "Framework/CameraScreen.h"
 #include "Framework/GameSession.h"
 #include "Platform/Input.h"
 #include "Rendering/Renderer.h"
@@ -179,7 +178,7 @@ namespace DeimosForge::Editor
         {
             Rendering::RenderView view = camera->BuildRenderView(backbuffer.GetWidth(), backbuffer.GetHeight(), PlayViewId);
             m_application.GetRenderer().Render(commands, m_level.get(), view, &backbuffer);
-            Framework::RenderCameraScreen(commands, *camera, *m_level, &backbuffer, m_window.get());
+            m_application.GetRenderContext().DrawOverlays(commands, *camera, *m_level, backbuffer, m_window.get());
         }
         else
         {
