@@ -3,7 +3,6 @@
 #include "Assets/AssetDatabase.h"
 #include "Core/EngineText.h"
 #include "Core/Log.h"
-#include "Framework/GameSession.h"
 #include "Framework/GameTest.h"
 #include "Level/LevelSerializer.h"
 #include "Platform/Input.h"
@@ -24,7 +23,7 @@ namespace DeimosForge::Player
     using Reflection::GameCallback;
     using Reflection::GameErrors;
 
-    GameTestRunner::GameTestRunner(Runtime::RunReport& report, const Runtime::GameManifest& manifest, Runtime::RenderContext& renderContext, FrameFunction runFrame) : m_report(report), m_manifest(manifest), m_renderContext(renderContext), m_runFrame(std::move(runFrame))
+    GameTestRunner::GameTestRunner(Runtime::RunReport& report, const Runtime::GameManifest& manifest, HostFactory createHost, FrameFunction runFrame) : m_report(report), m_manifest(manifest), m_createHost(std::move(createHost)), m_runFrame(std::move(runFrame))
     {
     }
 
@@ -71,7 +70,7 @@ namespace DeimosForge::Player
         m_running = Runtime::GameTestResult{ .name = type.GetName() };
         Platform::Input::GetWindow()->GetInput() = {};
         PlayTest(type);
-        CloseLevel();
+        m_host.reset();
         if (Core::Log::TotalErrors() != m_errorsBefore)
         {
             AddFailure(Core::Text(EngineText::GameTestLoggedErrors));
@@ -87,12 +86,11 @@ namespace DeimosForge::Player
             AddFailure(level.GetError().GetText());
             return;
         }
-        m_level = std::move(*level);
-        m_level->SetFixedDeltaTime(m_manifest.fixedTimeStep);
-        m_level->NumberNewObjects();
-        if (auto* test = Reflection::Cast<GameTest>(m_level->CreateEngineObject(type)))
+        (*level)->SetFixedDeltaTime(m_manifest.fixedTimeStep);
+        if (auto* test = Reflection::Cast<GameTest>((*level)->CreateEngineObject(type)))
         {
-            Framework::GameSession::Start(*m_level);
+            m_host = m_createHost();
+            m_host->Start(std::move(*level));
             RunFrames(*test);
         }
     }
@@ -127,23 +125,13 @@ namespace DeimosForge::Player
         while (!test.IsFinished() && !isOutOfTime && Core::Log::TotalErrors() == m_errorsBefore)
         {
             ++frames;
-            m_runFrame(*m_level, frames);
+            m_runFrame(*m_host, frames);
             isOutOfTime = static_cast<float>(frames) * Runtime::FrameClock::AutomatedDeltaTime >= timeLimit;
         }
         m_running->failures = test.GetFailures();
         if (isOutOfTime && !test.IsFinished())
         {
             AddFailure(Core::Text(EngineText::GameTestTimedOut, timeLimit));
-        }
-    }
-
-    void GameTestRunner::CloseLevel()
-    {
-        m_renderContext.OnLevelClosed();
-        if (m_level)
-        {
-            m_level->EndPlay();
-            m_level.reset();
         }
     }
 
