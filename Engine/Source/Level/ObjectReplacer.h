@@ -40,6 +40,7 @@ namespace DeimosForge::Level
         std::string brainData;
         std::unique_ptr<LevelObject> oldBrain;
         const Reflection::EngineObject* oldAddress = nullptr;
+        const Reflection::EngineObject* oldTransform = nullptr;
         Reflection::ReferenceList references;
         LevelObjectRuntimeState state;
         Transform transform;
