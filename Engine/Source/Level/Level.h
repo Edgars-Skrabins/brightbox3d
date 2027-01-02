@@ -5,6 +5,7 @@
 #include "Core/Guid.h"
 #include "Level/LevelAssets.h"
 #include "Level/LevelCollection.h"
+#include "Level/LevelFileStamps.h"
 #include "Level/LevelObject.h"
 #include "Level/LevelSubsystem.h"
 #include "Math/Quaternion.h"
@@ -85,6 +86,8 @@ namespace DeimosForge::Level
         void SetName(const std::string& name) { m_name = name; }
         const Core::Guid& GetAsset() const { return m_asset; }
         void SetAsset(const Core::Guid& asset) { m_asset = asset; }
+        LevelFileStamps& GetFileStamps() { return m_fileStamps; }
+        const LevelFileStamps& GetFileStamps() const { return m_fileStamps; }
 
         LevelCollection* AddCollection(const std::string& name, const Core::Guid& asset = {}, std::optional<size_t> position = std::nullopt);
         void RemoveCollection(LevelCollection* collection);
@@ -327,6 +330,7 @@ namespace DeimosForge::Level
 
         std::string m_name;
         Core::Guid m_asset;
+        LevelFileStamps m_fileStamps;
         std::vector<std::unique_ptr<LevelCollection>> m_collections;
         std::vector<std::unique_ptr<LevelObject>> m_objects;
         std::unordered_map<Core::Guid, LevelObject*> m_index;

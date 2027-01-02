@@ -517,7 +517,7 @@ TEST(AssetDatabaseTests, AnAssetChangedDuringItsLoadIsLoadedAgain)
     ASSERT_TRUE(project.Open());
     AssetDatabase& database = AssetDatabase::Get();
     auto importer = std::make_shared<ChangesItsSourceWhileLoading>();
-    database.RegisterImporter(AssetType::StyleSheet, importer);
+    database.RegisterImporter(AssetType::StyleSheet, importer, DEIMOS_MODULE_NAME);
     auto loaded = database.Load<TextAsset>(project.GuidOf("Main.css"));
     UI::RegisterUIAssets();
     ASSERT_TRUE(Tests::Succeeded(loaded));

@@ -40,6 +40,7 @@ namespace DeimosForge::Rendering
         const char* file;
         const char* vertexEntry;
         const char* pixelEntry;
+        const char* package = nullptr;
     };
 
     const ShaderProgramInfo& GetShaderProgramInfo(ShaderProgram program);

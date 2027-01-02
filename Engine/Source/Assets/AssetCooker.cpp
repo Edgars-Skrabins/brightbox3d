@@ -8,6 +8,7 @@
 #include "Serialization/BinaryStream.h"
 
 #include <cstring>
+#include <set>
 
 namespace DeimosForge::Assets
 {
@@ -122,16 +123,23 @@ namespace DeimosForge::Assets
     std::vector<Core::Error> AssetDatabase::CookAll()
     {
         std::vector<Core::Error> failures;
+        std::set<std::string> missingPackages;
         for (const AssetRecord& record : GetRecords())
         {
             if (record.type == AssetType::Folder || !GetImporter(record.type))
             {
+                missingPackages.insert(GetMissingPackage(record.type));
                 continue;
             }
             if (Core::Result<std::vector<uint8_t>> cooked = CookAsset(record); !cooked)
             {
                 failures.emplace_back(Core::EngineText::AssetCookFailed, record.path, cooked.GetError().GetText());
             }
+        }
+        missingPackages.erase(std::string());
+        for (const std::string& package : missingPackages)
+        {
+            Core::Log::Warning(Core::Text(Core::EngineText::PackageAssetsSkipped, package));
         }
         SaveCookedManifest();
         return failures;

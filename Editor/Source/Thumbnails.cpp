@@ -11,7 +11,7 @@
 #include "Rendering/MeshRenderer.h"
 #include "Rendering/Renderer.h"
 #include "Rendering/TextureAsset.h"
-#include "Rendering/TileSet.h"
+#include "Tilemaps/TileSet.h"
 
 #include <algorithm>
 #include <cmath>
@@ -106,7 +106,7 @@ namespace DeimosForge::Editor
 
         Core::Guid ThumbnailTexture(const Assets::AssetRecord& record)
         {
-            Assets::AssetReference<Rendering::SpriteSheet> sheet;
+            Assets::AssetReference<Sprites::SpriteSheet> sheet;
             switch (record.type)
             {
             case Assets::AssetType::Texture:
@@ -115,7 +115,7 @@ namespace DeimosForge::Editor
                 sheet.guid = record.guid;
                 break;
             case Assets::AssetType::TileSet:
-                if (auto tileSet = Assets::AssetDatabase::Get().Load<Rendering::TileSet>(record.guid))
+                if (auto tileSet = Assets::AssetDatabase::Get().Load<Tilemaps::TileSet>(record.guid))
                 {
                     sheet = (**tileSet).m_sheet;
                 }

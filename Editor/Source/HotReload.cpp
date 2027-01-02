@@ -102,7 +102,7 @@ namespace DeimosForge::Editor
         Runtime::Project& project = m_context.GetProjectService().GetProject();
         std::filesystem::path root = project.GetRoot();
         std::filesystem::path cmakeLists = root / Runtime::ProjectLayout::CMakeListsFileName;
-        std::optional<std::string> content = Runtime::ProjectTemplates::GameCMakeLists(project.GetGameModuleName(), SdkPath());
+        std::optional<std::string> content = Runtime::ProjectTemplates::GameCMakeLists(project, SdkPath());
         if (!content)
         {
             return false;
@@ -252,6 +252,11 @@ namespace DeimosForge::Editor
     void HotReload::StartCompile()
     {
         m_isEngineChanged = false;
+        if (!m_context.GetProjectService().HasUsablePackages())
+        {
+            RefuseMissingPackages();
+            return;
+        }
         if (!Runtime::GameSources::HasSources(m_context.GetProjectService().GetProject()))
         {
             m_state = CompileState::Idle;
@@ -374,6 +379,17 @@ namespace DeimosForge::Editor
         m_state = CompileState::Failed;
         m_statusText = Text(EditorText::EngineChanged);
         Core::Log::Error(Text(EditorText::EngineChangedError));
+        if (OnCompileFailed)
+        {
+            OnCompileFailed();
+        }
+    }
+
+    void HotReload::RefuseMissingPackages()
+    {
+        m_state = CompileState::Failed;
+        m_statusText = Text(EditorText::PackagesUnusable);
+        Core::Log::Error(Text(EditorText::PackagesUnusableError));
         if (OnCompileFailed)
         {
             OnCompileFailed();

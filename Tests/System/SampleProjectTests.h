@@ -3,6 +3,7 @@
 #include "Core/Process.h"
 #include "EditorContext.h"
 #include "HotReload.h"
+#include "Runtime/ProjectPackages.h"
 #include "Runtime/ProjectProfile.h"
 
 #include <gtest/gtest.h>
@@ -18,12 +19,14 @@ namespace DeimosForge::Tests
     {
         std::string name;
         Runtime::ProjectKind kind = Runtime::ProjectKind::Game3D;
+        std::vector<Runtime::ProjectPackage> packages;
         std::vector<std::string> copiedFolders;
         std::vector<std::string> authoredFolders;
         std::vector<std::string> gameplayTypes;
         std::vector<std::string> logLines;
     };
 
+    bool Compile(Editor::HotReload& reload);
     Core::Guid FindAsset(const std::string& path);
 
     class SampleProjectTests : public ::testing::Test

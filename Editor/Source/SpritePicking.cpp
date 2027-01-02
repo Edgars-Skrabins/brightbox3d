@@ -1,11 +1,11 @@
 #include "SpritePicking.h"
 
 #include "Level/Level.h"
-#include "Rendering/SpriteCollector.h"
-#include "Rendering/SpriteRenderer.h"
-#include "Rendering/SpriteUv.h"
 #include "Rendering/TextureAsset.h"
-#include "Rendering/Tilemap.h"
+#include "Sprites/SpriteCollector.h"
+#include "Sprites/SpriteRenderer.h"
+#include "Sprites/SpriteUv.h"
+#include "Tilemaps/Tilemap.h"
 
 #include <algorithm>
 #include <cmath>
@@ -13,10 +13,10 @@
 
 namespace DeimosForge::Editor
 {
-    using Rendering::SpriteOrder;
-    using Rendering::SpriteRenderer;
-    using Rendering::SpriteSheet;
-    using Rendering::Tilemap;
+    using Sprites::SpriteOrder;
+    using Sprites::SpriteRenderer;
+    using Sprites::SpriteSheet;
+    using Tilemaps::Tilemap;
 
     namespace
     {
@@ -58,7 +58,7 @@ namespace DeimosForge::Editor
 
         bool HitsSprite(const SpriteRenderer& renderer, const Math::Vector3& point)
         {
-            std::optional<Rendering::SpriteQuad> quad = renderer.GetQuad();
+            std::optional<Sprites::SpriteQuad> quad = renderer.GetQuad();
             if (!quad || point.x < quad->minimum.x || point.y < quad->minimum.y || point.x > quad->maximum.x || point.y > quad->maximum.y)
             {
                 return false;
@@ -71,20 +71,20 @@ namespace DeimosForge::Editor
         bool HitsTilemap(const Tilemap& tilemap, const SpriteHit& hit)
         {
             int32_t tile = tilemap.GetTile(tilemap.GetTilePosition(hit.world));
-            if (tile == Rendering::EmptyTile)
+            if (tile == Tilemaps::EmptyTile)
             {
                 return false;
             }
             auto tileSet = tilemap.GetTileSet().Load();
             auto sheet = tileSet ? (*tileSet)->m_sheet.Load() : Core::Result<std::shared_ptr<SpriteSheet>>(std::shared_ptr<SpriteSheet>());
-            std::optional<Math::Vector2> size = sheet && *sheet ? Rendering::LoadTextureSize(**sheet) : std::nullopt;
-            std::optional<Rendering::SpriteFrame> frame = size ? (*sheet)->GetFrame(tile, *size) : std::nullopt;
+            std::optional<Math::Vector2> size = sheet && *sheet ? Sprites::LoadTextureSize(**sheet) : std::nullopt;
+            std::optional<Sprites::SpriteFrame> frame = size ? (*sheet)->GetFrame(tile, *size) : std::nullopt;
             if (!frame)
             {
                 return false;
             }
             Math::Vector2 cell(hit.local.x / tilemap.GetCellSize().x, hit.local.y / tilemap.GetCellSize().y);
-            Rendering::SpriteUv uv = Rendering::MakeSpriteUv(*frame, *size);
+            Sprites::SpriteUv uv = Sprites::MakeSpriteUv(*frame, *size);
             return IsOpaque((*sheet).get(), { Math::Lerp(uv.minimum.x, uv.maximum.x, cell.x - std::floor(cell.x)), Math::Lerp(uv.maximum.y, uv.minimum.y, cell.y - std::floor(cell.y)) });
         }
 
@@ -102,7 +102,7 @@ namespace DeimosForge::Editor
                     return;
                 }
                 float nearness = -Math::Vector3::Dot(component.GetTransform().GetPosition() - m_ray.origin, m_ray.direction);
-                SpriteOrder order{ Rendering::SortingLayers::Get().GetOrder(component.GetSortingLayer()), component.GetOrderInLayer(), nearness, component.GetOwner()->GetId().low, 0 };
+                SpriteOrder order{ Sprites::SortingLayers::Get().GetOrder(component.GetSortingLayer()), component.GetOrderInLayer(), nearness, component.GetOwner()->GetId().low, 0 };
                 if (!result.object || order > m_order)
                 {
                     m_order = order;

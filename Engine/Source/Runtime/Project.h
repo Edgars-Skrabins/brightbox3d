@@ -2,6 +2,7 @@
 
 #include "Core/Guid.h"
 #include "Runtime/ProjectLayout.h"
+#include "Runtime/ProjectPackages.h"
 #include "Runtime/ProjectSettings.h"
 #include "Serialization/Json.h"
 
@@ -35,6 +36,8 @@ namespace DeimosForge::Runtime
         std::filesystem::path GetCompileDirectory() const { return GetCacheDirectory() / ProjectLayout::CompileCacheFolder; }
         std::filesystem::path GetHotReloadCacheDirectory() const { return GetCacheDirectory() / ProjectLayout::HotReloadCacheFolder; }
         std::filesystem::path GetRecoveryDirectory() const { return GetCacheDirectory() / ProjectLayout::RecoveryFolder; }
+        std::vector<std::filesystem::path> GetSourceDirectories() const;
+        const ProjectPackages& GetPackages() const { return m_packages; }
         const std::string& GetName() const { return m_settings.name; }
 
         const Core::Guid& GetStartupLevel() const { return m_settings.startupLevel; }
@@ -49,8 +52,8 @@ namespace DeimosForge::Runtime
 
         ProjectKind GetKind() const { return m_settings.kind; }
         bool Is2D() const { return m_settings.kind == ProjectKind::Game2D; }
-        std::vector<Rendering::SortingLayer> GetSortingLayers() const;
-        void SetSortingLayers(const std::vector<Rendering::SortingLayer>& layers);
+        std::vector<SortingLayer> GetSortingLayers() const;
+        void SetSortingLayers(const std::vector<SortingLayer>& layers);
         void ApplyProfile() const;
 
         static Project* GetCurrent();
@@ -61,6 +64,7 @@ namespace DeimosForge::Runtime
 
         std::filesystem::path m_root;
         ProjectSettings m_settings;
+        ProjectPackages m_packages;
         Serialization::JsonDocument m_legacyGameMode;
     };
 }

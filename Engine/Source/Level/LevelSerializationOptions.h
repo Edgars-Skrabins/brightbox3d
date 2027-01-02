@@ -19,10 +19,4 @@ namespace DeimosForge::Level
         Level,
         Asset
     };
-
-    enum class SaveScope
-    {
-        All,
-        DirtyOnly
-    };
 }

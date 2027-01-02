@@ -4,6 +4,7 @@
 #include "EditorContext.h"
 #include "EditorText.h"
 #include "Level/LevelSerializer.h"
+#include "Runtime/RenderContext.h"
 #include "UI/ScreenRenderer.h"
 
 #include <algorithm>
@@ -24,7 +25,7 @@ namespace DeimosForge::Editor
         }
     }
 
-    PlaySession::PlaySession(EditorContext& context) : m_context(context)
+    PlaySession::PlaySession(EditorContext& context, Runtime::RenderContext* renderContext) : m_context(context), m_renderContext(renderContext)
     {
     }
 
@@ -119,7 +120,15 @@ namespace DeimosForge::Editor
         {
             return;
         }
-        if (!RunGuarded([&] { m_level->EndPlay(); }))
+        bool ended = RunGuarded([&]
+        {
+            if (m_renderContext)
+            {
+                m_renderContext->OnLevelClosed();
+            }
+            m_level->EndPlay();
+        });
+        if (!ended)
         {
             Abandon();
             return;

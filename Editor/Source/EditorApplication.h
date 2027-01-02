@@ -5,6 +5,7 @@
 #include "EditorContext.h"
 #include "FrameCapture.h"
 #include "GameFaultDialog.h"
+#include "LevelConflictDialog.h"
 #include "NewLevelDialog.h"
 #include "Scripts/PendingScriptComponent.h"
 #include "Panels/EditorPanel.h"
@@ -56,6 +57,7 @@ namespace DeimosForge::Editor
         EditorContext& GetContext() { return m_context; }
         RHI::Device& GetDevice() { return m_renderContext->GetDevice(); }
         RHI::Swapchain& GetSwapchain() { return *m_renderContext->GetSwapchain(); }
+        Runtime::RenderContext& GetRenderContext() { return *m_renderContext; }
         Rendering::Renderer& GetRenderer() { return m_renderContext->GetRenderer(); }
         Rendering::GpuResourceCache& GetResources() { return m_renderContext->GetResources(); }
         Rendering::ShaderLibrary& GetShaders() { return m_renderContext->GetShaders(); }
@@ -87,6 +89,7 @@ namespace DeimosForge::Editor
         void RequestOpenLevel(const Core::Guid& level);
         void RequestNewLevel(const std::string& relativePath);
         void RequestCloseProject();
+        void RequestPackageChange(std::function<bool()> change);
         void RequestOpenLevelObject(const Core::Guid& asset);
         void RequestCloseLevelObjectEditor();
         void RequestExit();
@@ -137,6 +140,7 @@ namespace DeimosForge::Editor
         NewLevelDialog m_newLevelDialog;
         CreateScriptDialog m_createScriptDialog;
         UnsavedChangesDialog m_unsavedChangesDialog;
+        LevelConflictDialog m_levelConflictDialog;
         RecoveryDialog m_recoveryDialog;
         GameFaultDialog m_gameFaultDialog;
         PendingScriptComponent m_pendingScriptComponent;
