@@ -71,7 +71,7 @@ Packages/
 - `Engine/Source/Physics` and `Engine/Source/UI` move there unchanged, so their include paths and namespaces stay.
 - From `Engine/Source/Rendering`, `Sprite*` and `SortingLayers.*` become the module `Sprites` (`DeimosForge::Sprites`), and `Tile*` becomes the module `Tilemaps` (`DeimosForge::Tilemaps`).
 - Each module becomes its own shared library: `DeimosPhysics`, `DeimosUI`, `DeimosSprites`, `DeimosTilemaps`, compiled with `DEIMOS_MODULE_NAME` set to that name, so `TypeInfo::GetModuleName()` tells which package a class is from.
-- New `cmake/DeimosPackages.cmake` declares them with one function, `deimos_add_engine_package(<module> SOURCE <dir> DEPENDS <modules> LIBRARIES <third-party>)`, which does what the module loop in `Engine/CMakeLists.txt` does plus the install rules. `cmake/ModuleDependencies.cmake` lists the package modules and what they may include; the check covers their folders. Core modules may not include a package.
+- New `cmake/DeimosPackages.cmake` has one function, `deimos_add_engine_package(<module> LIBRARIES <third-party>)`, called for each package in `Packages/CMakeLists.txt`. It takes the source folder and the packages it needs from `ModuleDependencies.cmake`. The compile options it shares with the module loop in `Engine/CMakeLists.txt` are in `cmake/DeimosModule.cmake`, and `EnginePackage.cmake` installs the packages with the engine. `cmake/ModuleDependencies.cmake` lists the package modules and what they may include; the check covers their folders. Core modules may not include a package.
 - The editor and `DeimosTests` link all four. `DeimosPlayer` links only `DeimosForge`.
 
 ### Package files
@@ -159,7 +159,7 @@ With this, a project behaves the same in the editor and in its game.
 
 ### Shipping
 
-`GameManifest` (`Game.json`) gets `packageLibraries`, the library names to load. `GameBuilder` copies only those libraries and the content folders of their packages, to `PackageContent/<Package>/`. The player loads them right after the manifest and before the asset database, because importers must be registered before any worker runs. In `--project` mode it uses `Packages.json`. The installed engine has the same layout, plus the package headers.
+`GameManifest` (`Game.json`) gets `packageLibraries`, the library names to load. `GameBuilder` copies only those libraries and the content folders of their packages, to `PackageContent/<Package>/`. The player loads them right after the manifest and before the asset database, because importers must be registered before any worker runs. In `--project` mode it uses `Packages.json`. The installed engine has the same layout, plus the package headers, which keep their path in the repository (`Packages/<Package>/Source/`).
 
 ### Upgrade to 0.3
 
@@ -206,11 +206,11 @@ Measured on 2027-01-02, on top of the unmerged `agent-loop` branch: 607 tests, 2
 - [x] A6. Remove Physics and UI from the allowed includes of Framework and Runtime in `cmake/ModuleDependencies.cmake`. The build proves it.
 
 ### B. Move the code and split the libraries
-- [ ] B1. Move Physics and UI to `Packages/` with `git mv`. Move the 2D files and rename their namespaces. Update the editor, the tests and both samples. Remove the text importers from `AssetDatabase`.
-- [ ] B2. Add `cmake/DeimosPackages.cmake` and the four libraries. Extend `ModuleDependencies.cmake` and `CheckModuleDependencies.cmake`, with a check that a core module including a package header fails the build.
-- [ ] B3. Move `UI.hlsl`, `Sprite.hlsl` and the font. Add `package` to `ShaderProgramInfo`, package content lookup (`FileSystem::FindContentDirectory` covers both the source and the installed layout) and the second include folder in `ShaderCompiler`. Update `ShaderProgramTests` and `UITests`.
-- [ ] B4. Extend the SDK file, the fingerprint and the install rules. `EngineFingerprintTests` covers a changed package header. `EngineClassesView` and `ComponentInspector` recognize package classes as engine classes and find their headers.
-- [ ] B5. Check that no class has static data that is read from another library without a function, which Windows would not link.
+- [x] B1. Move Physics and UI to `Packages/` with `git mv`. Move the 2D files and rename their namespaces. Update the editor, the tests and both samples. Remove the text importers from `AssetDatabase`.
+- [x] B2. Add `cmake/DeimosPackages.cmake` and the four libraries. Extend `ModuleDependencies.cmake` and `CheckModuleDependencies.cmake`, with a check that a core module including a package header fails the build.
+- [x] B3. Move `UI.hlsl`, `Sprite.hlsl` and the font. Add `package` to `ShaderProgramInfo`, package content lookup (`FileSystem::FindContentDirectory` covers both the source and the installed layout) and the second include folder in `ShaderCompiler`. Update `ShaderProgramTests` and `UITests`.
+- [x] B4. Extend the SDK file, the fingerprint and the install rules. `EngineFingerprintTests` covers a changed package header. `EngineClassesView` and `ComponentInspector` recognize package classes as engine classes and find their headers.
+- [x] B5. Check that no class has static data that is read from another library without a function, which Windows would not link.
 
 ### C. Package files and active modules
 - [ ] C1. Add `PackageSchema`, `PackageManifest`, `ProjectPackages`, `EnginePackages` and `PackageCheck`, and the four `Package.json` files. Tests in `Tests/Runtime/PackageTests.cpp`: both files are read and written without loss; each rule of `PackageCheck` has a failing case that names the packages; a damaged file is an error, not a crash; a name with `../` is refused in `Package.json` and in `Packages.json`, for a package, a feature and a dependency.
