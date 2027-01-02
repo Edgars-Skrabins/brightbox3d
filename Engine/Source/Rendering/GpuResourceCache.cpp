@@ -131,18 +131,7 @@ namespace DeimosForge::Rendering
             desc.width = asset->GetWidth();
             desc.height = asset->GetHeight();
             desc.mipLevels = static_cast<uint32_t>(asset->GetMips().size());
-            switch (asset->GetPixelFormat())
-            {
-            case TexturePixelFormat::RGBA8Srgb:
-                desc.format = RHI::Format::RGBA8Srgb;
-                break;
-            case TexturePixelFormat::RGBA32Float:
-                desc.format = RHI::Format::RGBA32Float;
-                break;
-            default:
-                desc.format = RHI::Format::RGBA8Unorm;
-                break;
-            }
+            desc.format = ToRHIFormat(asset->GetPixelFormat());
             desc.debugName = asset->GetName();
             gpu->texture = m_device.CreateTexture(desc);
             if (!gpu->texture)

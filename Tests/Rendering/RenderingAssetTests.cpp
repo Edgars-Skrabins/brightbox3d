@@ -362,3 +362,29 @@ TEST(RenderingAssetTests, DamagedCookedDataIsRefused)
     expectRefused(model, model.Serialize(), sizeof(uint32_t));
     expectRefused(texture, texture.Serialize(), 5 * sizeof(uint32_t));
 }
+
+TEST(RenderingAssetTests, CookedTexturesWhoseSizesDoNotFitAreRefused)
+{
+    auto isAccepted = [](TexturePixelFormat format, std::vector<TextureMip> mips, TextureFilterMode filter = TextureFilterMode::Point, TextureWrapMode wrap = TextureWrapMode::Clamp)
+    {
+        TextureAsset texture;
+        texture.SetData(format, std::move(mips), filter, wrap, false);
+        std::vector<uint8_t> cooked = texture.Serialize();
+        return TextureAsset().Deserialize(cooked.data(), cooked.size());
+    };
+    auto mip = [](uint32_t width, uint32_t height, size_t bytes) { return TextureMip{ width, height, std::vector<uint8_t>(bytes) }; };
+    EXPECT_TRUE(isAccepted(TexturePixelFormat::RGBA8, { mip(5, 2, 40), mip(2, 1, 8), mip(1, 1, 4) }));
+    EXPECT_TRUE(isAccepted(TexturePixelFormat::RGBA8, { mip(4, 4, 64) }));
+    EXPECT_TRUE(isAccepted(TexturePixelFormat::RGBA32Float, { mip(2, 1, 32) }));
+
+    EXPECT_FALSE(isAccepted(TexturePixelFormat::RGBA8, { mip(8192, 8192, 64) }));
+    EXPECT_FALSE(isAccepted(TexturePixelFormat::RGBA8, { mip(0, 4, 0) }));
+    EXPECT_FALSE(isAccepted(TexturePixelFormat::RGBA8, { mip(4, 0, 0) }));
+    EXPECT_FALSE(isAccepted(TexturePixelFormat::RGBA8, { mip(0x80000000u, 0x80000000u, 0) })) << "the size overflows 64 bits to zero";
+    EXPECT_FALSE(isAccepted(TexturePixelFormat::RGBA32Float, { mip(4, 4, 64) }));
+    EXPECT_FALSE(isAccepted(TexturePixelFormat::RGBA8, { mip(4, 4, 64), mip(4, 4, 64) }));
+    EXPECT_FALSE(isAccepted(TexturePixelFormat::RGBA8, { mip(1, 1, 4), mip(1, 1, 4) }));
+    EXPECT_FALSE(isAccepted(static_cast<TexturePixelFormat>(3), { mip(4, 4, 64) }));
+    EXPECT_FALSE(isAccepted(TexturePixelFormat::RGBA8, { mip(4, 4, 64) }, static_cast<TextureFilterMode>(4)));
+    EXPECT_FALSE(isAccepted(TexturePixelFormat::RGBA8, { mip(4, 4, 64) }, TextureFilterMode::Point, static_cast<TextureWrapMode>(3)));
+}

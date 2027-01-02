@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Assets/Asset.h"
+#include "RHI/Types.h"
 
 #include <cstdint>
 #include <vector>
@@ -30,6 +31,8 @@ namespace DeimosForge::Rendering
         RGBA8Srgb,
         RGBA32Float
     };
+
+    RHI::Format ToRHIFormat(TexturePixelFormat format);
 
     struct TextureMip
     {
