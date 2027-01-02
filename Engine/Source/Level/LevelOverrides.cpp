@@ -3,7 +3,7 @@
 #include "Level/Level.h"
 #include "Level/LevelFileSchema.h"
 #include "Level/LevelSerializer.h"
-#include "Level/MissingComponent.h"
+#include "Level/MissingData.h"
 #include "Level/ReferenceMapping.h"
 #include "Reflection/GameCall.h"
 #include "Serialization/ObjectSerializer.h"
@@ -102,8 +102,24 @@ namespace DeimosForge::Level
             visitor(liveComponent, prototypeComponent, info.key, info.equals(live, liveComponent, prototype, prototypeComponent));
         }
 
+        void VisitMissingProperties(const LevelObject& liveObject, const LevelObjectComponent* liveComponent, const LevelObject& prototypeObject, const LevelObjectComponent* prototypeComponent, const LevelOverrides::OverrideVisitor& visitor)
+        {
+            JsonDocument live = ReferenceMapping::ReadSourceMissingData(liveObject, liveComponent);
+            JsonDocument prototype = ReferenceMapping::ReadSourceMissingData(prototypeObject, prototypeComponent);
+            for (auto it = live.MemberBegin(); it != live.MemberEnd(); ++it)
+            {
+                const JsonValue* other = Serialization::FindMember(prototype, it->name.GetString());
+                visitor(liveComponent, prototypeComponent, it->name.GetString(), other && *other == it->value);
+            }
+        }
+
         void VisitSerializedProperties(const LevelObject& liveObject, const LevelObjectComponent* liveComponent, const LevelObject& prototypeObject, const LevelObjectComponent* prototypeComponent, const LevelOverrides::OverrideVisitor& visitor)
         {
+            if (MissingData::IsMissing(liveObject, liveComponent) && MissingData::IsMissing(prototypeObject, prototypeComponent))
+            {
+                VisitMissingProperties(liveObject, liveComponent, prototypeObject, prototypeComponent, visitor);
+                return;
+            }
             const Reflection::EngineObject& live = liveComponent ? static_cast<const Reflection::EngineObject&>(*liveComponent) : static_cast<const Reflection::EngineObject&>(liveObject);
             const Reflection::EngineObject& prototype = prototypeComponent ? static_cast<const Reflection::EngineObject&>(*prototypeComponent) : static_cast<const Reflection::EngineObject&>(prototypeObject);
             for (const Reflection::PropertyInfo* property : live.GetType().GetAllProperties())
@@ -130,6 +146,10 @@ namespace DeimosForge::Level
             {
                 LevelOverrides::WritePseudoProperty(object, component, property, value, allocator);
             }
+            else if (MissingData::IsMissing(object, component))
+            {
+                value.CopyFrom(MissingData::Read(object, component)[property.c_str()], allocator);
+            }
             else
             {
                 const Reflection::EngineObject& target = component ? static_cast<const Reflection::EngineObject&>(*component) : static_cast<const Reflection::EngineObject&>(object);
@@ -151,6 +171,15 @@ namespace DeimosForge::Level
             if (!property.empty() && LevelOverrides::IsPseudoProperty(property))
             {
                 LevelOverrides::ReadPseudoProperty(object, component, property, value);
+                return;
+            }
+            if (MissingData::IsMissing(object, component))
+            {
+                JsonDocument properties = MissingData::Read(object, component);
+                JsonValue copy;
+                copy.CopyFrom(value, properties.GetAllocator());
+                Serialization::SetMember(properties, property.c_str(), std::move(copy), properties.GetAllocator());
+                MissingData::Write(object, component, properties);
                 return;
             }
             Reflection::EngineObject& target = component ? static_cast<Reflection::EngineObject&>(*component) : static_cast<Reflection::EngineObject&>(object);
@@ -226,14 +255,14 @@ namespace DeimosForge::Level
                 visitor(&live.GetTransform(), &prototype.GetTransform(), property->name, Serialization::PropertyValuesEqual(*property, live.GetTransform(), prototype.GetTransform()));
             }
         }
-        if (&live.GetType() == &prototype.GetType() && live.GetMissingTypeName().empty())
+        if (&live.GetType() == &prototype.GetType())
         {
             VisitSerializedProperties(live, nullptr, prototype, nullptr, visitor);
         }
         for (const auto& component : live.GetComponents())
         {
             const LevelObjectComponent* other = prototype.FindComponentByLocalId(component->GetLocalId());
-            if (!other || &other->GetType() != &component->GetType() || Reflection::Cast<MissingComponent>(component.get()))
+            if (!other || &other->GetType() != &component->GetType())
             {
                 continue;
             }
