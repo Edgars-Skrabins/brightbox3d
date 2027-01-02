@@ -60,7 +60,7 @@ namespace DeimosForge::Editor
         }
         if (!texture || !Rendering::SavePng(device, *texture, path))
         {
-            Core::Log::Error(Text(EditorText::ScreenshotFailed, path.string()));
+            Core::Log::Error(Core::Text(Core::EngineText::ScreenshotFailed, path.string()));
             return;
         }
         report.AddScreenshot(path);
