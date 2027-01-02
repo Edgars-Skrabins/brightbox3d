@@ -32,6 +32,28 @@ namespace DeimosForge::Level
             Embedded
         };
 
+        class InstantiationScope
+        {
+        public:
+            explicit InstantiationScope(const Core::Guid& asset) : m_asset(asset), m_hasBegun(LevelObjectLibrary::Get().BeginInstantiation(asset)) {}
+            InstantiationScope(const InstantiationScope&) = delete;
+            InstantiationScope& operator=(const InstantiationScope&) = delete;
+
+            ~InstantiationScope()
+            {
+                if (m_hasBegun)
+                {
+                    LevelObjectLibrary::Get().EndInstantiation(m_asset);
+                }
+            }
+
+            bool HasBegun() const { return m_hasBegun; }
+
+        private:
+            Core::Guid m_asset;
+            bool m_hasBegun;
+        };
+
         void ReportMissingPackage(const std::string& typeName)
         {
             if (const Reflection::TypeInfo* type = Reflection::TypeRegistry::FindInactive(typeName))
@@ -396,7 +418,15 @@ namespace DeimosForge::Level
         context.derivedRoot = instanceId.IsValid() ? instanceId : level.NewObjectId();
         LevelObjectLinking::SourceIndex bySource;
         context.bySource = &bySource;
-        LevelObject* object = ReadNode(level, collection, parent, **root, context, true);
+        LevelObject* object = nullptr;
+        {
+            InstantiationScope instantiation(asset);
+            if (!instantiation.HasBegun())
+            {
+                return Core::Error(Core::EngineText::LevelObjectContainsItself, holder->GetPath());
+            }
+            object = ReadNode(level, collection, parent, **root, context, true);
+        }
         if (!object)
         {
             return Core::Error(Core::EngineText::LevelObjectAssetUnreadable, Assets::AssetTypeName(holder->GetAssetType()), asset.ToString());
