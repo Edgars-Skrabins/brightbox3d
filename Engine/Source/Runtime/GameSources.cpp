@@ -54,6 +54,20 @@ namespace DeimosForge::Runtime::GameSources
         return std::ranges::find(SourceExtensions, Core::ToLower(path.extension().string())) != SourceExtensions.end();
     }
 
+    std::vector<std::filesystem::path> FindSources(const std::filesystem::path& directory)
+    {
+        std::vector<std::filesystem::path> sources;
+        std::error_code error;
+        for (std::filesystem::recursive_directory_iterator it(directory, error), end; !error && it != end; it.increment(error))
+        {
+            if (it->is_regular_file() && IsSource(it->path()))
+            {
+                sources.push_back(it->path());
+            }
+        }
+        return sources;
+    }
+
     bool HasSources(const Project& project)
     {
         return std::ranges::any_of(project.GetSourceDirectories(), HasCompiledFile);
