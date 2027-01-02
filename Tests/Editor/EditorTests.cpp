@@ -1215,7 +1215,7 @@ TEST_F(ProjectFixture, AGizmoDragIsRecordedEvenWhenItsObjectIsDeselected)
     LevelObject* other = objects.CreateObject(LevelObject::StaticType(), "Other");
     Editor::GizmoEdit edit;
     EXPECT_FALSE(edit.IsEditing(object));
-    edit.Begin(*object);
+    edit.Begin(*object, Editor::GizmoOperation::Translate);
     EXPECT_TRUE(edit.IsEditing(object));
     EXPECT_FALSE(edit.IsEditing(other));
     EXPECT_FALSE(edit.IsEditing(nullptr));

@@ -79,19 +79,6 @@ namespace DeimosForge::Editor
         constexpr float ToolbarOffsetY = 4.0f;
         constexpr float MinViewportSize = 8.0f;
 
-        struct GizmoMode
-        {
-            ImGuizmo::OPERATION operation;
-            ImGuizmo::OPERATION flatOperation;
-            float snap;
-        };
-
-        const GizmoMode GizmoModes[] = {
-            { ImGuizmo::TRANSLATE, ImGuizmo::TRANSLATE_X | ImGuizmo::TRANSLATE_Y, 0.5f },
-            { ImGuizmo::ROTATE, ImGuizmo::ROTATE_Z, 15.0f },
-            { ImGuizmo::SCALE, ImGuizmo::SCALE_X | ImGuizmo::SCALE_Y, 0.1f }
-        };
-
         const ToolbarItem LevelViewToolbar[] = {
             CommandId::GizmoMove, CommandId::GizmoRotate, CommandId::GizmoScale, ToolbarSeparator,
             CommandId::GizmoSpace, CommandId::Snap, CommandId::Grid, CommandId::View2D,
@@ -265,41 +252,11 @@ namespace DeimosForge::Editor
     {
         EditorContext& context = m_application.GetContext();
         Level::LevelObject* object = context.GetSelectionService().GetPrimarySelection();
-        ImGuizmo::SetOrthographic(m_camera.IsFlat());
-        ImGuizmo::SetDrawlist();
-        ImGuizmo::SetRect(origin.x, origin.y, size.x, size.y);
-        if (!m_gizmoEdit.IsEditing(object))
+        if (object && context.GetObjectEditService().IsInstanceChild(*object) && !context.GetLevelObjectEditService().IsEditingLevelObject())
         {
-            m_gizmoEdit.Finish(context);
+            object = nullptr;
         }
-        if (!object)
-        {
-            return;
-        }
-        if (context.GetObjectEditService().IsInstanceChild(*object) && !context.GetLevelObjectEditService().IsEditingLevelObject())
-        {
-            return;
-        }
-        const GizmoMode& gizmo = GizmoModes[static_cast<size_t>(m_gizmoOperation)];
-        ImGuizmo::OPERATION operation = m_camera.IsFlat() ? gizmo.flatOperation : gizmo.operation;
-        ImGuizmo::MODE mode = m_gizmoLocal || m_gizmoOperation == GizmoOperation::Scale ? ImGuizmo::LOCAL : ImGuizmo::WORLD;
-        Math::Matrix4 world = object->GetTransform().GetWorldMatrix();
-        float snapValues[3] = { gizmo.snap, gizmo.snap, gizmo.snap };
-        bool snap = m_snapping != ImGui::GetIO().KeyCtrl;
-        bool changed = ImGuizmo::Manipulate(view.Data(), projection.Data(), operation, mode, &world.m[0][0], nullptr, snap ? snapValues : nullptr);
-        bool using_ = ImGuizmo::IsUsing();
-        if (using_ && !m_gizmoEdit.IsActive())
-        {
-            m_gizmoEdit.Begin(*object);
-        }
-        if (changed)
-        {
-            object->GetTransform().SetWorldMatrix(world);
-        }
-        if (!using_)
-        {
-            m_gizmoEdit.Finish(context);
-        }
+        m_gizmoEdit.Draw(context, object, { view, projection, m_camera.GetMode(), { origin, size } }, m_gizmo);
     }
 
     void LevelViewPanel::HandlePicking(const Math::Matrix4& view, const Math::Matrix4& projection, const ImVec2& origin, const ImVec2& size)
@@ -361,7 +318,7 @@ namespace DeimosForge::Editor
 
     void LevelViewPanel::UpdateCamera(float deltaTime, bool hovered, const EditorCameraViewport& viewport)
     {
-        m_camera.Update(deltaTime, hovered && !ImGuizmo::IsUsing(), viewport);
+        m_camera.Update(deltaTime, hovered && !m_gizmoEdit.IsActive(), viewport);
         if ((hovered || m_camera.IsFlying()) && (ImGui::IsMouseClicked(ImGuiMouseButton_Right) || ImGui::IsMouseClicked(ImGuiMouseButton_Middle)))
         {
             ImGui::SetWindowFocus();
