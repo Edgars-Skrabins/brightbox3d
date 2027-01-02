@@ -14,8 +14,6 @@ elseif(WIN32)
     list(FILTER DEIMOS_ENGINE_SOURCES EXCLUDE REGEX ".*/Metal/.*")
 endif()
 
-include(${CMAKE_SOURCE_DIR}/cmake/ModuleDependencies.cmake)
-
 set(DEIMOS_ENGINE_SOURCE_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/Source)
 
 set(DEIMOS_MODULE_LIBRARIES_Platform glfw)

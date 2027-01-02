@@ -34,6 +34,7 @@ include(cmake/DeimosModule.cmake)
 include(cmake/DeimosPackages.cmake)
 include(cmake/DeimosReflection.cmake)
 include(cmake/GenerateIcons.cmake)
+include(cmake/ModuleDependencies.cmake)
 
 set(DEIMOS_GENERATED_DIR ${CMAKE_BINARY_DIR}/Generated)
 set(DEIMOS_SDK_FILE_NAME DeimosForgeSDK.cmake)
