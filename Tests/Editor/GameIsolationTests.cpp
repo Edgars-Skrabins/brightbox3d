@@ -2,7 +2,7 @@
 #include "Core/FileSystem.h"
 #include "Core/Log.h"
 #include "EditorContext.h"
-#include "Framework/GameSession.h"
+#include "Framework/Game.h"
 #include "Framework/LevelGameplaySettings.h"
 #include "HotReload.h"
 #include "Level/GameErrorTestTypes.h"
@@ -51,15 +51,6 @@ int* volatile s_missing = nullptr;
     const std::string WorkingUpdate = "void Culprit::OnGameUpdate(float deltaTime) { DeimosForge::Debug::Log(\"working again\"); }\n";
     const std::string ThrowingUpdate = "void Culprit::OnGameUpdate(float deltaTime) { throw std::runtime_error(\"thrown by a script\"); }\n";
     const std::string CrashingStatic = WorkingUpdate + "int StartBadly() { *s_missing = 1; return 1; }\nint s_bad = StartBadly();\n";
-
-    class GameSessionPlay : public Editor::PlaySession
-    {
-    public:
-        using PlaySession::PlaySession;
-
-    protected:
-        void BeginGame() override { Framework::GameSession::Start(*m_level); }
-    };
 
     class IsolationFixture : public ::testing::Test
     {
@@ -121,8 +112,26 @@ int* volatile s_missing = nullptr;
 
         std::filesystem::path m_root;
         Editor::EditorContext m_context;
-        GameSessionPlay m_session{ m_context };
+        Editor::PlaySession m_session{ m_context };
         Core::Guid m_broken;
+    };
+
+    const std::string PurseHeader = R"(#pragma once
+
+#include "Framework/GameData.h"
+
+DeimosClass()
+class Purse : public DeimosForge::Framework::GameData
+{
+    DeimosBody()
+public:
+    DeimosProperty()
+    int m_coins = 0;
+};
+)";
+
+    class SwitchFaultTests : public IsolationFixture, public ::testing::WithParamInterface<GameCallback>
+    {
     };
 
     class PlayModeFaultTests : public IsolationFixture, public ::testing::WithParamInterface<std::tuple<FailureKind, GameCallback>>
@@ -178,6 +187,27 @@ TEST_P(PlayModeFaultTests, StopsPlayModeAndLeavesTheEditorUsable)
 INSTANTIATE_TEST_SUITE_P(EveryStep, PlayModeFaultTests, ::testing::Combine(
     ::testing::Values(FailureKind::NullPointer, FailureKind::Assertion, FailureKind::StackOverflow, FailureKind::Terminate),
     ::testing::Values(GameCallback::Constructor, GameCallback::PropertiesChanged, GameCallback::GameLoad, GameCallback::GameStart, GameCallback::GameUpdate, GameCallback::GameEnd, GameCallback::Destructor)));
+
+TEST_P(SwitchFaultTests, StopsPlayModeAndLeavesTheEditorUsable)
+{
+    ASSERT_TRUE(m_context.GetLevelService().SaveLevel());
+    std::string before = EditedLevel();
+    size_t levels = Level::Level::GetAllLevels().size();
+    ASSERT_TRUE(m_session.Start());
+    m_session.Tick(0.05f);
+    Framework::Game::OpenLevel(Assets::AssetReference<Level::LevelAsset>(m_context.GetLevelService().GetEditLevel()->GetAsset()));
+    FailurePlan::Get().Arm(FailureKind::NullPointer, GetParam());
+    m_session.Tick(0.05f);
+    EXPECT_FALSE(m_session.IsActive());
+    EXPECT_EQ(EditedLevel(), before);
+    EXPECT_LE(Level::Level::GetAllLevels().size(), levels);
+    FailurePlan::Get().Reset();
+    ASSERT_TRUE(m_session.Start());
+    m_session.Tick(0.05f);
+    EXPECT_FALSE(m_session.IsPaused());
+}
+
+INSTANTIATE_TEST_SUITE_P(EveryStep, SwitchFaultTests, ::testing::Values(GameCallback::Constructor, GameCallback::GameEnd, GameCallback::Destructor, GameCallback::GameLoad));
 
 TEST_F(IsolationFixture, FailingGameModeFallsBackAndPauses)
 {
@@ -293,6 +323,36 @@ TEST_F(IsolationFixture, CrashingScriptIsFixedAndPlayedInTheSameSession)
     ASSERT_TRUE(m_session.Start());
     m_session.Tick(0.016f);
     EXPECT_TRUE(m_session.IsActive());
+    m_session.Stop();
+    reload.OnProjectClosed();
+}
+
+TEST_F(IsolationFixture, GameDataSurvivesAReloadAfterASwitch)
+{
+    if (Editor::Toolchain::FindCMake().empty())
+    {
+        GTEST_SKIP() << "CMake is not available";
+    }
+    ASSERT_TRUE(Core::FileSystem::WriteText(m_context.GetProjectService().GetProject().GetScriptsDirectory() / "Purse.h", PurseHeader));
+    Editor::HotReload reload(m_context);
+    ASSERT_TRUE(CompileScript(reload, ThrowingUpdate)) << reload.GetStatusText();
+    ASSERT_TRUE(m_context.GetLevelService().SaveLevel());
+    auto coins = [&]() -> int&
+    {
+        const Reflection::TypeInfo& type = *Reflection::TypeRegistry::Find("Purse");
+        return type.FindProperty("m_coins")->GetValue<int>(Framework::GameData::GetOrCreate(*m_session.GetLevel(), type));
+    };
+
+    ASSERT_TRUE(m_session.Start());
+    coins() = 7;
+    Framework::Game::OpenLevel(Assets::AssetReference<Level::LevelAsset>(m_context.GetLevelService().GetEditLevel()->GetAsset()));
+    m_session.Tick(0.016f);
+    EXPECT_EQ(m_session.GetLevel()->GetFrameCount(), 0u);
+    EXPECT_EQ(coins(), 7);
+    ASSERT_TRUE(CompileScript(reload, WorkingUpdate)) << reload.GetStatusText();
+    m_session.Tick(0.016f);
+    EXPECT_TRUE(m_session.IsActive());
+    EXPECT_EQ(coins(), 7);
     m_session.Stop();
     reload.OnProjectClosed();
 }
