@@ -144,7 +144,7 @@ With this, a project behaves the same in the editor and in its game.
 | `Renderer` owns `SpriteCollector` and `SpritePass`, and `FrameContext` has `sprites` | New `Rendering/RenderFeature.h`: a class with `Collect(FrameContext&, const Level::Level*, const Math::Frustum&)` and `Draw(FrameContext&)`, and a registry of factories. Each `Renderer` makes its own. Features draw after `TransparentPass`. `Sprites::SpriteFeature` owns the collector, the pass and the items |
 | `SpriteCollector` knows `Tilemap` | `Sprites::SpriteSource`, a registered interface that adds `SpriteItem`s. Tilemaps implements it and owns its chunk buffers. Sprites and tiles are still sorted together |
 | `Camera` has `m_activeScreen`; `Framework/CameraScreen.*` draws it | A `UI::CameraScreen` component on the camera holds the screen. New `Framework/CameraOverlay.h`: an interface with `Draw(commands, camera, level, target, window)` and `OnLevelClosed()` (the player calls it between game tests), and a registry of factories. UI implements it with the code from `Framework/CameraScreen.cpp` |
-| `RenderContext` starts and stops `UI::ScreenRenderer` | `RenderContext` creates the registered camera overlays after the renderer, destroys them before it, and has `DrawOverlays(...)` and `OnLevelClosed()`, which the player and `EditorPlaySession` call |
+| `RenderContext` starts and stops `UI::ScreenRenderer` | `RenderContext` creates the registered camera overlays after the renderer, destroys them before it, and has `DrawOverlays(...)` and `OnLevelClosed()`, which the player calls between game tests and `PlaySession` calls on Stop, before the played Level is destroyed |
 | `ProjectProfile::Apply` sets the motion plane and the sorting layers | `ProjectProfile::OnApplied`, an event with the project kind and layers. Physics and Sprites subscribe when their library loads |
 | `ShaderLibrary` reads one folder | `ShaderProgramInfo` names its package, and the library looks in that package's content folder. `ShaderCompiler` resolves an include next to the file first and then in the engine's shader folder |
 
@@ -246,9 +246,9 @@ Measured on 2027-01-02, on top of the unmerged `agent-loop` branch: 607 tests, 2
 - [x] Z1. Full build and `./build/bin/DeimosTests`.
 - [x] Z2. Manual check: upgrade a copy of each 0.2 sample and play it; make an empty project, add Physics in the editor, drop a cube on a plane, remove Physics, save, add it again and see the cube still fall; package it both ways.
 - [x] Z3. Write the sizes of a packaged empty project, and of one with each package, in this spec and the pull request.
-- [ ] Z4. Say in the pull request that Windows was not built. List what to check there first: exported symbols of the four libraries, loading them from the game's folder, and the linker files in the SDK.
+- [x] Z4. Say in the pull request that Windows was not built. List what to check there first: exported symbols of the four libraries, loading them from the game's folder, and the linker files in the SDK.
 
-Results on 2027-01-02, macOS, before merging `main`: 643 tests, 0 failed, the same 2 skipped.
+Results on 2027-01-02, macOS, with `main` merged: 645 tests, 0 failed, the same 2 skipped.
 
 Size of a packaged empty 3D project (RelWithDebInfo):
 
