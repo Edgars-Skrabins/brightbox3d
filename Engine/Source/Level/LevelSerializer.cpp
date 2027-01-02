@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <vector>
 
 namespace DeimosForge::Level
 {
@@ -125,8 +126,13 @@ namespace DeimosForge::Level
             return false;
         }
         bool success = true;
+        std::vector<LevelCollection*> unsaved;
         for (const auto& collection : level.GetCollections())
         {
+            if (collection->IsDirty())
+            {
+                unsaved.push_back(collection.get());
+            }
             if (collection->IsUnreadable() && collection->GetRoots().empty())
             {
                 collection->SetDirty(false);
@@ -141,8 +147,18 @@ namespace DeimosForge::Level
         WriteLevel(level, document, document.GetAllocator());
         if (level.GetAsset().IsValid())
         {
-            success = Assets::AssetDatabase::Get().SaveJsonAsset(level.GetAsset(), document) && success;
-            level.GetFileStamps().Remember(level.GetAsset());
+            if (Assets::AssetDatabase::Get().SaveJsonAsset(level.GetAsset(), document))
+            {
+                level.GetFileStamps().Remember(level.GetAsset());
+            }
+            else
+            {
+                success = false;
+                for (LevelCollection* collection : unsaved)
+                {
+                    collection->SetDirty(true);
+                }
+            }
         }
         return success;
     }
