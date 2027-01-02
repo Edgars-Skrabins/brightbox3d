@@ -26,6 +26,7 @@ namespace DeimosForge::Tests
         std::vector<std::string> logLines;
     };
 
+    bool Compile(Editor::HotReload& reload);
     Core::Guid FindAsset(const std::string& path);
 
     class SampleProjectTests : public ::testing::Test

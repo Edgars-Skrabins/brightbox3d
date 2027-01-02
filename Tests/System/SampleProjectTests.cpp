@@ -29,18 +29,18 @@ namespace DeimosForge::Tests
                 std::filesystem::copy_file(meta, to.string() + ".meta", std::filesystem::copy_options::overwrite_existing);
             }
         }
+    }
 
-        bool Compile(Editor::HotReload& reload)
+    bool Compile(Editor::HotReload& reload)
+    {
+        reload.RequestCompile();
+        auto start = std::chrono::steady_clock::now();
+        do
         {
-            reload.RequestCompile();
-            auto start = std::chrono::steady_clock::now();
-            do
-            {
-                reload.Update();
-                std::this_thread::sleep_for(std::chrono::milliseconds(50));
-            } while ((reload.IsCompiling() || reload.GetState() == Editor::CompileState::Idle) && std::chrono::steady_clock::now() - start < std::chrono::minutes(5));
-            return reload.GetState() == Editor::CompileState::Succeeded;
-        }
+            reload.Update();
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        } while ((reload.IsCompiling() || reload.GetState() == Editor::CompileState::Idle) && std::chrono::steady_clock::now() - start < std::chrono::minutes(5));
+        return reload.GetState() == Editor::CompileState::Succeeded;
     }
 
     Core::Guid FindAsset(const std::string& path)
