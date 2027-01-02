@@ -4,16 +4,6 @@
 
 using namespace DeimosForge::Platform;
 
-namespace
-{
-    WindowDesc HiddenWindow()
-    {
-        WindowDesc desc;
-        desc.visible = false;
-        return desc;
-    }
-}
-
 TEST(WindowTests, StaysHiddenInTheBackground)
 {
     Window window(WindowDesc{});
@@ -27,7 +17,7 @@ TEST(WindowTests, StaysHiddenInTheBackground)
 
 TEST(WindowTests, LosingFocusReleasesKeysOfDevices)
 {
-    Window window(HiddenWindow());
+    Window window(WindowDesc{});
     ASSERT_TRUE(window.IsValid());
     window.ReceiveKey({ .key = Key::W, .down = true });
     window.GetInput().BeginFrame();
@@ -39,7 +29,7 @@ TEST(WindowTests, LosingFocusReleasesKeysOfDevices)
 
 TEST(WindowTests, ScriptedInputIgnoresDevicesAndFocus)
 {
-    Window window(HiddenWindow());
+    Window window(WindowDesc{});
     ASSERT_TRUE(window.IsValid());
     window.SetInputSource(InputSource::Script);
     int broadcasts = 0;
