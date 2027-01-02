@@ -1,8 +1,8 @@
 # Profiler and benchmarks — Spec
 
 **Type:** feature
-**Status:** approved
-**Last updated:** 2027-01-01
+**Status:** in progress
+**Last updated:** 2027-01-02
 
 # Part 1 — Business logic and usage
 
@@ -40,7 +40,7 @@ Nobody can see today where a frame's time goes. The editor's status bar counts d
 
 ## 2.1 Tools and libraries
 
-No new dependencies. GPU times use `MTLCounterSampleBuffer` on macOS and timestamp queries on Windows. Checked on 2027-01-01 on an Apple M3 Pro: sampling at the start and end of a render pass is supported, sampling per draw is not. A pass that draws nothing returns no end time.
+No new dependencies. GPU times use `MTLCounterSampleBuffer` on macOS and timestamp queries on Windows. Checked on 2027-01-01 on an Apple M3 Pro: sampling at the start and end of a render pass is supported, sampling per draw is not. A pass for which the GPU returns no time is left out. A pass without draws usually has a time, because loading and storing its targets is work too (corrected on 2027-01-02).
 
 ## 2.2 Structure
 
@@ -52,19 +52,19 @@ New `Engine/Source/Core/Profiler.h/.cpp`:
 |---|---|
 | `ProfileMarker` | `{ const char* name; }`, a `constexpr` value. Each module keeps its own in `<Module>/ProfileMarkers.h` |
 | `ProfileScope` | Measures from construction to destruction |
-| `Profiler` | `IsRecording()` (one relaxed atomic read), `EndFrame()`, `NameThread(name)`, `BeginGpuFrame()`, `AddGpuFrame(...)` |
+| `Profiler` | `IsRecording()` (one relaxed atomic read), `EndFrame()`, `Flush()`, `NameThread(name)`, `KeepNames()`, `BeginGpuFrame()`, `AddGpuFrame(...)` |
 | `ProfileRecorder` | Recording is on while at least one exists. It gets each finished `ProfileFrame` through a callback on the main thread |
 | `ProfileFrame` | Frame number, CPU and GPU milliseconds, wait for the GPU, a tree of `ProfileNode` (name, thread, total, own, calls, children) and a list of GPU passes |
 
-A scope writes its marker, start and end to a list of its own thread, guarded by that thread's own mutex, so threads don't wait for each other. `EndFrame` on the main thread takes all lists, copies the names and builds the tree. Nesting comes from which interval contains which on the same thread. A scope that a memory fault skipped is therefore just missing and breaks nothing. Names are copied every frame, before a hot reload can unload the module they are in. Repeated children with the same name are merged into one node with a call count.
+A scope writes its marker, start, end and place in the order of starts to a list of its own thread, guarded by that thread's own mutex, so threads don't wait for each other. `EndFrame` on the main thread takes all lists, copies the names and builds the tree. Nesting comes from the order in which scopes of a thread started and finished. A scope that a memory fault skipped is therefore just missing and breaks nothing. Names are copied every frame, and by `KeepNames()` right before a game module is unloaded. Repeated children with the same name are merged into one node with a call count.
 
-Scopes go into: `Level::Update` and its parts (starts, fixed steps, updates, late updates, destroying), `PhysicsLevel` step and sync, `Renderer` collection and each render pass (`RenderPass::GetMarker()`), render features and camera overlays, `AssetDatabase` load and cook, `LevelStreaming`, and the wait in `Device::BeginFrame`. `GameCall::RunUpdate` adds a scope with the object's type name, which gives a time per kind of object and component. `EditorPlaySession::Tick` has its own scope, so the played game is one branch of the editor's tree.
+Scopes go into: `Level::Update` and its parts (starts, fixed steps, updates, late updates, destroying), `PhysicsLevel` step and sync, `Renderer` collection and each render pass (`RenderPass::GetMarker()`), render features and camera overlays, `AssetDatabase` load and cook, `LevelStreaming`, and the waits for the GPU and the display (`Wait for GPU`: the frame semaphore and the next drawable on Metal, `Present` on DX11), which are not counted as CPU time. `GameCall::RunUpdate` adds a scope with the object's type name, which gives a time per kind of object and component. `EditorPlaySession::Tick` has its own scope, so the played game is one branch of the editor's tree.
 
 ### GPU
 
 `Device::BeginFrame` asks `Profiler::IsRecording()`. If so, each `BeginRenderPass` gets a start and end time under its `debugName`, and the finished frame goes to `Profiler::AddGpuFrame` with its frame number.
 
-- **Metal:** one sample buffer per frame in flight for up to 256 passes, sampled at the start of the vertex stage and the end of the fragment stage, read in the command buffer's completed handler. The frame's time is `GPUEndTime - GPUStartTime`. Where the device doesn't support sampling, only the frame's time is given.
+- **Metal:** one sample buffer per frame in flight for up to 256 passes, sampled at the start and end of the vertex stage and of the fragment stage, read in the command buffer's completed handler. A pass's time is the sum of both stages. The frame's time is `GPUEndTime - GPUStartTime`. Where the device doesn't support sampling, only the frame's time is given.
 - **DX11:** a pair of timestamp queries per pass and one disjoint query per frame, read without waiting once the results are there. A disjoint frame has no GPU time.
 
 GPU results arrive a few frames late. A `ProfileFrame` is delivered when they are there, or without them after `MaxGpuDelay` (8) frames. Passes with the same name are added up. Apple GPUs work on passes at the same time, so their times can add up to more than the frame; the panel and the README say so.
@@ -90,15 +90,15 @@ New `Engine/Source/Runtime/ProfileReport.h/.cpp` collects frames and writes:
     "cpu": { "mean": 4.1, "median": 4.0, "p95": 4.6, "max": 9.2 },
     "gpu": { "mean": 2.2, "median": 2.2, "p95": 2.4, "max": 2.9 },
     "waitForGpu": { "mean": 0.1, "median": 0.0, "p95": 0.4, "max": 1.1 },
-    "scopes": [{ "path": "Level.Update/Enemy", "thread": "Main", "calls": 200, "mean": 0.8, "median": 0.8, "p95": 0.9, "max": 1.4, "ownMean": 0.3 }],
+    "scopes": [{ "path": "Level.Update/Updates/Enemy", "thread": "Main", "calls": 200, "mean": 0.8, "median": 0.8, "p95": 0.9, "max": 1.4, "ownMean": 0.3 }],
     "gpuPasses": [{ "name": "GBuffer", "mean": 0.7, "median": 0.7, "p95": 0.8, "max": 0.9 }],
     "statistics": { "drawCalls": 9610, "visibleObjects": 5000 },
     "memory": { "process": 182000000, "processPeak": 190000000, "gpu": 96000000 },
-    "worstFrame": { "frame": 212, "cpu": 9.2, "scopes": [{ "path": "Level.Update/Enemy", "milliseconds": 5.1 }] }
+    "worstFrame": { "frame": 212, "cpu": 9.2, "scopes": [{ "path": "Level.Update/Updates/Enemy", "milliseconds": 5.1 }] }
 }
 ```
 
-All times are milliseconds per frame. `cpu` is the frame without `waitForGpu`. `statistics` holds the medians of every `RenderStatistics` counter. `scopes` is sorted by mean time, longest first, so the answer is at the top. A missing GPU time leaves its key out.
+All times are milliseconds per frame. `cpu` is the frame without `waitForGpu`. `statistics` holds the medians of every `RenderStatistics` counter. `scopes` is sorted by mean time, longest first, so the answer is at the top. `calls` is the mean per frame. A scope that a frame doesn't have counts as 0 in that frame; `gpu` and `gpuPasses` cover only the frames with a GPU time. `worstFrame` names its 10 longest scopes. A missing GPU time leaves its key out.
 
 ### Editor panel
 
@@ -139,13 +139,18 @@ New `Tests/System/PackageSizeTests.cpp` runs in every normal test run, so it pac
 2. **Compile the scopes out of shipped games?** No. An unused scope costs one check, and one build of the engine serves the editor and the games.
 3. **How are threads' measurements collected?** A list and a mutex per thread. A lock-free ring buffer would be faster by nanoseconds but has a fixed size and drops entries.
 4. **A scope per object or per type?** One per call, merged by type name. That makes recording a Level with 10,000 objects a little slower, and only while recording.
-5. **How is nesting found?** From the times. Tracking depth would go wrong when a memory fault jumps out of a scope.
+5. **How is nesting found?** From the order of starts and finishes per thread. Tracking depth would go wrong when a memory fault jumps out of a scope, and the times alone are too coarse: the clock of an Apple chip ticks every 41 ns, so short neighbours with the same time would look nested. (2027-01-02)
 6. **Can the editor write a profile file?** No. The editor's own work would be in it. The player measures the real game.
 7. **Separate file or part of `--results`?** Separate. One says whether the run worked, the other is a measurement, often of many runs.
 8. **Where is the profiler's GPU switch?** There is none; the device asks the profiler. Two switches could disagree.
 9. **Why a percentage over the measured value as budget?** 25% is above what the same benchmark differs between runs and catches real slowdowns. Sizes don't vary, so 5% is enough.
 10. **Why are benchmarks tests and not their own program?** They need the same helpers, and `DeimosTests` is the command everybody runs.
 11. **Why not part of every test run?** They take minutes and are only right on a quiet machine.
+12. **What does a click in the graph, a new recording and closing do?** A click stops the recording and selects the frame, a new recording starts an empty history, and closing the panel stops its recording. The first recorded frame can be a partial one, because recording starts in the middle of it. (2027-01-02)
+13. **Which options exclude `--profile` and `--level`?** `--test`, because every game test names its own Level. (2027-01-02)
+14. **What if the GPU draws more than one frame per loop, as in the editor?** Their times are added up. If one of them is missing, the frame has no GPU time. (2027-01-02)
+15. **Why are the two stages of a pass timed separately on Metal?** From the start of the vertex stage to the end of the fragment stage, a pass also counts the time it waits for other passes. In ArenaDemo that gave bloom 13 ms in a frame of 1.9 ms; the stages alone give 0.13 ms. (2027-01-02)
+16. **How is the graph scaled?** To its longest frame, but at least 16.7 ms and at most four times the median, so one loading frame doesn't flatten the others. Longer bars are cut off at the top; the tooltip has their time. (2027-01-02)
 
 **Depends on:** `agent-loop.spec.md` (automated runs, `RunReport`, `InputScript`, the texture target of test runs) and `packages.spec.md` (package projects, render features, camera overlays, sizes), both merged first. It can be built at the same time as `core-gaps.spec.md`. Both touch `PlayerApplication`, `EditorPlaySession`, the command line tables, the text files and the docs; whichever is merged second merges `main` and resolves these. `core-performance.spec.md` needs this one.
 
@@ -162,7 +167,7 @@ Baseline before starting: run `./build/bin/DeimosTests` and write the counts her
 
 ### B. GPU times
 - [ ] B1. Add GPU frames to `Profiler`, delivered late and matched by number. Test with made-up results: in time, late, and never.
-- [ ] B2. Implement Metal. Tests in `Tests/RHI/GpuTimingTests.cpp`: a frame with two passes that draw gives both names with times above 0; a pass without draws has no time; more than 256 passes don't crash; nothing is sampled while not recording.
+- [ ] B2. Implement Metal. Tests in `Tests/RHI/GpuTimingTests.cpp`: a frame with two passes that draw gives both names with times above 0; ~~a pass without draws has no time~~ (it has one, see 2.1); more than 256 passes don't crash; nothing is sampled while not recording.
 - [ ] B3. Implement DX11 to match.
 
 ### C. Command line
