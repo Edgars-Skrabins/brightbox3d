@@ -11,20 +11,6 @@
 
 namespace DeimosForge::Editor
 {
-    namespace
-    {
-        void AbandonLevelsExcept(const std::vector<Level::Level*>& existing)
-        {
-            for (Level::Level* level : Level::Level::GetAllLevels())
-            {
-                if (std::ranges::find(existing, level) == existing.end())
-                {
-                    Level::Level::Abandon(*level);
-                }
-            }
-        }
-    }
-
     PlaySession::PlaySession(EditorContext& context, Runtime::RenderContext* renderContext) : m_context(context), m_renderContext(renderContext)
     {
     }
@@ -49,7 +35,6 @@ namespace DeimosForge::Editor
         m_context.GetRecoveryService().Write();
         Reflection::GameErrors::Take();
         Reflection::GameErrors::ForgetReported();
-        std::vector<Level::Level*> existing = Level::Level::GetAllLevels();
         bool started = RunGuarded([&]
         {
             m_level = Level::LevelSerializer::CloneLevel(*edit);
@@ -58,7 +43,6 @@ namespace DeimosForge::Editor
         });
         if (!started)
         {
-            AbandonLevelsExcept(existing);
             Abandon();
             return false;
         }
@@ -88,6 +72,17 @@ namespace DeimosForge::Editor
         }
     }
 
+    void PlaySession::AbandonLevelsExcept(const std::vector<Level::Level*>& existing)
+    {
+        for (Level::Level* level : Level::Level::GetAllLevels())
+        {
+            if (std::ranges::find(existing, level) == existing.end())
+            {
+                Level::Level::Abandon(*level);
+            }
+        }
+    }
+
     void PlaySession::Abandon()
     {
         ReleaseView();
@@ -96,7 +91,12 @@ namespace DeimosForge::Editor
             Level::Level::Abandon(*m_level);
             static_cast<void>(m_level.release());
         }
-        Level::LevelObjectLibrary::Get().Abandon();
+        Level::LevelObjectLibrary& library = Level::LevelObjectLibrary::Get();
+        library.Abandon();
+        if (!RunGuarded([&] { library.LoadForOpenLevels(); }))
+        {
+            library.Abandon();
+        }
         UI::ScreenRenderer::Get().AbandonDocuments();
         Reflection::GameErrors::Take();
         if (!m_keepChanges.empty())
