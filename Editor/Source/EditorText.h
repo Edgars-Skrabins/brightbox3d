@@ -376,6 +376,7 @@ namespace DeimosForge::Editor
         UndoPlace,
         CannotMoveInstanceChild,
         CannotDeleteInstanceChild,
+        InstanceChildCannotBecomeAsset,
         CreateMenuLight,
         TextFileNotObject,
         TextFileLoadFailed,
