@@ -166,8 +166,8 @@ With this, a project behaves the same in the editor and in its game.
 
 The engine version becomes `0.3.0`, and `ProjectMigrations` gets two entries:
 
-1. **AddEnginePackages** writes `Packages.json` with all four, and updates scripts for the 2D classes that moved: include lines (`Rendering/SpriteRenderer.h` → `Sprites/SpriteRenderer.h`), names written with their namespace (`Rendering::SpriteRenderer` → `Sprites::SpriteRenderer`), and after a `using namespace DeimosForge::Rendering;` the same line for `Sprites` and `Tilemaps`. It uses a fixed table of the moved headers and public names and changes whole words only.
-2. **MoveCameraScreens** goes through Level Collections, Variants and Templates. A `Camera` with `m_activeScreen` loses it and gets a `CameraScreen` component whose id is derived from the camera's id. An override of `m_activeScreen` becomes an override of `m_screen` on that derived id. A script that calls `GetActiveScreen` or `SetActiveScreen` gets a warning with file and line, because the right change depends on the script.
+1. **AddEnginePackages** writes `Packages.json` with all four, and updates scripts for the 2D classes that moved: include lines (`Rendering/SpriteRenderer.h` → `Sprites/SpriteRenderer.h`), names written with their namespace (`Rendering::SpriteRenderer` → `Sprites::SpriteRenderer`), and after a `using namespace DeimosForge::Rendering;` the same line for `Sprites` or `Tilemaps` if the file uses a name from it (a namespace the file never includes would not compile). It uses a fixed table of the moved headers and public names and changes whole words only.
+2. **MoveCameraScreens** goes through Level Collections, Variants and Templates. A `Camera` with `m_activeScreen` loses it and gets a `CameraScreen` component with one fixed id. An override of `m_activeScreen` becomes an override of `m_screen` on that id. A camera without a screen gets no component, unless the project overrides a camera's screen somewhere. A script that calls `GetActiveScreen` or `SetActiveScreen` gets a warning with file and line, because the right change depends on the script.
 
 ## 2.3 Decisions
 
@@ -188,6 +188,7 @@ The engine version becomes `0.3.0`, and `ProjectMigrations` gets two entries:
 15. **What does a new 3D project start with?** Nothing extra, since the point is to add only what is needed.
 16. **Does the license file shrink with the packages?** No. One text with a few extra entries is harmless; a missing one is not.
 17. **When is a change refused?** When it causes a problem the project didn't have before. A project with a broken package can still be repaired one package at a time. (2027-01-02)
+18. **Why does every moved camera screen get the same component id?** A component id only has to be unique on its object. An override names the camera by an id that changes when assets are nested, so an id derived from the camera's could not be found from the override. (2027-01-02)
 
 **Depends on:** `agent-loop.spec.md` (merged first) for `RunReport`, automated runs, `GameSources` and the game tests in the samples. Build this spec alone: it moves files that the later specs edit. `profiler.spec.md`, `core-gaps.spec.md` and `core-performance.spec.md` come after it.
 
@@ -234,8 +235,8 @@ Measured on 2027-01-02, on top of the unmerged `agent-loop` branch: 607 tests, 2
 - [x] E4. Add `Panels/ProjectSettings/PackagesSection.h/.cpp` and draw it in `ProjectSettingsPanel`. A change goes through `ProjectSession`, so unsaved changes are asked about. Check with a screenshot.
 
 ### F. Existing projects
-- [ ] F1. Set the engine version to `0.3.0` and add the two migrations in new files `Runtime/PackageMigration.*` and `Runtime/CameraScreenMigration.*`. Tests in `ProjectUpgradeTests`: a 0.2 project gets all packages; its 2D scripts compile after the upgrade, in each of the three ways of naming a class; a camera's screen and an override of it arrive on the component; names that only contain a moved name are left alone.
-- [ ] F2. Update the samples: ArenaDemo gets Physics and UI, PlatformerDemo gets Physics and Sprites with Tilemaps. Regenerate authored assets with `DEIMOS_EXPORT_SAMPLE=1`. Their system and game tests pass.
+- [x] F1. Set the engine version to `0.3.0` and add the two migrations in new files `Runtime/PackageMigration.*` and `Runtime/CameraScreenMigration.*`. Tests in `ProjectUpgradeTests`: a 0.2 project gets all packages; its 2D scripts compile after the upgrade, in each of the three ways of naming a class; a camera's screen and an override of it arrive on the component; names that only contain a moved name are left alone.
+- [x] F2. Update the samples: ArenaDemo gets Physics and UI, PlatformerDemo gets Physics and Sprites with Tilemaps. Edit the authored assets by hand, because `DEIMOS_EXPORT_SAMPLE=1` gives every object a new id. Their system and game tests pass.
 
 ### G. Documentation
 - [ ] G1. Update `CLAUDE.md`: repository layout, package and extension point rules, module boundaries, the names that moved, and how to add an engine package.
