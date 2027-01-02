@@ -25,6 +25,7 @@ namespace
     public:
         explicit CountingFeature(const Rendering::RenderPassResources& resources) {}
 
+        Core::ProfileMarker GetMarker() const override { return { "Counting" }; }
         void Collect(Rendering::FrameContext& frame, const Level::Level* level, const Math::Frustum& frustum) override
         {
             EXPECT_EQ(s_calls.collected, s_calls.drawn);

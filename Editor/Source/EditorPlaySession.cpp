@@ -5,6 +5,7 @@
 #include "EditorText.h"
 #include "Framework/Camera.h"
 #include "Platform/Input.h"
+#include "ProfileMarkers.h"
 #include "Rendering/Renderer.h"
 #include "Runtime/WindowSetup.h"
 
@@ -131,6 +132,7 @@ namespace DeimosForge::Editor
         {
             return;
         }
+        Core::ProfileScope scope(ProfileMarkers::PlayMode);
         if (m_window && m_window->ShouldClose())
         {
             m_wantsStop = true;
@@ -179,6 +181,7 @@ namespace DeimosForge::Editor
         {
             RHI::RenderPassDesc pass;
             pass.colors.push_back({ &backbuffer, 0, 0, RHI::LoadAction::Clear, { 0.05f, 0.05f, 0.06f, 1.0f } });
+            pass.debugName = "Clear";
             commands.BeginRenderPass(pass);
             commands.EndRenderPass();
         }

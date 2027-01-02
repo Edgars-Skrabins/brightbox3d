@@ -1,6 +1,7 @@
 #include "Assets/AssetDatabase.h"
 #include "Common/TestUtilities.h"
 #include "Core/FileSystem.h"
+#include "Core/Profiler.h"
 #include "Level/Level.h"
 #include "Level/LevelAssets.h"
 #include "Level/LevelSerializer.h"
@@ -14,10 +15,12 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
 #include <type_traits>
+#include <vector>
 
 using namespace DeimosForge;
 using DeimosForge::Level::LevelObject;
@@ -1082,4 +1085,37 @@ TEST(LevelTests, ComponentsDisabledWhileTheyLoadStayDisabled)
     EXPECT_EQ(enabledCount, 0);
     component->SetEnabled(true);
     EXPECT_EQ(enabledCount, 1);
+}
+
+TEST(LevelTests, EveryKindThatUpdatesIsProfiledUnderItsName)
+{
+    RuntimeLevel level;
+    for (int index = 0; index < 3; ++index)
+    {
+        LevelObject* object = *level.CreateObject(index > 0 ? TestPlayer::StaticType() : LevelObject::StaticType());
+        ASSERT_TRUE(object->AddComponent<RecordingComponent>());
+        ASSERT_TRUE(object->AddComponent<ReferencingComponent>());
+    }
+    level.BeginPlay();
+    std::vector<Core::ProfileFrame> frames;
+    Core::ProfileRecorder recorder([&](const Core::ProfileFrame& frame) { frames.push_back(frame); });
+    level.Update(0.016f);
+    Core::Profiler::EndFrame();
+    ASSERT_EQ(frames.size(), 1u);
+    ASSERT_EQ(frames[0].nodes.size(), 1u);
+    EXPECT_EQ(frames[0].nodes[0].name, "Level.Update");
+    std::map<std::string, int> calls;
+    for (const Core::ProfileNode& part : frames[0].nodes[0].children)
+    {
+        if (part.name == "Updates")
+        {
+            for (const Core::ProfileNode& type : part.children)
+            {
+                EXPECT_TRUE(calls.emplace(type.name, type.calls).second) << type.name;
+            }
+        }
+    }
+    EXPECT_EQ(calls["RecordingComponent"], 3);
+    EXPECT_EQ(calls["TestPlayer"], 2);
+    EXPECT_FALSE(calls.contains("ReferencingComponent")) << "it has no update";
 }

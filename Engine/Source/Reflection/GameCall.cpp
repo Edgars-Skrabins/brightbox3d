@@ -1,6 +1,7 @@
 #include "Reflection/GameCall.h"
 
 #include "Core/EngineText.h"
+#include "Core/Profiler.h"
 
 #include <exception>
 #include <optional>
@@ -224,24 +225,35 @@ namespace DeimosForge::Reflection
         });
     }
 
+    void GameCall::CallUpdate(EngineObject& object, GameCallback callback, float deltaTime)
+    {
+        switch (callback)
+        {
+        case GameCallback::GameUpdate:
+            object.OnGameUpdate(deltaTime);
+            break;
+        case GameCallback::GameUpdateFixed:
+            object.OnGameUpdateFixed(deltaTime);
+            break;
+        case GameCallback::GameUpdateLate:
+            object.OnGameUpdateLate(deltaTime);
+            break;
+        default:
+            break;
+        }
+    }
+
     bool GameCall::RunUpdate(EngineObject& object, GameCallback callback, float deltaTime)
     {
         return Invoke(object, callback, [&]
         {
-            switch (callback)
+            if (Core::Profiler::IsRecording() && object.GetType().UsesCallback(callback))
             {
-            case GameCallback::GameUpdate:
-                object.OnGameUpdate(deltaTime);
-                break;
-            case GameCallback::GameUpdateFixed:
-                object.OnGameUpdateFixed(deltaTime);
-                break;
-            case GameCallback::GameUpdateLate:
-                object.OnGameUpdateLate(deltaTime);
-                break;
-            default:
-                break;
+                Core::ProfileScope scope(Core::ProfileMarker{ object.GetType().GetName().c_str() });
+                CallUpdate(object, callback, deltaTime);
+                return;
             }
+            CallUpdate(object, callback, deltaTime);
         });
     }
 

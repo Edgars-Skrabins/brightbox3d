@@ -1,0 +1,11 @@
+{
+    "name": "Benchmarks",
+    "engineVersion": "0.3.0",
+    "gameModule": "Benchmarks",
+    "startupLevel": "a169c76c085ef296954ab170a9cd512a",
+    "fixedTimeStep": 0.016666668,
+    "autoHotReload": true,
+    "kind": "Game3D",
+    "sortingLayerNames": [],
+    "sortingLayerIds": []
+}

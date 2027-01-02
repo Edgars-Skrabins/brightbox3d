@@ -1,5 +1,6 @@
 #include "RHI/Metal/MetalSwapchain.h"
 
+#include "Core/ProfileMarkers.h"
 #include "Platform/Window.h"
 
 #import <Cocoa/Cocoa.h>
@@ -58,7 +59,10 @@ namespace DeimosForge::RHI
         {
             return nullptr;
         }
-        m_drawable = [m_layer nextDrawable];
+        {
+            Core::ProfileScope wait(Core::ProfileMarkers::WaitForGpu);
+            m_drawable = [m_layer nextDrawable];
+        }
         if (!m_drawable)
         {
             return nullptr;

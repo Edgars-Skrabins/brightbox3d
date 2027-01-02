@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/FactoryList.h"
+#include "Core/Profiler.h"
 
 namespace DeimosForge::RHI
 {
@@ -38,6 +39,7 @@ namespace DeimosForge::Framework
 
         virtual ~CameraOverlay() = default;
 
+        virtual Core::ProfileMarker GetMarker() const = 0;
         virtual void Draw(RHI::CommandList& commands, Camera& camera, Level::Level& level, RHI::Texture& target, Platform::Window* window) = 0;
         virtual void OnLevelClosed() = 0;
     };

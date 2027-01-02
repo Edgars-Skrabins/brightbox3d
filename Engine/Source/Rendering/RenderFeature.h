@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/FactoryList.h"
+#include "Core/Profiler.h"
 #include "Rendering/RenderPass.h"
 
 namespace DeimosForge::Level
@@ -24,6 +25,7 @@ namespace DeimosForge::Rendering
 
         virtual ~RenderFeature() = default;
 
+        virtual Core::ProfileMarker GetMarker() const = 0;
         virtual void Collect(FrameContext& frame, const Level::Level* level, const Math::Frustum& frustum) = 0;
         virtual void Draw(FrameContext& frame) = 0;
     };

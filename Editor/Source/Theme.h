@@ -35,6 +35,8 @@ namespace DeimosForge::Editor
         SpriteSheetViewMaxHeight,
         SpritePreviewSize,
         DialogTextWidth,
+        FrameGraphHeight,
+        ProfilerNumberWidth,
         Count
     };
 

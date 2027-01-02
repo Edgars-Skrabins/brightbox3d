@@ -1,5 +1,7 @@
 #include "Physics/JoltRuntime.h"
 
+#include "Physics/ProfileMarkers.h"
+
 #include <Jolt/Core/Factory.h>
 #include <Jolt/Physics/PhysicsSettings.h>
 #include <Jolt/RegisterTypes.h>
@@ -76,6 +78,7 @@ namespace DeimosForge::Physics
 
     void JoltRuntime::Update(JPH::PhysicsSystem& system, float deltaTime)
     {
+        Core::ProfileScope scope(ProfileMarkers::Step);
         system.Update(deltaTime, CollisionStepsPerUpdate, m_tempAllocator.get(), m_jobSystem.get());
     }
 }

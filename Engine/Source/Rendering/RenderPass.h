@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Profiler.h"
 #include "Rendering/RenderStatistics.h"
 #include "Rendering/ShaderProgram.h"
 #include "RHI/Device.h"
@@ -48,6 +49,7 @@ namespace DeimosForge::Rendering
         explicit RenderPass(const RenderPassResources& resources);
         virtual ~RenderPass() = default;
 
+        virtual Core::ProfileMarker GetMarker() const = 0;
         virtual void Execute(FrameContext& frame) = 0;
 
     protected:

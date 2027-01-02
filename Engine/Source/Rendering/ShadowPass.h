@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Math/Matrix4.h"
+#include "Rendering/ProfileMarkers.h"
 #include "Rendering/RenderConstants.h"
 #include "Rendering/RenderPass.h"
 #include "Rendering/ShadowViewContents.h"
@@ -18,6 +19,7 @@ namespace DeimosForge::Rendering
     public:
         using RenderPass::RenderPass;
 
+        Core::ProfileMarker GetMarker() const override { return ProfileMarkers::Shadows; }
         void Execute(FrameContext& frame) override;
 
     private:

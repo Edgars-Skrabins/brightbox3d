@@ -1,6 +1,7 @@
 #include "Common/TestUtilities.h"
 #include "Core/FileSystem.h"
 #include "Core/Log.h"
+#include "Core/Profiler.h"
 #include "EditorContext.h"
 #include "Framework/Game.h"
 #include "Framework/LevelGameplaySettings.h"
@@ -13,6 +14,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <chrono>
 #include <filesystem>
 #include <string>
@@ -187,6 +189,33 @@ TEST_P(PlayModeFaultTests, StopsPlayModeAndLeavesTheEditorUsable)
 INSTANTIATE_TEST_SUITE_P(EveryStep, PlayModeFaultTests, ::testing::Combine(
     ::testing::Values(FailureKind::NullPointer, FailureKind::Assertion, FailureKind::StackOverflow, FailureKind::Terminate),
     ::testing::Values(GameCallback::Constructor, GameCallback::PropertiesChanged, GameCallback::GameLoad, GameCallback::GameStart, GameCallback::GameUpdate, GameCallback::GameEnd, GameCallback::Destructor)));
+
+TEST_F(IsolationFixture, AFaultInsideAScopeLeavesTheNextFramesTreeCorrect)
+{
+    std::vector<Core::ProfileFrame> frames;
+    Core::ProfileRecorder recorder([&](const Core::ProfileFrame& frame) { frames.push_back(frame); });
+    FailurePlan::Get().Arm(FailureKind::NullPointer, GameCallback::GameUpdate);
+    ASSERT_TRUE(m_session.Start());
+    m_session.Tick(0.016f);
+    ASSERT_FALSE(m_session.IsActive());
+    FailurePlan::Get().Reset();
+    Core::Profiler::EndFrame();
+
+    ASSERT_TRUE(m_session.Start());
+    m_session.Tick(0.016f);
+    Core::Profiler::EndFrame();
+    ASSERT_EQ(frames.size(), 2u);
+    auto find = [](const std::vector<Core::ProfileNode>& nodes, const std::string& name) { return std::ranges::find(nodes, name, &Core::ProfileNode::name); };
+    const std::vector<Core::ProfileNode>& roots = frames[1].nodes;
+    auto update = find(roots, "Level.Update");
+    ASSERT_NE(update, roots.end());
+    EXPECT_EQ(update->calls, 1);
+    auto updates = find(update->children, "Updates");
+    ASSERT_NE(updates, update->children.end());
+    auto component = find(updates->children, "FailingComponent");
+    ASSERT_NE(component, updates->children.end());
+    EXPECT_EQ(component->calls, 1);
+}
 
 TEST_P(SwitchFaultTests, StopsPlayModeAndLeavesTheEditorUsable)
 {

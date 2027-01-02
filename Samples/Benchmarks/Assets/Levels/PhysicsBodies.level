@@ -1,0 +1,9 @@
+{
+    "$asset": "Level",
+    "version": 1,
+    "collections": [{
+            "collection": "a8453b0e41e70752bf65d163926ad63d",
+            "name": "Main"
+        }],
+    "settings": {}
+}

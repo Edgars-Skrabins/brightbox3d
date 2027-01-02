@@ -9,6 +9,7 @@
 #include "Runtime/GameManifest.h"
 #include "Runtime/GameModule.h"
 #include "Runtime/InputScript.h"
+#include "Runtime/ProfileReport.h"
 #include "Runtime/RenderContext.h"
 #include "Runtime/RunReport.h"
 
@@ -33,6 +34,7 @@ namespace DeimosForge::Player
 
         bool Initialize();
         bool RunGame();
+        bool RunFrames();
         bool RunTests();
         void Shutdown();
         [[noreturn]] void CloseAfterFault(const Core::Fault& fault);
@@ -52,6 +54,7 @@ namespace DeimosForge::Player
         void RenderFrame(RHI::CommandList& commands, Level::Level& level, RHI::Texture& target);
         std::unique_ptr<RHI::Texture> CreateTarget(uint32_t width, uint32_t height, RHI::Format format);
         void SaveScreenshot(RHI::Texture* image);
+        void SaveProfile();
 
         PlayerOptions m_options;
         Runtime::RunReport m_report;
@@ -61,7 +64,8 @@ namespace DeimosForge::Player
         Runtime::InputScript m_inputScript;
         std::unique_ptr<Platform::Window> m_window;
         std::unique_ptr<Runtime::RenderContext> m_renderContext;
-        std::unique_ptr<RHI::Texture> m_testTarget;
+        std::unique_ptr<RHI::Texture> m_textureTarget;
+        Runtime::ProfileReport m_profile;
         Runtime::GameModule m_module;
         std::unique_ptr<Framework::GameHost> m_host;
         std::unique_ptr<GameTestRunner> m_testRunner;

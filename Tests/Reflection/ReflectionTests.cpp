@@ -2,6 +2,7 @@
 #include "Core/FileSystem.h"
 #include "Level/LevelObject.h"
 #include "Physics/Collider.h"
+#include "Reflection/Generated.h"
 #include "Reflection/TestTypes.h"
 #include "Reflection/TypeRegistry.h"
 #include "Runtime/EnginePackages.h"
@@ -10,6 +11,8 @@
 #include "Tilemaps/Tilemap.h"
 
 #include <gtest/gtest.h>
+
+#include <type_traits>
 
 using namespace DeimosForge;
 using namespace DeimosForge::Reflection;
@@ -175,6 +178,31 @@ TEST(SerializationTests, ComparesAndCopiesProperties)
     EXPECT_FALSE(PropertyValuesEqual(*speed, a, b));
     CopyPropertyValue(*speed, a, b);
     EXPECT_EQ(b.m_moveSpeed, 1.0f);
+}
+
+TEST(ReflectionTests, TypesKnowWhichUpdatesTheyUse)
+{
+    struct Silent : EngineObject {};
+    struct Updating : EngineObject
+    {
+        void OnGameUpdate(float) override {}
+    };
+    struct Inheriting : Updating {};
+    struct Hiding : EngineObject
+    {
+    protected:
+        void OnGameUpdateLate(float) override {}
+    };
+    auto usesCallback = []<typename T>(std::type_identity<T>, GameCallback callback)
+    {
+        TypeInfo type("Used", "Tests", nullptr, sizeof(T), TypeFlagNone, nullptr, &AddUsedUpdates<T>);
+        return type.UsesCallback(callback);
+    };
+    EXPECT_FALSE(usesCallback(std::type_identity<Silent>(), GameCallback::GameUpdate));
+    EXPECT_TRUE(usesCallback(std::type_identity<Updating>(), GameCallback::GameUpdate));
+    EXPECT_FALSE(usesCallback(std::type_identity<Updating>(), GameCallback::GameUpdateFixed));
+    EXPECT_TRUE(usesCallback(std::type_identity<Inheriting>(), GameCallback::GameUpdate));
+    EXPECT_TRUE(usesCallback(std::type_identity<Hiding>(), GameCallback::GameUpdateLate)) << "what cannot be seen counts as used";
 }
 
 TEST(ReflectionTests, ClassesRecordTheirHeaderPath)

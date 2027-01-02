@@ -333,6 +333,7 @@ namespace DeimosForge::Level
         void RemoveFromHierarchy(LevelObject& object);
         static std::vector<LevelObject*> FindLateChildren(const DestroyOrder& order);
         void Tick(float deltaTime, TickMode mode);
+        void RunFixedSteps(TickMode mode);
         void DispatchUpdate(Reflection::GameCallback callback, float deltaTime);
         void StartObject(Reflection::EngineObject& object);
         void LoadEngineObject(Reflection::EngineObject& object);

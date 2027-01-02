@@ -2,6 +2,7 @@
 
 #include "Core/EngineText.h"
 #include "Core/Log.h"
+#include "Core/ProfileMarkers.h"
 #include "Platform/Window.h"
 
 #include <algorithm>
@@ -85,6 +86,7 @@ namespace DeimosForge::RHI
         }
         m_acquired = false;
         UINT flags = !m_vsync && m_allowTearing ? DXGI_PRESENT_ALLOW_TEARING : 0;
+        Core::ProfileScope wait(Core::ProfileMarkers::WaitForGpu);
         Succeeded(m_swapchain->Present(m_vsync ? 1 : 0, flags));
     }
 

@@ -8,6 +8,7 @@
 #include "Rendering/LinePass.h"
 #include "Rendering/LocalShadowPass.h"
 #include "Rendering/PostProcessPass.h"
+#include "Rendering/ProfileMarkers.h"
 #include "Rendering/SSAOPass.h"
 #include "Rendering/ShadowPass.h"
 #include "Rendering/TransparentPass.h"
@@ -127,6 +128,7 @@ namespace DeimosForge::Rendering
 
     void Renderer::PrepareFrame(FrameContext& frame, const Level::Level* level)
     {
+        Core::ProfileScope scope(ProfileMarkers::Collect);
         const RenderView& view = frame.view;
         RenderTargets& targets = frame.targets;
         frame.viewProjection = view.view * view.projection;
@@ -139,6 +141,7 @@ namespace DeimosForge::Rendering
         SortDrawItems(frame);
         for (const auto& feature : m_features)
         {
+            Core::ProfileScope featureScope(feature->GetMarker());
             feature->Collect(frame, level, frustum);
         }
     }
@@ -149,20 +152,24 @@ namespace DeimosForge::Rendering
         {
             return;
         }
+        Core::ProfileScope scope(ProfileMarkers::Render);
         m_statistics = {};
         RenderTargets& targets = GetTargets(view);
         FrameContext frame(commands, view, targets, m_lighting, m_collector.GetDrawItems(), output);
         PrepareFrame(frame, level);
         for (const auto& pass : m_scenePasses)
         {
+            Core::ProfileScope passScope(pass->GetMarker());
             pass->Execute(frame);
         }
         for (const auto& feature : m_features)
         {
+            Core::ProfileScope featureScope(feature->GetMarker());
             feature->Draw(frame);
         }
         for (const auto& pass : m_screenPasses)
         {
+            Core::ProfileScope passScope(pass->GetMarker());
             pass->Execute(frame);
         }
         targets.previousViewProjection = frame.viewProjection;

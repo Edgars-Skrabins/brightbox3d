@@ -2,6 +2,7 @@
 
 #include "Core/EngineText.h"
 #include "Core/FaultGuardPlatform.h"
+#include "Core/Profiler.h"
 
 #include <array>
 #include <exception>
@@ -62,6 +63,7 @@ namespace DeimosForge::Core
     {
         FaultGuardPlatform::PrepareThread();
         ActiveScope scope;
+        ProfileNode* openScope = Profiler::GetOpenScope();
         Fault fault;
         try
         {
@@ -79,6 +81,7 @@ namespace DeimosForge::Core
         {
             fault.kind = FaultKind::Exception;
         }
+        Profiler::SetOpenScope(openScope);
         return fault;
     }
 

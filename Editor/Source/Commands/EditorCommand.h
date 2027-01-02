@@ -70,6 +70,7 @@ namespace DeimosForge::Editor
         NewAssets,
         NewTerminal,
         NewTilePalette,
+        NewProfiler,
         Count
     };
 

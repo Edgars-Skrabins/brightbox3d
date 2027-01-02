@@ -5,17 +5,19 @@
 #include "RHI/DX11/DX11CommandList.h"
 #include "RHI/DX11/DX11Conversions.h"
 #include "RHI/DX11/DX11DeviceCreation.h"
+#include "RHI/DX11/DX11GpuTimer.h"
 #include "RHI/DX11/DX11Resources.h"
 #include "RHI/DX11/DX11Swapchain.h"
 #include "RHI/ShaderCompiler.h"
 
 #include <d3d11_1.h>
 #include <d3dcompiler.h>
-#include <dxgi1_2.h>
+#include <dxgi1_4.h>
 #include <wrl/client.h>
 
 #include <algorithm>
 #include <cstring>
+#include <optional>
 #include <vector>
 
 namespace DeimosForge::RHI
@@ -51,12 +53,14 @@ namespace DeimosForge::RHI
                 ComPtr<IDXGIAdapter> adapter;
                 dxgiDevice->GetAdapter(&adapter);
                 adapter->GetParent(IID_PPV_ARGS(&m_factory));
+                adapter.As(&m_memoryAdapter);
                 DXGI_ADAPTER_DESC adapterDesc{};
                 adapter->GetDesc(&adapterDesc);
                 char name[128] = {};
                 WideCharToMultiByte(CP_UTF8, 0, adapterDesc.Description, -1, name, sizeof(name), nullptr, nullptr);
                 m_name = std::string("DirectX 11 (") + name + ")";
-                m_commandList.Initialize(m_device.Get(), m_context.Get());
+                m_timer.Initialize(m_device.Get(), m_context.Get());
+                m_commandList.Initialize(m_device.Get(), m_context.Get(), &m_timer);
                 return true;
             }
 
@@ -315,12 +319,14 @@ namespace DeimosForge::RHI
             CommandList& BeginFrame() override
             {
                 m_inFrame = true;
+                m_timer.BeginFrame();
                 m_commandList.ResetState();
                 return m_commandList;
             }
 
             void EndFrame(const std::vector<Swapchain*>& present) override
             {
+                m_timer.EndFrame();
                 for (Swapchain* swapchain : present)
                 {
                     if (swapchain)
@@ -368,9 +374,20 @@ namespace DeimosForge::RHI
                 return true;
             }
 
+            std::optional<uint64_t> GetMemoryUsage() const override
+            {
+                DXGI_QUERY_VIDEO_MEMORY_INFO memory{};
+                if (!m_memoryAdapter || FAILED(m_memoryAdapter->QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &memory)))
+                {
+                    return std::nullopt;
+                }
+                return memory.CurrentUsage;
+            }
+
             void WaitIdle() override
             {
                 m_context->Flush();
+                m_timer.WaitForResults();
             }
 
             bool IsInFrame() const override { return m_inFrame; }
@@ -380,6 +397,8 @@ namespace DeimosForge::RHI
             ComPtr<ID3D11Device> m_device;
             ComPtr<ID3D11DeviceContext> m_context;
             ComPtr<IDXGIFactory2> m_factory;
+            ComPtr<IDXGIAdapter3> m_memoryAdapter;
+            DX11GpuTimer m_timer;
             DX11CommandList m_commandList;
             std::string m_name;
             bool m_inFrame = false;

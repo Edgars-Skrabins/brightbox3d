@@ -12,10 +12,11 @@ namespace DeimosForge::RHI
         constexpr size_t TransientRingSize = 16 * 1024 * 1024;
     }
 
-    void DX11CommandList::Initialize(ID3D11Device* device, ID3D11DeviceContext* context)
+    void DX11CommandList::Initialize(ID3D11Device* device, ID3D11DeviceContext* context, DX11GpuTimer* timer)
     {
         m_device = device;
         m_context = context;
+        m_timer = timer;
         m_context.As(&m_annotation);
         m_vertexRing.Initialize(device, D3D11_BIND_VERTEX_BUFFER, TransientRingSize);
         m_indexRing.Initialize(device, D3D11_BIND_INDEX_BUFFER, TransientRingSize / 2);
@@ -24,6 +25,7 @@ namespace DeimosForge::RHI
 
     void DX11CommandList::BeginRenderPass(const RenderPassDesc& desc)
     {
+        m_timer->BeginPass(desc.debugName);
         ID3D11ShaderResourceView* nullViews[MaxTextureSlots] = {};
         m_context->PSSetShaderResources(0, MaxTextureSlots, nullViews);
         m_context->VSSetShaderResources(0, MaxTextureSlots, nullViews);
@@ -80,6 +82,7 @@ namespace DeimosForge::RHI
     void DX11CommandList::EndRenderPass()
     {
         m_context->OMSetRenderTargets(0, nullptr, nullptr);
+        m_timer->EndPass();
         if (m_inPassEvent && m_annotation)
         {
             m_annotation->EndEvent();

@@ -1,5 +1,6 @@
 #include "Assets/AssetDatabase.h"
 
+#include "Assets/ProfileMarkers.h"
 #include "Core/EngineText.h"
 #include "Core/Log.h"
 
@@ -95,6 +96,7 @@ namespace DeimosForge::Assets
 
     Core::Result<std::shared_ptr<Asset>> AssetDatabase::LoadRecord(const AssetRecord& record)
     {
+        Core::ProfileScope scope(ProfileMarkers::LoadAsset);
         AssetImporter* importer = GetImporter(record.type);
         if (!importer)
         {

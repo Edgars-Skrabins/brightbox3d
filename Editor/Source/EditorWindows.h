@@ -20,6 +20,7 @@ namespace DeimosForge::Editor
         ProjectSettings,
         Preferences,
         TilePalette,
+        Profiler,
         Count
     };
 

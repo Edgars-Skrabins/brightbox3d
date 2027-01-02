@@ -342,6 +342,7 @@ namespace DeimosForge::Editor
             RegisterNewPanel(registry, application, CommandId::NewAssets, "NewAssets", EditorText::NewAssetsPanel, EditorWindow::Assets);
             RegisterNewPanel(registry, application, CommandId::NewTerminal, "NewTerminal", EditorText::NewTerminalPanel, EditorWindow::Terminal);
             RegisterNewPanel(registry, application, CommandId::NewTilePalette, "NewTilePalette", EditorText::NewTilePalettePanel, EditorWindow::TilePalette);
+            RegisterNewPanel(registry, application, CommandId::NewProfiler, "NewProfiler", EditorText::NewProfilerPanel, EditorWindow::Profiler);
         }
 
         void RegisterAssetsLayout(CommandRegistry& registry, CommandId id, const char* key, Icon icon, EditorText label, AssetsLayout layout)

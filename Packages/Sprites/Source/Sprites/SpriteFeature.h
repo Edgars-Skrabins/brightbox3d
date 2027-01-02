@@ -13,6 +13,7 @@ namespace DeimosForge::Sprites
     public:
         explicit SpriteFeature(const Rendering::RenderPassResources& resources);
 
+        Core::ProfileMarker GetMarker() const override { return m_pass.GetMarker(); }
         void Collect(Rendering::FrameContext& frame, const Level::Level* level, const Math::Frustum& frustum) override;
         void Draw(Rendering::FrameContext& frame) override;
 

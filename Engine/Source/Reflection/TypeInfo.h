@@ -1,8 +1,10 @@
 #pragma once
 
 #include "Core/Icon.h"
+#include "Reflection/GameCallback.h"
 #include "Reflection/Metadata.h"
 
+#include <bitset>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -149,6 +151,8 @@ namespace DeimosForge::Reflection
 
         void AddProperty(PropertyInfo property);
         const std::string& GetModuleName() const { return m_moduleName; }
+        void AddUsedCallback(GameCallback callback) { m_usedCallbacks.set(static_cast<size_t>(callback)); }
+        bool UsesCallback(GameCallback callback) const { return m_usedCallbacks.test(static_cast<size_t>(callback)); }
         void SetCategory(std::string category) { m_category = std::move(category); }
         const std::string& GetCategory() const { return m_category; }
         void SetIcon(Core::Icon icon) { m_icon = icon; }
@@ -167,5 +171,6 @@ namespace DeimosForge::Reflection
         std::string m_category;
         Core::Icon m_icon = Core::Icon::None;
         std::string m_headerPath;
+        std::bitset<static_cast<size_t>(GameCallback::Count)> m_usedCallbacks;
     };
 }

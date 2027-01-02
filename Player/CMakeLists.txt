@@ -1,4 +1,4 @@
-add_executable(DeimosPlayer ${CMAKE_CURRENT_SOURCE_DIR}/Source/GameTestRunner.cpp ${CMAKE_CURRENT_SOURCE_DIR}/Source/GameTestRunner.h ${CMAKE_CURRENT_SOURCE_DIR}/Source/Main.cpp ${CMAKE_CURRENT_SOURCE_DIR}/Source/PlayerApplication.cpp ${CMAKE_CURRENT_SOURCE_DIR}/Source/PlayerApplication.h ${CMAKE_CURRENT_SOURCE_DIR}/Source/PlayerCommandLine.h)
+add_executable(DeimosPlayer ${CMAKE_CURRENT_SOURCE_DIR}/Source/GameLevel.cpp ${CMAKE_CURRENT_SOURCE_DIR}/Source/GameLevel.h ${CMAKE_CURRENT_SOURCE_DIR}/Source/GameTestRunner.cpp ${CMAKE_CURRENT_SOURCE_DIR}/Source/GameTestRunner.h ${CMAKE_CURRENT_SOURCE_DIR}/Source/Main.cpp ${CMAKE_CURRENT_SOURCE_DIR}/Source/PlayerApplication.cpp ${CMAKE_CURRENT_SOURCE_DIR}/Source/PlayerApplication.h ${CMAKE_CURRENT_SOURCE_DIR}/Source/PlayerCommandLine.h)
 target_link_libraries(DeimosPlayer PRIVATE DeimosForge DeimosStb)
 deimos_use_utf8_code_page(DeimosPlayer)
 if(APPLE)

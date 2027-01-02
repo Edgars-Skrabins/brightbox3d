@@ -53,6 +53,8 @@ namespace DeimosForge::Editor
             { "RowStripe", EditorText::ColorRowStripe, EditorColorCategory::Interface, Hex(0xFFFFFF, 0.025f) },
             { "RowHovered", EditorText::ColorRowHovered, EditorColorCategory::Interface, Hex(0xFFFFFF, 0.05f) },
             { "TreeLines", EditorText::ColorTreeLines, EditorColorCategory::Interface, Hex(0x8B8B93, 0.25f) },
+            { "ProfilerCpu", EditorText::ColorProfilerCpu, EditorColorCategory::Interface, Hex(0x5AA9FF) },
+            { "ProfilerGpu", EditorText::ColorProfilerGpu, EditorColorCategory::Interface, Hex(0xFFC452) },
             { "Linked", EditorText::ColorLinked, EditorColorCategory::Status, Hex(0x5AA9FF), { &TypeName<Level::LevelObject> } },
             { "Missing", EditorText::ColorMissing, EditorColorCategory::Status, Hex(0xFF5C5C) },
             { "Override", EditorText::ColorOverride, EditorColorCategory::Status, Hex(0x5AA9FF) },

@@ -4,7 +4,9 @@
 #include "RHI/CommandList.h"
 #include "RHI/Resources.h"
 
+#include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -38,6 +40,7 @@ namespace DeimosForge::RHI
         virtual CommandList& BeginFrame() = 0;
         virtual void EndFrame(const std::vector<Swapchain*>& present) = 0;
         virtual bool ReadTexture(Texture* texture, std::vector<uint8_t>& pixels) = 0;
+        virtual std::optional<uint64_t> GetMemoryUsage() const = 0;
         virtual void WaitIdle() = 0;
         virtual bool IsInFrame() const = 0;
         virtual bool IsLost() const { return false; }

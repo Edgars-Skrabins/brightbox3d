@@ -42,7 +42,9 @@ namespace DeimosForge::Editor
             420.0f,
             420.0f,
             96.0f,
-            520.0f
+            520.0f,
+            96.0f,
+            72.0f
         };
 
         static_assert(std::size(EditorMetrics) == static_cast<size_t>(EditorMetric::Count));

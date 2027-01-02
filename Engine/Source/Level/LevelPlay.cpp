@@ -1,5 +1,6 @@
 #include "Level/Level.h"
 
+#include "Level/ProfileMarkers.h"
 #include "Reflection/GameCall.h"
 
 #include <algorithm>
@@ -65,6 +66,7 @@ namespace DeimosForge::Level
 
     void Level::RunPendingStarts()
     {
+        Core::ProfileScope scope(ProfileMarkers::Starts);
         size_t count = m_objects.size();
         for (size_t i = 0; i < count && i < m_objects.size(); ++i)
         {
@@ -123,6 +125,7 @@ namespace DeimosForge::Level
 
     void Level::Tick(float deltaTime, TickMode mode)
     {
+        Core::ProfileScope scope(ProfileMarkers::Update);
         deltaTime = std::clamp(deltaTime, 0.0f, MaxTickDeltaTime);
         m_unscaledDeltaTime = deltaTime;
         m_deltaTime = deltaTime * m_timeScale;
@@ -131,8 +134,25 @@ namespace DeimosForge::Level
         ++m_frameCount;
 
         RunPendingStarts();
-        m_timers.Run();
+        {
+            Core::ProfileScope timers(ProfileMarkers::Timers);
+            m_timers.Run();
+        }
+        RunFixedSteps(mode);
+        {
+            Core::ProfileScope updates(ProfileMarkers::Updates);
+            DispatchUpdate(GameCallback::GameUpdate, m_deltaTime);
+        }
+        {
+            Core::ProfileScope lateUpdates(ProfileMarkers::LateUpdates);
+            DispatchUpdate(GameCallback::GameUpdateLate, m_deltaTime);
+        }
+        FlushDestroyed();
+    }
 
+    void Level::RunFixedSteps(TickMode mode)
+    {
+        Core::ProfileScope scope(ProfileMarkers::FixedSteps);
         m_fixedAccumulator += m_deltaTime;
         if (mode == TickMode::Stepping && m_fixedAccumulator < m_fixedDeltaTime)
         {
@@ -153,10 +173,6 @@ namespace DeimosForge::Level
         {
             m_fixedAccumulator = std::min(m_fixedAccumulator, m_fixedDeltaTime);
         }
-
-        DispatchUpdate(GameCallback::GameUpdate, m_deltaTime);
-        DispatchUpdate(GameCallback::GameUpdateLate, m_deltaTime);
-        FlushDestroyed();
     }
 
     void Level::DispatchUpdate(GameCallback callback, float deltaTime)

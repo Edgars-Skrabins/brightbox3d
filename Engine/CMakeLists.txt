@@ -82,6 +82,8 @@ foreach(module ${DEIMOS_MODULES})
     target_link_libraries(DeimosForge PRIVATE ${module_target})
 endforeach()
 
+target_compile_definitions(DeimosModuleRuntime PRIVATE DEIMOS_BUILD_TYPE="$<CONFIG>")
+
 if(APPLE)
     set_source_files_properties(${DEIMOS_ENGINE_APPLE_SOURCES} PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 endif()

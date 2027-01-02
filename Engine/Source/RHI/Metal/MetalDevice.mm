@@ -2,8 +2,10 @@
 
 #include "Core/EngineText.h"
 #include "Core/Log.h"
+#include "Core/ProfileMarkers.h"
 #include "RHI/Metal/MetalCommandList.h"
 #include "RHI/Metal/MetalConversions.h"
+#include "RHI/Metal/MetalGpuTimer.h"
 #include "RHI/Metal/MetalResources.h"
 #include "RHI/Metal/MetalSwapchain.h"
 #include "RHI/Metal/MetalTransientAllocator.h"
@@ -14,6 +16,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <optional>
 
 namespace DeimosForge::RHI
 {
@@ -106,6 +109,7 @@ namespace DeimosForge::RHI
                 m_queue = [m_device newCommandQueue];
                 m_semaphore = dispatch_semaphore_create(FramesInFlight);
                 m_transient.Initialize(m_device);
+                m_timer.Initialize(m_device);
             }
 
             ~MetalDevice() override
@@ -212,10 +216,14 @@ namespace DeimosForge::RHI
 
             CommandList& BeginFrame() override
             {
-                dispatch_semaphore_wait(m_semaphore, DISPATCH_TIME_FOREVER);
+                {
+                    Core::ProfileScope wait(Core::ProfileMarkers::WaitForGpu);
+                    dispatch_semaphore_wait(m_semaphore, DISPATCH_TIME_FOREVER);
+                }
                 ++m_frameIndex;
                 m_transient.BeginFrame(m_frameIndex);
-                m_commandList.Begin([m_queue commandBuffer], m_frameIndex, &m_transient);
+                m_timer.BeginFrame(m_frameIndex);
+                m_commandList.Begin([m_queue commandBuffer], m_frameIndex, &m_transient, &m_timer);
                 m_inFrame = true;
                 return m_commandList;
             }
@@ -225,6 +233,7 @@ namespace DeimosForge::RHI
                 id<MTLCommandBuffer> commandBuffer = m_commandList.GetCommandBuffer();
                 m_commandList.End();
                 PresentDrawables(commandBuffer, present);
+                m_timer.EndFrame(commandBuffer);
                 dispatch_semaphore_t semaphore = m_semaphore;
                 [commandBuffer addCompletedHandler:^(id<MTLCommandBuffer>) {
                     dispatch_semaphore_signal(semaphore);
@@ -259,6 +268,8 @@ namespace DeimosForge::RHI
                     return true;
                 }
             }
+
+            std::optional<uint64_t> GetMemoryUsage() const override { return [m_device currentAllocatedSize]; }
 
             void WaitIdle() override
             {
@@ -314,6 +325,7 @@ namespace DeimosForge::RHI
             id<MTLCommandBuffer> m_lastCommandBuffer;
             dispatch_semaphore_t m_semaphore;
             MetalTransientAllocator m_transient;
+            MetalGpuTimer m_timer;
             MetalCommandList m_commandList;
             uint32_t m_frameIndex = 0;
             bool m_inFrame = false;

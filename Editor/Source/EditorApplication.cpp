@@ -4,6 +4,7 @@
 #include "Core/EngineInfo.h"
 #include "Core/EngineText.h"
 #include "Core/Log.h"
+#include "Core/Profiler.h"
 #include "CreateMenuRegistry.h"
 #include "EditorCommands.h"
 #include "EditorCreateMenu.h"
@@ -559,6 +560,7 @@ namespace DeimosForge::Editor
         while (m_running)
         {
             Platform::AutoreleasePool pool;
+            Core::Profiler::EndFrame();
             Platform::Window::PollEvents();
             if (m_window->ShouldClose())
             {
