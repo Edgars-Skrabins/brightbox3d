@@ -1373,7 +1373,7 @@ static const bool s_isRegistered = (DeimosForge::Level::LevelSubsystemRegistry::
     EXPECT_GT(components, 0);
     value(*findTracker(), "m_score") = 7;
 
-    WriteFile(scripts / "Tracker.cpp", source + "\nstatic const int s_changed = 1;\n");
+    WriteFile(scripts / "Tracker.cpp", source + "\n");
     ASSERT_TRUE(compile()) << reload.GetStatusText();
     ASSERT_NE(findTracker(), nullptr);
     EXPECT_EQ(findTracker()->GetType().GetModuleName(), reload.GetModule().GetName());

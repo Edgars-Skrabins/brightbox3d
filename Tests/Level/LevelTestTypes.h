@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Level/LevelObject.h"
+#include "Level/LevelSubsystem.h"
 #include "Level/ObjectReference.h"
 #include "TestCategories.h"
 
@@ -174,6 +175,24 @@ namespace DeimosForge::Tests
         void OnDestroy() override;
 
         bool m_isRepeating = false;
+    };
+
+    DeimosClass()
+    class ComponentTracker : public Level::LevelSubsystem
+    {
+        DeimosBody()
+    public:
+        using LevelSubsystem::LevelSubsystem;
+
+        void CarryReferences(Reflection::ReferenceCarrier& carrier) override { carrier.Carry(m_target); }
+        void OnComponentAdded(Level::LevelObjectComponent& component) override { m_components.push_back(&component); }
+        void OnComponentRemoved(Level::LevelObjectComponent& component) override { std::erase(m_components, &component); }
+
+        Level::LevelObject* m_target = nullptr;
+        std::vector<Level::LevelObjectComponent*> m_components;
+
+        DeimosProperty(.edit = Edit::Anywhere)
+        int m_score = 0;
     };
 
     DeimosClass()
