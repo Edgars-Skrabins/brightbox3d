@@ -1,0 +1,11 @@
+{
+    "guid": "d96e81e59ecaf9bd96bc6521165dcfca",
+    "type": "Texture",
+    "importer": {
+        "srgb": true,
+        "normalMap": false,
+        "generateMips": false,
+        "filter": "Point",
+        "wrap": "Clamp"
+    }
+}

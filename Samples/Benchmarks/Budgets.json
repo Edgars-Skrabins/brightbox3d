@@ -1,0 +1,12 @@
+{
+    "machine": { "device": "Metal (Apple M3 Pro)", "cores": 12 },
+    "buildType": "RelWithDebInfo",
+    "benchmarks": [
+        { "level": "IdleObjects", "cpu": 1000, "gpu": 1000, "processMemory": 10000000000, "gpuMemory": 10000000000 },
+        { "level": "StaticMeshes", "cpu": 1000, "gpu": 1000, "processMemory": 10000000000, "gpuMemory": 10000000000 },
+        { "level": "MovingMeshes", "cpu": 1000, "gpu": 1000, "processMemory": 10000000000, "gpuMemory": 10000000000 },
+        { "level": "PhysicsBodies", "cpu": 1000, "gpu": 1000, "processMemory": 10000000000, "gpuMemory": 10000000000 },
+        { "level": "Sprites", "cpu": 1000, "gpu": 1000, "processMemory": 10000000000, "gpuMemory": 10000000000 }
+    ],
+    "packageSizes": []
+}

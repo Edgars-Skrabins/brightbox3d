@@ -1,0 +1,138 @@
+{
+    "$asset": "LevelCollection",
+    "version": 1,
+    "name": "Main",
+    "objects": [{
+            "id": "2cb5f1a05c9a3a473cd8ea47fc55e8e9",
+            "name": "Directional Light",
+            "$type": "LevelObject",
+            "active": true,
+            "properties": {},
+            "transform": {
+                "m_localPosition": [0.0, 5.0, 0.0],
+                "m_localRotation": [0.40821794, -0.23456973, 0.10938166, 0.8754261],
+                "m_localScale": [1.0, 1.0, 1.0]
+            },
+            "components": [{
+                    "id": "782458dbdf9d532fce83c9c67d3ff2a7",
+                    "$type": "Light",
+                    "enabled": true,
+                    "properties": {
+                        "m_type": "Directional",
+                        "m_color": [1.0, 1.0, 1.0, 1.0],
+                        "m_intensity": 2.5,
+                        "m_range": 10.0,
+                        "m_innerAngle": 25.0,
+                        "m_outerAngle": 35.0,
+                        "m_castShadows": true,
+                        "m_shadowResolution": "Medium",
+                        "m_shadowBias": 0.0005,
+                        "m_shadowNormalBias": 1.5
+                    }
+                }],
+            "children": []
+        }, {
+            "id": "a87bbbeae372216dfde4ba4fe34a135c",
+            "name": "Camera",
+            "$type": "Camera",
+            "active": true,
+            "properties": {
+                "m_projection": "Perspective",
+                "m_fieldOfView": 60.0,
+                "m_orthographicSize": 10.0,
+                "m_nearPlane": 0.1,
+                "m_farPlane": 1000.0,
+                "m_priority": 0,
+                "m_tonemapping": true,
+                "m_exposure": 1.0,
+                "m_autoExposure": false,
+                "m_autoExposureMin": 0.25,
+                "m_autoExposureMax": 4.0,
+                "m_bloomIntensity": 0.04,
+                "m_bloomThreshold": 1.0,
+                "m_ssao": true,
+                "m_ssaoRadius": 0.5,
+                "m_ssaoIntensity": 1.0,
+                "m_colorGrading": false,
+                "m_saturation": 1.0,
+                "m_contrast": 1.0,
+                "m_tint": [1.0, 1.0, 1.0, 1.0],
+                "m_lift": [0.0, 0.0, 0.0, 1.0],
+                "m_gamma": [1.0, 1.0, 1.0, 1.0],
+                "m_gain": [1.0, 1.0, 1.0, 1.0],
+                "m_vignetteIntensity": 0.0,
+                "m_vignetteRadius": 0.8,
+                "m_vignetteSoftness": 0.45,
+                "m_antiAliasing": "TAA",
+                "m_background": "Sky",
+                "m_backgroundColor": [0.02, 0.03, 0.06, 1.0],
+                "m_skyTop": [0.32, 0.52, 0.85, 1.0],
+                "m_skyHorizon": [0.75, 0.82, 0.9, 1.0],
+                "m_skyGround": [0.28, 0.26, 0.24, 1.0],
+                "m_skyIntensity": 1.0,
+                "m_ambientIntensity": 0.6,
+                "m_shadowDistance": 80.0,
+                "m_localShadows": true,
+                "m_localShadowAtlasSize": "Size8192",
+                "m_localShadowDistance": 40.0
+            },
+            "transform": {
+                "m_localPosition": [0.0, 25.0, -55.0],
+                "m_localRotation": [0.11579161, 0.0, 0.0, 0.99327356],
+                "m_localScale": [1.0, 1.0, 1.0]
+            },
+            "components": [],
+            "children": []
+        }, {
+            "id": "aae570f223c9e83b9ccd24d935859304",
+            "name": "Floor",
+            "$type": "LevelObject",
+            "active": true,
+            "properties": {},
+            "transform": {
+                "m_localPosition": [0.0, 0.0, 0.0],
+                "m_localRotation": [0.0, 0.0, 0.0, 1.0],
+                "m_localScale": [1.0, 1.0, 1.0]
+            },
+            "components": [{
+                    "id": "a5ee546d0d97894b6836c8aeb116b9b6",
+                    "$type": "Collider",
+                    "enabled": true,
+                    "properties": {
+                        "m_shape": "Box",
+                        "m_isTrigger": false,
+                        "m_center": [0.0, -0.5, 0.0],
+                        "m_size": [200.0, 1.0, 200.0],
+                        "m_diameter": 1.0,
+                        "m_model": null,
+                        "m_meshIndex": 0,
+                        "m_convex": false,
+                        "m_friction": 0.5,
+                        "m_restitution": 0.0
+                    }
+                }],
+            "children": []
+        }, {
+            "id": "83bae54d98603d48df8baa7f81fdd009",
+            "name": "Spawner",
+            "$type": "LevelObject",
+            "active": true,
+            "properties": {},
+            "transform": {
+                "m_localPosition": [0.0, 0.0, 0.0],
+                "m_localRotation": [0.0, 0.0, 0.0, 1.0],
+                "m_localScale": [1.0, 1.0, 1.0]
+            },
+            "components": [{
+                    "id": "a547372d583fe9a9dd8cfef443130fcb",
+                    "$type": "BenchmarkSpawner",
+                    "enabled": true,
+                    "properties": {
+                        "m_kind": "PhysicsBodies",
+                        "m_count": 2000,
+                        "m_animation": null
+                    }
+                }],
+            "children": []
+        }]
+}
