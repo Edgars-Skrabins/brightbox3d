@@ -107,6 +107,11 @@ namespace DeimosForge::Runtime
                     }
                 }
                 break;
+            case std::filesystem::file_type::socket:
+            case std::filesystem::file_type::fifo:
+            case std::filesystem::file_type::block:
+            case std::filesystem::file_type::character:
+                break;
             default:
                 error = error ? error : std::make_error_code(std::errc::not_supported);
                 break;

@@ -25,6 +25,8 @@
 
 #if defined(_WIN32)
 #include <windows.h>
+#else
+#include <sys/stat.h>
 #endif
 
 using namespace DeimosForge;
@@ -236,6 +238,24 @@ TEST_F(ProjectUpgradeTests, NothingChangesWhenTheBackupFails)
     EXPECT_EQ(Files(m_parent), before);
     EXPECT_EQ(Compatibility(), ProjectCompatibility::Older);
 }
+
+#if !defined(_WIN32)
+TEST_F(ProjectUpgradeTests, PipesAreLeftOutOfTheBackup)
+{
+    SetVersion("0.0.9");
+    for (const std::filesystem::path& pipe : { m_root / "Pipe", m_root / "Assets" / "Pipe" })
+    {
+        ASSERT_EQ(mkfifo(pipe.c_str(), S_IRUSR | S_IWUSR), 0);
+    }
+    Core::Result<std::filesystem::path> backup = ProjectUpgrade::Upgrade(m_root);
+    ASSERT_TRUE(Tests::Succeeded(backup));
+    EXPECT_EQ(Core::FileSystem::ReadText(*backup / "Assets" / "Note.txt"), "original");
+    EXPECT_FALSE(std::filesystem::exists(*backup / "Pipe"));
+    EXPECT_FALSE(std::filesystem::exists(*backup / "Assets" / "Pipe"));
+    EXPECT_TRUE(std::filesystem::is_fifo(m_root / "Assets" / "Pipe"));
+    EXPECT_EQ(Compatibility(), ProjectCompatibility::Compatible);
+}
+#endif
 
 TEST_F(ProjectUpgradeTests, AnUpgradedProjectHasEveryPackageAndItsScriptsCompile)
 {
