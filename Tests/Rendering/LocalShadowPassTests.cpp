@@ -243,6 +243,29 @@ TEST_F(LocalShadowPassTests, TwoViewsKeepTheirOwnShadows)
     EXPECT_EQ(RenderPixels(), first);
 }
 
+TEST_F(LocalShadowPassTests, ViewsWithDifferentAtlasSizesKeepTheirOwnShadows)
+{
+    m_view.post.antiAliasing = AntiAliasing::None;
+    AddLight(LightType::Point, { -2.0f, 1.5f, -1.0f });
+    RenderView editor = m_view;
+    RenderView game = m_view;
+    game.id = 2;
+    game.shadows.localAtlasSize = LocalShadowAtlasSize::Size4096;
+    m_view = game;
+    std::vector<uint8_t> gameAlone = RenderPixels();
+    m_view = editor;
+    std::vector<uint8_t> editorAlone = RenderPixels();
+    for (int frame = 0; frame < 2; ++frame)
+    {
+        m_view = game;
+        EXPECT_EQ(RenderPixels(), gameAlone);
+        EXPECT_EQ(m_context->GetRenderer().GetStatistics().shadowViewsDrawn, 0u);
+        m_view = editor;
+        EXPECT_EQ(RenderPixels(), editorAlone);
+        EXPECT_EQ(m_context->GetRenderer().GetStatistics().shadowViewsDrawn, 0u);
+    }
+}
+
 TEST_F(LocalShadowPassTests, OnlyMaskedMaterialsAffectTheirShadow)
 {
     DrawItem item;

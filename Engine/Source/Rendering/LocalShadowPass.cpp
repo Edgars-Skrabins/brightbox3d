@@ -91,22 +91,21 @@ namespace DeimosForge::Rendering
         }
     }
 
-    void LocalShadowPass::EnsureAtlas(uint32_t size)
+    LocalShadowPass::Atlas& LocalShadowPass::GetAtlas(uint32_t size)
     {
-        if (m_atlas && m_atlasSize == size)
+        Atlas& atlas = m_atlases[size];
+        if (atlas.texture)
         {
-            return;
+            return atlas;
         }
-        m_device.WaitIdle();
         RHI::TextureDesc desc;
         desc.width = size;
         desc.height = size;
         desc.format = AtlasFormat;
         desc.usage = RHI::TextureUsageDepthStencil | RHI::TextureUsageSampled;
         desc.debugName = "LocalShadowAtlas";
-        m_atlas = m_device.CreateTexture(desc);
-        m_atlasSize = size;
-        m_drawnViews.clear();
+        atlas.texture = m_device.CreateTexture(desc);
+        return atlas;
     }
 
     std::vector<LocalShadowPass::PlannedLight> LocalShadowPass::PlanLights(const FrameContext& frame, uint32_t atlasSize)
@@ -171,7 +170,7 @@ namespace DeimosForge::Rendering
         DrawItems(commands, view.casters, MeshPipelines::Uniform(pipeline));
     }
 
-    void LocalShadowPass::RenderAtlas(FrameContext& frame, const std::vector<PlannedView>& views)
+    void LocalShadowPass::RenderAtlas(FrameContext& frame, Atlas& atlas, const std::vector<PlannedView>& views)
     {
         std::vector<ShadowViewContents> contents;
         contents.reserve(views.size());
@@ -180,16 +179,16 @@ namespace DeimosForge::Rendering
             m_statistics.shadowCasters += static_cast<uint32_t>(view.casters.size());
             contents.push_back(DescribeShadowView(view.viewProjection, view.tile, view.casters, m_resources, m_shaders));
         }
-        if (contents == m_drawnViews)
+        if (contents == atlas.drawnViews)
         {
             return;
         }
-        m_drawnViews = std::move(contents);
+        atlas.drawnViews = std::move(contents);
         m_statistics.shadowViewsDrawn += static_cast<uint32_t>(views.size());
 
         RHI::Pipeline* pipeline = GetMeshPipeline(ShaderProgram::ShadowDepth, { .cullMode = RHI::CullMode::None, .slopeScaledDepthBias = LocalShadowSlopeBias }, {}, AtlasFormat, DepthWrite::On, {});
         RHI::RenderPassDesc pass;
-        pass.depth.texture = m_atlas.get();
+        pass.depth.texture = atlas.texture.get();
         pass.depth.load = RHI::LoadAction::Clear;
         pass.debugName = "LocalShadowAtlas";
         frame.commands.BeginRenderPass(pass);
@@ -216,12 +215,12 @@ namespace DeimosForge::Rendering
         {
             return;
         }
-        EnsureAtlas(atlasSize);
-        lighting.localShadowAtlas = m_atlas.get();
+        Atlas& atlas = GetAtlas(atlasSize);
+        lighting.localShadowAtlas = atlas.texture.get();
 
         auto* lights = reinterpret_cast<LightConstants*>(lighting.lightConstants.data());
         std::vector<PlannedView> views;
-        float atlas = static_cast<float>(atlasSize);
+        float atlasTexels = static_cast<float>(atlasSize);
         for (const PlannedLight& light : planned)
         {
             const LocalShadowCandidate& candidate = *light.candidate;
@@ -234,15 +233,15 @@ namespace DeimosForge::Rendering
                 Math::Matrix4 viewProjection = ViewMatrix(candidate, face) * projection;
                 LocalShadowView& view = constants->views[light.firstView + face];
                 view.viewProjection = viewProjection;
-                Store(view.atlasRect, static_cast<float>(tile.x) / atlas, static_cast<float>(tile.y) / atlas, static_cast<float>(tile.size) / atlas, static_cast<float>(tile.size) / atlas);
+                Store(view.atlasRect, static_cast<float>(tile.x) / atlasTexels, static_cast<float>(tile.y) / atlasTexels, static_cast<float>(tile.size) / atlasTexels, static_cast<float>(tile.size) / atlasTexels);
                 Store(view.params, candidate.bias, candidate.normalBias * 2.0f * halfFovTangent / static_cast<float>(tile.size), ShadowNearPlane, candidate.range);
                 views.push_back(PlanView(frame, candidate, viewProjection, tile));
                 ++m_statistics.localShadowViews;
             }
             ++m_statistics.localShadowLights;
         }
-        RenderAtlas(frame, views);
+        RenderAtlas(frame, atlas, views);
         float localDistance = frame.view.shadows.localDistance;
-        Store(constants->settings, localDistance, localDistance * (1.0f - LocalShadowFadeBand), 1.0f / atlas, 1.0f);
+        Store(constants->settings, localDistance, localDistance * (1.0f - LocalShadowFadeBand), 1.0f / atlasTexels, 1.0f);
     }
 }
