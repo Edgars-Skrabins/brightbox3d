@@ -17,7 +17,7 @@ namespace DeimosForge::Editor
         constexpr uint64_t PlayViewId = 0x504C4159;
     }
 
-    EditorPlaySession::EditorPlaySession(EditorContext& context, EditorApplication& application) : PlaySession(context), m_application(application)
+    EditorPlaySession::EditorPlaySession(EditorContext& context, EditorApplication& application) : PlaySession(context, &application.GetRenderContext()), m_application(application)
     {
     }
 
