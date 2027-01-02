@@ -18,6 +18,9 @@ private:
     DeimosProperty(.edit = Edit::DefaultsOnly, .category = Movement)
     float m_lookSensitivity = 0.15f;
 
+    DeimosProperty(.edit = Edit::DefaultsOnly, .category = Movement)
+    float m_gamepadLookSpeed = 120.0f;
+
     DeimosProperty(.edit = Edit::Visible, .category = Stats)
     DeimosUIProperty(.access = UIAccess::Read)
     int m_health = 100;

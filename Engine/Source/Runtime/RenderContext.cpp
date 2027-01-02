@@ -5,19 +5,14 @@
 
 namespace DeimosForge::Runtime
 {
-    namespace
-    {
-        constexpr RHI::PresentMode WindowPresentMode = RHI::PresentMode::VSync;
-    }
-
-    std::unique_ptr<RenderContext> RenderContext::Create(Platform::Window* window, const std::filesystem::path& shaderDirectory)
+    std::unique_ptr<RenderContext> RenderContext::Create(Platform::Window* window, const std::filesystem::path& shaderDirectory, RHI::PresentMode presentMode)
     {
         std::unique_ptr<RHI::Device> device = RHI::Device::Create();
         if (!device)
         {
             return nullptr;
         }
-        std::unique_ptr<RHI::Swapchain> swapchain = window ? device->CreateSwapchain(*window, WindowPresentMode) : nullptr;
+        std::unique_ptr<RHI::Swapchain> swapchain = window ? device->CreateSwapchain(*window, presentMode) : nullptr;
         if (window && !swapchain)
         {
             return nullptr;

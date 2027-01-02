@@ -41,12 +41,12 @@ namespace DeimosForge::Editor
 
     void ProjectSession::Close()
     {
-        m_application.GetHotReload()->OnProjectClosed();
         m_fileChanges.Stop();
         m_application.GetThumbnails().Clear();
         m_application.GetTexturePreviews().Clear();
         m_application.GetResources().Clear();
         m_application.GetContext().GetProjectService().CloseProject();
+        m_application.GetHotReload()->OnProjectClosed();
     }
 
     void ProjectSession::Reopen()

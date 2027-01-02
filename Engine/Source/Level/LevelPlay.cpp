@@ -134,6 +134,10 @@ namespace DeimosForge::Level
         ++m_frameCount;
 
         RunPendingStarts();
+        {
+            Core::ProfileScope timers(ProfileMarkers::Timers);
+            m_timers.Run();
+        }
         RunFixedSteps(mode);
         {
             Core::ProfileScope updates(ProfileMarkers::Updates);
@@ -292,6 +296,7 @@ namespace DeimosForge::Level
         {
             GameCall::Run(*subsystem, GameCallback::GameEnd);
         }
+        m_timers.Clear();
         DiscardDestroyed();
         m_isEnding = false;
         m_isPlaying = false;

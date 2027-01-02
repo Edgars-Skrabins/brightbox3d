@@ -14,6 +14,7 @@ namespace DeimosForge::Editor
         void Open() { m_open = true; }
 
     private:
+        bool DrawWindow();
         bool DrawSortingLayers();
 
         EditorApplication& m_application;

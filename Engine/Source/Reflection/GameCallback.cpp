@@ -39,6 +39,7 @@ namespace DeimosForge::Reflection
             "OnValueChanged",
             "OnDestroyed",
             "LoadAsync callback",
+            "Timer callback",
             "OnPreFixedUpdate",
             "OnComponentAdded",
             "OnComponentRemoved"

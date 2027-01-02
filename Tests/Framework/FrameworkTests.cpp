@@ -134,6 +134,19 @@ TEST(FrameworkTests, DestroyedPlayableIsRespawnedByTheGameMode)
     level.EndPlay();
 }
 
+TEST(FrameworkTests, APlayableDestroyedAsPlayEndsIsNotRespawned)
+{
+    RuntimeLevel level;
+    UseClasses(level, "RecordingGameMode", "");
+    auto* gameMode = static_cast<RecordingGameMode*>(Framework::GameSession::Start(level));
+    level.Update(0.016f);
+    Framework::PlayerController* controller = gameMode->GetPlayerController(0);
+    controller->GetPlayable()->Destroy();
+    level.EndPlay();
+    EXPECT_EQ(gameMode->m_spawns, 1);
+    EXPECT_EQ(controller->GetPlayable(), nullptr);
+}
+
 TEST(FrameworkTests, StartAndEndRunInSpecOrder)
 {
     FrameworkLog().clear();
@@ -233,4 +246,29 @@ TEST(FrameworkTests, CameraLocalShadowSettingsReachTheRenderView)
     EXPECT_FALSE(loaded.localEnabled);
     EXPECT_EQ(loaded.localAtlasSize, Rendering::LocalShadowAtlasSize::Size4096);
     EXPECT_FLOAT_EQ(loaded.localDistance, 25.0f);
+}
+
+TEST(FrameworkTests, AMovedEngineObjectLivesOnInTheOtherLevel)
+{
+    FrameworkLog().clear();
+    auto first = std::make_unique<RuntimeLevel>();
+    auto* state = first->CreateEngineObject<RecordingGameState>();
+    first->BeginPlay();
+    first->Update(0.016f);
+    state->m_value = 7;
+
+    RuntimeLevel second;
+    first->MoveEngineObject(*state, second);
+    first->EndPlay();
+    first.reset();
+    EXPECT_EQ(state->GetLevel(), &second);
+    EXPECT_EQ(second.FindEngineObjectOfType<RecordingGameState>(), state);
+    second.BeginPlay();
+    second.Update(0.016f);
+    second.Update(0.016f);
+    EXPECT_EQ(state->m_value, 7);
+    EXPECT_EQ(state->m_updates, 3);
+    EXPECT_EQ(FrameworkLog(), (std::vector<std::string>{ "GameState:Load", "GameState:Start" }));
+    second.EndPlay();
+    EXPECT_EQ(FrameworkLog().back(), "GameState:End");
 }

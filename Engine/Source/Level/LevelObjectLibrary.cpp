@@ -82,6 +82,7 @@ namespace DeimosForge::Level
             Level::Abandon(*entry.level.release());
         }
         m_entries.clear();
+        m_instantiating.clear();
     }
 
     void LevelObjectLibrary::Clear()

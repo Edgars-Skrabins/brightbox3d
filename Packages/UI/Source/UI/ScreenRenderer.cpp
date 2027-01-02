@@ -3,6 +3,7 @@
 #include "Assets/AssetDatabase.h"
 #include "Core/EngineText.h"
 #include "Core/Log.h"
+#include "Level/Level.h"
 #include "Math/Matrix4.h"
 #include "Platform/Window.h"
 #include "Reflection/TypeRegistry.h"
@@ -72,6 +73,11 @@ namespace DeimosForge::UI
             }
             entry.failed = false;
         }
+    }
+
+    void ScreenRenderer::ReleaseDestroyedCameras(const Level::Level& level)
+    {
+        std::erase_if(m_entries, [&](const auto& entry) { return !level.FindObject(entry.first); });
     }
 
     void ScreenRenderer::ClearDocuments()

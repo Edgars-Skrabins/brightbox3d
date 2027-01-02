@@ -86,6 +86,12 @@ To check gameplay, compile the project, then run its game tests and read the JSO
 - **Automated runs** (`--frames`, `--compile`, `--build`, `--test`): any logged error makes the exit code 1, and a crash of the player makes it 3. Log an error only when something failed, and never end a run on a failure that isn't logged. Frames are a fixed 1/60 s (`FrameTiming::Fixed`), objects spawned in the game get numbered ids (`Level::NumberNewObjects`) so runs repeat exactly, and no window is ever shown (`Window::KeepInBackground`, also used by `DeimosTests`).
 - **Game tests:** classes derived from `Framework::GameTest` in a project's `Scripts/`. Each runs in a freshly loaded Level, uses `Press` / `Release` for input, `Expect` for checks and `Finish` to end.
 - **Destroying objects:** no game code may run while destroyed objects are taken out of the hierarchy (`Level::FinalizeDestroy`). Callbacks and subsystem hooks run before that, destructors after.
+- **Running games:** only `Framework::GameHost` owns a running Level. The player, `GameTestRunner` and the editor's `PlaySession` each start the game through one and never keep a pointer to its Level across `Update`, because `Game::OpenLevel` replaces it there.
+  - Whatever points into a Level is released in `GameHost::OnLevelClosing`, which comes before every switch and stop.
+  - Scripts use the static `Framework::Game` (Levels, quit, game data, saves, window). `GameData` and the running `GameTest` are the only objects that move to the next Level.
+  - `Runtime::SaveDirectory` decides where saves are, `Runtime::WindowSetup` applies `WindowSettings` to a window and its swapchain.
+- **Timers:** `Level::LevelTimers` (`Level::GetTimers()`) drops every timer when a game module unloads, because callbacks are code of that module.
+- **Gamepads:** a new button or axis goes into `GamepadButton` / `GamepadAxis` (`Platform/Key.h`), its name into `KeyNames`, and its GLFW source into `GamepadDevices`. Only a focused window reads devices, so tests and automated runs never do.
 - **Main loops:** every iteration of the editor and player loops opens a `Platform::AutoreleasePool`.
 - **Profiling:** a new system or render pass measures its work with a `Core::ProfileScope`. Its `Core::ProfileMarker` goes in the module's `ProfileMarkers.h`; a `RenderPass`, `RenderFeature` or `CameraOverlay` returns it from `GetMarker()`. Updates of objects and components are measured by type already. Measure a group of calls, never each of thousands of cheap ones.
 - **Budgets:** change `Samples/Benchmarks/Budgets.json` only on purpose, with the reason in the commit message.
@@ -181,7 +187,8 @@ To check gameplay, compile the project, then run its game tests and read the JSO
 | `InputScript` | `Engine/Source/Runtime/InputScript.h` | Scripted input by frame, read from JSON |
 | `GameSources` | `Engine/Source/Runtime/GameSources.h` | Whether a project has scripts, and whether its compiled module is newer than them |
 | `GameTest` | `Engine/Source/Framework/GameTest.h` | Base class of a project's gameplay tests |
-| `SampleProjectTests` | `Tests/System/SampleProjectTests.h` | Authoring, building and running a sample project end to end |
+| `ButtonAction`, `AxisAction` | `Engine/Source/Framework/InputAction.h` | Input with keyboard, mouse and gamepad bindings, read through `PlayerController` |
+| `SampleProjectTests` | `Tests/System/SampleProjectTests.h` | Authoring, building and running a sample project with one or more Levels end to end |
 | `InspectorEdit` | `Editor/Source/Panels/Inspector/InspectorEdit.h` | Turning a drag or typed value in the Inspector into one undo step |
 | `CollectionEditService` | `Editor/Source/Services/CollectionEditService.h` | Creating, adding, renaming and removing Level Collections with undo |
 | `TestUtilities` | `Tests/Common/TestUtilities.h` | `MakeTempDirectory` (deleted when the test ends), `TestOutputPath` (reads `DEIMOS_TEST_OUTPUT`), `CleanEnvironment` (starts programs without the user's settings), `CreateTestRenderContext`, `Succeeded(result)` (asserts a `Core::Result` and prints its error) |

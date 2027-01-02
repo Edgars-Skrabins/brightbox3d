@@ -9,6 +9,9 @@
 #include "Platform/Input.h"
 #include "Reflection/GameCall.h"
 
+#include <algorithm>
+#include <cmath>
+
 namespace DeimosForge::Framework
 {
     using Reflection::GameCall;
@@ -18,6 +21,47 @@ namespace DeimosForge::Framework
     {
         constexpr float MaxLookPitch = 89.0f;
         constexpr int32_t ViewTargetPriority = 100;
+        constexpr int32_t KeyboardPlayer = 0;
+
+        struct ButtonQuery
+        {
+            bool (*key)(Platform::Key);
+            bool (*mouseButton)(Platform::MouseButton);
+            bool (*gamepadButton)(size_t, Platform::GamepadButton);
+        };
+
+        bool Matches(const ButtonBinding& binding, int32_t player, const ButtonQuery& query)
+        {
+            if (const auto* button = std::get_if<Platform::GamepadButton>(&binding))
+            {
+                return query.gamepadButton(static_cast<size_t>(player), *button);
+            }
+            if (player != KeyboardPlayer)
+            {
+                return false;
+            }
+            if (const auto* key = std::get_if<Platform::Key>(&binding))
+            {
+                return query.key(*key);
+            }
+            const auto* mouseButton = std::get_if<Platform::MouseButton>(&binding);
+            return mouseButton && query.mouseButton(*mouseButton);
+        }
+
+        bool AnyMatches(const ButtonAction& action, int32_t player, const ButtonQuery& query)
+        {
+            return std::ranges::any_of(action.bindings, [&](const ButtonBinding& binding) { return Matches(binding, player, query); });
+        }
+
+        float ReadAxis(const AxisBinding& binding, int32_t player)
+        {
+            if (const auto* axis = std::get_if<Platform::GamepadAxis>(&binding.source))
+            {
+                return Platform::Input::GetGamepadAxis(static_cast<size_t>(player), *axis);
+            }
+            const auto* keys = std::get_if<KeyPair>(&binding.source);
+            return keys && player == KeyboardPlayer ? Platform::Input::GetAxis(keys->negative, keys->positive) : 0.0f;
+        }
     }
 
     void PlayerController::OnGameStart()
@@ -140,13 +184,48 @@ namespace DeimosForge::Framework
     void PlayerController::HandlePlayableDestroyed()
     {
         UnPossess();
-        if (Level::Level* level = GetLevel())
+        if (Level::Level* level = GetLevel(); level && !level->IsEnding())
         {
             if (GameModeBase* gameMode = GameModeBase::Get(*level))
             {
                 GameCall::Invoke(*gameMode, GameCallback::PlayableDestroyed, [&] { gameMode->OnPlayableDestroyed(*this); });
             }
         }
+    }
+
+    bool PlayerController::IsDown(const ButtonAction& action) const
+    {
+        return AnyMatches(action, m_playerIndex, { &Platform::Input::IsKeyDown, &Platform::Input::IsMouseButtonDown, &Platform::Input::IsGamepadButtonDown });
+    }
+
+    bool PlayerController::WasPressed(const ButtonAction& action) const
+    {
+        return AnyMatches(action, m_playerIndex, { &Platform::Input::WasKeyPressed, &Platform::Input::WasMouseButtonPressed, &Platform::Input::WasGamepadButtonPressed });
+    }
+
+    bool PlayerController::WasReleased(const ButtonAction& action) const
+    {
+        return AnyMatches(action, m_playerIndex, { &Platform::Input::WasKeyReleased, &Platform::Input::WasMouseButtonReleased, &Platform::Input::WasGamepadButtonReleased });
+    }
+
+    float PlayerController::GetAxis(const AxisAction& action) const
+    {
+        float strongest = 0.0f;
+        for (const AxisBinding& binding : action.bindings)
+        {
+            float value = ReadAxis(binding, m_playerIndex);
+            if (std::abs(value) > std::abs(strongest))
+            {
+                strongest = value;
+            }
+        }
+        return strongest;
+    }
+
+    Math::Vector2 PlayerController::GetVector(const AxisAction& x, const AxisAction& y) const
+    {
+        Math::Vector2 vector(GetAxis(x), GetAxis(y));
+        return vector.LengthSquared() > 1.0f ? vector.Normalized() : vector;
     }
 
     bool PlayerController::IsKeyDown(Platform::Key key) const

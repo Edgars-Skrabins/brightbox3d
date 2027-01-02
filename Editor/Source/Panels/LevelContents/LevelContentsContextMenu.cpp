@@ -104,7 +104,8 @@ namespace DeimosForge::Editor::LevelContentsContextMenu
         }
         if (context.GetLevelService().IsPlaying())
         {
-            if (EditorPlaySession* session = application.GetPlaySession())
+            EditorPlaySession* session = application.GetPlaySession();
+            if (session && session->CanKeepChanges())
             {
                 DrawKeepChangesItem(*session, object);
             }

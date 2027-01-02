@@ -122,11 +122,8 @@ namespace DeimosForge::Editor
 
     void ObjectInspector::DrawKeepChanges(LevelObject& object)
     {
-        if (!m_application.GetContext().GetLevelService().IsPlaying())
-        {
-            return;
-        }
-        if (EditorPlaySession* session = m_application.GetPlaySession())
+        EditorPlaySession* session = m_application.GetPlaySession();
+        if (session && session->CanKeepChanges())
         {
             bool keeping = session->IsKeepingChanges(object.GetId());
             if (ImGui::Checkbox(Text(EditorText::KeepPlayModeChanges), &keeping))

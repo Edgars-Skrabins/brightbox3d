@@ -35,6 +35,7 @@ namespace DeimosForge::Reflection
         WidgetValueChanged,
         WidgetDestroyed,
         StreamingFinished,
+        Timer,
         PreFixedUpdate,
         ComponentAdded,
         ComponentRemoved,

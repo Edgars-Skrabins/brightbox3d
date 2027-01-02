@@ -257,6 +257,66 @@ namespace DeimosForge::Platform
         return {};
     }
 
+    std::string_view GamepadButtonName(GamepadButton button)
+    {
+        switch (button)
+        {
+        case GamepadButton::South:
+            return "South";
+        case GamepadButton::East:
+            return "East";
+        case GamepadButton::West:
+            return "West";
+        case GamepadButton::North:
+            return "North";
+        case GamepadButton::LeftBumper:
+            return "LeftBumper";
+        case GamepadButton::RightBumper:
+            return "RightBumper";
+        case GamepadButton::LeftTrigger:
+            return "LeftTrigger";
+        case GamepadButton::RightTrigger:
+            return "RightTrigger";
+        case GamepadButton::Back:
+            return "Back";
+        case GamepadButton::Start:
+            return "Start";
+        case GamepadButton::LeftStick:
+            return "LeftStick";
+        case GamepadButton::RightStick:
+            return "RightStick";
+        case GamepadButton::DpadUp:
+            return "DpadUp";
+        case GamepadButton::DpadDown:
+            return "DpadDown";
+        case GamepadButton::DpadLeft:
+            return "DpadLeft";
+        case GamepadButton::DpadRight:
+            return "DpadRight";
+        }
+        return {};
+    }
+
+    std::string_view GamepadAxisName(GamepadAxis axis)
+    {
+        switch (axis)
+        {
+        case GamepadAxis::LeftX:
+            return "LeftX";
+        case GamepadAxis::LeftY:
+            return "LeftY";
+        case GamepadAxis::RightX:
+            return "RightX";
+        case GamepadAxis::RightY:
+            return "RightY";
+        case GamepadAxis::LeftTrigger:
+            return "LeftTrigger";
+        case GamepadAxis::RightTrigger:
+            return "RightTrigger";
+        }
+        return {};
+    }
+
     std::optional<Key> FindKey(std::string_view name)
     {
         return FindByName<Key, KeyCount>(name, &KeyName);
@@ -265,5 +325,15 @@ namespace DeimosForge::Platform
     std::optional<MouseButton> FindMouseButton(std::string_view name)
     {
         return FindByName<MouseButton, MouseButtonCount>(name, &MouseButtonName);
+    }
+
+    std::optional<GamepadButton> FindGamepadButton(std::string_view name)
+    {
+        return FindByName<GamepadButton, GamepadButtonCount>(name, &GamepadButtonName);
+    }
+
+    std::optional<GamepadAxis> FindGamepadAxis(std::string_view name)
+    {
+        return FindByName<GamepadAxis, GamepadAxisCount>(name, &GamepadAxisName);
     }
 }

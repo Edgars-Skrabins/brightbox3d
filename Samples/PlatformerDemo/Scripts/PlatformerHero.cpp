@@ -4,15 +4,18 @@
 #include "Framework/PlayerController.h"
 #include "Physics/PhysicsWorld.h"
 #include "Physics/Rigidbody.h"
-#include "Platform/Key.h"
 #include "Sprites/SpriteAnimator.h"
 #include "Sprites/SpriteRenderer.h"
 
 using namespace DeimosForge;
+using DeimosForge::Platform::GamepadAxis;
+using DeimosForge::Platform::GamepadButton;
 using DeimosForge::Platform::Key;
 
 namespace
 {
+    constexpr Framework::AxisAction Move{ { Key::A, Key::D }, GamepadAxis::LeftX };
+    constexpr Framework::ButtonAction Jump{ Key::Space, GamepadButton::South };
     constexpr float HalfHeight = 0.5f;
     constexpr float FootWidth = 0.25f;
     constexpr float GroundProbe = 0.1f;
@@ -46,7 +49,7 @@ void PlatformerHero::OnGameUpdate(float)
     {
         return;
     }
-    float direction = (controller->IsKeyDown(Key::D) ? 1.0f : 0.0f) - (controller->IsKeyDown(Key::A) ? 1.0f : 0.0f);
+    float direction = controller->GetAxis(Move);
     bool isOnGround = IsOnGround();
     if (isOnGround && !m_wasOnGround)
     {
@@ -55,7 +58,7 @@ void PlatformerHero::OnGameUpdate(float)
     m_wasOnGround = isOnGround;
     Math::Vector3 velocity = body->GetLinearVelocity();
     velocity.x = direction * m_moveSpeed;
-    if (isOnGround && controller->IsKeyDown(Key::Space))
+    if (isOnGround && controller->IsDown(Jump))
     {
         velocity.y = m_jumpSpeed;
     }

@@ -223,6 +223,7 @@ namespace DeimosForge::Level
                 record.depth = Depth(*object);
                 record.replaceBrain = isReplaced(*object);
                 record.oldAddress = object;
+                record.oldTransform = &object->GetTransform();
                 records.push_back(std::move(record));
             }
 
@@ -352,6 +353,7 @@ namespace DeimosForge::Level
                     Level::AttachComponent(*object, std::move(component));
                 }
                 remap[record.oldAddress] = object.get();
+                remap[record.oldTransform] = &object->GetTransform();
                 pending.push_back({ object.get(), &record.references });
                 std::vector<LevelObject*> children;
                 for (const Core::Guid& id : record.children)

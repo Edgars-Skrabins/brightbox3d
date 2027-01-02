@@ -52,4 +52,10 @@ namespace DeimosForge::Platform::Shell
         }
         return home ? std::filesystem::path(home) : std::filesystem::path();
     }
+
+    std::filesystem::path ApplicationDataDirectory()
+    {
+        const char* applicationData = std::getenv("APPDATA");
+        return applicationData ? std::filesystem::path(applicationData) : UserDirectory();
+    }
 }

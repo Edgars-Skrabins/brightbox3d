@@ -11,6 +11,11 @@
 #include <optional>
 #include <unordered_map>
 
+namespace DeimosForge::Level
+{
+    class Level;
+}
+
 namespace DeimosForge::Platform
 {
     class Window;
@@ -38,6 +43,7 @@ namespace DeimosForge::UI
         void ReleaseDocumentsForReload();
         void RenderDocument(RHI::CommandList& commands, Document& document, RHI::Texture* target, float scale);
         Document* GetDocument(const Core::Guid& camera) const;
+        void ReleaseDestroyedCameras(const Level::Level& level);
         void ClearDocuments();
         void AbandonDocuments();
         bool IsPointerOverUI() const { return m_pointerOverUI; }

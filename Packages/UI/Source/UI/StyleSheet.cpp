@@ -164,7 +164,6 @@ namespace DeimosForge::UI
     {
         std::string text = StripComments(source);
         size_t position = 0;
-        uint32_t order = static_cast<uint32_t>(m_rules.size());
         while (true)
         {
             size_t open = text.find('{', position);
@@ -178,7 +177,6 @@ namespace DeimosForge::UI
                 return Core::Error(Core::EngineText::CssMissingBrace);
             }
             StyleRule rule;
-            rule.order = order++;
             for (const std::string& selectorText : Core::Split(std::string_view(text).substr(position, open - position), ','))
             {
                 std::string trimmed = Core::Trim(selectorText);
@@ -197,6 +195,7 @@ namespace DeimosForge::UI
             rule.declarations = ParseDeclarations(std::string_view(text).substr(open + 1, close - open - 1), m_warnings);
             if (!rule.selectors.empty())
             {
+                rule.order = static_cast<uint32_t>(m_rules.size());
                 m_rules.push_back(std::move(rule));
             }
             position = close + 1;

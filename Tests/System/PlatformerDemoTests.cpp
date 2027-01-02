@@ -29,8 +29,10 @@ namespace
         .packages = { { .name = "Physics" }, { .name = "Sprites", .features = { "Tilemaps" } } },
         .copiedFolders = { "Scripts", "Assets/Art" },
         .authoredFolders = { "Assets/Art", "Assets/Sprites", "Assets/Levels", "Assets/Prefabs" },
-        .gameplayTypes = { "PlatformerHero", "PlatformerPatrol", "PlatformerCoin" },
-        .logLines = { "Hero spawned", "Hero landed", "Coin collected" }
+        .gameplayTypes = { "PlatformerHero", "PlatformerPatrol", "PlatformerCoin", "PlatformerGoal" },
+        .logLines = { "Hero spawned", "Hero landed", "Coins: 1", "Coins: 2" },
+        .furtherLevels = { "Cave" },
+        .input = R"([{ "frame": 45, "key": "A", "down": true }])"
     };
 
     constexpr int32_t Grass = 0;
@@ -120,27 +122,57 @@ namespace
         return Assets::AssetDatabase::Get().CreateJsonAsset("Prefabs/Hero.variant", document);
     }
 
-    void AuthorTiles(Level::Level& level, const Assets::AssetReference<Sprites::SpriteSheet>& sheet)
+    Assets::AssetReference<Tilemaps::TileSet> SaveTileSet(const Assets::AssetReference<Sprites::SpriteSheet>& sheet)
     {
-        namespace Brush = Editor::TileBrush;
         Tilemaps::TileSet tileSet;
         tileSet.m_sheet = sheet;
         for (int32_t tile : { Grass, Dirt, Brick, Crate })
         {
             tileSet.ToggleSolid(tile);
         }
+        return Assets::AssetReference<Tilemaps::TileSet>(SaveAsset(tileSet, "Sprites/Tiles.tileset"));
+    }
+
+    Tilemaps::Tilemap& AddGround(Level::Level& level, const Assets::AssetReference<Tilemaps::TileSet>& tileSet)
+    {
         auto* tilemap = *AddObject(level, "Ground", {})->AddComponent<Tilemaps::Tilemap>();
         tilemap->GetOwner()->AddComponent<Physics::Collider>()->SetShape(Physics::ColliderShape::Tilemap);
-        tilemap->SetTileSet(Assets::AssetReference<Tilemaps::TileSet>(SaveAsset(tileSet, "Sprites/Tiles.tileset")));
+        tilemap->SetTileSet(tileSet);
         tilemap->SetLit(true);
-        Brush::Apply(*tilemap, Brush::Rectangle({ -20, -4 }, { 20, -2 }), Dirt);
-        Brush::Apply(*tilemap, Brush::Rectangle({ -20, -1 }, { 20, -1 }), Grass);
-        Brush::Apply(*tilemap, Brush::Rectangle({ 3, 2 }, { 6, 2 }), Brick);
-        Brush::Apply(*tilemap, Brush::Rectangle({ -8, 3 }, { -5, 3 }), Brick);
-        Brush::Apply(*tilemap, { { 5, 0 }, { 6, 0 }, { 6, 1 }, { -20, 0 }, { -20, 1 }, { 20, 0 }, { 20, 1 } }, Crate);
-        Brush::Apply(*tilemap, { { -4, 0 }, { -3, 0 }, { 8, 0 } }, Reeds);
-        Brush::Apply(*tilemap, { { -1, 0 }, { 2, 0 } }, Flower);
-        Brush::Apply(*tilemap, { { 3, 0 }, { -6, 4 } }, Torch);
+        return *tilemap;
+    }
+
+    void AuthorTiles(Level::Level& level, const Assets::AssetReference<Tilemaps::TileSet>& tileSet)
+    {
+        namespace Brush = Editor::TileBrush;
+        Tilemaps::Tilemap& tilemap = AddGround(level, tileSet);
+        Brush::Apply(tilemap, Brush::Rectangle({ -20, -4 }, { 20, -2 }), Dirt);
+        Brush::Apply(tilemap, Brush::Rectangle({ -20, -1 }, { 20, -1 }), Grass);
+        Brush::Apply(tilemap, Brush::Rectangle({ 3, 2 }, { 6, 2 }), Brick);
+        Brush::Apply(tilemap, Brush::Rectangle({ -8, 3 }, { -5, 3 }), Brick);
+        Brush::Apply(tilemap, { { 5, 0 }, { 6, 0 }, { 6, 1 }, { -20, 0 }, { -20, 1 }, { 20, 0 }, { 20, 1 } }, Crate);
+        Brush::Apply(tilemap, { { -4, 0 }, { -3, 0 }, { 8, 0 } }, Reeds);
+        Brush::Apply(tilemap, { { -1, 0 }, { 2, 0 } }, Flower);
+        Brush::Apply(tilemap, { { 3, 0 }, { -6, 4 } }, Torch);
+    }
+
+    void AuthorCaveTiles(Level::Level& level, const Assets::AssetReference<Tilemaps::TileSet>& tileSet)
+    {
+        namespace Brush = Editor::TileBrush;
+        Tilemaps::Tilemap& tilemap = AddGround(level, tileSet);
+        Brush::Apply(tilemap, Brush::Rectangle({ -14, -4 }, { 14, -1 }), Brick);
+        Brush::Apply(tilemap, Brush::Rectangle({ -14, 8 }, { 14, 10 }), Brick);
+        Brush::Apply(tilemap, Brush::Rectangle({ -14, 0 }, { -12, 7 }), Brick);
+        Brush::Apply(tilemap, Brush::Rectangle({ 12, 0 }, { 14, 7 }), Brick);
+        Brush::Apply(tilemap, Brush::Rectangle({ 4, 2 }, { 7, 2 }), Brick);
+        Brush::Apply(tilemap, { { -7, 0 }, { 2, 0 }, { 9, 0 } }, Torch);
+    }
+
+    void AddPlayerStart(Level::Level& level, const Math::Vector3& position)
+    {
+        LevelObject* start = *level.CreateObject(Framework::PlayerStart::StaticType());
+        start->SetName("PlayerStart");
+        start->GetTransform().SetLocalPosition(position);
     }
 
     void AddTorchLight(Level::Level& level, const Math::Vector3& position)
@@ -159,32 +191,42 @@ class PlatformerSystemTests : public Tests::SampleProjectTests
 protected:
     PlatformerSystemTests() : SampleProjectTests(Platformer) {}
 
+    void AuthorFurtherLevel(Level::Level& level) override
+    {
+        AuthorSharedAssets();
+        level.DestroyObjectImmediate(level.FindObjectByName("Camera"));
+        AuthorGameplaySettings(level, m_hero, "GameModeBase", {});
+        AuthorCaveTiles(level, m_tileSet);
+        AddPlayerStart(level, { 0.0f, 1.5f, 0.0f });
+        for (const Math::Vector3& position : { Math::Vector3(0.0f, 1.5f, 0.0f), Math::Vector3(5.5f, 3.6f, 0.0f) })
+        {
+            AddCoin(level, position);
+        }
+        AddTorchLight(level, { -6.5f, 0.9f, -1.0f });
+        AddTorchLight(level, { 2.5f, 0.9f, -1.0f });
+        AddTorchLight(level, { 9.5f, 0.9f, -1.0f });
+    }
+
     void AuthorLevel(Level::Level& level) override
     {
-        Core::Guid normalMap = FindAsset("Art/TilesNormal.png");
-        ImportAsNormalMap(normalMap);
-        auto heroSheet = SaveSheet("Hero", Sprites::SpriteSlicing::Grid);
-        auto coinSheet = SaveSheet("Coin", Sprites::SpriteSlicing::Grid);
         m_context->GetProjectService().GetProject().SetSortingLayers({ { 1, "Background" }, { Sprites::SortingLayers::DefaultId, "Default" } });
         ASSERT_TRUE(m_context->GetProjectService().GetProject().Save());
         level.DestroyObjectImmediate(level.FindObjectByName("Camera"));
-        AuthorGameplaySettings(level, AuthorHero(heroSheet), "GameModeBase", {});
-        AuthorTiles(level, SaveSheet("Tiles", Sprites::SpriteSlicing::Grid, normalMap));
-        LevelObject* start = *level.CreateObject(Framework::PlayerStart::StaticType());
-        start->SetName("PlayerStart");
-        start->GetTransform().SetLocalPosition({ 0.0f, 3.0f, 0.0f });
+        AuthorGameplaySettings(level, m_hero, "GameModeBase", {});
+        AuthorTiles(level, m_tileSet);
+        AddPlayerStart(level, { 0.0f, 3.0f, 0.0f });
+        AddGoal(level, { -8.0f, 1.0f, 0.0f });
         for (float x : { -16.0f, 0.0f, 16.0f })
         {
             LevelObject* hills = AddObject(level, "Hills", { x, 2.5f, 5.0f });
             AddSprite(*hills, SaveHills(), 0).SetSortingLayer(1);
         }
-        Core::Guid spin = SaveAnimation("CoinSpin", coinSheet, 8.0f, { 0, 1, 2, 3 });
         for (const Math::Vector3& position : { Math::Vector3(0.0f, 0.6f, 0.0f), Math::Vector3(4.5f, 3.6f, 0.0f), Math::Vector3(-7.5f, 4.6f, 0.0f) })
         {
-            AddCoin(level, coinSheet, spin, position);
+            AddCoin(level, position);
         }
         LevelObject* walker = AddObject(level, "Walker", { -4.0f, 0.5f, 0.0f });
-        AddSprite(*walker, heroSheet, 3).SetColor({ 0.5f, 1.0f, 0.6f, 1.0f });
+        AddSprite(*walker, m_heroSheet, 3).SetColor({ 0.5f, 1.0f, 0.6f, 1.0f });
         SetReference(**walker->AddComponent<Sprites::SpriteAnimator>(), "m_animation", FindAsset("Sprites/HeroRun.spriteanimation"));
         ASSERT_TRUE(walker->AddComponent(*Reflection::TypeRegistry::Find("PlatformerPatrol")));
         AddTorchLight(level, { 3.5f, 0.9f, -1.0f });
@@ -199,22 +241,59 @@ protected:
     }
 
 private:
+    void AuthorSharedAssets()
+    {
+        Core::Guid normalMap = FindAsset("Art/TilesNormal.png");
+        ImportAsNormalMap(normalMap);
+        m_heroSheet = SaveSheet("Hero", Sprites::SpriteSlicing::Grid);
+        m_coinSheet = SaveSheet("Coin", Sprites::SpriteSlicing::Grid);
+        m_tileSheet = SaveSheet("Tiles", Sprites::SpriteSlicing::Grid, normalMap);
+        m_tileSet = SaveTileSet(m_tileSheet);
+        m_hero = AuthorHero(m_heroSheet);
+        m_coinSpin = SaveAnimation("CoinSpin", m_coinSheet, 8.0f, { 0, 1, 2, 3 });
+    }
+
     Assets::AssetReference<Sprites::SpriteSheet> SaveHills()
     {
         Core::Guid existing = FindAsset("Sprites/Hills.spritesheet");
         return existing.IsValid() ? Assets::AssetReference<Sprites::SpriteSheet>(existing) : SaveSheet("Hills", Sprites::SpriteSlicing::Single);
     }
 
-    void AddCoin(Level::Level& level, const Assets::AssetReference<Sprites::SpriteSheet>& sheet, const Core::Guid& animation, const Math::Vector3& position)
+    LevelObject* AddTrigger(Level::Level& level, const std::string& name, const Math::Vector3& position, const Math::Vector3& size)
     {
-        LevelObject* coin = AddObject(level, "Coin", position);
-        AddSprite(*coin, sheet, 2).SetLit(false);
-        SetReference(**coin->AddComponent<Sprites::SpriteAnimator>(), "m_animation", animation);
-        auto* collider = *coin->AddComponent<Physics::Collider>();
-        collider->SetSize({ 0.6f, 0.6f, 1.0f });
+        LevelObject* object = AddObject(level, name, position);
+        auto* collider = *object->AddComponent<Physics::Collider>();
+        collider->SetSize(size);
         collider->SetTrigger(true);
+        return object;
+    }
+
+    void AddCoin(Level::Level& level, const Math::Vector3& position)
+    {
+        LevelObject* coin = AddTrigger(level, "Coin", position, { 0.6f, 0.6f, 1.0f });
+        AddSprite(*coin, m_coinSheet, 2).SetLit(false);
+        SetReference(**coin->AddComponent<Sprites::SpriteAnimator>(), "m_animation", m_coinSpin);
         ASSERT_TRUE(coin->AddComponent(*Reflection::TypeRegistry::Find("PlatformerCoin")));
     }
+
+    void AddGoal(Level::Level& level, const Math::Vector3& position)
+    {
+        LevelObject* goal = AddTrigger(level, "Goal", position, { 0.5f, 1.0f, 1.0f });
+        goal->GetTransform().SetLocalScale({ 2.0f, 2.0f, 1.0f });
+        Sprites::SpriteRenderer& sprite = AddSprite(*goal, m_tileSheet, 1);
+        sprite.SetFrame(Crate);
+        sprite.SetColor({ 0.2f, 0.25f, 0.45f, 1.0f });
+        Core::Result<Level::LevelObjectComponent*> component = goal->AddComponent(*Reflection::TypeRegistry::Find("PlatformerGoal"));
+        ASSERT_TRUE(Tests::Succeeded(component));
+        SetReference(**component, "m_nextLevel", FindAsset("Levels/Cave.level"));
+    }
+
+    Assets::AssetReference<Sprites::SpriteSheet> m_heroSheet;
+    Assets::AssetReference<Sprites::SpriteSheet> m_coinSheet;
+    Assets::AssetReference<Sprites::SpriteSheet> m_tileSheet;
+    Assets::AssetReference<Tilemaps::TileSet> m_tileSet;
+    Core::Guid m_hero;
+    Core::Guid m_coinSpin;
 };
 
 TEST_F(PlatformerSystemTests, PlatformerDemoAuthorsBuildsAndRunsPackagedGame)

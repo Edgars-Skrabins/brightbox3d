@@ -67,13 +67,25 @@ namespace DeimosForge::Assets
                     return Core::Error(Core::EngineText::AssetNotFound, guid.ToString());
                 }
                 record = it->second;
+                if (auto failure = m_failures.find(guid); failure != m_failures.end() && failure->second.contentVersion == record.contentVersion)
+                {
+                    return failure->second.error;
+                }
             }
             Core::Result<std::shared_ptr<Asset>> loaded = LoadRecord(record);
             std::lock_guard<std::mutex> lock(m_mutex);
             auto current = m_records.find(guid);
             if (current != m_records.end() && current->second.contentVersion == record.contentVersion)
             {
-                return loaded ? m_loaded.try_emplace(guid, *loaded).first->second : loaded;
+                if (loaded)
+                {
+                    return m_loaded.try_emplace(guid, *loaded).first->second;
+                }
+                if (ImporterFor(record.type))
+                {
+                    m_failures.insert_or_assign(guid, LoadFailure{ record.contentVersion, loaded.GetError() });
+                }
+                return loaded;
             }
             if (attempt == MaximumLoadAttempts)
             {

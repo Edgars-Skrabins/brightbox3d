@@ -37,16 +37,12 @@ namespace DeimosForge::Assets
     {
         auto bytes = Core::FileSystem::ReadBinary(GetAbsolutePath(record));
         uint64_t hash = bytes ? Core::HashBytes(bytes->data(), bytes->size()) : 0;
-        auto meta = Core::FileSystem::ReadText(MetaPathFor(GetAbsolutePath(record)));
-        if (meta)
+        Serialization::JsonDocument document;
+        if (Serialization::LoadJsonFile(MetaPathFor(GetAbsolutePath(record)), document))
         {
-            Serialization::JsonDocument document;
-            if (Serialization::ParseJson(*meta, document))
+            if (const Serialization::JsonValue* importer = Serialization::FindMember(document, AssetFileSchema::Importer))
             {
-                if (const Serialization::JsonValue* importer = Serialization::FindMember(document, AssetFileSchema::Importer))
-                {
-                    hash = Core::HashCombine(hash, Core::HashString(Serialization::WriteJson(*importer, Serialization::JsonFormat::Compact)));
-                }
+                hash = Core::HashCombine(hash, Core::HashString(Serialization::WriteJson(*importer, Serialization::JsonFormat::Compact)));
             }
         }
         return hash;

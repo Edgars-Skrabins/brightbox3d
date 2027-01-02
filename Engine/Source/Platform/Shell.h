@@ -12,5 +12,6 @@ namespace DeimosForge::Platform::Shell
     Core::Result<void> MoveToTrash(const std::filesystem::path& path);
     void ShowError(const std::string& title, const std::string& message);
     std::filesystem::path UserDirectory();
+    std::filesystem::path ApplicationDataDirectory();
     void Shutdown();
 }

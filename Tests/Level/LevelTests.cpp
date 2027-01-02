@@ -8,6 +8,7 @@
 #include "Level/LevelTestTypes.h"
 #include "Level/MissingComponent.h"
 #include "Level/ObjectReplacer.h"
+#include "Level/UnloadedTypes.h"
 #include "Serialization/ObjectSerializer.h"
 
 #include <gtest/gtest.h>
@@ -517,6 +518,24 @@ TEST(ReplacementTests, MissingTypesReturnWithTheirData)
     EXPECT_EQ(restored->GetChildren()[0]->GetMissingTypeName(), "StillGone");
 }
 
+TEST(ReplacementTests, CarriedTransformsLeadToTheReplacedObjects)
+{
+    RuntimeLevel level;
+    auto* holder = level.CreateEngineObject<TransformHolder>();
+    std::vector<Core::Guid> ids;
+    for (int i = 0; i < 3; ++i)
+    {
+        LevelObject* player = *level.CreateObject(TestPlayer::StaticType());
+        ids.push_back(player->GetId());
+        holder->m_transforms.push_back(&player->GetTransform());
+    }
+    ReplaceTypes(level, { &TestPlayer::StaticType() });
+    for (size_t i = 0; i < ids.size(); ++i)
+    {
+        EXPECT_EQ(holder->m_transforms[i], &level.FindObject(ids[i])->GetTransform());
+    }
+}
+
 TEST(ReplacementTests, DestroyedComponentReplacedBeforeUpdateIsRemovedSafely)
 {
     RuntimeLevel level;
@@ -595,6 +614,26 @@ TEST(ReplacementTests, LevelOwnedEngineObjectsAreReplacedAndReferencesRemapped)
     EXPECT_EQ(replacedRules->m_score, 12);
     EXPECT_EQ(replacedRules->m_target, level.FindObject(id));
     EXPECT_EQ(level.CreateEngineObject(LevelObject::StaticType()), nullptr);
+}
+
+TEST(ReplacementTests, CarriedPointersToARemovedClassAreCleared)
+{
+    for (bool replacesRules : { false, true })
+    {
+        RuntimeLevel level;
+        LevelObject* player = *level.CreateObject(TestPlayer::StaticType());
+        Core::Guid id = player->GetId();
+        auto* rules = level.CreateEngineObject<TestRules>();
+        rules->m_target = player;
+        rules->m_player = static_cast<TestPlayer*>(player);
+        UnloadedTypes removed({ &TestPlayer::StaticType() });
+        ReplaceTypes(level, { &TestPlayer::StaticType(), replacesRules ? &TestRules::StaticType() : &TestPlayer::StaticType() });
+
+        auto* carried = Reflection::Cast<TestRules>(level.GetEngineObjects()[0].get());
+        ASSERT_NE(carried, nullptr);
+        EXPECT_EQ(carried->m_target, level.FindObject(id));
+        EXPECT_EQ(carried->m_player, nullptr);
+    }
 }
 
 TEST(LevelTests, CloneLevelCopiesForPlayMode)

@@ -7,7 +7,6 @@
 #include "Core/Log.h"
 #include "Core/Profiler.h"
 #include "Framework/Camera.h"
-#include "Framework/GameSession.h"
 #include "GameLevel.h"
 #include "Level/LevelSerializer.h"
 #include "Platform/AutoreleasePool.h"
@@ -23,6 +22,8 @@
 #include "Runtime/GameSources.h"
 #include "Runtime/Project.h"
 #include "Runtime/ProjectUpgrade.h"
+#include "Runtime/SaveDirectory.h"
+#include "Runtime/WindowSetup.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -37,8 +38,8 @@ namespace DeimosForge::Player
     {
         constexpr uint64_t PlayerViewId = 0x504C5952;
         constexpr const char* ShadowModulePrefix = "Player_";
-        constexpr int DefaultWindowWidth = 1280;
-        constexpr int DefaultWindowHeight = 720;
+        constexpr uint32_t TextureTargetWidth = 1280;
+        constexpr uint32_t TextureTargetHeight = 720;
         constexpr int CrashExitCode = 3;
 
         std::string CollectLog()
@@ -176,23 +177,21 @@ namespace DeimosForge::Player
 
     bool PlayerApplication::CreateWindowAndDevice()
     {
-        Platform::WindowDesc desc;
-        desc.title = m_manifest.name;
-        desc.width = DefaultWindowWidth;
-        desc.height = DefaultWindowHeight;
-        m_window = std::make_unique<Platform::Window>(desc);
+        Framework::WindowSettings settings = m_manifest.GetWindowSettings();
+        m_window = std::make_unique<Platform::Window>(Runtime::WindowSetup::GetWindowDesc(m_manifest.name, settings));
         if (!m_window->IsValid())
         {
             return false;
         }
-        m_renderContext = Runtime::RenderContext::Create(RendersToTexture(m_options) ? nullptr : m_window.get(), Runtime::RenderContext::DefaultShaderDirectory());
+        m_renderContext = Runtime::RenderContext::Create(RendersToTexture(m_options) ? nullptr : m_window.get(), Runtime::RenderContext::DefaultShaderDirectory(), Runtime::WindowSetup::GetPresentMode(settings));
+        Runtime::WindowSetup::ApplyMode(*m_window, settings.mode);
         if (!m_renderContext)
         {
             return false;
         }
         if (RendersToTexture(m_options))
         {
-            m_textureTarget = CreateTarget(DefaultWindowWidth, DefaultWindowHeight, RHI::Format::BGRA8Unorm);
+            m_textureTarget = CreateTarget(TextureTargetWidth, TextureTargetHeight, RHI::Format::BGRA8Unorm);
         }
         return true;
     }
@@ -247,7 +246,36 @@ namespace DeimosForge::Player
         }
     }
 
-    bool PlayerApplication::LoadLevel()
+    std::filesystem::path PlayerApplication::GetSaveDirectory() const
+    {
+        if (IsAutomated(m_options))
+        {
+            return Runtime::SaveDirectory::ResetForAutomatedRun(m_root);
+        }
+        return m_options.project.empty() ? Runtime::SaveDirectory::ForPackagedGame() : Runtime::SaveDirectory::ForProject(m_root);
+    }
+
+    std::unique_ptr<Framework::GameHost> PlayerApplication::CreateHost()
+    {
+        Framework::ObjectIds objectIds = IsAutomated(m_options) ? Framework::ObjectIds::Numbered : Framework::ObjectIds::Random;
+        auto host = std::make_unique<Framework::GameHost>(Framework::GameHostSettings{ .saveDirectory = GetSaveDirectory(), .window = m_manifest.GetWindowSettings(), .objectIds = objectIds });
+        host->OnLevelClosing.Subscribe([this](Level::Level&)
+        {
+            m_renderContext->GetDevice().WaitIdle();
+            m_renderContext->GetRenderer().ReleaseView(PlayerViewId);
+            m_renderContext->OnLevelClosed();
+        });
+        if (RHI::Swapchain* swapchain = m_renderContext->GetSwapchain())
+        {
+            host->OnWindowSettingsChanged.Subscribe([this, swapchain](const Framework::WindowSettings& settings, Framework::WindowChange change)
+            {
+                Runtime::WindowSetup::ApplyChange(*m_window, *swapchain, settings, change);
+            });
+        }
+        return host;
+    }
+
+    bool PlayerApplication::StartGame()
     {
         Core::Result<std::unique_ptr<Level::Level>> level = GameLevel::Load(m_manifest, m_options.level);
         if (!level)
@@ -255,7 +283,8 @@ namespace DeimosForge::Player
             Core::Log::Error(Core::Text(Core::EngineText::PlayerLevelFailed, level.GetError().GetText()));
             return false;
         }
-        m_level = std::move(*level);
+        m_host = CreateHost();
+        m_host->Start(std::move(*level));
         return true;
     }
 
@@ -312,11 +341,11 @@ namespace DeimosForge::Player
         Core::Log::Info(Core::Text(Core::EngineText::SavedScreenshot, m_options.screenshot.string()));
     }
 
-    void PlayerApplication::AdvanceFrame(Level::Level& level, int frame, float deltaTime)
+    void PlayerApplication::AdvanceFrame(Framework::GameHost& host, int frame, float deltaTime)
     {
         m_inputScript.Apply(frame, m_window->GetInput());
         m_window->GetInput().BeginFrame();
-        level.Update(deltaTime);
+        host.Update(deltaTime);
         Rendering::DebugDraw::Advance(deltaTime);
         m_report.CountFrame();
     }
@@ -354,15 +383,10 @@ namespace DeimosForge::Player
 
     bool PlayerApplication::RunGame()
     {
-        if (!LoadLevel())
+        if (!StartGame())
         {
             return false;
         }
-        if (IsAutomated(m_options))
-        {
-            m_level->NumberNewObjects();
-        }
-        Framework::GameSession::Start(*m_level);
         if (m_options.profile.empty())
         {
             return RunFrames();
@@ -378,7 +402,7 @@ namespace DeimosForge::Player
         RHI::Device& device = m_renderContext->GetDevice();
         device.WaitIdle();
         Core::Profiler::Flush();
-        const Assets::AssetRecord* level = Assets::AssetDatabase::Get().FindRecord(m_level->GetAsset());
+        const Assets::AssetRecord* level = Assets::AssetDatabase::Get().FindRecord(m_host->GetLevel()->GetAsset());
         if (!m_profile.Save(m_options.profile, { .device = device.GetName(), .level = level ? level->path : std::string(), .gpuMemory = device.GetMemoryUsage() }))
         {
             Core::Log::Error(Core::Text(Core::EngineText::ProfileFailed, m_options.profile.string()));
@@ -392,15 +416,20 @@ namespace DeimosForge::Player
         {
             Platform::AutoreleasePool pool;
             Platform::Window::PollEvents();
-            AdvanceFrame(*m_level, frame, clock.Tick());
+            m_window->UpdateGamepads();
+            AdvanceFrame(*m_host, frame, clock.Tick());
+            bool isLast = m_host->IsQuitRequested() || (m_options.frames > 0 && frame >= m_options.frames);
             if (m_window->IsMinimized() && !IsAutomated(m_options))
             {
+                if (isLast)
+                {
+                    return true;
+                }
                 Rendering::DebugDraw::Clear();
                 Runtime::FrameClock::WaitWhileMinimized();
                 continue;
             }
-            bool isLast = m_options.frames > 0 && frame >= m_options.frames;
-            if (!PresentFrame(*m_level, isLast && !m_options.screenshot.empty() ? FrameCapture::Screenshot : FrameCapture::None))
+            if (!PresentFrame(*m_host->GetLevel(), isLast && !m_options.screenshot.empty() ? FrameCapture::Screenshot : FrameCapture::None))
             {
                 return false;
             }
@@ -423,12 +452,12 @@ namespace DeimosForge::Player
 
     bool PlayerApplication::RunTests()
     {
-        m_testRunner = std::make_unique<GameTestRunner>(m_report, m_manifest, *m_renderContext, [this](Level::Level& level, int frame)
+        m_testRunner = std::make_unique<GameTestRunner>(m_report, m_manifest, [this] { return CreateHost(); }, [this](Framework::GameHost& host, int frame)
         {
             Platform::AutoreleasePool pool;
             Platform::Window::PollEvents();
-            AdvanceFrame(level, frame, Runtime::FrameClock::AutomatedDeltaTime);
-            PresentFrame(level, FrameCapture::None);
+            AdvanceFrame(host, frame, Runtime::FrameClock::AutomatedDeltaTime);
+            PresentFrame(*host.GetLevel(), FrameCapture::None);
             m_renderContext->GetDevice().WaitIdle();
         });
         m_testRunner->Run(m_options.testName);
@@ -438,13 +467,10 @@ namespace DeimosForge::Player
     void PlayerApplication::Shutdown()
     {
         m_renderContext->GetDevice().WaitIdle();
-        if (m_level)
-        {
-            m_level->EndPlay();
-        }
+        std::unique_ptr<Level::Level> level = m_host ? m_host->Stop() : nullptr;
         m_textureTarget.reset();
         m_renderContext.reset();
-        m_level.reset();
+        level.reset();
         Level::LevelObjectLibrary::Get().Clear();
         m_module.Unload();
         Platform::Input::SetWindow(nullptr);

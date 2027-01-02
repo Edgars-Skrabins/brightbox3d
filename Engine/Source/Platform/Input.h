@@ -3,6 +3,8 @@
 #include "Math/Vector2.h"
 #include "Platform/Key.h"
 
+#include <cstddef>
+
 namespace DeimosForge::Platform
 {
     class Window;
@@ -20,6 +22,10 @@ namespace DeimosForge::Platform
         static Math::Vector2 GetMouseDelta();
         static Math::Vector2 GetScrollDelta();
         static float GetAxis(Key negative, Key positive);
+        static bool IsGamepadButtonDown(size_t gamepad, GamepadButton button);
+        static bool WasGamepadButtonPressed(size_t gamepad, GamepadButton button);
+        static bool WasGamepadButtonReleased(size_t gamepad, GamepadButton button);
+        static float GetGamepadAxis(size_t gamepad, GamepadAxis axis);
         static void SetCursorLocked(bool locked);
         static bool IsCursorLocked();
         static bool IsWindowFocused();
