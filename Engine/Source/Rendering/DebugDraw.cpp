@@ -1,6 +1,8 @@
 #include "Rendering/DebugDraw.h"
 
 #include <algorithm>
+#include <map>
+#include <utility>
 
 namespace DeimosForge::Rendering
 {
@@ -11,7 +13,7 @@ namespace DeimosForge::Rendering
             LineVertex from;
             LineVertex to;
             float remaining = 0.0f;
-            DepthTest depthTest = DepthTest::On;
+            std::vector<LineVertex>* target = nullptr;
         };
 
         std::vector<TimedLine>& TimedLines()
@@ -19,29 +21,34 @@ namespace DeimosForge::Rendering
             static std::vector<TimedLine> lines;
             return lines;
         }
+
+        LineVisibility s_visibility = LineVisibility::EveryView;
     }
 
-    std::vector<LineVertex>& DebugDraw::DepthTested()
+    EditorLineScope::EditorLineScope() : m_previous(std::exchange(s_visibility, LineVisibility::EditorViews))
     {
-        static std::vector<LineVertex> lines;
-        return lines;
     }
 
-    std::vector<LineVertex>& DebugDraw::Overlay()
+    EditorLineScope::~EditorLineScope()
     {
-        static std::vector<LineVertex> lines;
-        return lines;
+        s_visibility = m_previous;
+    }
+
+    std::vector<LineVertex>& DebugDraw::Lines(LineVisibility visibility, DepthTest depthTest)
+    {
+        static std::map<std::pair<LineVisibility, DepthTest>, std::vector<LineVertex>> lines;
+        return lines[{ visibility, depthTest }];
     }
 
     void DebugDraw::Line(const Math::Vector3& from, const Math::Vector3& to, const Math::Color& color, float duration, DepthTest depthTest)
     {
         uint32_t packed = color.ToRgba8();
+        std::vector<LineVertex>& target = Lines(s_visibility, depthTest);
         if (duration > 0.0f)
         {
-            TimedLines().push_back({ { from, packed }, { to, packed }, duration, depthTest });
+            TimedLines().push_back({ { from, packed }, { to, packed }, duration, &target });
             return;
         }
-        auto& target = depthTest == DepthTest::On ? DepthTested() : Overlay();
         target.push_back({ from, packed });
         target.push_back({ to, packed });
     }
@@ -136,9 +143,8 @@ namespace DeimosForge::Rendering
         auto& timed = TimedLines();
         for (TimedLine& line : timed)
         {
-            auto& target = line.depthTest == DepthTest::On ? DepthTested() : Overlay();
-            target.push_back(line.from);
-            target.push_back(line.to);
+            line.target->push_back(line.from);
+            line.target->push_back(line.to);
             line.remaining -= deltaTime;
         }
         timed.erase(std::remove_if(timed.begin(), timed.end(), [](const TimedLine& line) { return line.remaining <= 0.0f; }), timed.end());
@@ -146,7 +152,10 @@ namespace DeimosForge::Rendering
 
     void DebugDraw::Clear()
     {
-        DepthTested().clear();
-        Overlay().clear();
+        for (LineVisibility visibility : { LineVisibility::EveryView, LineVisibility::EditorViews })
+        {
+            Lines(visibility, DepthTest::On).clear();
+            Lines(visibility, DepthTest::Off).clear();
+        }
     }
 }

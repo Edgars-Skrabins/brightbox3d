@@ -58,6 +58,7 @@ namespace DeimosForge::Editor
             Math::Vector3 maximum(static_cast<float>(std::max(from.x, to.x) + 1) * cell.x, static_cast<float>(std::max(from.y, to.y) + 1) * cell.y, 0.0f);
             Math::Bounds bounds{ minimum, maximum };
             Math::Matrix4 box = Math::Matrix4::Translation(bounds.Center()) * tilemap.GetTransform().GetWorldMatrix();
+            Rendering::EditorLineScope scope;
             Rendering::DebugDraw::WireBox(box, bounds.Extents(), EditorPreferences::Get().GetColor(EditorColor::Accent), 0.0f, Rendering::DepthTest::Off);
         }
     }

@@ -97,6 +97,17 @@ namespace DeimosForge::Rendering
             }
             return grid;
         }
+
+        std::vector<LineVertex> VisibleLines(const RenderView& view, DepthTest depthTest)
+        {
+            std::vector<LineVertex> lines = DebugDraw::GetLines(LineVisibility::EveryView, depthTest);
+            if (view.isEditorView)
+            {
+                const std::vector<LineVertex>& editorLines = DebugDraw::GetLines(LineVisibility::EditorViews, depthTest);
+                lines.insert(lines.end(), editorLines.begin(), editorLines.end());
+            }
+            return lines;
+        }
     }
 
     RHI::Pipeline* LinePass::GetLinePipeline(RHI::Format format, DepthTest depthTest)
@@ -132,8 +143,8 @@ namespace DeimosForge::Rendering
     void LinePass::Execute(FrameContext& frame)
     {
         std::vector<LineVertex> grid = BuildGrid(frame.view);
-        const auto& depthTested = DebugDraw::GetDepthTested();
-        const auto& overlay = DebugDraw::GetOverlay();
+        std::vector<LineVertex> depthTested = VisibleLines(frame.view, DepthTest::On);
+        std::vector<LineVertex> overlay = VisibleLines(frame.view, DepthTest::Off);
         if (grid.empty() && depthTested.empty() && overlay.empty())
         {
             return;
