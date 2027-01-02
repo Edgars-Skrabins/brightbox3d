@@ -462,6 +462,7 @@ namespace DeimosForge::Level
 
     bool LevelSerializer::LoadCollectionInto(Level& level, const Core::Guid& collectionAsset, LevelCollection** loaded)
     {
+        level.GetFileStamps().Remember(collectionAsset);
         auto asset = Assets::AssetDatabase::Get().Load<LevelCollectionAsset>(collectionAsset);
         if (!asset)
         {
@@ -492,6 +493,7 @@ namespace DeimosForge::Level
         }
         auto level = std::make_unique<Level>(asset->GetName());
         level->SetAsset(levelAsset);
+        level->GetFileStamps().Remember(levelAsset);
         const JsonValue& document = asset->GetDocument();
         if (const JsonValue* settings = FindMember(document, LevelFileSchema::Settings); settings && settings->IsObject())
         {

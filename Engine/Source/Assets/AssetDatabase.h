@@ -64,6 +64,7 @@ namespace DeimosForge::Assets
 
         static AssetDatabase& Get();
         static bool IsIgnoredPath(const std::filesystem::path& path);
+        static FileStamp ReadStamp(const std::filesystem::path& path);
 
         bool Open(const std::filesystem::path& projectRoot, AssetDatabaseMode mode = AssetDatabaseMode::Editor);
         void Close();
@@ -159,7 +160,6 @@ namespace DeimosForge::Assets
         void ForgetPath(const AssetRecord& record);
         AssetImporter* ImporterFor(AssetType type) const;
         const AssetRecord* FindRecordUnlocked(const Core::Guid& guid) const;
-        static FileStamp ReadStamp(const std::filesystem::path& path);
         AssetRecord DescribeAsset(const std::filesystem::path& path, AssetType type, const Core::Guid& guid) const;
         bool RegisterScanned(AssetRecord record);
         AssetScan ScanAssets();
