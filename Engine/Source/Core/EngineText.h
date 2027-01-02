@@ -15,6 +15,7 @@ namespace DeimosForge::Core
         PlayerCannotOpenProject,
         PlayerCannotReadManifest,
         PlayerModuleLoadFailed,
+        PlayerPackageLoadFailed,
         PlayerModuleOutdated,
         PlayerScriptsNotCompiled,
         PlayerStartupLevelFailed,

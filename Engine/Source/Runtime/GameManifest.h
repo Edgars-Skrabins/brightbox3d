@@ -7,6 +7,7 @@
 
 #include <filesystem>
 #include <string>
+#include <vector>
 
 namespace DeimosForge::Runtime
 {
@@ -25,6 +26,9 @@ namespace DeimosForge::Runtime
 
         DeimosProperty()
         std::string gameModule;
+
+        DeimosProperty()
+        std::vector<std::string> packageLibraries;
 
         DeimosProperty()
         Core::Guid startupLevel;

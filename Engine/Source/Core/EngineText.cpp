@@ -12,6 +12,7 @@ namespace DeimosForge::Core
             { "PlayerCannotOpenProject", "Cannot open project: {}", 1 },
             { "PlayerCannotReadManifest", "Cannot read {}: {}", 2 },
             { "PlayerModuleLoadFailed", "Game module failed to load: {}", 1 },
+            { "PlayerPackageLoadFailed", "Cannot load the package library '{}': {}", 2 },
             { "PlayerModuleOutdated", "The game code was compiled with another build of the engine. Open the project in the editor to compile it again", 0 },
             { "PlayerScriptsNotCompiled", "The scripts have changed since they were last compiled, or were never compiled. Compile them in the editor, or with its '--compile' option", 0 },
             { "PlayerStartupLevelFailed", "Startup level could not be loaded: {}", 1 },

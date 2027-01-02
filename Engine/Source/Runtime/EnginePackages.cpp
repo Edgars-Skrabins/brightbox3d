@@ -2,7 +2,9 @@
 
 #include "Core/EngineInfo.h"
 #include "Core/EngineLayout.h"
+#include "Core/EngineText.h"
 #include "Core/FileSystem.h"
+#include "Core/SharedLibrary.h"
 #include "Runtime/PackageSchema.h"
 #include "Runtime/ProjectPackages.h"
 
@@ -108,6 +110,20 @@ namespace DeimosForge::Runtime::EnginePackages
     {
         auto module = std::ranges::find(GetModules(), library, &Module::library);
         return module != GetModules().end() ? module->source : Core::FileSystem::EngineSourceDirectory().value_or(std::filesystem::path());
+    }
+
+    Core::Result<void> LoadLibraries(const std::vector<std::string>& names)
+    {
+        for (const std::string& name : names)
+        {
+            Core::SharedLibrary library;
+            if (Core::Result<void> loaded = library.Load(Core::FileSystem::ExecutableDirectory() / Core::SharedLibrary::PlatformFileName(name)); !loaded)
+            {
+                return Core::Error(Core::EngineText::PlayerPackageLoadFailed, name, loaded.GetError().GetText());
+            }
+            library.KeepLoaded();
+        }
+        return {};
     }
 
     ProjectPackages AllPackages()

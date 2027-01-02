@@ -29,5 +29,6 @@ namespace DeimosForge::Runtime::EnginePackages
     bool IsEngineModule(const std::string& library);
     bool IsEnginePackage(const std::string& name);
     std::filesystem::path GetSourceDirectory(const std::string& library);
+    Core::Result<void> LoadLibraries(const std::vector<std::string>& names);
     ProjectPackages AllPackages();
 }
