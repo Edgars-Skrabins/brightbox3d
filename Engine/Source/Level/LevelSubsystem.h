@@ -44,6 +44,8 @@ namespace DeimosForge::Level
 
         static void Register(const Reflection::TypeInfo& type, Factory factory);
         static void Unregister(const Reflection::TypeInfo& type);
+        static void UnregisterModule(const std::string& module);
+        static std::unique_ptr<LevelSubsystem> Create(const Reflection::TypeInfo& type, Level& level);
         static std::vector<Factory> GetActive();
     };
 }

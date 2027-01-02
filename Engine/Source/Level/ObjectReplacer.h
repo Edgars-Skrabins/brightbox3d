@@ -65,9 +65,10 @@ namespace DeimosForge::Level
     {
         std::vector<ReplacedObject> objects;
         std::vector<ReplacedEngineObject> engineObjects;
+        std::vector<ReplacedEngineObject> subsystems;
         std::unordered_map<Level*, std::vector<Core::Guid>> objectOrder;
 
-        size_t Count() const { return objects.size() + engineObjects.size(); }
+        size_t Count() const { return objects.size() + engineObjects.size() + subsystems.size(); }
     };
 
     class ObjectReplacer

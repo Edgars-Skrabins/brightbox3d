@@ -227,6 +227,8 @@ namespace DeimosForge::Level
         void OnComponentAttached(LevelObjectComponent& component);
         void NotifyComponentAdded(LevelObjectComponent& component);
         void NotifyComponentRemoved(LevelObjectComponent& component);
+        static void NotifyComponentAdded(LevelSubsystem& subsystem, LevelObjectComponent& component);
+        static void NotifyComponentRemoved(LevelSubsystem& subsystem, LevelObjectComponent& component);
         void MoveToCollection(LevelObject& object, LevelCollection* collection);
         void SetRootCollection(LevelObject& root, LevelCollection* collection, std::optional<size_t> siblingPosition = std::nullopt);
 
@@ -270,6 +272,10 @@ namespace DeimosForge::Level
         std::unique_ptr<Reflection::EngineObject> ReleaseEngineObjectForReplacement(size_t index);
         void RestoreObjectOrder(const std::vector<Core::Guid>& order);
         void InstallEngineObjectReplacement(std::unique_ptr<Reflection::EngineObject> replacement, size_t index);
+        std::unique_ptr<LevelSubsystem> ReleaseSubsystemForReplacement(size_t index);
+        void InstallSubsystemReplacement(std::unique_ptr<LevelSubsystem> replacement, size_t index);
+        void NotifyAllComponentsAdded(LevelSubsystem& subsystem);
+        void NotifyAllComponentsRemoved(LevelSubsystem& subsystem);
         void RemapReferences(const Reflection::ReferenceRemap& remap, const std::unordered_set<const Reflection::EngineObject*>& skip);
         void RemoveEmptyEngineObjects();
 

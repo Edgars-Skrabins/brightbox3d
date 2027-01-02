@@ -515,6 +515,35 @@ TEST(ReplacementTests, MissingTypesReturnWithTheirData)
     EXPECT_EQ(restored->GetChildren()[0]->GetMissingTypeName(), "StillGone");
 }
 
+TEST(ReplacementTests, ReplacedSubsystemsKnowTheComponentsOfTheirLevel)
+{
+    using Registry = DeimosForge::Level::LevelSubsystemRegistry;
+    Registry::Register<ComponentTracker>();
+    RuntimeLevel level;
+    LevelObject* player = *level.CreateObject(TestPlayer::StaticType());
+    LevelObject* ordinary = *level.CreateObject(LevelObject::StaticType());
+    Core::Guid id = player->GetId();
+    ASSERT_TRUE(player->AddComponent<RecordingComponent>());
+    RuntimeLevel::AttachComponent(*ordinary, std::make_unique<MissingComponent>());
+    auto* tracker = level.GetSubsystem<ComponentTracker>();
+    tracker->m_score = 5;
+    tracker->m_target = player;
+    size_t count = level.GetSubsystems().size();
+    ReplaceTypes(level, { &ComponentTracker::StaticType(), &TestPlayer::StaticType(), &RecordingComponent::StaticType() });
+
+    EXPECT_EQ(level.GetSubsystems().size(), count);
+    tracker = level.GetSubsystem<ComponentTracker>();
+    ASSERT_NE(tracker, nullptr);
+    EXPECT_EQ(tracker->m_score, 5);
+    EXPECT_EQ(tracker->m_target, level.FindObject(id));
+    std::vector<DeimosForge::Level::LevelObjectComponent*> components = { level.FindObject(id)->GetComponents()[0].get(), ordinary->GetComponents()[0].get() };
+    EXPECT_EQ(tracker->m_components, components);
+
+    Registry::Unregister(ComponentTracker::StaticType());
+    ReplaceTypes(level, { &ComponentTracker::StaticType() });
+    EXPECT_EQ(level.GetSubsystem<ComponentTracker>(), nullptr);
+}
+
 TEST(ReplacementTests, CarriedTransformsLeadToTheReplacedObjects)
 {
     RuntimeLevel level;

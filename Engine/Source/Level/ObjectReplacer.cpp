@@ -167,6 +167,55 @@ namespace DeimosForge::Level
             return nullptr;
         }
 
+        std::unique_ptr<LevelSubsystem> CreateSubsystem(const ReplacedEngineObject& record)
+        {
+            const Reflection::TypeInfo* type = Reflection::TypeRegistry::Find(record.typeNames.front());
+            std::unique_ptr<LevelSubsystem> subsystem = type ? LevelSubsystemRegistry::Create(*type, *record.level) : nullptr;
+            if (!subsystem)
+            {
+                Core::Log::Warning(Core::Text(Core::EngineText::ReloadTypeRemoved, record.typeNames.front()));
+                return nullptr;
+            }
+            Deserialize(*subsystem, record.data);
+            Level::SetRuntimeState(*subsystem, record.state);
+            return subsystem;
+        }
+
+        ReplacedEngineObject SaveEngineObject(Level& level, Reflection::EngineObject& object, size_t index)
+        {
+            ReplacedEngineObject record;
+            record.level = &level;
+            record.index = index;
+            for (const Reflection::TypeInfo* type = &object.GetType(); type; type = type->GetBase())
+            {
+                record.typeNames.push_back(type->GetName());
+            }
+            record.data = SerializeToString(object);
+            record.references = SaveReferences(object);
+            record.state = Level::GetRuntimeState(object);
+            record.state.hasFailed = false;
+            record.oldAddress = &object;
+            return record;
+        }
+
+        void ExtractSubsystems(Level& level, const ObjectReplacer::Predicate& isReplaced, ReplacementBatch& batch)
+        {
+            size_t position = 0;
+            for (size_t index = 0; index < level.GetSubsystems().size(); ++position)
+            {
+                LevelSubsystem& subsystem = *level.GetSubsystems()[index];
+                if (!isReplaced(subsystem.GetType()))
+                {
+                    ++index;
+                    continue;
+                }
+                level.NotifyAllComponentsRemoved(subsystem);
+                ReplacedEngineObject record = SaveEngineObject(level, subsystem, position);
+                record.old = level.ReleaseSubsystemForReplacement(index);
+                batch.subsystems.push_back(std::move(record));
+            }
+        }
+
         void ExtractEngineObjects(Level& level, const ObjectReplacer::Predicate& isReplaced, ReplacementBatch& batch)
         {
             const auto& objects = level.GetEngineObjects();
@@ -177,18 +226,7 @@ namespace DeimosForge::Level
                 {
                     continue;
                 }
-                ReplacedEngineObject record;
-                record.level = &level;
-                record.index = index;
-                for (const Reflection::TypeInfo* type = &object.GetType(); type; type = type->GetBase())
-                {
-                    record.typeNames.push_back(type->GetName());
-                }
-                record.data = SerializeToString(object);
-                record.references = SaveReferences(object);
-                record.state = Level::GetRuntimeState(object);
-                record.state.hasFailed = false;
-                record.oldAddress = &object;
+                ReplacedEngineObject record = SaveEngineObject(level, object, index);
                 record.old = level.ReleaseEngineObjectForReplacement(index);
                 batch.engineObjects.push_back(std::move(record));
             }
@@ -290,6 +328,7 @@ namespace DeimosForge::Level
 
     void ObjectReplacer::Extract(Level& level, const Predicate& isReplaced, ReplacementBatch& batch)
     {
+        ExtractSubsystems(level, isReplaced, batch);
         ExtractEngineObjects(level, isReplaced, batch);
         ExtractObjects(level, [&](const Reflection::EngineObject& object) { return isReplaced(object.GetType()); }, batch);
     }
@@ -310,6 +349,10 @@ namespace DeimosForge::Level
             Reflection::GameCall::Delete(std::move(record.oldBrain));
         }
         for (ReplacedEngineObject& record : batch.engineObjects)
+        {
+            Reflection::GameCall::Delete(std::move(record.old));
+        }
+        for (ReplacedEngineObject& record : batch.subsystems)
         {
             Reflection::GameCall::Delete(std::move(record.old));
         }
@@ -383,6 +426,19 @@ namespace DeimosForge::Level
         {
             level->RestoreObjectOrder(order);
         }
+        std::vector<LevelSubsystem*> subsystems;
+        for (ReplacedEngineObject& record : batch.subsystems)
+        {
+            std::unique_ptr<LevelSubsystem> subsystem = CreateSubsystem(record);
+            remap[record.oldAddress] = subsystem.get();
+            levels.insert(record.level);
+            if (subsystem)
+            {
+                pending.push_back({ subsystem.get(), &record.references });
+                subsystems.push_back(subsystem.get());
+                record.level->InstallSubsystemReplacement(std::move(subsystem), record.index);
+            }
+        }
         std::unordered_set<const Reflection::EngineObject*> restored;
         for (const PendingReferences& entry : pending)
         {
@@ -397,8 +453,13 @@ namespace DeimosForge::Level
         {
             level->RemapReferences(remap, restored);
         }
+        for (LevelSubsystem* subsystem : subsystems)
+        {
+            subsystem->GetLevel()->NotifyAllComponentsAdded(*subsystem);
+        }
         batch.objects.clear();
         batch.engineObjects.clear();
+        batch.subsystems.clear();
         batch.objectOrder.clear();
     }
 }
