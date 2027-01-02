@@ -102,7 +102,7 @@ namespace DeimosForge::Editor
         Runtime::Project& project = m_context.GetProjectService().GetProject();
         std::filesystem::path root = project.GetRoot();
         std::filesystem::path cmakeLists = root / Runtime::ProjectLayout::CMakeListsFileName;
-        std::optional<std::string> content = Runtime::ProjectTemplates::GameCMakeLists(project.GetGameModuleName(), SdkPath());
+        std::optional<std::string> content = Runtime::ProjectTemplates::GameCMakeLists(project, SdkPath());
         if (!content)
         {
             return false;

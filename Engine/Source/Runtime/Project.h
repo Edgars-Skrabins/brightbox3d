@@ -36,6 +36,7 @@ namespace DeimosForge::Runtime
         std::filesystem::path GetCompileDirectory() const { return GetCacheDirectory() / ProjectLayout::CompileCacheFolder; }
         std::filesystem::path GetHotReloadCacheDirectory() const { return GetCacheDirectory() / ProjectLayout::HotReloadCacheFolder; }
         std::filesystem::path GetRecoveryDirectory() const { return GetCacheDirectory() / ProjectLayout::RecoveryFolder; }
+        std::vector<std::filesystem::path> GetSourceDirectories() const;
         const ProjectPackages& GetPackages() const { return m_packages; }
         const std::string& GetName() const { return m_settings.name; }
 

@@ -5,7 +5,7 @@
 
 namespace DeimosForge::HeaderTool
 {
-    GeneratorResult Generate(const ParseResult& parsed, const std::string& includePath, const std::string& uniqueId)
+    GeneratorResult Generate(const ParseResult& parsed, const std::string& headerFile, const std::string& includePath, const std::string& uniqueId)
     {
         GeneratorResult result;
         if (parsed.classes.empty() && parsed.enums.empty())
@@ -14,7 +14,7 @@ namespace DeimosForge::HeaderTool
         }
 
         std::ostringstream out;
-        out << "#include \"" << includePath << "\"\n";
+        out << "#include \"" << headerFile << "\"\n";
         out << "#include \"Reflection/Generated.h\"\n\n";
 
         for (const ReflectedEnum& reflected : parsed.enums)

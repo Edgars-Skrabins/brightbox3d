@@ -6,6 +6,7 @@
 #include "Core/SharedLibrary.h"
 #include "Core/StringUtils.h"
 #include "Runtime/GameManifest.h"
+#include "Runtime/PackageSchema.h"
 #include "Runtime/ProjectTemplates.h"
 #include "Serialization/ObjectSerializer.h"
 
@@ -47,6 +48,25 @@ namespace DeimosForge::Runtime
     std::filesystem::path Project::GetStagingModulePath() const
     {
         return GetBinariesDirectory() / ProjectLayout::StagingFolder / Core::SharedLibrary::PlatformFileName(m_settings.gameModule);
+    }
+
+    std::vector<std::filesystem::path> Project::GetSourceDirectories() const
+    {
+        std::vector<std::filesystem::path> directories = { GetScriptsDirectory() };
+        for (const ProjectPackage& package : m_packages.GetAll())
+        {
+            if (package.source == PackageSource::Engine)
+            {
+                continue;
+            }
+            std::filesystem::path folder = package.GetFolder(m_root);
+            directories.push_back(folder / PackageSchema::SourceFolder);
+            for (const std::string& feature : package.features)
+            {
+                directories.push_back(folder / PackageSchema::FeaturesFolder / feature / PackageSchema::SourceFolder);
+            }
+        }
+        return directories;
     }
 
     Project* Project::GetCurrent()
