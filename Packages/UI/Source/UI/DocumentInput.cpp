@@ -37,6 +37,11 @@ namespace DeimosForge::UI
             return inside && element.IsInteractive() && !element.IsDisabled() ? &element : nullptr;
         }
 
+        bool IsShown(const Element& element)
+        {
+            return !element.GetStyle().IsHidden() && (!element.GetParent() || IsShown(*element.GetParent()));
+        }
+
         void NotifyValueChanged(Element& element)
         {
             if (WidgetController* controller = element.FindController())
@@ -48,6 +53,10 @@ namespace DeimosForge::UI
 
     void DocumentInput::Handle(Element& root, const UIInput& input, BindingUpdater& bindings)
     {
+        if (m_focused && !IsShown(*m_focused))
+        {
+            CommitFocus(bindings);
+        }
         Element* hovered = input.pointerEnabled ? HitTest(root, input.mouse.x, input.mouse.y) : nullptr;
         UpdateHover(hovered);
         if (input.mousePressed && m_pressed)
