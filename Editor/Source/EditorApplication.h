@@ -5,6 +5,7 @@
 #include "EditorContext.h"
 #include "FrameCapture.h"
 #include "GameFaultDialog.h"
+#include "LevelConflictDialog.h"
 #include "NewLevelDialog.h"
 #include "Scripts/PendingScriptComponent.h"
 #include "Panels/EditorPanel.h"
@@ -137,6 +138,7 @@ namespace DeimosForge::Editor
         NewLevelDialog m_newLevelDialog;
         CreateScriptDialog m_createScriptDialog;
         UnsavedChangesDialog m_unsavedChangesDialog;
+        LevelConflictDialog m_levelConflictDialog;
         RecoveryDialog m_recoveryDialog;
         GameFaultDialog m_gameFaultDialog;
         PendingScriptComponent m_pendingScriptComponent;
