@@ -20,6 +20,12 @@ namespace DeimosForge::Rendering
         Off
     };
 
+    enum class LineVisibility
+    {
+        EveryView,
+        EditorViews
+    };
+
     class DebugDraw
     {
     public:
@@ -34,13 +40,23 @@ namespace DeimosForge::Rendering
         static void Cone(const Math::Vector3& apex, const Math::Vector3& direction, float length, float angleDegrees, const Math::Color& color, DepthTest depthTest = DepthTest::On);
         static void Frustum(const Math::Matrix4& inverseViewProjection, const Math::Color& color, DepthTest depthTest = DepthTest::On);
 
-        static const std::vector<LineVertex>& GetDepthTested() { return DepthTested(); }
-        static const std::vector<LineVertex>& GetOverlay() { return Overlay(); }
+        static const std::vector<LineVertex>& GetLines(LineVisibility visibility, DepthTest depthTest) { return Lines(visibility, depthTest); }
         static void Advance(float deltaTime);
         static void Clear();
 
     private:
-        static std::vector<LineVertex>& DepthTested();
-        static std::vector<LineVertex>& Overlay();
+        static std::vector<LineVertex>& Lines(LineVisibility visibility, DepthTest depthTest);
+    };
+
+    class EditorLineScope
+    {
+    public:
+        EditorLineScope();
+        ~EditorLineScope();
+        EditorLineScope(const EditorLineScope&) = delete;
+        EditorLineScope& operator=(const EditorLineScope&) = delete;
+
+    private:
+        LineVisibility m_previous;
     };
 }

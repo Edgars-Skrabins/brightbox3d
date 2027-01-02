@@ -24,17 +24,6 @@ namespace DeimosForge::Editor
         }
     }
 
-    void PlaySession::AbandonLevelsExcept(const std::vector<Level::Level*>& existing)
-    {
-        for (Level::Level* level : Level::Level::GetAllLevels())
-        {
-            if (std::ranges::find(existing, level) == existing.end())
-            {
-                Level::Level::Abandon(*level);
-            }
-        }
-    }
-
     std::unique_ptr<Framework::GameHost> PlaySession::CreateHost()
     {
         const Runtime::Project& project = m_context.GetProjectService().GetProject();
@@ -112,6 +101,17 @@ namespace DeimosForge::Editor
         }
     }
 
+    void PlaySession::AbandonLevelsExcept(const std::vector<Level::Level*>& existing)
+    {
+        for (Level::Level* level : Level::Level::GetAllLevels())
+        {
+            if (std::ranges::find(existing, level) == existing.end())
+            {
+                Level::Level::Abandon(*level);
+            }
+        }
+    }
+
     void PlaySession::Abandon()
     {
         ReleaseView();
@@ -120,7 +120,12 @@ namespace DeimosForge::Editor
             m_host->Abandon();
             m_host.reset();
         }
-        Level::LevelObjectLibrary::Get().Abandon();
+        Level::LevelObjectLibrary& library = Level::LevelObjectLibrary::Get();
+        library.Abandon();
+        if (!RunGuarded([&] { library.LoadForOpenLevels(); }))
+        {
+            library.Abandon();
+        }
         UI::ScreenRenderer::Get().AbandonDocuments();
         Reflection::GameErrors::Take();
         DropKeptChanges();

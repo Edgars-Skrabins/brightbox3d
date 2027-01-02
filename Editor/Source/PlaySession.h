@@ -47,6 +47,7 @@ namespace DeimosForge::Editor
         virtual void ReleaseView() {}
         void HandleGameErrors();
         void Abandon();
+        static void AbandonLevelsExcept(const std::vector<Level::Level*>& existing);
 
         template <typename Function>
         bool RunGuarded(Function&& step)
@@ -69,7 +70,6 @@ namespace DeimosForge::Editor
         std::string m_interruption;
 
     private:
-        static void AbandonLevelsExcept(const std::vector<Level::Level*>& existing);
         std::unique_ptr<Framework::GameHost> CreateHost();
         void DropKeptChanges();
 

@@ -78,7 +78,7 @@ namespace DeimosForge::Serialization
 
         bool Decode(BinaryReader& reader, JsonValue& value, JsonAllocator& allocator, int depth)
         {
-            if (depth > 512)
+            if (depth > MaximumJsonDepth)
             {
                 return false;
             }

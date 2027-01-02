@@ -716,6 +716,28 @@ public:
     reload.OnProjectClosed();
 }
 
+TEST_F(ProjectFixture, VariantEditsReachPlacedCopiesAfterAReload)
+{
+    Level::Level* level = m_context.GetLevelService().GetEditLevel();
+    Editor::ObjectEditService& objects = m_context.GetObjectEditService();
+    LevelObject* lamp = objects.CreateObject(LevelObject::StaticType(), "Lamp");
+    ASSERT_TRUE(objects.AddComponent(*lamp, Rendering::Light::StaticType()));
+    Core::Guid id = lamp->GetId();
+    Core::Guid variant = m_context.GetAssetCreationService().CreateVariantAsset(*lamp, "");
+    std::filesystem::path library = m_root / "NotALibrary.dylib";
+    WriteFile(library, "not a library");
+    Runtime::GameModule module;
+    ASSERT_FALSE(module.Reload(library));
+
+    Level::Level editing;
+    LevelObject* root = *Level::LevelSerializer::OpenAsset(editing, nullptr, variant);
+    root->GetComponent<Rendering::Light>()->SetIntensity(9.0f);
+    ASSERT_TRUE(Level::LevelSerializer::SaveAsset(*root, variant));
+    LevelObject* placed = level->FindObject(id);
+    EXPECT_FLOAT_EQ(placed->GetComponent<Rendering::Light>()->GetIntensity(), 9.0f);
+    EXPECT_TRUE(Level::LevelSerializer::ComputeOverrides(*placed).empty());
+}
+
 TEST_F(ProjectFixture, LegacyProjectGameModeMovesIntoLevels)
 {
     m_context.GetProjectService().CloseProject();
