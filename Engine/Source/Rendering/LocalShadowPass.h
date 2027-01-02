@@ -15,6 +15,8 @@ namespace DeimosForge::Rendering
     class LocalShadowPass final : public RenderPass
     {
     public:
+        static constexpr uint32_t UnusedAtlasRenders = 120;
+
         using RenderPass::RenderPass;
 
         void Execute(FrameContext& frame) override;
@@ -38,8 +40,10 @@ namespace DeimosForge::Rendering
         {
             std::unique_ptr<RHI::Texture> texture;
             std::vector<ShadowViewContents> drawnViews;
+            uint32_t rendersSinceUse = 0;
         };
 
+        void ReleaseUnusedAtlases();
         Atlas& GetAtlas(uint32_t size);
         std::vector<PlannedLight> PlanLights(const FrameContext& frame, uint32_t atlasSize);
         PlannedView PlanView(const FrameContext& frame, const LocalShadowCandidate& candidate, const Math::Matrix4& viewProjection, const ShadowTile& tile) const;

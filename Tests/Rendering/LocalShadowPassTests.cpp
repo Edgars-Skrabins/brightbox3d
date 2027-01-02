@@ -3,6 +3,7 @@
 #include "Math/MathUtils.h"
 #include "Rendering/BuiltinAssets.h"
 #include "Rendering/Light.h"
+#include "Rendering/LocalShadowPass.h"
 #include "Rendering/MeshRenderer.h"
 #include "Rendering/RenderConstants.h"
 #include "Rendering/Renderer.h"
@@ -264,6 +265,20 @@ TEST_F(LocalShadowPassTests, ViewsWithDifferentAtlasSizesKeepTheirOwnShadows)
         EXPECT_EQ(RenderPixels(), editorAlone);
         EXPECT_EQ(m_context->GetRenderer().GetStatistics().shadowViewsDrawn, 0u);
     }
+}
+
+TEST_F(LocalShadowPassTests, AnAtlasSizeThatIsNoLongerUsedIsReleased)
+{
+    AddLight(LightType::Point, { -2.0f, 1.5f, -1.0f });
+    Render();
+    m_view.shadows.localAtlasSize = LocalShadowAtlasSize::Size4096;
+    for (uint32_t render = 0; render < LocalShadowPass::UnusedAtlasRenders; ++render)
+    {
+        Render();
+    }
+    EXPECT_EQ(Render().shadowViewsDrawn, 0u);
+    m_view.shadows.localAtlasSize = LocalShadowAtlasSize::Size8192;
+    EXPECT_EQ(Render().shadowViewsDrawn, PointLightViews);
 }
 
 TEST_F(LocalShadowPassTests, OnlyMaskedMaterialsAffectTheirShadow)

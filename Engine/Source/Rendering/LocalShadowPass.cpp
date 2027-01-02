@@ -91,9 +91,15 @@ namespace DeimosForge::Rendering
         }
     }
 
+    void LocalShadowPass::ReleaseUnusedAtlases()
+    {
+        std::erase_if(m_atlases, [](auto& entry) { return ++entry.second.rendersSinceUse > UnusedAtlasRenders; });
+    }
+
     LocalShadowPass::Atlas& LocalShadowPass::GetAtlas(uint32_t size)
     {
         Atlas& atlas = m_atlases[size];
+        atlas.rendersSinceUse = 0;
         if (atlas.texture)
         {
             return atlas;
@@ -201,6 +207,7 @@ namespace DeimosForge::Rendering
 
     void LocalShadowPass::Execute(FrameContext& frame)
     {
+        ReleaseUnusedAtlases();
         FrameLighting& lighting = frame.lighting;
         auto* constants = reinterpret_cast<LocalShadowConstants*>(lighting.localShadowConstants.data());
         std::memset(constants, 0, sizeof(LocalShadowConstants));
