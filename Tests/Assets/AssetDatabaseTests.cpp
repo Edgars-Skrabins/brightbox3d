@@ -589,6 +589,62 @@ TEST(AssetDatabaseTests, AFailedImportIsRepeatedOnlyAfterAChange)
     UI::RegisterUIAssets();
 }
 
+namespace
+{
+    class LoadsOnlyGoodData : public TextAssetImporter
+    {
+    public:
+        Core::Result<std::vector<uint8_t>> Cook(const AssetRecord& record, const std::filesystem::path& source, const Reflection::EngineObject* settings) override
+        {
+            ++cooks;
+            return TextAssetImporter::Cook(record, source, settings);
+        }
+
+        Core::Result<std::shared_ptr<Asset>> Load(const AssetRecord& record, const uint8_t* data, size_t size) override
+        {
+            if (std::string(data, data + size) != "good")
+            {
+                return Core::Error(Core::EngineText::CannotReadFile);
+            }
+            return TextAssetImporter::Load(record, data, size);
+        }
+
+        int cooks = 0;
+    };
+}
+
+TEST(AssetDatabaseTests, ADamagedCookedFileIsCookedOnceMore)
+{
+    AssetProject project;
+    ASSERT_TRUE(project.Write("Main.css", "good"));
+    ASSERT_TRUE(project.Write("Bad.css", "bad"));
+    ASSERT_TRUE(project.Open());
+    AssetDatabase& database = AssetDatabase::Get();
+    auto importer = std::make_shared<LoadsOnlyGoodData>();
+    database.RegisterImporter(AssetType::StyleSheet, importer, DEIMOS_MODULE_NAME);
+    Core::Guid main = project.GuidOf("Main.css");
+    Core::Guid bad = project.GuidOf("Bad.css");
+    ASSERT_TRUE(Tests::Succeeded(database.LoadAsset(main)));
+    EXPECT_FALSE(database.LoadAsset(bad));
+    EXPECT_EQ(importer->cooks, 2) << "data that was just cooked is not cooked again";
+
+    std::filesystem::path cooked = database.GetCookedDirectory() / (main.ToString() + AssetDatabase::CookedExtension);
+    database.Close();
+    std::filesystem::resize_file(cooked, std::filesystem::file_size(cooked) - 1);
+    ASSERT_TRUE(project.Open());
+    importer->cooks = 0;
+    EXPECT_TRUE(Tests::Succeeded(database.LoadAsset(main)));
+    EXPECT_EQ(importer->cooks, 1);
+    database.Unload(main);
+    EXPECT_TRUE(Tests::Succeeded(database.LoadAsset(main)));
+    EXPECT_EQ(importer->cooks, 1) << "the file on disk is whole again";
+
+    EXPECT_FALSE(database.LoadAsset(bad));
+    EXPECT_FALSE(database.LoadAsset(bad));
+    EXPECT_EQ(importer->cooks, 2);
+    UI::RegisterUIAssets();
+}
+
 TEST(AssetDatabaseTests, AssetsThatAppearAreAnnouncedOnce)
 {
     AssetProject project;

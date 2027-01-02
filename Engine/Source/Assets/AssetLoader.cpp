@@ -101,6 +101,7 @@ namespace DeimosForge::Assets
             return Core::Error(Core::EngineText::AssetLoadFailed, record.path, Core::Text(Core::EngineText::NoImporter, AssetTypeName(record.type)));
         }
         std::vector<uint8_t> payload;
+        bool isJustCooked = false;
         if (!ReadCookedPayload(record, *importer, payload))
         {
             std::lock_guard<std::recursive_mutex> cooking(m_cookMutex);
@@ -116,10 +117,20 @@ namespace DeimosForge::Assets
                     return Core::Error(Core::EngineText::AssetLoadFailed, record.path, cooked.GetError().GetText());
                 }
                 payload = std::move(*cooked);
+                isJustCooked = true;
             }
         }
 
         Core::Result<std::shared_ptr<Asset>> loaded = importer->Load(record, payload.data(), payload.size());
+        if (!loaded && !isJustCooked && m_mode == AssetDatabaseMode::Editor)
+        {
+            Core::Result<std::vector<uint8_t>> cooked = CookAsset(record);
+            if (!cooked)
+            {
+                return Core::Error(Core::EngineText::AssetLoadFailed, record.path, cooked.GetError().GetText());
+            }
+            loaded = importer->Load(record, cooked->data(), cooked->size());
+        }
         if (!loaded)
         {
             return Core::Error(Core::EngineText::AssetLoadFailed, record.path, loaded.GetError().GetText());

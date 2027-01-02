@@ -2,11 +2,39 @@
 
 #include "Serialization/BinaryStream.h"
 
+#include <algorithm>
+
 namespace DeimosForge::Geometry
 {
     namespace
     {
         constexpr uint32_t ModelFormatVersion = 1;
+        constexpr int32_t NoIndex = -1;
+
+        bool IsMeshValid(const MeshData& mesh)
+        {
+            size_t vertices = mesh.vertices.size();
+            size_t indices = mesh.indices.size();
+            return std::ranges::all_of(mesh.indices, [vertices](uint32_t index) { return index < vertices; })
+                && std::ranges::all_of(mesh.subMeshes, [indices](const SubMesh& subMesh) { return subMesh.indexOffset <= indices && subMesh.indexCount <= indices - subMesh.indexOffset; });
+        }
+
+        bool IsIndexOrNone(int32_t index, size_t count)
+        {
+            return index == NoIndex || (index >= 0 && static_cast<size_t>(index) < count);
+        }
+
+        bool AreNodesValid(const std::vector<ModelNode>& nodes, size_t meshCount)
+        {
+            for (size_t i = 0; i < nodes.size(); ++i)
+            {
+                if (!IsIndexOrNone(nodes[i].parent, i) || !IsIndexOrNone(nodes[i].mesh, meshCount))
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
     }
 
     std::vector<uint8_t> ModelAsset::Serialize() const
@@ -79,6 +107,6 @@ namespace DeimosForge::Geometry
             reader.ReadString(material.baseColorTexture);
             reader.ReadString(material.normalTexture);
         });
-        return !reader.Failed();
+        return !reader.Failed() && std::ranges::all_of(m_meshes, IsMeshValid) && AreNodesValid(m_nodes, m_meshes.size());
     }
 }
