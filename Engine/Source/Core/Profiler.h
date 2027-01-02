@@ -56,7 +56,8 @@ namespace DeimosForge::Core
         static void EndFrame();
         static void Flush();
         static void NameThread(const std::string& name);
-        static void KeepNames();
+        static ProfileNode* GetOpenScope();
+        static void SetOpenScope(ProfileNode* scope);
         static uint64_t BeginGpuFrame();
         static void AddGpuFrame(ProfileGpuFrame added);
 
@@ -77,7 +78,7 @@ namespace DeimosForge::Core
 
         ~ProfileScope()
         {
-            if (m_name)
+            if (m_node)
             {
                 End();
             }
@@ -90,8 +91,8 @@ namespace DeimosForge::Core
         void Begin(const ProfileMarker& marker);
         void End() const;
 
-        const char* m_name = nullptr;
-        uint64_t m_order = 0;
+        ProfileNode* m_node = nullptr;
+        ProfileNode* m_parent = nullptr;
         std::chrono::steady_clock::time_point m_start;
     };
 

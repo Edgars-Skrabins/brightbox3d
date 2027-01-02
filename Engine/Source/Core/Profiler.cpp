@@ -5,10 +5,7 @@
 #include <algorithm>
 #include <atomic>
 #include <deque>
-#include <memory>
 #include <mutex>
-#include <set>
-#include <string_view>
 #include <utility>
 
 namespace DeimosForge::Core
@@ -20,20 +17,11 @@ namespace DeimosForge::Core
         constexpr const char* MainThreadName = "Main";
         constexpr const char* UnnamedThreadName = "Worker";
 
-        struct ProfileSample
+        struct ThreadScopes
         {
-            const char* name = nullptr;
-            uint64_t order = 0;
-            Clock::time_point start;
-            Clock::time_point end;
-        };
-
-        struct ThreadSamples
-        {
-            std::mutex mutex;
-            std::string name;
-            std::vector<ProfileSample> samples;
-            std::vector<ProfileSample> finished;
+            std::string name = UnnamedThreadName;
+            ProfileNode root;
+            ProfileNode* open = nullptr;
         };
 
         struct PendingFrame
@@ -49,9 +37,8 @@ namespace DeimosForge::Core
             std::vector<ProfileRecorder*> recorders;
             Clock::time_point frameStart;
 
-            std::mutex threadMutex;
-            std::vector<std::shared_ptr<ThreadSamples>> threads;
-            std::set<std::string> keptNames;
+            std::mutex nodeMutex;
+            std::vector<ProfileNode> nodes;
 
             std::mutex frameMutex;
             uint64_t frameNumber = 0;
@@ -64,21 +51,7 @@ namespace DeimosForge::Core
             return *state;
         }
 
-        thread_local std::string s_threadName = UnnamedThreadName;
-        thread_local std::shared_ptr<ThreadSamples> s_samples;
-        thread_local uint64_t s_order = 0;
-
-        ThreadSamples& CurrentSamples()
-        {
-            if (!s_samples)
-            {
-                s_samples = std::make_shared<ThreadSamples>();
-                s_samples->name = s_threadName;
-                std::lock_guard<std::mutex> lock(State().threadMutex);
-                State().threads.push_back(s_samples);
-            }
-            return *s_samples;
-        }
+        thread_local ThreadScopes s_thread;
 
         double Milliseconds(Clock::duration duration)
         {
@@ -91,32 +64,30 @@ namespace DeimosForge::Core
             return it != nodes.end() ? *it : nodes.emplace_back(ProfileNode{ .name = name, .thread = thread });
         }
 
-        void AddSamples(std::vector<ProfileNode>& roots, const std::vector<ProfileSample>& samples, const std::string& thread)
+        void Merge(std::vector<ProfileNode>& nodes, const ProfileNode& added)
         {
-            struct Ancestor
+            if (added.calls == 0)
             {
-                uint64_t order;
-                ProfileNode* node;
-            };
-
-            std::vector<Ancestor> ancestors;
-            for (auto sample = samples.rbegin(); sample != samples.rend(); ++sample)
-            {
-                while (!ancestors.empty() && ancestors.back().order > sample->order)
-                {
-                    ancestors.pop_back();
-                }
-                double duration = Milliseconds(sample->end - sample->start);
-                ProfileNode& node = FindOrAdd(ancestors.empty() ? roots : ancestors.back().node->children, sample->name, thread);
-                node.totalMilliseconds += duration;
-                node.ownMilliseconds += duration;
-                ++node.calls;
-                if (!ancestors.empty())
-                {
-                    ancestors.back().node->ownMilliseconds -= duration;
-                }
-                ancestors.push_back({ sample->order, &node });
+                return;
             }
+            ProfileNode& node = FindOrAdd(nodes, added.name.c_str(), added.thread);
+            node.totalMilliseconds += added.totalMilliseconds;
+            node.ownMilliseconds += added.ownMilliseconds;
+            node.calls += added.calls;
+            for (const ProfileNode& child : added.children)
+            {
+                Merge(node.children, child);
+            }
+        }
+
+        void PublishScopes()
+        {
+            std::lock_guard<std::mutex> lock(State().nodeMutex);
+            for (const ProfileNode& node : s_thread.root.children)
+            {
+                Merge(State().nodes, node);
+            }
+            s_thread.root.children.clear();
         }
 
         void SortLongestFirst(std::vector<ProfileNode>& nodes)
@@ -141,32 +112,12 @@ namespace DeimosForge::Core
         std::vector<ProfileNode> TakeNodes(ProfilerState& state)
         {
             std::vector<ProfileNode> nodes;
-            std::lock_guard<std::mutex> lock(state.threadMutex);
-            std::erase_if(state.threads, [&](const std::shared_ptr<ThreadSamples>& thread)
             {
-                bool hasEnded = thread.use_count() == 1;
-                {
-                    std::lock_guard<std::mutex> threadLock(thread->mutex);
-                    thread->samples.swap(thread->finished);
-                }
-                AddSamples(nodes, thread->finished, thread == s_samples ? MainThreadName : thread->name);
-                thread->finished.clear();
-                return hasEnded;
-            });
-            state.keptNames.clear();
+                std::lock_guard<std::mutex> lock(state.nodeMutex);
+                nodes.swap(state.nodes);
+            }
             SortLongestFirst(nodes);
             return nodes;
-        }
-
-        void DiscardSamples(ProfilerState& state)
-        {
-            std::lock_guard<std::mutex> lock(state.threadMutex);
-            for (const std::shared_ptr<ThreadSamples>& thread : state.threads)
-            {
-                std::lock_guard<std::mutex> threadLock(thread->mutex);
-                thread->samples.clear();
-            }
-            state.keptNames.clear();
         }
 
         void AddGpuPass(std::vector<ProfileGpuPass>& passes, ProfileGpuPass&& added)
@@ -261,26 +212,17 @@ namespace DeimosForge::Core
 
     void Profiler::NameThread(const std::string& name)
     {
-        s_threadName = name;
-        s_samples.reset();
+        s_thread.name = name;
     }
 
-    void Profiler::KeepNames()
+    ProfileNode* Profiler::GetOpenScope()
     {
-        if (!IsRecording())
-        {
-            return;
-        }
-        ProfilerState& state = State();
-        std::lock_guard<std::mutex> lock(state.threadMutex);
-        for (const std::shared_ptr<ThreadSamples>& thread : state.threads)
-        {
-            std::lock_guard<std::mutex> threadLock(thread->mutex);
-            for (ProfileSample& sample : thread->samples)
-            {
-                sample.name = state.keptNames.insert(sample.name).first->c_str();
-            }
-        }
+        return s_thread.open;
+    }
+
+    void Profiler::SetOpenScope(ProfileNode* scope)
+    {
+        s_thread.open = scope;
     }
 
     uint64_t Profiler::BeginGpuFrame()
@@ -310,17 +252,25 @@ namespace DeimosForge::Core
 
     void ProfileScope::Begin(const ProfileMarker& marker)
     {
-        m_name = marker.name;
-        m_order = ++s_order;
+        m_parent = s_thread.open;
+        m_node = &FindOrAdd((m_parent ? *m_parent : s_thread.root).children, marker.name, s_thread.name);
+        s_thread.open = m_node;
         m_start = Clock::now();
     }
 
     void ProfileScope::End() const
     {
-        Clock::time_point end = Clock::now();
-        ThreadSamples& thread = CurrentSamples();
-        std::lock_guard<std::mutex> lock(thread.mutex);
-        thread.samples.push_back({ m_name, m_order, m_start, end });
+        double duration = Milliseconds(Clock::now() - m_start);
+        m_node->totalMilliseconds += duration;
+        m_node->ownMilliseconds += duration;
+        ++m_node->calls;
+        s_thread.open = m_parent;
+        if (m_parent)
+        {
+            m_parent->ownMilliseconds -= duration;
+            return;
+        }
+        PublishScopes();
     }
 
     ProfileRecorder::ProfileRecorder(Callback onFrame) : m_onFrame(std::move(onFrame))
@@ -328,7 +278,8 @@ namespace DeimosForge::Core
         ProfilerState& state = State();
         if (state.recorders.empty())
         {
-            DiscardSamples(state);
+            Profiler::NameThread(MainThreadName);
+            TakeNodes(state);
             {
                 std::lock_guard<std::mutex> lock(state.frameMutex);
                 AddFrame(state);

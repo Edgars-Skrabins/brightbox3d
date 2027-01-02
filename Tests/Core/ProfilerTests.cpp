@@ -131,7 +131,6 @@ TEST_F(ProfilerTests, NamesOutliveTheModuleTheyAreIn)
     char name[] = "First";
     Record();
     Measure(ProfileMarker{ name });
-    Profiler::KeepNames();
     std::strcpy(name, "Later");
     Measure(ProfileMarker{ name });
     Profiler::EndFrame();

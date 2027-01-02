@@ -3,7 +3,6 @@
 #include "Core/EngineText.h"
 #include "Core/Log.h"
 #include "Core/Process.h"
-#include "Core/Profiler.h"
 #include "Level/Level.h"
 #include "Level/LevelSerializer.h"
 #include "Level/ObjectReplacer.h"
@@ -74,7 +73,6 @@ namespace DeimosForge::Runtime
         m_isKeptLoaded = Reflection::GameErrors::GetFaultCount() != m_faultsAtLoad;
         if (!m_isKeptLoaded)
         {
-            Core::Profiler::KeepNames();
             if (std::optional<Core::Fault> fault = Core::FaultGuard::Run([&] { m_library.Unload(); }))
             {
                 Reflection::GameCall::ReportStepFault(*fault);
