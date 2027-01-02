@@ -42,4 +42,17 @@ namespace DeimosForge::Rendering
     {
         return std::ranges::max(m_layers, {}, &SortingLayer::id).id + 1;
     }
+
+    namespace
+    {
+        struct Registration
+        {
+            Registration()
+            {
+                Runtime::ProjectProfile::OnApplied().Subscribe([](Runtime::ProjectKind, const std::vector<SortingLayer>& layers) { SortingLayers::Get().SetLayers(layers); });
+            }
+        };
+
+        Registration s_registration;
+    }
 }

@@ -38,7 +38,6 @@ namespace DeimosForge::Physics
         void SetMotionType(MotionType type);
         MotionPlane GetMotionPlane() const { return m_motionPlane; }
         void SetMotionPlane(MotionPlane plane);
-        static void SetDefaultMotionPlane(MotionPlane plane);
         static MotionPlane GetDefaultMotionPlane();
         float GetMass() const { return m_mass; }
         void SetMass(float mass) { m_mass = mass; OnPropertiesChanged(); }

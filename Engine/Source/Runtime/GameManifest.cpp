@@ -16,7 +16,7 @@ namespace DeimosForge::Runtime
         kind = project.GetKind();
         sortingLayerNames.clear();
         sortingLayerIds.clear();
-        for (const Rendering::SortingLayer& layer : project.GetSortingLayers())
+        for (const SortingLayer& layer : project.GetSortingLayers())
         {
             sortingLayerNames.push_back(layer.name);
             sortingLayerIds.push_back(layer.id);

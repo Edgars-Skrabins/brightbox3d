@@ -136,9 +136,9 @@ namespace DeimosForge::Runtime
         return {};
     }
 
-    std::vector<Rendering::SortingLayer> Project::GetSortingLayers() const
+    std::vector<SortingLayer> Project::GetSortingLayers() const
     {
-        std::vector<Rendering::SortingLayer> layers;
+        std::vector<SortingLayer> layers;
         for (size_t index = 0; index < std::min(m_settings.sortingLayerNames.size(), m_settings.sortingLayerIds.size()); ++index)
         {
             layers.push_back({ m_settings.sortingLayerIds[index], m_settings.sortingLayerNames[index] });
@@ -146,11 +146,11 @@ namespace DeimosForge::Runtime
         return layers;
     }
 
-    void Project::SetSortingLayers(const std::vector<Rendering::SortingLayer>& layers)
+    void Project::SetSortingLayers(const std::vector<SortingLayer>& layers)
     {
         m_settings.sortingLayerNames.clear();
         m_settings.sortingLayerIds.clear();
-        for (const Rendering::SortingLayer& layer : layers)
+        for (const SortingLayer& layer : layers)
         {
             m_settings.sortingLayerNames.push_back(layer.name);
             m_settings.sortingLayerIds.push_back(layer.id);

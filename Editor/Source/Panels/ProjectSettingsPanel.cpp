@@ -5,6 +5,7 @@
 #include "EditorWindows.h"
 #include "Panels/InspectorPanel.h"
 #include "PropertyDrawer.h"
+#include "Rendering/SortingLayers.h"
 #include "Theme.h"
 
 #include <imgui.h>
@@ -22,7 +23,7 @@ namespace DeimosForge::Editor
     bool ProjectSettingsPanel::DrawSortingLayers()
     {
         Runtime::Project& project = m_application.GetContext().GetProjectService().GetProject();
-        std::vector<Rendering::SortingLayer> layers = Rendering::SortingLayers::Get().GetLayers();
+        std::vector<Runtime::SortingLayer> layers = Rendering::SortingLayers::Get().GetLayers();
         ImGui::TextWrapped("%s", Text(EditorText::SortingLayersHint));
         bool changed = false;
         std::optional<size_t> removed;

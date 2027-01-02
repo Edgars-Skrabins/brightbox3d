@@ -1,16 +1,13 @@
 #pragma once
 
+#include "Runtime/ProjectProfile.h"
+
 #include <cstdint>
-#include <string>
 #include <vector>
 
 namespace DeimosForge::Rendering
 {
-    struct SortingLayer
-    {
-        int32_t id = 0;
-        std::string name;
-    };
+    using Runtime::SortingLayer;
 
     class SortingLayers
     {

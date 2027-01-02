@@ -2,17 +2,23 @@
 
 #include "Level/Level.h"
 #include "Physics/PhysicsWorld.h"
+#include "Runtime/ProjectProfile.h"
 
 namespace DeimosForge::Physics
 {
     namespace
     {
         MotionPlane s_defaultMotionPlane = MotionPlane::Free;
-    }
 
-    void Rigidbody::SetDefaultMotionPlane(MotionPlane plane)
-    {
-        s_defaultMotionPlane = plane;
+        struct Registration
+        {
+            Registration()
+            {
+                Runtime::ProjectProfile::OnApplied().Subscribe([](Runtime::ProjectKind kind, const std::vector<Runtime::SortingLayer>&) { s_defaultMotionPlane = kind == Runtime::ProjectKind::Game2D ? MotionPlane::XY : MotionPlane::Free; });
+            }
+        };
+
+        Registration s_registration;
     }
 
     MotionPlane Rigidbody::GetDefaultMotionPlane()
