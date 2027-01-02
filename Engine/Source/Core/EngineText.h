@@ -48,6 +48,8 @@ namespace DeimosForge::Core
         SaveTypeMissing,
         TimerWithoutGame,
         TimersDropped,
+        NoGameRunning,
+        GameLevelNotOpened,
         CssUnknownPseudoClass,
         CssUnsupportedSelector,
         CssMissingBrace,

@@ -45,6 +45,8 @@ namespace DeimosForge::Core
             { "SaveTypeMissing", "The save has data of the class '{}', which does not exist any more. It was skipped", 1 },
             { "TimerWithoutGame", "A timer was ignored, because timers only run while a game runs", 0 },
             { "TimersDropped", "Timers dropped because the scripts changed: {}", 1 },
+            { "NoGameRunning", "Nothing was done, because no game is running", 0 },
+            { "GameLevelNotOpened", "Cannot open the next Level, so the game goes on in this one: {}", 1 },
             { "CssUnknownPseudoClass", "unknown CSS pseudo-class ':{}'", 1 },
             { "CssUnsupportedSelector", "unsupported CSS selector '{}'", 1 },
             { "CssMissingBrace", "missing '}'", 0 },
