@@ -156,6 +156,24 @@ TEST_F(ProjectFixture, AVariantCanBeMadeFromAPlacedInstance)
     EXPECT_EQ(placed->GetChildren().size(), 1u);
 }
 
+TEST_F(ProjectFixture, AChildOfAPlacedVariantCannotBecomeAVariant)
+{
+    Editor::LevelService& levels = m_context.GetLevelService();
+    Core::Guid levelAsset = levels.GetEditLevel()->GetAsset();
+    LevelObject* crate = m_context.GetObjectEditService().CreateObject(LevelObject::StaticType(), "Crate");
+    m_context.GetObjectEditService().CreateObject(LevelObject::StaticType(), "Lid", crate);
+    Core::Guid id = crate->GetId();
+    ASSERT_TRUE(m_context.GetAssetCreationService().CreateVariantAsset(*crate, "").IsValid());
+    LevelObject* lid = levels.GetEditLevel()->FindObject(id)->GetChildren()[0];
+
+    Core::Guid variant = m_context.GetAssetCreationService().CreateVariantAsset(*lid, "");
+    ASSERT_TRUE(levels.SaveLevel());
+    ASSERT_TRUE(levels.OpenLevel(levelAsset));
+    EXPECT_EQ(levels.GetEditLevel()->FindObject(id)->GetChildren().size(), 1u);
+    EXPECT_FALSE(variant.IsValid());
+    EXPECT_EQ(Assets::AssetDatabase::Get().GetRecords(Assets::AssetType::LevelObjectVariant).size(), 1u);
+}
+
 TEST_F(ProjectFixture, AssetsMadeFromObjectsGetValidFileNames)
 {
     Assets::AssetDatabase& database = Assets::AssetDatabase::Get();

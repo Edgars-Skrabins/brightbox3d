@@ -380,6 +380,7 @@ namespace DeimosForge::Editor
             { "UndoPlace", "Place {}", 1 },
             { "CannotMoveInstanceChild", "Objects inside a {} instance cannot be moved; unlink the instance or edit the {}", 2 },
             { "CannotDeleteInstanceChild", "Objects inside a {} instance cannot be deleted; unlink the instance or edit the {}", 2 },
+            { "InstanceChildCannotBecomeAsset", "Objects inside a {} instance cannot become a {}; unlink the instance first", 2 },
             { "CreateMenuLight", "Light", 0 },
             { "TextFileNotObject", "the text file is not a JSON object", 0 },
             { "TextFileLoadFailed", "cannot load the text file: {}", 1 },
