@@ -956,17 +956,14 @@ TEST(LevelTests, ComponentsDisabledWhileTheyLoadStayDisabled)
     EXPECT_EQ(enabledCount, 1);
 }
 
-TEST(LevelTests, EveryKindOfComponentIsProfiledUnderItsName)
+TEST(LevelTests, EveryKindThatUpdatesIsProfiledUnderItsName)
 {
     RuntimeLevel level;
     for (int index = 0; index < 3; ++index)
     {
-        LevelObject* object = *level.CreateObject(LevelObject::StaticType());
+        LevelObject* object = *level.CreateObject(index > 0 ? TestPlayer::StaticType() : LevelObject::StaticType());
         ASSERT_TRUE(object->AddComponent<RecordingComponent>());
-        if (index > 0)
-        {
-            ASSERT_TRUE(object->AddComponent<ReferencingComponent>());
-        }
+        ASSERT_TRUE(object->AddComponent<ReferencingComponent>());
     }
     level.BeginPlay();
     std::vector<Core::ProfileFrame> frames;
@@ -988,5 +985,6 @@ TEST(LevelTests, EveryKindOfComponentIsProfiledUnderItsName)
         }
     }
     EXPECT_EQ(calls["RecordingComponent"], 3);
-    EXPECT_EQ(calls["ReferencingComponent"], 2);
+    EXPECT_EQ(calls["TestPlayer"], 2);
+    EXPECT_FALSE(calls.contains("ReferencingComponent")) << "it has no update";
 }

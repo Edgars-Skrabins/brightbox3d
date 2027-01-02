@@ -229,7 +229,11 @@ namespace DeimosForge::Reflection
     {
         return Invoke(object, callback, [&]
         {
-            Core::ProfileScope scope(Core::Profiler::IsRecording() ? Core::ProfileMarker{ object.GetType().GetName().c_str() } : Core::ProfileMarker{});
+            std::optional<Core::ProfileScope> scope;
+            if (Core::Profiler::IsRecording() && object.GetType().UsesCallback(callback))
+            {
+                scope.emplace(Core::ProfileMarker{ object.GetType().GetName().c_str() });
+            }
             switch (callback)
             {
             case GameCallback::GameUpdate:

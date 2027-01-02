@@ -76,4 +76,23 @@ namespace DeimosForge::Reflection
             return nullptr;
         }
     }
+
+    using UpdateFunction = void (EngineObject::*)(float);
+
+    template <typename T>
+    void AddUsedUpdates(TypeInfo& type)
+    {
+        if constexpr (!requires { requires std::is_same_v<decltype(&T::OnGameUpdate), UpdateFunction>; })
+        {
+            type.AddUsedCallback(GameCallback::GameUpdate);
+        }
+        if constexpr (!requires { requires std::is_same_v<decltype(&T::OnGameUpdateFixed), UpdateFunction>; })
+        {
+            type.AddUsedCallback(GameCallback::GameUpdateFixed);
+        }
+        if constexpr (!requires { requires std::is_same_v<decltype(&T::OnGameUpdateLate), UpdateFunction>; })
+        {
+            type.AddUsedCallback(GameCallback::GameUpdateLate);
+        }
+    }
 }

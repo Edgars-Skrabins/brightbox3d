@@ -53,6 +53,7 @@ namespace DeimosForge::HeaderTool
             out << "    type.SetCategory(std::string(metadata.category.name));\n";
             out << "    type.SetIcon(metadata.icon);\n";
             out << "    type.SetHeaderPath(\"" << includePath << "\");\n";
+            out << "    " << reflection << "AddUsedUpdates<" << qualified << ">(type);\n";
             std::set<std::string> names;
             for (const ReflectedProperty& property : reflected.properties)
             {
