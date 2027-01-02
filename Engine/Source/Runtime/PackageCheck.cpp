@@ -8,6 +8,7 @@
 #include "Runtime/PackageSchema.h"
 
 #include <algorithm>
+#include <format>
 #include <optional>
 
 namespace DeimosForge::Runtime::PackageCheck
@@ -25,6 +26,17 @@ namespace DeimosForge::Runtime::PackageCheck
         Core::Version VersionOf(const std::string& text)
         {
             return Core::Version::Parse(text).value_or(Core::Version());
+        }
+
+        PackageManifest RecordedManifest(const ProjectPackage& package)
+        {
+            Core::Version engine = Core::Version::Engine();
+            PackageManifest manifest{ .name = package.name, .version = package.version, .engine = std::format("{}.{}", engine.major, engine.minor) };
+            for (const std::string& feature : package.features)
+            {
+                manifest.features.push_back({ .name = feature });
+            }
+            return manifest;
         }
 
         void CheckNames(const std::vector<LoadedPackage>& packages, std::vector<Core::Error>& errors)
@@ -145,7 +157,7 @@ namespace DeimosForge::Runtime::PackageCheck
         return errors;
     }
 
-    std::vector<Core::Error> CheckProject(const std::filesystem::path& projectRoot, const ProjectPackages& packages)
+    std::vector<Core::Error> CheckProject(const std::filesystem::path& projectRoot, const ProjectPackages& packages, const std::map<std::string, std::filesystem::path>& replacedFolders)
     {
         std::vector<Core::Error> errors;
         std::vector<LoadedPackage> loaded;
@@ -154,20 +166,33 @@ namespace DeimosForge::Runtime::PackageCheck
             if (package.source == PackageSource::Engine && !EnginePackages::IsEnginePackage(package.name))
             {
                 errors.emplace_back(Core::EngineText::PackageUnknown, package.name);
+                loaded.push_back({ package, RecordedManifest(package) });
                 continue;
             }
-            Core::Result<PackageManifest> manifest = PackageManifest::Load(package.GetFolder(projectRoot));
+            auto replaced = replacedFolders.find(package.name);
+            Core::Result<PackageManifest> manifest = PackageManifest::Load(replaced == replacedFolders.end() ? package.GetFolder(projectRoot) : replaced->second);
             if (!manifest)
             {
                 errors.push_back(manifest.GetError());
-                continue;
             }
-            loaded.push_back({ package, std::move(*manifest) });
+            loaded.push_back({ package, manifest ? *manifest : RecordedManifest(package) });
         }
-        if (errors.empty())
-        {
-            errors = Check(loaded);
-        }
+        std::vector<Core::Error> problems = Check(loaded);
+        errors.insert(errors.end(), problems.begin(), problems.end());
         return errors;
+    }
+
+    std::vector<Core::Error> FindChangedVersions(const std::filesystem::path& projectRoot, const ProjectPackages& packages)
+    {
+        std::vector<Core::Error> changes;
+        for (const ProjectPackage& package : packages.GetAll())
+        {
+            Core::Result<PackageManifest> manifest = PackageManifest::Load(package.GetFolder(projectRoot));
+            if (package.source == PackageSource::Folder && manifest && manifest->version != package.version)
+            {
+                changes.emplace_back(Core::EngineText::PackageVersionChanged, package.name, manifest->version, package.version);
+            }
+        }
+        return changes;
     }
 }

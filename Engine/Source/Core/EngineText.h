@@ -119,6 +119,7 @@ namespace DeimosForge::Core
         PackageNeeded,
         PackageVersionNeeded,
         PackageConflict,
+        PackageVersionChanged,
         MissingTypePackage,
         PackageAssetsSkipped,
         ProjectExists,

@@ -252,6 +252,11 @@ namespace DeimosForge::Editor
     void HotReload::StartCompile()
     {
         m_isEngineChanged = false;
+        if (!m_context.GetProjectService().HasUsablePackages())
+        {
+            RefuseMissingPackages();
+            return;
+        }
         if (!Runtime::GameSources::HasSources(m_context.GetProjectService().GetProject()))
         {
             m_state = CompileState::Idle;
@@ -374,6 +379,17 @@ namespace DeimosForge::Editor
         m_state = CompileState::Failed;
         m_statusText = Text(EditorText::EngineChanged);
         Core::Log::Error(Text(EditorText::EngineChangedError));
+        if (OnCompileFailed)
+        {
+            OnCompileFailed();
+        }
+    }
+
+    void HotReload::RefuseMissingPackages()
+    {
+        m_state = CompileState::Failed;
+        m_statusText = Text(EditorText::PackagesUnusable);
+        Core::Log::Error(Text(EditorText::PackagesUnusableError));
         if (OnCompileFailed)
         {
             OnCompileFailed();

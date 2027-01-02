@@ -116,6 +116,7 @@ namespace DeimosForge::Core
             { "PackageNeeded", "The package '{}' needs the package '{}', which the project doesn't have", 2 },
             { "PackageVersionNeeded", "The package '{}' needs '{}' in version {} or a later one with the same major version, but the project has {}", 4 },
             { "PackageConflict", "The packages '{}' and '{}' need different versions of '{}': {} and {}", 5 },
+            { "PackageVersionChanged", "The folder of the package '{}' holds version {}, but the project was set up with {}. Add it again to use the new version", 3 },
             { "MissingTypePackage", "'{}' is from the package '{}', which the project doesn't have", 2 },
             { "PackageAssetsSkipped", "Assets of the package '{}' are left out, because the project doesn't have it", 1 },
             { "ProjectExists", "A project already exists in this folder", 0 },
