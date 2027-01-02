@@ -22,6 +22,7 @@ This spec splits the engine into a small core and packages that a project adds. 
     - `DeimosEditor <project> --remove-package Physics`
     - `DeimosEditor <project> --upgrade` upgrades an older project, which until now needed the editor window.
   - These are automated runs: they exit with 0 or 1 and fill a `packages` list in `--results`.
+  - A folder is given relative to the project, as it is stored in `Packages.json`. A Git address always ends in `#` and a tag, branch or commit. The editor takes the same text in one field.
   - **New projects** start with what they need to run: a 3D project with no packages, a 2D project with Sprites.
   - **Existing projects** are upgraded from 0.2 to 0.3 and get all engine packages, so they work as before. The upgrade makes a backup, as always.
 - **Engine packages:**
@@ -186,6 +187,7 @@ The engine version becomes `0.3.0`, and `ProjectMigrations` gets two entries:
 14. **Do upgraded projects get all packages or only those they use?** All. Scripts can use a package in ways a scan would miss, and removing one afterwards is one click.
 15. **What does a new 3D project start with?** Nothing extra, since the point is to add only what is needed.
 16. **Does the license file shrink with the packages?** No. One text with a few extra entries is harmless; a missing one is not.
+17. **When is a change refused?** When it causes a problem the project didn't have before. A project with a broken package can still be repaired one package at a time. (2027-01-02)
 
 **Depends on:** `agent-loop.spec.md` (merged first) for `RunReport`, automated runs, `GameSources` and the game tests in the samples. Build this spec alone: it moves files that the later specs edit. `profiler.spec.md`, `core-gaps.spec.md` and `core-performance.spec.md` come after it.
 
@@ -226,10 +228,10 @@ Measured on 2027-01-02, on top of the unmerged `agent-loop` branch: 607 tests, 2
 - [x] D5. Extend `PortableEngineTests` so the installed engine builds a game with Physics.
 
 ### E. Adding and removing
-- [ ] E1. Add `PackageInstaller`: add, change and remove for engine and folder packages, with the packages they need. Nothing is written when the check fails.
-- [ ] E2. Add `GitPackages`: turn a revision into a commit, download, and use the recorded commit when a project opens. Tests use a local repository made by the test: a tag is recorded as its commit; moving the tag changes nothing until the package is added again; deleting the cache and opening the project downloads the same commit; an unknown address or revision, and one that starts with `-`, gives an error and leaves `Packages.json` as it was; replacing a download that is a link to a folder elsewhere leaves that folder untouched.
-- [ ] E3. Add `--list-packages`, `--add-package`, `--remove-package` and `--upgrade` as automated runs, and the `packages` list in `RunReport`. Test each with exit code and JSON, including removing a package another one needs.
-- [ ] E4. Add `Panels/ProjectSettings/PackagesSection.h/.cpp` and draw it in `ProjectSettingsPanel`. A change goes through `ProjectSession`, so unsaved changes are asked about. Check with a screenshot.
+- [x] E1. Add `PackageInstaller`: add, change and remove for engine and folder packages, with the packages they need. Nothing is written when the check fails.
+- [x] E2. Add `GitPackages`: turn a revision into a commit, download, and use the recorded commit when a project opens. Tests use a local repository made by the test: a tag is recorded as its commit; moving the tag changes nothing until the package is added again; deleting the cache and opening the project downloads the same commit; an unknown address or revision, and one that starts with `-`, gives an error and leaves `Packages.json` as it was; replacing a download that is a link to a folder elsewhere leaves that folder untouched.
+- [x] E3. Add `--list-packages`, `--add-package`, `--remove-package` and `--upgrade` as automated runs, and the `packages` list in `RunReport`. Test each with exit code and JSON, including removing a package another one needs.
+- [x] E4. Add `Panels/ProjectSettings/PackagesSection.h/.cpp` and draw it in `ProjectSettingsPanel`. A change goes through `ProjectSession`, so unsaved changes are asked about. Check with a screenshot.
 
 ### F. Existing projects
 - [ ] F1. Set the engine version to `0.3.0` and add the two migrations in new files `Runtime/PackageMigration.*` and `Runtime/CameraScreenMigration.*`. Tests in `ProjectUpgradeTests`: a 0.2 project gets all packages; its 2D scripts compile after the upgrade, in each of the three ways of naming a class; a camera's screen and an override of it arrive on the component; names that only contain a moved name are left alone.
