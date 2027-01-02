@@ -142,8 +142,8 @@ With this, a project behaves the same in the editor and in its game.
 |---|---|
 | `Renderer` owns `SpriteCollector` and `SpritePass`, and `FrameContext` has `sprites` | New `Rendering/RenderFeature.h`: a class with `Collect(FrameContext&, const Level::Level*, const Math::Frustum&)` and `Draw(FrameContext&)`, and a registry of factories. Each `Renderer` makes its own. Features draw after `TransparentPass`. `Sprites::SpriteFeature` owns the collector, the pass and the items |
 | `SpriteCollector` knows `Tilemap` | `Sprites::SpriteSource`, a registered interface that adds `SpriteItem`s. Tilemaps implements it and owns its chunk buffers. Sprites and tiles are still sorted together |
-| `Camera` has `m_activeScreen`; `Framework/CameraScreen.*` draws it | A `UI::CameraScreen` component on the camera holds the screen. New `Framework/CameraOverlay.h`: an interface with `Draw(commands, camera, level, target, window)` and a registry of factories. UI implements it with the code from `Framework/CameraScreen.cpp` |
-| `RenderContext` starts and stops `UI::ScreenRenderer` | `RenderContext` creates the registered camera overlays after the renderer, destroys them before it, and has `DrawOverlays(...)`, which the player and `EditorPlaySession` call |
+| `Camera` has `m_activeScreen`; `Framework/CameraScreen.*` draws it | A `UI::CameraScreen` component on the camera holds the screen. New `Framework/CameraOverlay.h`: an interface with `Draw(commands, camera, level, target, window)` and `OnLevelClosed()` (the player calls it between game tests), and a registry of factories. UI implements it with the code from `Framework/CameraScreen.cpp` |
+| `RenderContext` starts and stops `UI::ScreenRenderer` | `RenderContext` creates the registered camera overlays after the renderer, destroys them before it, and has `DrawOverlays(...)` and `OnLevelClosed()`, which the player and `EditorPlaySession` call |
 | `ProjectProfile::Apply` sets the motion plane and the sorting layers | `ProjectProfile::OnApplied`, an event with the project kind and layers. Physics and Sprites subscribe when their library loads |
 | `ShaderLibrary` reads one folder | `ShaderProgramInfo` names its package, and the library looks in that package's content folder. `ShaderCompiler` resolves an include next to the file first and then in the engine's shader folder |
 
@@ -200,10 +200,10 @@ Measured on 2027-01-02, on top of the unmerged `agent-loop` branch: 607 tests, 2
 ### A. Extension points, with everything still in one library
 - [x] A1. Add `Rendering/RenderFeature.h/.cpp`. Move sprite collecting, drawing and `FrameContext::sprites` into `SpriteFeature`. `SpriteRenderingTests` and `TilemapTests` pass unchanged; add a test with a feature of its own that is collected and drawn once per view.
 - [x] A2. Add `SpriteSource` and move the tilemap code of `SpriteCollector` behind it. The tests for sorting sprites against tiles still pass.
-- [ ] A3. Add `Framework/CameraOverlay.h/.cpp` and connect it to `RenderContext`, `PlayerApplication::RenderFrame` and `EditorPlaySession::RenderLevel`.
-- [ ] A4. Add `UI/CameraScreen.h/.cpp` and its overlay, remove `m_activeScreen` from `Camera` and delete `Framework/CameraScreen.*`. `EditorPlaySession` and the system tests use the component.
-- [ ] A5. Add `ProjectProfile::OnApplied` and use it for the motion plane and sorting layers. `Runtime` stores layers as its own small struct instead of `Rendering::SortingLayer`.
-- [ ] A6. Remove Physics and UI from the allowed includes of Framework and Runtime in `cmake/ModuleDependencies.cmake`. The build proves it.
+- [x] A3. Add `Framework/CameraOverlay.h/.cpp` and connect it to `RenderContext`, `PlayerApplication::RenderFrame` and `EditorPlaySession::RenderLevel`.
+- [x] A4. Add `UI/CameraScreen.h/.cpp` and its overlay, remove `m_activeScreen` from `Camera` and delete `Framework/CameraScreen.*`. `EditorPlaySession` and the system tests use the component.
+- [x] A5. Add `ProjectProfile::OnApplied` and use it for the motion plane and sorting layers. `Runtime` stores layers as its own small struct instead of `Rendering::SortingLayer`.
+- [x] A6. Remove Physics and UI from the allowed includes of Framework and Runtime in `cmake/ModuleDependencies.cmake`. The build proves it.
 
 ### B. Move the code and split the libraries
 - [ ] B1. Move Physics and UI to `Packages/` with `git mv`. Move the 2D files and rename their namespaces. Update the editor, the tests and both samples. Remove the text importers from `AssetDatabase`.
