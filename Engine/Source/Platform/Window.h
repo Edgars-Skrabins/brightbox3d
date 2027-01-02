@@ -128,6 +128,7 @@ namespace DeimosForge::Platform
         Core::Event<> OnCloseRequested;
 
         static void KeepInBackground();
+        static bool IsInBackground();
         static bool InitializePlatform();
         static void ShutdownPlatform();
         static void PollEvents();

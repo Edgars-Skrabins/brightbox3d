@@ -52,7 +52,7 @@ TEST(WindowTests, ScriptedInputIgnoresDevicesAndFocus)
     EXPECT_EQ(broadcasts, 0);
 }
 
-TEST(WindowTests, LeavingFullscreenBringsBackSizeAndPosition)
+TEST(WindowTests, LeavingFullscreenBringsBackPositionAndTheLastSizeSet)
 {
 #if defined(_WIN32)
     GTEST_SKIP() << "GLFW shows a hidden window that goes fullscreen";
@@ -67,6 +67,10 @@ TEST(WindowTests, LeavingFullscreenBringsBackSizeAndPosition)
     window.EnterFullscreen();
     EXPECT_TRUE(window.IsFullscreen());
     EXPECT_FALSE(window.IsVisible());
+    EXPECT_GT(window.GetSize().x, size.x);
+    size = { 720.0f, 420.0f };
+    window.SetSize(size);
+    EXPECT_TRUE(window.IsFullscreen());
     EXPECT_GT(window.GetSize().x, size.x);
     window.LeaveFullscreen();
     EXPECT_FALSE(window.IsFullscreen());

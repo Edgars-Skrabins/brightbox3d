@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Guid.h"
+#include "Framework/WindowSettings.h"
 #include "Runtime/ProjectLayout.h"
 #include "Runtime/ProjectPackages.h"
 #include "Runtime/ProjectSettings.h"
@@ -55,6 +56,8 @@ namespace DeimosForge::Runtime
         std::vector<SortingLayer> GetSortingLayers() const;
         void SetSortingLayers(const std::vector<SortingLayer>& layers);
         void ApplyProfile() const;
+        Framework::WindowSettings GetWindowSettings() const;
+        void SetWindowSettings(Framework::WindowSettings window);
 
         static Project* GetCurrent();
         static void SetCurrent(Project* project);

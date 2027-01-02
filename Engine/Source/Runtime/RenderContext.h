@@ -16,7 +16,7 @@ namespace DeimosForge::Runtime
     class RenderContext
     {
     public:
-        static std::unique_ptr<RenderContext> Create(Platform::Window* window, const std::filesystem::path& shaderDirectory);
+        static std::unique_ptr<RenderContext> Create(Platform::Window* window, const std::filesystem::path& shaderDirectory, RHI::PresentMode presentMode = RHI::PresentMode::VSync);
         static std::filesystem::path DefaultShaderDirectory();
 
         ~RenderContext();

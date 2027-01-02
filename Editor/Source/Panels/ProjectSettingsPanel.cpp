@@ -23,6 +23,39 @@ namespace DeimosForge::Editor
     {
     }
 
+    bool ProjectSettingsPanel::DrawWindow()
+    {
+        using Framework::WindowMode;
+        using Framework::WindowSettings;
+        Runtime::Project& project = m_application.GetContext().GetProjectService().GetProject();
+        WindowSettings window = project.GetWindowSettings();
+        bool startsFullscreen = window.mode == WindowMode::Fullscreen;
+        bool changed = false;
+        auto drawSize = [&](EditorText label, const char* id, int& value, int minimum, int maximum)
+        {
+            PropertyDrawer::BeginRow(Text(label), RowLabel::Normal);
+            changed |= ImGui::DragInt(id, &value, 1.0f, minimum, maximum, "%d", ImGuiSliderFlags_AlwaysClamp);
+            PropertyDrawer::EndRow();
+        };
+        auto drawOption = [&](EditorText label, const char* id, bool& value)
+        {
+            PropertyDrawer::BeginRow(Text(label), RowLabel::Normal);
+            changed |= ImGui::Checkbox(id, &value);
+            PropertyDrawer::EndRow();
+        };
+        drawSize(EditorText::WindowWidth, "##windowWidth", window.width, WindowSettings::MinWidth, WindowSettings::MaxWidth);
+        drawSize(EditorText::WindowHeight, "##windowHeight", window.height, WindowSettings::MinHeight, WindowSettings::MaxHeight);
+        drawOption(EditorText::WindowResizable, "##windowResizable", window.resizable);
+        drawOption(EditorText::WindowStartsFullscreen, "##windowFullscreen", startsFullscreen);
+        drawOption(EditorText::WindowVSync, "##windowVSync", window.vSync);
+        if (changed)
+        {
+            window.mode = startsFullscreen ? WindowMode::Fullscreen : WindowMode::Windowed;
+            project.SetWindowSettings(window);
+        }
+        return changed;
+    }
+
     bool ProjectSettingsPanel::DrawSortingLayers()
     {
         Runtime::Project& project = m_application.GetContext().GetProjectService().GetProject();
@@ -115,6 +148,9 @@ namespace DeimosForge::Editor
             changed = true;
         }
         PropertyDrawer::EndRow();
+
+        ImGui::SeparatorText(Text(EditorText::SettingsWindow));
+        changed |= DrawWindow();
 
         ImGui::SeparatorText(Text(EditorText::SettingsHotReload));
         bool autoReload = project.GetAutoHotReload();

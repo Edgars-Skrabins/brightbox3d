@@ -36,6 +36,11 @@ namespace DeimosForge::Platform
         s_isInBackground = true;
     }
 
+    bool Window::IsInBackground()
+    {
+        return s_isInBackground;
+    }
+
     bool Window::InitializePlatform()
     {
         if (s_initialized)
@@ -361,6 +366,11 @@ namespace DeimosForge::Platform
 
     void Window::SetSize(const Math::Vector2& size)
     {
+        if (IsFullscreen())
+        {
+            m_windowedSize = size;
+            return;
+        }
         glfwSetWindowSize(m_window, static_cast<int>(size.x), static_cast<int>(size.y));
     }
 

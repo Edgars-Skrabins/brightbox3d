@@ -2,6 +2,7 @@
 
 #include "Core/Guid.h"
 #include "Core/Result.h"
+#include "Framework/WindowSettings.h"
 #include "Reflection/EngineObject.h"
 #include "Runtime/ProjectProfile.h"
 
@@ -45,6 +46,22 @@ namespace DeimosForge::Runtime
         DeimosProperty()
         std::vector<int32_t> sortingLayerIds;
 
+        DeimosProperty()
+        int windowWidth = 1280;
+
+        DeimosProperty()
+        int windowHeight = 720;
+
+        DeimosProperty()
+        bool windowResizable = true;
+
+        DeimosProperty()
+        Framework::WindowMode windowMode = Framework::WindowMode::Windowed;
+
+        DeimosProperty()
+        bool vSync = true;
+
+        Framework::WindowSettings GetWindowSettings() const;
         void AssignFromProject(const Project& project);
         void ApplyProfile() const;
         Core::Result<void> Load(const std::filesystem::path& path);
