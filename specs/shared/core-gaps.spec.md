@@ -218,6 +218,6 @@ The package system is built at the same time, so the work has two stages. Stage 
 - [x] F2. Update `README.md` with a short section per topic, and `CLAUDE.md` with the new classes, the rule that only `GameHost` owns a running Level, and how to add a button or axis.
 
 ### Z. Wrap-up
-- [x] Z1. Build and run `./build/bin/DeimosTests`, and `--test` on both samples. Result on 2027-01-02, macOS: 704 passed, 2 skipped as in the baseline, 0 failed.
+- [x] Z1. Build and run `./build/bin/DeimosTests`, and `--test` on both samples. Result on 2027-01-02, macOS, with `main` merged: 716 passed, 2 skipped as in the baseline, 0 failed.
 - [x] Z2. Manual check with a packaged PlatformerDemo: play with a gamepad if one is there, change Level, save, quit, start again and load; go in and out of fullscreen. Change scripts while a timer waits in the editor. Done without a visible window: the system test plays the packaged game through the Level change, and automated tests cover quitting, saving, loading and scripts that change while a timer waits. Not done, because it needs a window in front: playing with a real gamepad, real fullscreen, and saves in the user's application data folder.
 - [x] Z3. Say in the pull request that Windows was not built, and whether a real gamepad was used. Without one, gamepads are only tested through `InputState`.
