@@ -353,6 +353,28 @@ TEST(UITests, APressWhoseReleaseIsNeverSeenIsNoClick)
     EXPECT_EQ(player->m_score, 1);
 }
 
+TEST(UITests, HidingAFocusedFieldReleasesTheKeyboard)
+{
+    Document document;
+    ASSERT_TRUE(Tests::Succeeded(document.LoadFromText(R"(<Screen><Panel name="menu"><TextField name="field" /></Panel></Screen>)")));
+    document.Update(BindingRoots(), UIInput(), 640.0f, 360.0f, 0.016f);
+    Element* field = document.Find("field");
+    UIInput input;
+    input.mouse = { field->GetX() + 1.0f, field->GetY() + 1.0f };
+    input.mousePressed = input.mouseDown = true;
+    input.text = U"Ada";
+    document.Update(BindingRoots(), input, 640.0f, 360.0f, 0.016f);
+    ASSERT_TRUE(document.HasFocus());
+
+    document.Find("menu")->SetMarkupHidden(true);
+    UIInput typing;
+    typing.text = U"wasd";
+    document.Update(BindingRoots(), typing, 640.0f, 360.0f, 0.016f);
+    EXPECT_FALSE(document.HasFocus());
+    EXPECT_FALSE(field->IsFocused());
+    EXPECT_EQ(field->GetText(), "Ada");
+}
+
 TEST(UITests, SlidersFollowABoundMaximum)
 {
     Level::Level level;
