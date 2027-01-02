@@ -1,5 +1,5 @@
 add_executable(DeimosPlayer ${CMAKE_CURRENT_SOURCE_DIR}/Source/GameTestRunner.cpp ${CMAKE_CURRENT_SOURCE_DIR}/Source/GameTestRunner.h ${CMAKE_CURRENT_SOURCE_DIR}/Source/Main.cpp ${CMAKE_CURRENT_SOURCE_DIR}/Source/PlayerApplication.cpp ${CMAKE_CURRENT_SOURCE_DIR}/Source/PlayerApplication.h ${CMAKE_CURRENT_SOURCE_DIR}/Source/PlayerCommandLine.h)
-target_link_libraries(DeimosPlayer PRIVATE DeimosForge DeimosStb)
+target_link_libraries(DeimosPlayer PRIVATE DeimosForge DeimosPhysics DeimosUI DeimosSprites DeimosTilemaps DeimosStb)
 deimos_use_utf8_code_page(DeimosPlayer)
 if(APPLE)
     set_target_properties(DeimosPlayer PROPERTIES BUILD_RPATH "@executable_path;${DEIMOS_BIN_DIR}")
