@@ -15,8 +15,8 @@ Every finished game needs a few things the engine can't do yet: go from one Leve
   Framework::Game::OpenLevel(m_nextLevel);
   Framework::Game::Quit();
 
-  auto& progress = Framework::Game::GetData<HeroProgress>();
-  progress.coins += 1;
+  auto* progress = Framework::Game::GetData<HeroProgress>();
+  progress->coins += 1;
   Framework::Game::Save("slot1");
 
   GetLevel()->GetTimers().After(*this, 2.0f, [this] { OpenDoor(); });
@@ -40,7 +40,7 @@ Every finished game needs a few things the engine can't do yet: go from one Leve
   - **Timers:** they run on game time, so they stop while the Level is paused and follow its time scale. A timer belongs to an object and is gone when that object is. Errors in one are handled like in any game callback.
   - **Input:** player 1 uses the keyboard, the mouse and the first gamepad; player 2 the second gamepad, up to four. A gamepad keeps its place until it is unplugged. When an action has several bindings, the strongest one counts. Gamepads are only read while the game's window has focus.
   - **Window:** fullscreen uses the desktop's resolution. A changed setting applies at once, in the editor's play window too, which always starts windowed.
-  - Calling any of this while no game runs, for example in the editor, logs a warning and does nothing.
+  - Calling any of this while no game runs, for example in the editor, logs a warning and does nothing. Saving and loading return an error instead.
 - **Out of scope:**
   - Loading a Level in the background or behind a loading screen. Level Collections already stream; this can be added when a real Level is too slow to load.
   - A screen for changing controls, and saving changed controls. Bindings are code for now.
@@ -65,35 +65,44 @@ New `Engine/Source/Framework/GameHost.h/.cpp`. It owns the running Level and car
 class GameHost
 {
 public:
-    explicit GameHost(std::filesystem::path saveDirectory);
+    explicit GameHost(const GameHostSettings& settings);
+    static GameHost* GetCurrent();
     void Start(std::unique_ptr<Level::Level> level);
     void Update(float deltaTime);
-    void Stop();
+    std::unique_ptr<Level::Level> Stop();
     void Abandon();
     Level::Level* GetLevel() const;
+
+    void RequestLevel(const Core::Guid& level);
+    void RequestQuit();
     bool IsQuitRequested() const;
+    const SaveStore& GetSaveStore() const;
+    const WindowSettings& GetWindowSettings() const;
+    void ChangeWindowSettings(WindowSettings settings);
 
     Core::Event<Level::Level&> OnLevelClosing;
     Core::Event<Level::Level&> OnLevelOpened;
-    Core::Event<const WindowSettings&> OnWindowSettingsChanged;
+    Core::Event<const WindowSettings&, const WindowSettings&> OnWindowSettingsChanged;
 };
 ```
+
+`GameHostSettings` holds the save directory, the window settings and whether new objects get numbered ids, as they do in automated runs.
 
 `Update` updates the Level and then carries out a requested switch:
 
 1. Load the new Level with `LevelSerializer::LoadLevel` and give it the fixed time step. On failure log it and stop here.
-2. Broadcast `OnLevelClosing`. The application waits for the GPU, releases its render view and the camera overlays (`UI::ScreenRenderer::ClearDocuments`, through a new `CameraOverlay::ReleaseLevel()`), because both may point into the old Level.
+2. Broadcast `OnLevelClosing`. The application waits for the GPU, releases its render view and the camera overlays (`RenderContext::OnLevelClosed`), because both may point into the old Level.
 3. Move the objects that stay with the new `Level::MoveEngineObject(object, target)`: game data, and the running `GameTest`.
-4. `EndPlay` and delete the old Level.
+4. `EndPlay` and delete the old Level. The new one is already the current Level, so game code that runs here still reaches its game data.
 5. `GameSession::Start` on the new one. Broadcast `OnLevelOpened`.
 
-New `Framework/Game.h/.cpp` is the static facade for scripts, built like `Platform::Input`. It passes calls to the current host, which `Start` sets and `Stop` and `Abandon` clear.
+New `Framework/Game.h/.cpp` is the static facade for scripts, built like `Platform::Input`. It passes calls to the current host, which `Start` sets and `Stop` and `Abandon` clear. `Stop` also broadcasts `OnLevelClosing`, and returns the ended Level, from which the editor takes the kept changes.
 
 In the editor, `LevelService` shows the new Level, since it asks the play session for it. Changes marked with "keep" belong to the edited Level, so a switch drops them with the existing `KeptChangesLost` warning. Marking is not offered while another Level is played. Stopping PlayMode returns to the edited Level as before.
 
 ### Game data and saves
 
-New `Framework/GameData.h`: an abstract reflected class based on `EngineObject`. `Game::GetData<T>()` returns the one object of type `T` and creates it on first use. It is a Level-owned engine object, so hot reload keeps it like a GameMode. It must not keep pointers to other objects of a Level; `ObjectReference` is fine and is empty after a switch.
+New `Framework/GameData.h`: an abstract reflected class based on `EngineObject`. `Game::GetData<T>()` returns a pointer to the one object of type `T` and creates it on first use. It is a Level-owned engine object, so hot reload keeps it like a GameMode. It must not keep pointers to other objects of a Level; `ObjectReference` is fine and is empty after a switch.
 
 New `Framework/SaveStore.h/.cpp` writes `<saves>/<slot>.save` as JSON with a schema header `SaveFileSchema.h`:
 
@@ -161,6 +170,11 @@ Automated runs always start windowed. Test and profile runs keep their own 1280 
 15. **What does loading do to data the save doesn't know?** (2027-01-02) It gets its defaults, both single properties and game data classes that are not in the save. After loading, game data is what was saved and nothing of the game before it.
 16. **How are damaged saves listed?** (2027-01-02) They are left out of `GetSaves()`, since they have no time and can't be loaded.
 17. **Which monitor is used for fullscreen?** (2027-01-02) The primary one. Choosing a monitor is out of scope.
+18. **What does `GetData` return?** (2027-01-02) A pointer, like `GetComponent` and `CreateEngineObject`. A reference could not say that no game runs. While a game runs it is only empty when the class can't be created.
+19. **What does a test ask to see that the game quit?** (2027-01-02) `Game::IsQuitRequested()`.
+20. **Where do automated runs of a packaged game save?** (2027-01-02) In `Cache/AutomatedSaves` next to the game, as in a project. The folder is emptied whenever an automated run or a game test starts.
+21. **What happens to fullscreen in the background?** (2027-01-02) `WindowSetup` ignores it when windows are kept in the background, so an automated run never covers the screen. `GetWindowSettings()` still says what the game asked for.
+22. **Why does a changed window setting come with the one before?** (2027-01-02) So that only what changed is applied. Turning VSync off must not undo a size that the player dragged.
 
 **Depends on:** `agent-loop.spec.md` (`InputScript`, `InputSource`, `GameTest`, `GameTestRunner`, automated runs) and `packages.spec.md` (`CameraOverlay`, package projects), both merged first. It can be built at the same time as `profiler.spec.md`. Both touch `PlayerApplication`, `EditorPlaySession`, the command line tables, the text files and the docs; whichever is merged second merges `main` and resolves these. `core-performance.spec.md` comes after it.
 
@@ -173,17 +187,17 @@ Baseline before starting, on `feature/agent-loop` at `383612b` (2027-01-02, macO
 The package system is built at the same time, so the work has two stages. Stage 1, before packages are merged: A2, C, D, and the parts of B1, B2 and E2 that need no `GameHost`. Stage 2, after that: everything else.
 
 ### A. Running game
-- [ ] A1. Add `GameHost` without switching, and use it in `PlayerApplication`, `GameTestRunner` and `PlaySession`. All existing play mode and isolation tests pass unchanged, including a memory fault while starting, updating and rendering.
+- [x] A1. Add `GameHost` without switching, and use it in `PlayerApplication`, `GameTestRunner` and `PlaySession`. All existing play mode and isolation tests pass unchanged, including a memory fault while starting, updating and rendering.
 - [x] A2. Add `Level::MoveEngineObject`. Tests: the object keeps its values, isn't started twice, is updated by the new Level, and isn't destroyed with the old one.
-- [ ] A3. Add `Game` with `OpenLevel` and `Quit`, the switch in `GameHost`, and `CameraOverlay::ReleaseLevel`. Tests in `Tests/Framework/GameHostTests.cpp`: the switch happens after the update; the last request wins; the old Level gets `OnGameEnd` and the new one a new GameMode; a missing Level logs an error and the old one goes on; opening the same Level restarts it; a switch requested in `OnGameStart` works.
-- [ ] A4. Connect the player and the editor. Tests: `Quit` stops PlayMode; a switch in PlayMode shows the new Level, drops kept changes with the warning, and stopping restores the edited Level; hot reload after a switch works; a switch in a Level with a UI screen and running streaming is safe.
-- [ ] A5. Keep the running game test across a switch. Test: a game test that opens another Level and checks an object in it.
+- [x] A3. Add `Game` with `OpenLevel` and `Quit`, the switch in `GameHost`, and close the camera overlays in it. Tests in `Tests/Framework/GameHostTests.cpp`: the switch happens after the update; the last request wins; the old Level gets `OnGameEnd` and the new one a new GameMode; a missing Level logs an error and the old one goes on; opening the same Level restarts it; a switch requested in `OnGameStart` works.
+- [x] A4. Connect the player and the editor. Tests: `Quit` stops PlayMode; a switch in PlayMode shows the new Level, drops kept changes with the warning, and stopping restores the edited Level; hot reload after a switch works; a switch in a Level with a UI screen and running streaming is safe.
+- [x] A5. Keep the running game test across a switch. Test: a game test that opens another Level and checks an object in it.
 
 ### B. Game data and saves
-- [ ] B1. Add `GameData` and `Game::GetData`. Tests: one object per type; values survive a switch and a hot reload. (Stage 1: `GameData` with `GetOrCreate` is done, `Game::GetData` and the switch are open.)
-- [ ] B2. Add `ApplicationDataDirectory`, `SaveStore` and the functions on `Game`. Tests in `Tests/Framework/SaveTests.cpp`: save, change and load; a slot name with `../`, an empty and a too long one are refused; a damaged file leaves the data as it was; a property missing in the file keeps its default; a redirected class loads; the list is sorted. (Stage 1: all but the functions on `Game` is done.)
-- [ ] B3. Choose the folder in each application as in the rules. Automated runs use `Cache/AutomatedSaves`, emptied at the start and before every game test. Test: two automated runs don't see each other's saves.
-- [ ] B4. Add the Game Data script template with its text.
+- [x] B1. Add `GameData` and `Game::GetData`. Tests: one object per type; values survive a switch and a hot reload.
+- [x] B2. Add `ApplicationDataDirectory`, `SaveStore` and the functions on `Game`. Tests in `Tests/Framework/SaveTests.cpp`: save, change and load; a slot name with `../`, an empty and a too long one are refused; a damaged file leaves the data as it was; a property missing in the file keeps its default; a redirected class loads; the list is sorted.
+- [x] B3. Choose the folder in each application as in the rules. Automated runs use `Cache/AutomatedSaves`, emptied at the start and before every game test. Test: two automated runs don't see each other's saves.
+- [x] B4. Add the Game Data script template with its text.
 
 ### C. Timers
 - [x] C1. Add `LevelTimers` and `GameCallback::Timer`. Tests in `Tests/Level/LevelTimerTests.cpp`: order and time; repeat after a slow frame; pause and time scale; cancelling, also from inside a callback; the owner destroyed, also from inside a callback; an exception disables the owner and removes its timers; a timer made in a timer.
@@ -196,14 +210,14 @@ The package system is built at the same time, so the work has two stages. Stage 
 - [x] D4. Extend `InputScript` and `GameTest`, with tests like those for keys.
 
 ### E. Window
-- [ ] E1. Add the settings to `ProjectSettings` and `GameManifest`, and a Window section to `ProjectSettingsPanel`. Sizes are limited to 320 × 240 up to 7680 × 4320. Test that they reach the manifest.
-- [ ] E2. Add `WindowSetup`, fullscreen on `Window`, and the functions on `Game`. Test with a hidden window that size and VSync are applied and that a wrong size is limited. (Stage 1: fullscreen on `Window` is done.)
+- [x] E1. Add the settings to `ProjectSettings` and `GameManifest`, and a Window section to `ProjectSettingsPanel`. Sizes are limited to 320 × 240 up to 7680 × 4320. Test that they reach the manifest.
+- [x] E2. Add `WindowSetup`, fullscreen on `Window`, and the functions on `Game`. Test with a hidden window that size and VSync are applied and that a wrong size is limited.
 
 ### F. Samples and documentation
-- [ ] F1. Use actions in both samples, with gamepad bindings. Add a second Level to PlatformerDemo that the hero enters at a goal, with coins in game data and a game test that walks there. Extend `SampleProjectTests` for more than one Level.
-- [ ] F2. Update `README.md` with a short section per topic, and `CLAUDE.md` with the new classes, the rule that only `GameHost` owns a running Level, and how to add a button or axis.
+- [x] F1. Use actions in both samples, with gamepad bindings. Add a second Level to PlatformerDemo that the hero enters at a goal, with coins in game data and a game test that walks there. Extend `SampleProjectTests` for more than one Level.
+- [x] F2. Update `README.md` with a short section per topic, and `CLAUDE.md` with the new classes, the rule that only `GameHost` owns a running Level, and how to add a button or axis.
 
 ### Z. Wrap-up
-- [ ] Z1. Build and run `./build/bin/DeimosTests`, and `--test` on both samples.
-- [ ] Z2. Manual check with a packaged PlatformerDemo: play with a gamepad if one is there, change Level, save, quit, start again and load; go in and out of fullscreen. Change scripts while a timer waits in the editor.
-- [ ] Z3. Say in the pull request that Windows was not built, and whether a real gamepad was used. Without one, gamepads are only tested through `InputState`.
+- [x] Z1. Build and run `./build/bin/DeimosTests`, and `--test` on both samples. Result on 2027-01-02, macOS: 704 passed, 2 skipped as in the baseline, 0 failed.
+- [x] Z2. Manual check with a packaged PlatformerDemo: play with a gamepad if one is there, change Level, save, quit, start again and load; go in and out of fullscreen. Change scripts while a timer waits in the editor. Done without a visible window: the system test plays the packaged game through the Level change, and automated tests cover quitting, saving, loading and scripts that change while a timer waits. Not done, because it needs a window in front: playing with a real gamepad, real fullscreen, and saves in the user's application data folder.
+- [x] Z3. Say in the pull request that Windows was not built, and whether a real gamepad was used. Without one, gamepads are only tested through `InputState`.
