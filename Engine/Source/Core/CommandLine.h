@@ -93,7 +93,7 @@ namespace DeimosForge::Core
             {
                 int parsed = 0;
                 auto [end, code] = std::from_chars(value.data(), value.data() + value.size(), parsed);
-                if (code != std::errc() || end != value.data() + value.size())
+                if (code != std::errc() || end != value.data() + value.size() || parsed < 1)
                 {
                     return Error(EngineText::CommandLineInvalidNumber, argument, value);
                 }
