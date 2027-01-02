@@ -38,6 +38,8 @@
 #include "Thumbnails.h"
 #include "UserSettings.h"
 
+#include <imgui.h>
+
 namespace DeimosForge::Editor
 {
     namespace
@@ -145,6 +147,7 @@ namespace DeimosForge::Editor
 
     void EditorApplication::SubscribeHotReloadEvents()
     {
+        m_context.GetProjectService().OnProjectOpened = [this] { m_hotReload->OnProjectOpened(); };
         m_hotReload->OnCompileFailed = [this]
         {
             m_pendingScriptComponent.Clear();
@@ -341,6 +344,17 @@ namespace DeimosForge::Editor
         m_unsavedChangesDialog.Request([this] { m_project->Close(); });
     }
 
+    void EditorApplication::RequestPackageChange(std::function<bool()> change)
+    {
+        m_unsavedChangesDialog.Request([this, change = std::move(change)]
+        {
+            if (change())
+            {
+                m_project->Reopen();
+            }
+        });
+    }
+
     void EditorApplication::RequestOpenLevelObject(const Core::Guid& asset)
     {
         LevelObjectEditService& editing = m_context.GetLevelObjectEditService();
@@ -431,6 +445,10 @@ namespace DeimosForge::Editor
         m_project->ProcessFileChanges();
         m_hotReload->Update();
         m_unsavedChangesDialog.Update(m_context);
+        if (!ImGui::IsAnyItemActive() && !ImGui::IsAnyMouseDown())
+        {
+            m_levelConflictDialog.Update(m_context, IsAutomated(m_options) ? LevelConflictResponse::Report : LevelConflictResponse::Ask);
+        }
         m_startupActions->Run();
         m_playMode->Update(deltaTime);
         HandleEditingErrors();
@@ -485,6 +503,7 @@ namespace DeimosForge::Editor
         m_newLevelDialog.Draw(*this);
         m_createScriptDialog.Draw(*this);
         m_unsavedChangesDialog.Draw();
+        m_levelConflictDialog.Draw(m_context);
         m_recoveryDialog.Draw(m_context);
         m_gameFaultDialog.Draw(m_context, [this] { Close(); });
     }

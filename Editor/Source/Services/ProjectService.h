@@ -3,6 +3,7 @@
 #include "Runtime/Project.h"
 
 #include <filesystem>
+#include <functional>
 #include <string>
 
 namespace DeimosForge::Editor
@@ -19,10 +20,16 @@ namespace DeimosForge::Editor
         bool HasProject() const { return m_project.IsOpen(); }
         Runtime::Project& GetProject() { return m_project; }
         const Runtime::Project& GetProject() const { return m_project; }
+        bool HasUsablePackages() const { return m_hasUsablePackages; }
         bool SaveProjectSettings() const { return m_project.Save(); }
 
+        std::function<void()> OnProjectOpened;
+
     private:
+        void PreparePackages();
+
         EditorContext& m_context;
         Runtime::Project m_project;
+        bool m_hasUsablePackages = true;
     };
 }

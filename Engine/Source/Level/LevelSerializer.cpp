@@ -6,6 +6,7 @@
 #include "Level/LevelFileSchema.h"
 #include "Level/LevelReader.h"
 
+#include <algorithm>
 #include <filesystem>
 #include <vector>
 
@@ -72,9 +73,21 @@ namespace DeimosForge::Level
         return Assets::AssetDatabase::Get().SaveJsonAsset(asset, document);
     }
 
+    bool LevelSerializer::IsChangedOnDisk(const Level& level)
+    {
+        if (!Assets::AssetDatabase::Get().FindRecord(level.GetAsset()))
+        {
+            return false;
+        }
+        const LevelFileStamps& stamps = level.GetFileStamps();
+        const auto& collections = level.GetCollections();
+        return stamps.IsChanged(level.GetAsset()) || std::any_of(collections.begin(), collections.end(), [&stamps](const auto& collection) { return stamps.IsChanged(collection->GetAsset()); });
+    }
+
     bool LevelSerializer::SaveCollection(LevelCollection& collection)
     {
-        if (collection.IsUnreadable())
+        LevelFileStamps& stamps = collection.GetLevel().GetFileStamps();
+        if (collection.IsUnreadable() || stamps.IsChanged(collection.GetAsset()))
         {
             return false;
         }
@@ -100,13 +113,18 @@ namespace DeimosForge::Level
         }
         if (saved)
         {
+            stamps.Remember(collection.GetAsset());
             collection.SetDirty(false);
         }
         return saved;
     }
 
-    bool LevelSerializer::SaveLevel(Level& level, SaveScope scope)
+    bool LevelSerializer::SaveLevel(Level& level)
     {
+        if (IsChangedOnDisk(level))
+        {
+            return false;
+        }
         bool success = true;
         std::vector<LevelCollection*> unsaved;
         for (const auto& collection : level.GetCollections())
@@ -120,19 +138,26 @@ namespace DeimosForge::Level
                 collection->SetDirty(false);
                 continue;
             }
-            if (scope == SaveScope::All || collection->IsDirty() || !collection->GetAsset().IsValid())
+            if (collection->IsDirty() || !collection->GetAsset().IsValid())
             {
                 success = SaveCollection(*collection) && success;
             }
         }
         JsonDocument document;
         WriteLevel(level, document, document.GetAllocator());
-        if (level.GetAsset().IsValid() && !Assets::AssetDatabase::Get().SaveJsonAsset(level.GetAsset(), document))
+        if (level.GetAsset().IsValid())
         {
-            success = false;
-            for (LevelCollection* collection : unsaved)
+            if (Assets::AssetDatabase::Get().SaveJsonAsset(level.GetAsset(), document))
             {
-                collection->SetDirty(true);
+                level.GetFileStamps().Remember(level.GetAsset());
+            }
+            else
+            {
+                success = false;
+                for (LevelCollection* collection : unsaved)
+                {
+                    collection->SetDirty(true);
+                }
             }
         }
         return success;

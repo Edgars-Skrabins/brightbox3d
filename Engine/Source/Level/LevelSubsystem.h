@@ -44,6 +44,6 @@ namespace DeimosForge::Level
 
         static void Register(const Reflection::TypeInfo& type, Factory factory);
         static void Unregister(const Reflection::TypeInfo& type);
-        static std::vector<std::pair<std::string, Factory>> GetAll();
+        static std::vector<Factory> GetActive();
     };
 }

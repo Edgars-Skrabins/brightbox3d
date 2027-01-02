@@ -6,7 +6,6 @@
 #include "Level/LevelObject.h"
 #include "Rendering/Categories.h"
 #include "Rendering/RenderView.h"
-#include "UI/UIAssets.h"
 
 namespace DeimosForge::Framework
 {
@@ -30,8 +29,6 @@ namespace DeimosForge::Framework
         void SetFieldOfView(float degrees) { m_fieldOfView = degrees; }
         int32_t GetPriority() const { return m_priority; }
         void SetPriority(int32_t priority) { m_priority = priority; }
-        const Assets::AssetReference<UI::ScreenAsset>& GetActiveScreen() const { return m_activeScreen; }
-        void SetActiveScreen(const Assets::AssetReference<UI::ScreenAsset>& screen) { m_activeScreen = screen; }
 
     private:
         DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Projection)
@@ -51,9 +48,6 @@ namespace DeimosForge::Framework
 
         DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Camera)
         int32_t m_priority = 0;
-
-        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::UI)
-        Assets::AssetReference<UI::ScreenAsset> m_activeScreen;
 
         DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Exposure)
         bool m_tonemapping = true;

@@ -28,12 +28,32 @@ namespace DeimosForge::Editor
         constexpr const char* UnreadableKey = "unreadable";
         constexpr const char* DocumentKey = "document";
         constexpr const char* EditedObjectKey = "editedObject";
+        constexpr const char* FileTimeKey = "fileTime";
+        constexpr const char* FileSizeKey = "fileSize";
+
+        void WriteFileStamp(const Level::Level& level, const Core::Guid& asset, JsonValue& entry, Serialization::JsonAllocator& allocator)
+        {
+            Assets::FileStamp stamp = level.GetFileStamps().Get(asset);
+            entry.AddMember(JsonValue(FileTimeKey, allocator), JsonValue(stamp.time), allocator);
+            entry.AddMember(JsonValue(FileSizeKey, allocator), JsonValue(stamp.size), allocator);
+        }
+
+        void ReadFileStamp(Level::Level& level, const Core::Guid& asset, const JsonValue& entry)
+        {
+            const JsonValue* time = FindMember(entry, FileTimeKey);
+            const JsonValue* size = FindMember(entry, FileSizeKey);
+            if (time && time->IsInt64() && size && size->IsUint64())
+            {
+                level.GetFileStamps().Set(asset, { time->GetInt64(), size->GetUint64() });
+            }
+        }
 
         JsonValue WriteRecoveredCollection(const Level::LevelCollection& collection, Serialization::JsonAllocator& allocator)
         {
             JsonValue entry(rapidjson::kObjectType);
             entry.AddMember(JsonValue(NameKey, allocator), MakeString(collection.GetName(), allocator), allocator);
             entry.AddMember(JsonValue(AssetKey, allocator), MakeString(collection.GetAsset().ToString(), allocator), allocator);
+            WriteFileStamp(collection.GetLevel(), collection.GetAsset(), entry, allocator);
             entry.AddMember(JsonValue(DirtyKey, allocator), JsonValue(collection.IsDirty()), allocator);
             entry.AddMember(JsonValue(UnreadableKey, allocator), JsonValue(collection.IsUnreadable()), allocator);
             JsonValue content;
@@ -45,6 +65,7 @@ namespace DeimosForge::Editor
         void ReadRecoveredCollection(Level::Level& level, const JsonValue& entry)
         {
             Level::LevelCollection* collection = level.AddCollection(GetString(entry, NameKey), Core::Guid::Parse(GetString(entry, AssetKey)));
+            ReadFileStamp(level, collection->GetAsset(), entry);
             if (GetBool(entry, UnreadableKey, false))
             {
                 collection->SetContent(Level::CollectionContent::Unreadable);
@@ -155,6 +176,7 @@ namespace DeimosForge::Editor
         auto& allocator = document.GetAllocator();
         document.AddMember(JsonValue(LevelNameKey, allocator), MakeString(level->GetName(), allocator), allocator);
         document.AddMember(JsonValue(LevelAssetKey, allocator), MakeString(level->GetAsset().ToString(), allocator), allocator);
+        WriteFileStamp(*level, level->GetAsset(), document, allocator);
         JsonValue settings;
         settings.CopyFrom(level->GetSettings(), allocator);
         document.AddMember(JsonValue(SettingsKey, allocator), settings, allocator);
@@ -210,7 +232,13 @@ namespace DeimosForge::Editor
         {
             ReadRecoveredCollection(*level, entry);
         }
-        level->SetAsset(FindOrCreateLevelAsset(*level, Core::Guid::Parse(GetString(document, LevelAssetKey))));
+        Core::Guid recovered = Core::Guid::Parse(GetString(document, LevelAssetKey));
+        ReadFileStamp(*level, recovered, document);
+        level->SetAsset(FindOrCreateLevelAsset(*level, recovered));
+        if (level->GetAsset() != recovered)
+        {
+            level->GetFileStamps().Remember(level->GetAsset());
+        }
         m_isPending = false;
         m_context.GetLevelService().AdoptLevel(std::move(level));
         if (const JsonValue* edited = FindMember(document, EditedObjectKey))

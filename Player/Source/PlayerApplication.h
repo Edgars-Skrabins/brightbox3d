@@ -38,6 +38,7 @@ namespace DeimosForge::Player
         bool OpenProject();
         bool OpenPackagedGame();
         bool CreateWindowAndDevice();
+        bool LoadPackages() const;
         bool LoadInputScript();
         bool LoadGameModule();
         void ShowFailure(const std::string& message) const;

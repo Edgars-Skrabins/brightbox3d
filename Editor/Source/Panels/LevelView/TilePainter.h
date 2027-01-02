@@ -2,12 +2,12 @@
 
 #include "Core/Guid.h"
 #include "Math/Geometry.h"
-#include "Rendering/TileChunk.h"
 #include "Serialization/Json.h"
+#include "Tilemaps/TileChunk.h"
 
 #include <optional>
 
-namespace DeimosForge::Rendering
+namespace DeimosForge::Tilemaps
 {
     class Tilemap;
 }
@@ -26,16 +26,16 @@ namespace DeimosForge::Editor
         void Update(const Math::Ray& mouseRay, bool hovered);
 
     private:
-        Rendering::Tilemap* GetTilemap() const;
-        void BeginStroke(TilePalettePanel& palette, Rendering::Tilemap& tilemap, const Rendering::TilePosition& tile);
-        void ContinueStroke(const TilePalettePanel& palette, Rendering::Tilemap& tilemap, const Rendering::TilePosition& tile);
+        Tilemaps::Tilemap* GetTilemap() const;
+        void BeginStroke(TilePalettePanel& palette, Tilemaps::Tilemap& tilemap, const Tilemaps::TilePosition& tile);
+        void ContinueStroke(const TilePalettePanel& palette, Tilemaps::Tilemap& tilemap, const Tilemaps::TilePosition& tile);
         void EndStroke(const TilePalettePanel& palette);
         void RecordStroke();
 
         EditorApplication& m_application;
         std::optional<Core::Guid> m_strokeObject;
         Serialization::JsonDocument m_before;
-        Rendering::TilePosition m_start;
-        Rendering::TilePosition m_last;
+        Tilemaps::TilePosition m_start;
+        Tilemaps::TilePosition m_last;
     };
 }

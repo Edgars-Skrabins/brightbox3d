@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Framework/CameraOverlay.h"
 #include "Platform/Window.h"
 #include "Rendering/GpuResourceCache.h"
 #include "Rendering/Renderer.h"
@@ -8,6 +9,7 @@
 
 #include <filesystem>
 #include <memory>
+#include <vector>
 
 namespace DeimosForge::Runtime
 {
@@ -27,6 +29,9 @@ namespace DeimosForge::Runtime
         Rendering::GpuResourceCache& GetResources() { return *m_resources; }
         Rendering::Renderer& GetRenderer() { return *m_renderer; }
 
+        void DrawOverlays(RHI::CommandList& commands, Framework::Camera& camera, Level::Level& level, RHI::Texture& target, Platform::Window* window);
+        void OnLevelClosed();
+
     private:
         RenderContext() = default;
 
@@ -35,5 +40,6 @@ namespace DeimosForge::Runtime
         std::unique_ptr<Rendering::ShaderLibrary> m_shaders;
         std::unique_ptr<Rendering::GpuResourceCache> m_resources;
         std::unique_ptr<Rendering::Renderer> m_renderer;
+        std::vector<std::unique_ptr<Framework::CameraOverlay>> m_overlays;
     };
 }

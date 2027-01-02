@@ -1,5 +1,7 @@
 #pragma once
 
+#include <filesystem>
+
 namespace DeimosForge::Editor
 {
     class EditorApplication;
@@ -17,7 +19,10 @@ namespace DeimosForge::Editor
 
     private:
         void CreateRequestedProject() const;
+        bool ChangeRequestedProject() const;
+        bool ListPackages(const std::filesystem::path& path) const;
         bool OpenRequestedProject();
+        const std::filesystem::path& GetProjectPath() const;
         void SelectRequestedObject() const;
         bool HasUsableGameCode() const;
         void Build() const;

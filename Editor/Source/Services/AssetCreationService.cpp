@@ -6,8 +6,8 @@
 #include "EditorText.h"
 #include "Level/LevelFileSchema.h"
 #include "Level/LevelSerializer.h"
-#include "Rendering/SpriteSheet.h"
 #include "Serialization/ObjectSerializer.h"
+#include "Sprites/SpriteSheet.h"
 
 #include <functional>
 
@@ -114,7 +114,7 @@ namespace DeimosForge::Editor
         {
             return {};
         }
-        Rendering::SpriteSheet sheet;
+        Sprites::SpriteSheet sheet;
         sheet.m_texture.guid = texture;
         JsonDocument document;
         Serialization::SerializeProperties(sheet, document, document.GetAllocator());

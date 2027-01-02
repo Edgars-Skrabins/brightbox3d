@@ -7,13 +7,13 @@
 #include "Physics/Rigidbody.h"
 #include "Reflection/TypeRegistry.h"
 #include "Rendering/Light.h"
-#include "Rendering/SpriteAnimator.h"
-#include "Rendering/SpriteRenderer.h"
 #include "Rendering/TextureImportSettings.h"
-#include "Rendering/Tilemap.h"
 #include "Serialization/ObjectSerializer.h"
+#include "Sprites/SpriteAnimator.h"
+#include "Sprites/SpriteRenderer.h"
 #include "System/SampleProjectTests.h"
 #include "TileBrush.h"
+#include "Tilemaps/Tilemap.h"
 
 #include <gtest/gtest.h>
 
@@ -26,6 +26,7 @@ namespace
     const Tests::SampleDescription Platformer{
         .name = "PlatformerDemo",
         .kind = Runtime::ProjectKind::Game2D,
+        .packages = { { .name = "Physics" }, { .name = "Sprites", .features = { "Tilemaps" } } },
         .copiedFolders = { "Scripts", "Assets/Art" },
         .authoredFolders = { "Assets/Art", "Assets/Sprites", "Assets/Levels", "Assets/Prefabs" },
         .gameplayTypes = { "PlatformerHero", "PlatformerPatrol", "PlatformerCoin" },
@@ -48,20 +49,20 @@ namespace
         return Assets::AssetDatabase::Get().CreateJsonAsset(path, document);
     }
 
-    Assets::AssetReference<Rendering::SpriteSheet> SaveSheet(const std::string& name, Rendering::SpriteSlicing slicing, const Core::Guid& normalMap = {})
+    Assets::AssetReference<Sprites::SpriteSheet> SaveSheet(const std::string& name, Sprites::SpriteSlicing slicing, const Core::Guid& normalMap = {})
     {
-        Rendering::SpriteSheet sheet;
+        Sprites::SpriteSheet sheet;
         sheet.m_texture.guid = FindAsset("Art/" + name + ".png");
         sheet.m_normalMap.guid = normalMap;
         sheet.m_pixelsPerUnit = PixelsPerUnit;
         sheet.m_slicing = slicing;
         sheet.m_cellSize = { PixelsPerUnit, PixelsPerUnit };
-        return Assets::AssetReference<Rendering::SpriteSheet>(SaveAsset(sheet, "Sprites/" + name + ".spritesheet"));
+        return Assets::AssetReference<Sprites::SpriteSheet>(SaveAsset(sheet, "Sprites/" + name + ".spritesheet"));
     }
 
-    Core::Guid SaveAnimation(const std::string& name, const Assets::AssetReference<Rendering::SpriteSheet>& sheet, float framesPerSecond, std::vector<int32_t> frames)
+    Core::Guid SaveAnimation(const std::string& name, const Assets::AssetReference<Sprites::SpriteSheet>& sheet, float framesPerSecond, std::vector<int32_t> frames)
     {
-        Rendering::SpriteAnimation animation;
+        Sprites::SpriteAnimation animation;
         animation.m_sheet = sheet;
         animation.m_framesPerSecond = framesPerSecond;
         animation.m_frames = std::move(frames);
@@ -81,9 +82,9 @@ namespace
         *static_cast<Core::Guid*>(object.GetType().FindProperty(property)->GetValuePointer(&object)) = guid;
     }
 
-    Rendering::SpriteRenderer& AddSprite(LevelObject& object, const Assets::AssetReference<Rendering::SpriteSheet>& sheet, int32_t order)
+    Sprites::SpriteRenderer& AddSprite(LevelObject& object, const Assets::AssetReference<Sprites::SpriteSheet>& sheet, int32_t order)
     {
-        auto* sprite = *object.AddComponent<Rendering::SpriteRenderer>();
+        auto* sprite = *object.AddComponent<Sprites::SpriteRenderer>();
         sprite->SetSheet(sheet);
         sprite->SetLit(true);
         sprite->SetOrderInLayer(order);
@@ -98,7 +99,7 @@ namespace
         return object;
     }
 
-    Core::Guid AuthorHero(const Assets::AssetReference<Rendering::SpriteSheet>& sheet)
+    Core::Guid AuthorHero(const Assets::AssetReference<Sprites::SpriteSheet>& sheet)
     {
         Level::Level authoring;
         LevelObject* hero = *authoring.CreateObject(*Reflection::TypeRegistry::Find("PlatformerHero"));
@@ -106,7 +107,7 @@ namespace
         SetReference(*hero, "m_idle", SaveAnimation("HeroIdle", sheet, 3.0f, { 0, 1 }));
         SetReference(*hero, "m_run", SaveAnimation("HeroRun", sheet, 10.0f, { 2, 3, 4, 5 }));
         AddSprite(*hero, sheet, 5);
-        EXPECT_TRUE(Tests::Succeeded(hero->AddComponent<Rendering::SpriteAnimator>()));
+        EXPECT_TRUE(Tests::Succeeded(hero->AddComponent<Sprites::SpriteAnimator>()));
         hero->AddComponent<Physics::Collider>()->SetSize({ 0.6f, 1.0f, 1.0f });
         hero->AddComponent<Physics::Rigidbody>()->SetFreezeRotation(true);
         auto* camera = *authoring.CreateObject<Framework::Camera>(nullptr, hero);
@@ -119,18 +120,18 @@ namespace
         return Assets::AssetDatabase::Get().CreateJsonAsset("Prefabs/Hero.variant", document);
     }
 
-    void AuthorTiles(Level::Level& level, const Assets::AssetReference<Rendering::SpriteSheet>& sheet)
+    void AuthorTiles(Level::Level& level, const Assets::AssetReference<Sprites::SpriteSheet>& sheet)
     {
         namespace Brush = Editor::TileBrush;
-        Rendering::TileSet tileSet;
+        Tilemaps::TileSet tileSet;
         tileSet.m_sheet = sheet;
         for (int32_t tile : { Grass, Dirt, Brick, Crate })
         {
             tileSet.ToggleSolid(tile);
         }
-        auto* tilemap = *AddObject(level, "Ground", {})->AddComponent<Rendering::Tilemap>();
+        auto* tilemap = *AddObject(level, "Ground", {})->AddComponent<Tilemaps::Tilemap>();
         tilemap->GetOwner()->AddComponent<Physics::Collider>()->SetShape(Physics::ColliderShape::Tilemap);
-        tilemap->SetTileSet(Assets::AssetReference<Rendering::TileSet>(SaveAsset(tileSet, "Sprites/Tiles.tileset")));
+        tilemap->SetTileSet(Assets::AssetReference<Tilemaps::TileSet>(SaveAsset(tileSet, "Sprites/Tiles.tileset")));
         tilemap->SetLit(true);
         Brush::Apply(*tilemap, Brush::Rectangle({ -20, -4 }, { 20, -2 }), Dirt);
         Brush::Apply(*tilemap, Brush::Rectangle({ -20, -1 }, { 20, -1 }), Grass);
@@ -162,13 +163,13 @@ protected:
     {
         Core::Guid normalMap = FindAsset("Art/TilesNormal.png");
         ImportAsNormalMap(normalMap);
-        auto heroSheet = SaveSheet("Hero", Rendering::SpriteSlicing::Grid);
-        auto coinSheet = SaveSheet("Coin", Rendering::SpriteSlicing::Grid);
-        m_context->GetProjectService().GetProject().SetSortingLayers({ { 1, "Background" }, { Rendering::SortingLayers::DefaultId, "Default" } });
+        auto heroSheet = SaveSheet("Hero", Sprites::SpriteSlicing::Grid);
+        auto coinSheet = SaveSheet("Coin", Sprites::SpriteSlicing::Grid);
+        m_context->GetProjectService().GetProject().SetSortingLayers({ { 1, "Background" }, { Sprites::SortingLayers::DefaultId, "Default" } });
         ASSERT_TRUE(m_context->GetProjectService().GetProject().Save());
         level.DestroyObjectImmediate(level.FindObjectByName("Camera"));
         AuthorGameplaySettings(level, AuthorHero(heroSheet), "GameModeBase", {});
-        AuthorTiles(level, SaveSheet("Tiles", Rendering::SpriteSlicing::Grid, normalMap));
+        AuthorTiles(level, SaveSheet("Tiles", Sprites::SpriteSlicing::Grid, normalMap));
         LevelObject* start = *level.CreateObject(Framework::PlayerStart::StaticType());
         start->SetName("PlayerStart");
         start->GetTransform().SetLocalPosition({ 0.0f, 3.0f, 0.0f });
@@ -184,7 +185,7 @@ protected:
         }
         LevelObject* walker = AddObject(level, "Walker", { -4.0f, 0.5f, 0.0f });
         AddSprite(*walker, heroSheet, 3).SetColor({ 0.5f, 1.0f, 0.6f, 1.0f });
-        SetReference(**walker->AddComponent<Rendering::SpriteAnimator>(), "m_animation", FindAsset("Sprites/HeroRun.spriteanimation"));
+        SetReference(**walker->AddComponent<Sprites::SpriteAnimator>(), "m_animation", FindAsset("Sprites/HeroRun.spriteanimation"));
         ASSERT_TRUE(walker->AddComponent(*Reflection::TypeRegistry::Find("PlatformerPatrol")));
         AddTorchLight(level, { 3.5f, 0.9f, -1.0f });
         AddTorchLight(level, { -5.5f, 4.9f, -1.0f });
@@ -198,17 +199,17 @@ protected:
     }
 
 private:
-    Assets::AssetReference<Rendering::SpriteSheet> SaveHills()
+    Assets::AssetReference<Sprites::SpriteSheet> SaveHills()
     {
         Core::Guid existing = FindAsset("Sprites/Hills.spritesheet");
-        return existing.IsValid() ? Assets::AssetReference<Rendering::SpriteSheet>(existing) : SaveSheet("Hills", Rendering::SpriteSlicing::Single);
+        return existing.IsValid() ? Assets::AssetReference<Sprites::SpriteSheet>(existing) : SaveSheet("Hills", Sprites::SpriteSlicing::Single);
     }
 
-    void AddCoin(Level::Level& level, const Assets::AssetReference<Rendering::SpriteSheet>& sheet, const Core::Guid& animation, const Math::Vector3& position)
+    void AddCoin(Level::Level& level, const Assets::AssetReference<Sprites::SpriteSheet>& sheet, const Core::Guid& animation, const Math::Vector3& position)
     {
         LevelObject* coin = AddObject(level, "Coin", position);
         AddSprite(*coin, sheet, 2).SetLit(false);
-        SetReference(**coin->AddComponent<Rendering::SpriteAnimator>(), "m_animation", animation);
+        SetReference(**coin->AddComponent<Sprites::SpriteAnimator>(), "m_animation", animation);
         auto* collider = *coin->AddComponent<Physics::Collider>();
         collider->SetSize({ 0.6f, 0.6f, 1.0f });
         collider->SetTrigger(true);

@@ -1,9 +1,11 @@
-#include "Core/FileSystem.h"
+#include "Level/LevelObject.h"
 #include "Physics/Collider.h"
 #include "Reflection/TestTypes.h"
 #include "Reflection/TypeRegistry.h"
+#include "Runtime/EnginePackages.h"
 #include "Serialization/BinaryJson.h"
 #include "Serialization/ObjectSerializer.h"
+#include "Tilemaps/Tilemap.h"
 
 #include <gtest/gtest.h>
 
@@ -147,9 +149,12 @@ TEST(ReflectionTests, ClassesRecordTheirHeaderPath)
 {
     EXPECT_EQ(Physics::Collider::StaticType().GetHeaderPath(), "Physics/Collider.h");
     EXPECT_EQ(TestDerived::StaticType().GetHeaderPath(), "Reflection/TestTypes.h");
-    std::optional<std::filesystem::path> engineSource = Core::FileSystem::EngineSourceDirectory();
-    ASSERT_TRUE(engineSource);
-    EXPECT_TRUE(std::filesystem::exists(*engineSource / Physics::Collider::StaticType().GetHeaderPath()));
+    for (const TypeInfo* type : { &Level::LevelObject::StaticType(), &Physics::Collider::StaticType(), &Tilemaps::Tilemap::StaticType() })
+    {
+        EXPECT_TRUE(Runtime::EnginePackages::IsEngineModule(type->GetModuleName())) << type->GetName();
+        EXPECT_TRUE(std::filesystem::exists(Runtime::EnginePackages::GetSourceDirectory(type->GetModuleName()) / type->GetHeaderPath())) << type->GetName();
+    }
+    EXPECT_FALSE(Runtime::EnginePackages::IsEngineModule(TestDerived::StaticType().GetModuleName()));
 }
 
 TEST(ReflectionTests, EnumValuesWithShiftsAndTemplateArgumentsAreAllReflected)

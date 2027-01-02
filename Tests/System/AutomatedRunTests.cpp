@@ -1,11 +1,16 @@
 #include "Common/TestUtilities.h"
+#include "Core/EngineInfo.h"
 #include "Core/EngineText.h"
 #include "Core/FileSystem.h"
 #include "Core/Process.h"
+#include "Core/StringUtils.h"
+#include "Core/Version.h"
 #include "EditorContext.h"
 #include "EditorText.h"
 #include "Framework/LevelGameplaySettings.h"
+#include "Level/MissingComponent.h"
 #include "Runtime/BuildLayout.h"
+#include "Runtime/ProjectUpgrade.h"
 #include "Runtime/RunReportSchema.h"
 #include "Serialization/Json.h"
 
@@ -13,6 +18,7 @@
 
 #include <chrono>
 #include <filesystem>
+#include <format>
 #include <map>
 #include <string>
 #include <vector>
@@ -25,6 +31,7 @@ namespace
     constexpr const char* ProjectName = "RunGame";
     constexpr const char* CrashVariable = "DEIMOS_TEST_CRASH";
     constexpr const char* MainLevel = "Main";
+    constexpr const char* ScriptComponent = "Patrol";
 
     constexpr const char* GameModeHeader = R"(#pragma once
 #include "Framework/GameModeBase.h"
@@ -36,6 +43,16 @@ class @ : public DeimosForge::Framework::GameModeBase
 public:
     void OnGameUpdate(float deltaTime) override;
     void OnGameEnd() override;
+};
+)";
+
+    constexpr const char* ComponentHeader = R"(#pragma once
+#include "Level/LevelObject.h"
+
+DeimosClass()
+class @ : public DeimosForge::Level::LevelObjectComponent
+{
+    DeimosBody()
 };
 )";
 
@@ -159,6 +176,7 @@ void ThrowingTest::OnGameUpdate(float)
             WriteScript(s_game, "ThrowingMode", GameModeHeader, ThrowingMode);
             WriteScript(s_game, "CrashingMode", GameModeHeader, CrashingMode);
             WriteScript(s_game, "WalkingMode", GameModeHeader, WalkingMode);
+            WriteScript(s_game, ScriptComponent, ComponentHeader, "#include \"Patrol.h\"\n");
             WriteScript(s_game, "FailingTest", GameTestHeader, FailingTest);
             WriteScript(s_game, "MayCrashTest", GameTestHeader, MayCrashTest);
             WriteScript(s_game, "NeverFinishingTest", GameTestHeader, NeverFinishingTest);
@@ -195,7 +213,11 @@ void ThrowingTest::OnGameUpdate(float)
             {
                 ASSERT_TRUE(context.GetLevelService().NewLevel(std::string("Levels/") + name + ".level"));
                 Level::Level& level = *context.GetLevelService().GetEditLevel();
-                (*level.CreateObject(Level::LevelObject::StaticType()))->SetName("Marker");
+                Level::LevelObject* marker = *level.CreateObject(Level::LevelObject::StaticType());
+                marker->SetName("Marker");
+                auto component = std::make_unique<Level::MissingComponent>();
+                component->SetMissing(ScriptComponent, "{}");
+                Level::Level::AttachComponent(*marker, std::move(component));
                 if (std::string(name) != "Marker")
                 {
                     Serialization::JsonDocument& settings = level.GetSettings();
@@ -373,6 +395,15 @@ TEST_F(AutomatedRunTests, BrokenScriptsAreNeverPlayed)
     EXPECT_EQ(played.output.find(Editor::Text(Editor::EditorText::PlayModeStarted)), std::string::npos) << played.output;
 }
 
+TEST_F(AutomatedRunTests, TheEditorKnowsTheScriptsBeforeItOpensTheLevel)
+{
+    UseStartupLevel(s_game, s_levels["Marker"]);
+    RunResult run = RunProgram(Program::Editor, { s_game.string(), "--frames", "1" });
+    EXPECT_EQ(run.exitCode, 0) << run.output;
+    EXPECT_NE(run.output.find(Editor::Text(Editor::EditorText::OpenedLevel, std::string("Marker"))), std::string::npos) << run.output;
+    EXPECT_EQ(run.output.find(Core::Text(Core::EngineText::MissingComponentType, std::string(ScriptComponent))), std::string::npos) << run.output;
+}
+
 TEST_F(AutomatedRunTests, AMissingStartupLevelFailsTheRun)
 {
     std::filesystem::path project = CreateEmptyProject("NoLevelGame");
@@ -424,4 +455,55 @@ TEST_F(AutomatedRunTests, AMemoryFaultLeavesTheOtherGameTestsNotRun)
     RunResult run = RunGameTests({ "--test" }, { std::string(CrashVariable) + "=1" });
     EXPECT_EQ(run.exitCode, 3) << run.output;
     EXPECT_EQ(Outcomes(run), (std::vector<std::string>{ "FailingTest Failed", "MayCrashTest Failed", "NeverFinishingTest NotRun", "PassingTest NotRun", "ThrowingTest NotRun" })) << run.output;
+}
+
+TEST_F(AutomatedRunTests, PackagesAreListedAddedAndRemoved)
+{
+    std::filesystem::path root = CreateEmptyProject("PackageRuns");
+    auto packageNames = [](const RunResult& run)
+    {
+        std::vector<std::string> names;
+        for (const Serialization::JsonValue& package : run.results[Schema::Packages].GetArray())
+        {
+            names.push_back(package["name"].GetString());
+        }
+        return names;
+    };
+    RunResult listed = RunProgram(Program::Editor, { root.string(), "--list-packages" });
+    EXPECT_EQ(listed.exitCode, 0) << listed.output;
+    EXPECT_TRUE(packageNames(listed).empty());
+
+    std::filesystem::path story = s_root / "Story";
+    Core::Version engine = Core::Version::Engine();
+    ASSERT_TRUE(Core::FileSystem::WriteText(story / "Package.json", std::format(R"({{ "name": "Story", "version": "1.0.0", "engine": "{}.{}", "dependencies": [ {{ "name": "UI" }} ] }})", engine.major, engine.minor)));
+    RunResult added = RunProgram(Program::Editor, { root.string(), "--add-package", "../Story" });
+    EXPECT_EQ(added.exitCode, 0) << added.output;
+    EXPECT_EQ(packageNames(added), (std::vector<std::string>{ "Story", "UI" }));
+
+    RunResult refused = RunProgram(Program::Editor, { root.string(), "--remove-package", "UI" });
+    EXPECT_EQ(refused.exitCode, 1) << refused.output;
+    ASSERT_EQ(refused.results[Schema::Errors].Size(), 1u);
+    EXPECT_NE(std::string(refused.results[Schema::Errors][0][Schema::Message].GetString()).find("'Story'"), std::string::npos) << refused.output;
+    EXPECT_EQ(packageNames(refused).size(), 2u);
+
+    RunResult removed = RunProgram(Program::Editor, { root.string(), "--remove-package", "Story" });
+    EXPECT_EQ(removed.exitCode, 0) << removed.output;
+    EXPECT_EQ(packageNames(removed), std::vector<std::string>{ "UI" });
+    EXPECT_EQ(RunProgram(Program::Editor, { "--list-packages" }).exitCode, 1);
+}
+
+TEST_F(AutomatedRunTests, AnOlderProjectIsUpgraded)
+{
+    std::filesystem::path root = CreateEmptyProject("OlderProject");
+    std::filesystem::path file = root / Runtime::Project::FileName;
+    std::optional<std::string> settings = Core::FileSystem::ReadText(file);
+    ASSERT_TRUE(settings);
+    ASSERT_TRUE(Core::FileSystem::WriteText(file, Core::ReplaceAll(*settings, Core::EngineVersion, "0.1.0")));
+    RunResult refused = RunProgram(Program::Editor, { root.string(), "--list-packages" });
+    EXPECT_EQ(refused.exitCode, 1) << refused.output;
+    RunResult upgraded = RunProgram(Program::Editor, { root.string(), "--upgrade" });
+    EXPECT_EQ(upgraded.exitCode, 0) << upgraded.output;
+    EXPECT_TRUE(Tests::Succeeded(Runtime::ProjectUpgrade::RequireCompatible(root)));
+    RunResult again = RunProgram(Program::Editor, { root.string(), "--upgrade" });
+    EXPECT_EQ(again.exitCode, 1) << again.output;
 }

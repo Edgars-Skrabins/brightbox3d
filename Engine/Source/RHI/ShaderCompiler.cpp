@@ -26,7 +26,7 @@ namespace DeimosForge::RHI
         constexpr const char* IncludeDirective = "#include";
         constexpr const char* PragmaOnceDirective = "#pragma once";
 
-        Core::Result<void> PreprocessRecursive(const std::string& source, const std::filesystem::path& directory, std::set<std::string>& included, std::string& output, int depth)
+        Core::Result<void> PreprocessRecursive(const std::string& source, const std::filesystem::path& directory, const std::filesystem::path& includeDirectory, std::set<std::string>& included, std::string& output, int depth)
         {
             if (depth > MaxIncludeDepth)
             {
@@ -47,6 +47,10 @@ namespace DeimosForge::RHI
                     }
                     std::string name = trimmed.substr(open + 1, close - open - 1);
                     std::filesystem::path path = directory / name;
+                    if (!std::filesystem::exists(path))
+                    {
+                        path = includeDirectory / name;
+                    }
                     std::string key = path.lexically_normal().generic_string();
                     if (included.count(key))
                     {
@@ -58,7 +62,7 @@ namespace DeimosForge::RHI
                     {
                         return Core::Error(Core::EngineText::ShaderIncludeMissing, key);
                     }
-                    if (Core::Result<void> nested = PreprocessRecursive(*text, path.parent_path(), included, output, depth + 1); !nested)
+                    if (Core::Result<void> nested = PreprocessRecursive(*text, path.parent_path(), includeDirectory, included, output, depth + 1); !nested)
                     {
                         return nested;
                     }
@@ -77,21 +81,16 @@ namespace DeimosForge::RHI
         }
     }
 
-    Core::Result<std::string> ShaderCompiler::Preprocess(const std::filesystem::path& file)
+    Core::Result<std::string> ShaderCompiler::Preprocess(const std::filesystem::path& file, const std::filesystem::path& includeDirectory)
     {
         auto text = Core::FileSystem::ReadText(file);
         if (!text)
         {
             return Core::Error(Core::EngineText::ShaderFileMissing, file.generic_string());
         }
-        return PreprocessSource(*text, file.parent_path());
-    }
-
-    Core::Result<std::string> ShaderCompiler::PreprocessSource(const std::string& source, const std::filesystem::path& includeDirectory)
-    {
         std::set<std::string> included;
         std::string output;
-        if (Core::Result<void> processed = PreprocessRecursive(source, includeDirectory, included, output, 0); !processed)
+        if (Core::Result<void> processed = PreprocessRecursive(*text, file.parent_path(), includeDirectory, included, output, 0); !processed)
         {
             return processed.GetError();
         }

@@ -81,7 +81,6 @@
                     "m_nearPlane": 0.1,
                     "m_farPlane": 1000.0,
                     "m_priority": 0,
-                    "m_activeScreen": "daa0fad77bc1a6e21ba91e639c0821b3",
                     "m_exposure": 1.0,
                     "m_autoExposure": false,
                     "m_autoExposureMin": 0.25,
@@ -117,7 +116,14 @@
                     "m_localRotation": [0.0, 0.0, 0.0, 1.0],
                     "m_localScale": [1.0, 1.0, 1.0]
                 },
-                "components": [],
+                "components": [{
+                        "id": "f3ded9a4ee17c7d46e840db81ce2f163",
+                        "$type": "CameraScreen",
+                        "enabled": true,
+                        "properties": {
+                            "m_screen": "daa0fad77bc1a6e21ba91e639c0821b3"
+                        }
+                    }],
                 "children": []
             }]
     }

@@ -189,6 +189,13 @@ namespace DeimosForge::Core
         return EngineContentSearch().value_or(ExecutableDirectory() / EngineLayout::ContentFolder);
     }
 
+    std::filesystem::path FileSystem::PackageContentDirectory(const std::string& package)
+    {
+        std::filesystem::path installed = std::filesystem::path(EngineLayout::PackageContentFolder) / package;
+        std::filesystem::path sourceTree = std::filesystem::path(EngineLayout::PackagesFolder) / package / EngineLayout::SourceTreeContentFolder;
+        return FindContentDirectory(installed, sourceTree).value_or(ExecutableDirectory() / installed);
+    }
+
     std::optional<std::filesystem::path> FileSystem::EngineSourceDirectory()
     {
         std::filesystem::path sourceTree = std::filesystem::path(EngineLayout::SourceTreeEngineFolder) / EngineLayout::SourceTreeSourceFolder;

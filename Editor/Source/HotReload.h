@@ -60,6 +60,7 @@ namespace DeimosForge::Editor
         void RunCompiler(const Toolchain& toolchain);
         void FinishCompile();
         void RefuseChangedEngine();
+        void RefuseMissingPackages();
         void ReportCompilerOutput(const std::string& output);
         std::filesystem::path GetStagingModulePath() const;
         Core::Result<void, EditorError> PromoteStagedModule();

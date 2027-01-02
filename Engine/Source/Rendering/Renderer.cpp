@@ -10,7 +10,6 @@
 #include "Rendering/PostProcessPass.h"
 #include "Rendering/SSAOPass.h"
 #include "Rendering/ShadowPass.h"
-#include "Rendering/SpritePass.h"
 #include "Rendering/TransparentPass.h"
 
 #include <algorithm>
@@ -87,19 +86,19 @@ namespace DeimosForge::Rendering
         }
     }
 
-    Renderer::Renderer(RHI::Device& device, ShaderLibrary& shaders, GpuResourceCache& resources) : m_device(device), m_collector(resources, m_statistics), m_sprites(device, resources, m_statistics)
+    Renderer::Renderer(RHI::Device& device, ShaderLibrary& shaders, GpuResourceCache& resources) : m_device(device), m_collector(resources, m_statistics)
     {
         RenderPassResources passResources{ device, shaders, resources, m_statistics };
-        m_passes.push_back(std::make_unique<ShadowPass>(passResources));
-        m_passes.push_back(std::make_unique<LocalShadowPass>(passResources));
-        m_passes.push_back(std::make_unique<GBufferPass>(passResources));
-        m_passes.push_back(std::make_unique<SSAOPass>(passResources));
-        m_passes.push_back(std::make_unique<LightingPass>(passResources));
-        m_passes.push_back(std::make_unique<TransparentPass>(passResources));
-        m_passes.push_back(std::make_unique<SpritePass>(passResources));
-        m_passes.push_back(std::make_unique<PostProcessPass>(passResources));
-        m_passes.push_back(std::make_unique<AntiAliasingPass>(passResources));
-        m_passes.push_back(std::make_unique<LinePass>(passResources));
+        m_scenePasses.push_back(std::make_unique<ShadowPass>(passResources));
+        m_scenePasses.push_back(std::make_unique<LocalShadowPass>(passResources));
+        m_scenePasses.push_back(std::make_unique<GBufferPass>(passResources));
+        m_scenePasses.push_back(std::make_unique<SSAOPass>(passResources));
+        m_scenePasses.push_back(std::make_unique<LightingPass>(passResources));
+        m_scenePasses.push_back(std::make_unique<TransparentPass>(passResources));
+        m_features = RenderFeature::GetFactories().CreateAll(passResources);
+        m_screenPasses.push_back(std::make_unique<PostProcessPass>(passResources));
+        m_screenPasses.push_back(std::make_unique<AntiAliasingPass>(passResources));
+        m_screenPasses.push_back(std::make_unique<LinePass>(passResources));
     }
 
     Renderer::~Renderer() = default;
@@ -138,7 +137,10 @@ namespace DeimosForge::Rendering
         m_collector.CollectLights(level, view, m_lighting);
         FillViewConstants(frame, jitteredProjection, level);
         SortDrawItems(frame);
-        m_sprites.Collect(level, view, frustum, frame.sprites);
+        for (const auto& feature : m_features)
+        {
+            feature->Collect(frame, level, frustum);
+        }
     }
 
     void Renderer::Render(RHI::CommandList& commands, const Level::Level* level, const RenderView& view, RHI::Texture* output)
@@ -151,7 +153,15 @@ namespace DeimosForge::Rendering
         RenderTargets& targets = GetTargets(view);
         FrameContext frame(commands, view, targets, m_lighting, m_collector.GetDrawItems(), output);
         PrepareFrame(frame, level);
-        for (const auto& pass : m_passes)
+        for (const auto& pass : m_scenePasses)
+        {
+            pass->Execute(frame);
+        }
+        for (const auto& feature : m_features)
+        {
+            feature->Draw(frame);
+        }
+        for (const auto& pass : m_screenPasses)
         {
             pass->Execute(frame);
         }

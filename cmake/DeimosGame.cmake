@@ -21,18 +21,32 @@ if(NOT TARGET DeimosForge)
     endif()
 endif()
 
+foreach(package ${DEIMOS_ENGINE_PACKAGES})
+    if(NOT TARGET Deimos${package})
+        add_library(Deimos${package} SHARED IMPORTED)
+        set_target_properties(Deimos${package} PROPERTIES
+            IMPORTED_LOCATION "${DEIMOS_ENGINE_LIBRARY_${package}}"
+            IMPORTED_IMPLIB "${DEIMOS_ENGINE_LINKER_FILE_${package}}"
+            INTERFACE_INCLUDE_DIRECTORIES "${DEIMOS_ENGINE_INCLUDE_${package}}")
+    endif()
+endforeach()
+
 if(NOT TARGET DeimosHeaderTool)
     add_executable(DeimosHeaderTool IMPORTED)
     set_target_properties(DeimosHeaderTool PROPERTIES IMPORTED_LOCATION "${DEIMOS_HEADER_TOOL}")
 endif()
 
-function(deimos_add_game_module name source_dir output_dir)
-    file(GLOB_RECURSE sources CONFIGURE_DEPENDS ${source_dir}/*.cpp ${source_dir}/*.h)
-    add_library(${name} SHARED ${sources})
-    target_link_libraries(${name} PRIVATE DeimosForge)
-    target_include_directories(${name} PRIVATE ${source_dir})
+function(deimos_add_game_module name output_dir)
+    cmake_parse_arguments(GAME "" "" "PACKAGES;SOURCES" ${ARGN})
+    add_library(${name} SHARED)
+    target_link_libraries(${name} PRIVATE DeimosForge ${GAME_PACKAGES})
+    target_include_directories(${name} PRIVATE ${GAME_SOURCES})
     target_compile_definitions(${name} PRIVATE DEIMOS_MODULE_NAME="${name}")
-    deimos_generate_reflection(${name} ${source_dir})
+    foreach(source_dir ${GAME_SOURCES})
+        file(GLOB_RECURSE sources CONFIGURE_DEPENDS "${source_dir}/*.cpp" "${source_dir}/*.h")
+        target_sources(${name} PRIVATE ${sources})
+        deimos_generate_reflection(${name} "${source_dir}")
+    endforeach()
     set_target_properties(${name} PROPERTIES
         LIBRARY_OUTPUT_DIRECTORY ${output_dir}
         RUNTIME_OUTPUT_DIRECTORY ${output_dir}

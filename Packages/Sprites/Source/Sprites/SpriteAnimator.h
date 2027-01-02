@@ -1,0 +1,42 @@
+#pragma once
+
+#include "Core/Event.h"
+#include "Level/LevelObjectComponent.h"
+#include "Sprites/SpriteAnimation.h"
+
+namespace DeimosForge::Sprites
+{
+    DeimosClass(.category = Categories::Sprite, .icon = Icon::Film)
+    class SpriteAnimator : public Level::LevelObjectComponent
+    {
+        DeimosBody()
+    public:
+        void OnGameStart() override;
+        void OnGameUpdate(float deltaTime) override;
+
+        void Play();
+        void Play(const Assets::AssetReference<SpriteAnimation>& animation);
+        void Stop() { m_isPlaying = false; }
+        bool IsPlaying() const { return m_isPlaying; }
+        const Assets::AssetReference<SpriteAnimation>& GetAnimation() const { return m_animation; }
+        float GetSpeed() const { return m_speed; }
+        void SetSpeed(float speed) { m_speed = speed; }
+
+        Core::Event<> OnFinished;
+
+    private:
+        void ApplyFrame();
+
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Animation)
+        Assets::AssetReference<SpriteAnimation> m_animation;
+
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Animation)
+        float m_speed = 1.0f;
+
+        DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Animation)
+        bool m_playOnStart = true;
+
+        float m_time = 0.0f;
+        bool m_isPlaying = false;
+    };
+}

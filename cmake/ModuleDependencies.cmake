@@ -1,4 +1,10 @@
-set(DEIMOS_MODULES Core Math Platform Reflection Serialization Assets Geometry Level RHI Rendering Physics UI Framework Runtime)
+set(DEIMOS_MODULES Core Math Platform Reflection Serialization Assets Geometry Level RHI Rendering Framework Runtime)
+set(DEIMOS_PACKAGE_MODULES Physics UI Sprites Tilemaps)
+
+set(DEIMOS_PACKAGE_SOURCE_Physics Packages/Physics/Source)
+set(DEIMOS_PACKAGE_SOURCE_UI Packages/UI/Source)
+set(DEIMOS_PACKAGE_SOURCE_Sprites Packages/Sprites/Source)
+set(DEIMOS_PACKAGE_SOURCE_Tilemaps Packages/Sprites/Features/Tilemaps/Source)
 
 set(DEIMOS_MODULE_DEPENDENCIES_Core "")
 set(DEIMOS_MODULE_DEPENDENCIES_Math "")
@@ -10,7 +16,10 @@ set(DEIMOS_MODULE_DEPENDENCIES_Geometry Assets Core Math Reflection Serializatio
 set(DEIMOS_MODULE_DEPENDENCIES_Level Assets Core Math Reflection Serialization)
 set(DEIMOS_MODULE_DEPENDENCIES_RHI Core Platform)
 set(DEIMOS_MODULE_DEPENDENCIES_Rendering Assets Core Geometry Level Math RHI Reflection Serialization)
-set(DEIMOS_MODULE_DEPENDENCIES_Physics Assets Core Geometry Level Math Reflection Serialization)
-set(DEIMOS_MODULE_DEPENDENCIES_UI Assets Core Level Math Platform RHI Reflection Rendering Serialization)
-set(DEIMOS_MODULE_DEPENDENCIES_Framework Assets Core Level Math Physics Platform Reflection Rendering Serialization UI)
-set(DEIMOS_MODULE_DEPENDENCIES_Runtime Assets Core Framework Geometry Level Math Physics Platform RHI Reflection Rendering Serialization UI)
+set(DEIMOS_MODULE_DEPENDENCIES_Framework Assets Core Level Math Platform Reflection Rendering Serialization)
+set(DEIMOS_MODULE_DEPENDENCIES_Runtime Assets Core Framework Geometry Level Math Platform RHI Reflection Rendering Serialization)
+
+set(DEIMOS_MODULE_DEPENDENCIES_Physics Assets Core Geometry Level Math Reflection Runtime Serialization)
+set(DEIMOS_MODULE_DEPENDENCIES_UI Assets Core Framework Level Math Platform RHI Reflection Rendering Serialization)
+set(DEIMOS_MODULE_DEPENDENCIES_Sprites Assets Core Level Math RHI Reflection Rendering Runtime Serialization)
+set(DEIMOS_MODULE_DEPENDENCIES_Tilemaps Assets Core Geometry Level Math RHI Reflection Rendering Serialization Sprites)

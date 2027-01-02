@@ -1,6 +1,7 @@
 #include "Runtime/GameManifest.h"
 
 #include "Core/EngineText.h"
+#include "Runtime/EnginePackages.h"
 #include "Runtime/Project.h"
 #include "Serialization/Json.h"
 #include "Serialization/ObjectSerializer.h"
@@ -11,12 +12,17 @@ namespace DeimosForge::Runtime
     {
         name = project.GetName();
         gameModule = project.GetGameModuleName();
+        packageLibraries.clear();
+        for (const EnginePackages::Module& module : EnginePackages::GetAddedModules(project.GetPackages()))
+        {
+            packageLibraries.push_back(module.library);
+        }
         startupLevel = project.GetStartupLevel();
         fixedTimeStep = project.GetFixedTimeStep();
         kind = project.GetKind();
         sortingLayerNames.clear();
         sortingLayerIds.clear();
-        for (const Rendering::SortingLayer& layer : project.GetSortingLayers())
+        for (const SortingLayer& layer : project.GetSortingLayers())
         {
             sortingLayerNames.push_back(layer.name);
             sortingLayerIds.push_back(layer.id);
