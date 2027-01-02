@@ -9,6 +9,7 @@
 #include "Rendering/Light.h"
 #include "Rendering/MeshRenderer.h"
 #include "System/SampleProjectTests.h"
+#include "UI/CameraScreen.h"
 
 #include <gtest/gtest.h>
 
@@ -23,6 +24,7 @@ namespace
     const Tests::SampleDescription Arena{
         .name = "ArenaDemo",
         .kind = Runtime::ProjectKind::Game3D,
+        .packages = { { .name = "Physics" }, { .name = "UI" } },
         .copiedFolders = { "Scripts", "Assets/UI", "Assets/Materials" },
         .authoredFolders = { "Assets/Levels", "Assets/Prefabs" },
         .gameplayTypes = { "ArenaPlayer", "ArenaGameMode", "ArenaGameState", "ArenaLevelBehavior" },
@@ -54,7 +56,7 @@ namespace
         auto* camera = *authoring.CreateObject<Framework::Camera>(nullptr, hero);
         camera->SetName("PlayerCamera");
         camera->GetTransform().SetLocalPosition({ 0.0f, 2.2f, -5.0f });
-        camera->SetActiveScreen(Assets::AssetReference<UI::ScreenAsset>(FindAsset("UI/Hud.screen.xml")));
+        (*camera->AddComponent<UI::CameraScreen>())->SetScreen(Assets::AssetReference<UI::ScreenAsset>(FindAsset("UI/Hud.screen.xml")));
         Serialization::JsonDocument document;
         Level::LevelSerializer::MakeLevelObjectDocument(*hero, document, Assets::AssetType::LevelObjectVariant);
         return Assets::AssetDatabase::Get().CreateJsonAsset("Prefabs/Player.variant", document);

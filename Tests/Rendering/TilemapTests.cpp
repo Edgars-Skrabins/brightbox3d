@@ -1,14 +1,14 @@
 #include "Common/TestUtilities.h"
 #include "Level/Level.h"
-#include "Rendering/TileBoxes.h"
-#include "Rendering/Tilemap.h"
 #include "Serialization/ObjectSerializer.h"
 #include "TileBrush.h"
+#include "Tilemaps/TileBoxes.h"
+#include "Tilemaps/Tilemap.h"
 
 #include <gtest/gtest.h>
 
 using namespace DeimosForge;
-using namespace DeimosForge::Rendering;
+using namespace DeimosForge::Tilemaps;
 namespace TileBrush = DeimosForge::Editor::TileBrush;
 
 namespace

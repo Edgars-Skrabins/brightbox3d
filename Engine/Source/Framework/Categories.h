@@ -17,6 +17,5 @@ namespace DeimosForge::Reflection::Categories
     inline constexpr Category Projection{ "Projection" };
     inline constexpr Category Sky{ "Sky" };
     inline constexpr Category Spawn{ "Spawn" };
-    inline constexpr Category UI{ "UI" };
     inline constexpr Category Vignette{ "Vignette" };
 }

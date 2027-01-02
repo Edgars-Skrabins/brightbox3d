@@ -3,6 +3,7 @@
 #include "EditorContext.h"
 #include "Labels.h"
 #include "ObjectIcons.h"
+#include "Reflection/ActiveModules.h"
 #include "Reflection/TypeRegistry.h"
 
 #include <imgui.h>
@@ -59,6 +60,10 @@ namespace DeimosForge::Editor
         std::vector<MenuItem> items;
         for (const CreateMenuEntry& entry : m_entries)
         {
+            if (entry.component && !Reflection::ActiveModules::IsActive(entry.component->GetModuleName()))
+            {
+                continue;
+            }
             items.push_back({ entry.submenu == EditorText::Count ? std::string() : std::string(Text(entry.submenu)), entry.labelSubject ? Text(entry.label, entry.labelSubject()) : std::string(Text(entry.label)), entry.icon, entry.create });
         }
         std::vector<const Reflection::TypeInfo*> types;

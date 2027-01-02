@@ -4,7 +4,8 @@ DeimosForge is a 3D and 2D game engine with its own editor, written in C++20.
 
 This repository contains:
 
-- `Engine/`: the engine library (`libDeimosForge`) and its shaders and fonts.
+- `Engine/`: the engine library (`libDeimosForge`) and its shaders.
+- `Packages/`: the parts of the engine a project adds when it needs them: physics, game UI, and sprites with tilemaps.
 - `Editor/`: the editor application.
 - `Player/`: the standalone runtime that packaged games run on.
 - `Tools/`: the reflection code generator used by the build.
@@ -65,6 +66,54 @@ Or start the editor without arguments to get the project launcher, where you can
 Run these commands from the repository root, since the paths are relative.
 
 The editor keeps per-user settings in `~/.deimosforge/`: the dock layout (`EditorLayout.ini`), the open panels (`EditorPanels.json`), preferences (`Preferences.json`) and recent projects (`RecentProjects.json`). Delete `EditorLayout.ini` and `EditorPanels.json` to get the default layout back.
+
+## Packages
+
+A new 3D project starts with the engine core only, and a new 2D project with sprites. Add more in the editor under Project Settings > Packages, or from the command line:
+
+```
+./build/bin/DeimosEditor <project> --list-packages
+./build/bin/DeimosEditor <project> --add-package Physics
+./build/bin/DeimosEditor <project> --remove-package Physics
+```
+
+| Address | Adds |
+|---|---|
+| `UI` | A package of the engine: `Physics`, `UI` or `Sprites` |
+| `Sprites/Tilemaps` | A feature of a package |
+| `../Shared/Dialogue` | A package in a folder, relative to the project |
+| `https://example.com/quests.git#v1.0` | A package in a Git repository, at a tag, branch or commit |
+
+A packaged game contains only the packages its project uses.
+
+`Packages.json` in the project lists its packages. Keep it in version control. Git packages are recorded with their exact commit and downloaded again when they are missing:
+
+```json
+{
+    "version": 1,
+    "packages": [
+        { "name": "Sprites", "source": "Engine", "features": ["Tilemaps"] },
+        { "name": "Dialogue", "source": "Folder", "path": "../Shared/Dialogue", "version": "1.2.0" }
+    ]
+}
+```
+
+`Package.json` describes a package of your own. Its code goes in `Source/`, and the code of a feature in `Features/<Feature>/Source/`:
+
+```json
+{
+    "name": "Dialogue",
+    "version": "1.2.0",
+    "engine": "0.3",
+    "description": "Talking characters",
+    "dependencies": [{ "name": "UI" }],
+    "features": [{ "name": "Voices", "description": "Spoken lines" }]
+}
+```
+
+Packages from a folder or Git are compiled into the game, so only add code you trust.
+
+A project made with an older engine version is upgraded when you open it in the editor, or with `--upgrade`. The upgrade keeps a backup next to the project and adds every engine package.
 
 ## Automated runs
 

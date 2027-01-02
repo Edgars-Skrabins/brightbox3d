@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Panels/ProjectSettings/PackagesSection.h"
+
 namespace DeimosForge::Editor
 {
     class EditorApplication;
@@ -15,6 +17,7 @@ namespace DeimosForge::Editor
         bool DrawSortingLayers();
 
         EditorApplication& m_application;
+        PackagesSection m_packages;
         bool m_open = false;
     };
 }

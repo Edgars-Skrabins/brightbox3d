@@ -6,6 +6,7 @@
 #include "Level/LevelFileSchema.h"
 #include "Level/LevelReader.h"
 
+#include <algorithm>
 #include <filesystem>
 
 namespace DeimosForge::Level
@@ -71,9 +72,21 @@ namespace DeimosForge::Level
         return Assets::AssetDatabase::Get().SaveJsonAsset(asset, document);
     }
 
+    bool LevelSerializer::IsChangedOnDisk(const Level& level)
+    {
+        if (!Assets::AssetDatabase::Get().FindRecord(level.GetAsset()))
+        {
+            return false;
+        }
+        const LevelFileStamps& stamps = level.GetFileStamps();
+        const auto& collections = level.GetCollections();
+        return stamps.IsChanged(level.GetAsset()) || std::any_of(collections.begin(), collections.end(), [&stamps](const auto& collection) { return stamps.IsChanged(collection->GetAsset()); });
+    }
+
     bool LevelSerializer::SaveCollection(LevelCollection& collection)
     {
-        if (collection.IsUnreadable())
+        LevelFileStamps& stamps = collection.GetLevel().GetFileStamps();
+        if (collection.IsUnreadable() || stamps.IsChanged(collection.GetAsset()))
         {
             return false;
         }
@@ -99,13 +112,18 @@ namespace DeimosForge::Level
         }
         if (saved)
         {
+            stamps.Remember(collection.GetAsset());
             collection.SetDirty(false);
         }
         return saved;
     }
 
-    bool LevelSerializer::SaveLevel(Level& level, SaveScope scope)
+    bool LevelSerializer::SaveLevel(Level& level)
     {
+        if (IsChangedOnDisk(level))
+        {
+            return false;
+        }
         bool success = true;
         for (const auto& collection : level.GetCollections())
         {
@@ -114,7 +132,7 @@ namespace DeimosForge::Level
                 collection->SetDirty(false);
                 continue;
             }
-            if (scope == SaveScope::All || collection->IsDirty() || !collection->GetAsset().IsValid())
+            if (collection->IsDirty() || !collection->GetAsset().IsValid())
             {
                 success = SaveCollection(*collection) && success;
             }
@@ -124,6 +142,7 @@ namespace DeimosForge::Level
         if (level.GetAsset().IsValid())
         {
             success = Assets::AssetDatabase::Get().SaveJsonAsset(level.GetAsset(), document) && success;
+            level.GetFileStamps().Remember(level.GetAsset());
         }
         return success;
     }

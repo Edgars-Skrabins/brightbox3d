@@ -4,7 +4,7 @@
 #include "EditorPreferences.h"
 #include "EditorText.h"
 #include "ImGui/ImGuiRenderer.h"
-#include "Rendering/SpriteUv.h"
+#include "Sprites/SpriteUv.h"
 #include "TexturePreviews.h"
 #include "Theme.h"
 
@@ -24,9 +24,9 @@ namespace DeimosForge::Editor::SpriteSheetView
             Math::Vector2 size;
         };
 
-        std::optional<SheetImage> LoadImage(EditorApplication& application, const Rendering::SpriteSheet& sheet)
+        std::optional<SheetImage> LoadImage(EditorApplication& application, const Sprites::SpriteSheet& sheet)
         {
-            std::optional<Math::Vector2> size = Rendering::LoadTextureSize(sheet);
+            std::optional<Math::Vector2> size = Sprites::LoadTextureSize(sheet);
             RHI::Texture* texture = size ? application.GetTexturePreviews().Get(sheet.m_texture.guid) : nullptr;
             if (!texture)
             {
@@ -37,7 +37,7 @@ namespace DeimosForge::Editor::SpriteSheetView
         }
     }
 
-    std::optional<int32_t> Draw(EditorApplication& application, const Rendering::SpriteSheet& sheet, const FrameColor& frameColor)
+    std::optional<int32_t> Draw(EditorApplication& application, const Sprites::SpriteSheet& sheet, const FrameColor& frameColor)
     {
         std::optional<SheetImage> image = LoadImage(application, sheet);
         if (!image)
@@ -53,7 +53,7 @@ namespace DeimosForge::Editor::SpriteSheetView
         std::optional<int32_t> clicked;
         for (int32_t index = 0; index < sheet.GetFrameCount(image->size); ++index)
         {
-            std::optional<Rendering::SpriteFrame> frame = sheet.GetFrame(index, image->size);
+            std::optional<Sprites::SpriteFrame> frame = sheet.GetFrame(index, image->size);
             if (!frame)
             {
                 continue;
@@ -78,15 +78,15 @@ namespace DeimosForge::Editor::SpriteSheetView
         return clicked;
     }
 
-    void DrawFrame(EditorApplication& application, const Rendering::SpriteSheet& sheet, int32_t index)
+    void DrawFrame(EditorApplication& application, const Sprites::SpriteSheet& sheet, int32_t index)
     {
         std::optional<SheetImage> image = LoadImage(application, sheet);
-        std::optional<Rendering::SpriteFrame> frame = image ? sheet.GetFrame(index, image->size) : std::nullopt;
+        std::optional<Sprites::SpriteFrame> frame = image ? sheet.GetFrame(index, image->size) : std::nullopt;
         if (!frame)
         {
             return;
         }
-        Rendering::SpriteUv uv = Rendering::MakeSpriteUv(*frame, image->size);
+        Sprites::SpriteUv uv = Sprites::MakeSpriteUv(*frame, image->size);
         float size = ScaledMetric(EditorMetric::SpritePreviewSize);
         float scale = std::min(size / frame->size.x, size / frame->size.y);
         ImGui::Image(ImGuiRenderer::ToTextureId(image->texture), ImVec2(frame->size.x * scale, frame->size.y * scale), ImVec2(uv.minimum.x, uv.minimum.y), ImVec2(uv.maximum.x, uv.maximum.y));

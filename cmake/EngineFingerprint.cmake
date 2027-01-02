@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.24)
 
 function(deimos_find_headers output)
     set(found "")
-    foreach(group Engine Generated RapidJson)
+    foreach(group Engine Packages Generated RapidJson)
         file(GLOB_RECURSE headers RELATIVE ${DEIMOS_HEADER_ROOT_${group}} ${DEIMOS_HEADER_ROOT_${group}}/*.h)
         list(TRANSFORM headers PREPEND ${group}/)
         list(APPEND found ${headers})
@@ -32,6 +32,7 @@ endfunction()
 
 include(${DEIMOS_SDK})
 set(DEIMOS_HEADER_ROOT_Engine ${DEIMOS_ENGINE_SOURCE_DIR}/Engine/Source)
+set(DEIMOS_HEADER_ROOT_Packages ${DEIMOS_ENGINE_SOURCE_DIR}/Packages)
 set(DEIMOS_HEADER_ROOT_Generated ${DEIMOS_ENGINE_GENERATED_INCLUDE})
 set(DEIMOS_HEADER_ROOT_RapidJson ${DEIMOS_RAPIDJSON_INCLUDE})
 

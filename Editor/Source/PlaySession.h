@@ -9,6 +9,11 @@
 #include <string>
 #include <unordered_set>
 
+namespace DeimosForge::Runtime
+{
+    class RenderContext;
+}
+
 namespace DeimosForge::Editor
 {
     class EditorContext;
@@ -16,7 +21,7 @@ namespace DeimosForge::Editor
     class PlaySession
     {
     public:
-        explicit PlaySession(EditorContext& context);
+        explicit PlaySession(EditorContext& context, Runtime::RenderContext* renderContext = nullptr);
         virtual ~PlaySession();
 
         virtual bool Start();
@@ -53,6 +58,7 @@ namespace DeimosForge::Editor
         void ApplyKeptChanges(Level::Level& playedLevel);
 
         EditorContext& m_context;
+        Runtime::RenderContext* m_renderContext;
         std::unique_ptr<Level::Level> m_level;
         std::unordered_set<Core::Guid> m_keepChanges;
         std::string m_interruption;

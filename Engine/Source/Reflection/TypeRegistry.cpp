@@ -2,6 +2,7 @@
 
 #include "Core/EngineText.h"
 #include "Core/Log.h"
+#include "Reflection/ActiveModules.h"
 #include "Reflection/TypeRedirects.h"
 
 #include <algorithm>
@@ -24,6 +25,24 @@ namespace DeimosForge::Reflection
         {
             static RegistryState* state = new RegistryState();
             return *state;
+        }
+
+        const TypeInfo* FindRegistered(const std::string& name)
+        {
+            RegistryState& state = State();
+            std::lock_guard<std::recursive_mutex> lock(state.mutex);
+            auto it = state.types.find(name);
+            if (it != state.types.end())
+            {
+                return it->second;
+            }
+            const std::string* redirect = TypeRedirects::Resolve(name);
+            if (!redirect)
+            {
+                return nullptr;
+            }
+            it = state.types.find(*redirect);
+            return it == state.types.end() ? nullptr : it->second;
         }
     }
 
@@ -74,20 +93,14 @@ namespace DeimosForge::Reflection
 
     const TypeInfo* TypeRegistry::Find(const std::string& name)
     {
-        RegistryState& state = State();
-        std::lock_guard<std::recursive_mutex> lock(state.mutex);
-        auto it = state.types.find(name);
-        if (it != state.types.end())
-        {
-            return it->second;
-        }
-        const std::string* redirect = TypeRedirects::Resolve(name);
-        if (!redirect)
-        {
-            return nullptr;
-        }
-        it = state.types.find(*redirect);
-        return it == state.types.end() ? nullptr : it->second;
+        const TypeInfo* type = FindRegistered(name);
+        return type && ActiveModules::IsActive(type->GetModuleName()) ? type : nullptr;
+    }
+
+    const TypeInfo* TypeRegistry::FindInactive(const std::string& name)
+    {
+        const TypeInfo* type = FindRegistered(name);
+        return type && !ActiveModules::IsActive(type->GetModuleName()) ? type : nullptr;
     }
 
     const EnumInfo* TypeRegistry::FindEnum(const std::string& name)
@@ -95,7 +108,7 @@ namespace DeimosForge::Reflection
         RegistryState& state = State();
         std::lock_guard<std::recursive_mutex> lock(state.mutex);
         auto it = state.enums.find(name);
-        return it == state.enums.end() ? nullptr : it->second;
+        return it == state.enums.end() || !ActiveModules::IsActive(it->second->moduleName) ? nullptr : it->second;
     }
 
     std::vector<const TypeInfo*> TypeRegistry::GetAll()
@@ -105,7 +118,10 @@ namespace DeimosForge::Reflection
         std::vector<const TypeInfo*> result;
         for (const auto& [name, type] : state.types)
         {
-            result.push_back(type);
+            if (ActiveModules::IsActive(type->GetModuleName()))
+            {
+                result.push_back(type);
+            }
         }
         std::sort(result.begin(), result.end(), [](const TypeInfo* a, const TypeInfo* b) { return a->GetName() < b->GetName(); });
         return result;
@@ -165,7 +181,7 @@ namespace DeimosForge::Reflection
     {
         RegistryState& state = State();
         std::lock_guard<std::recursive_mutex> lock(state.mutex);
-        return state.revision;
+        return state.revision + ActiveModules::Revision();
     }
 
     Core::Event<const std::string&>& TypeRegistry::OnModuleUnloading()

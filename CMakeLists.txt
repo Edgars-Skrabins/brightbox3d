@@ -30,8 +30,11 @@ option(DEIMOS_BUILD_TESTS "Build DeimosForge unit tests" ON)
 
 include(cmake/Dependencies.cmake)
 include(cmake/DeimosExecutable.cmake)
+include(cmake/DeimosModule.cmake)
+include(cmake/DeimosPackages.cmake)
 include(cmake/DeimosReflection.cmake)
 include(cmake/GenerateIcons.cmake)
+include(cmake/ModuleDependencies.cmake)
 
 set(DEIMOS_GENERATED_DIR ${CMAKE_BINARY_DIR}/Generated)
 set(DEIMOS_SDK_FILE_NAME DeimosForgeSDK.cmake)
@@ -41,6 +44,7 @@ deimos_generate_icons(${lucide_SOURCE_DIR}/font/info.json ${DEIMOS_GENERATED_DIR
 
 add_subdirectory(Tools/DeimosHeaderTool)
 add_subdirectory(Engine)
+add_subdirectory(Packages)
 add_subdirectory(Editor)
 add_subdirectory(Player)
 include(cmake/EnginePackage.cmake)
