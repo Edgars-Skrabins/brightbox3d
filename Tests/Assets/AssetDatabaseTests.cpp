@@ -525,6 +525,70 @@ TEST(AssetDatabaseTests, AnAssetChangedDuringItsLoadIsLoadedAgain)
     EXPECT_EQ((*loaded)->GetText(), "new");
 }
 
+namespace
+{
+    class AcceptsOnlyGoodFiles : public TextAssetImporter
+    {
+    public:
+        Core::Result<std::vector<uint8_t>> Cook(const AssetRecord& record, const std::filesystem::path& source, const Reflection::EngineObject* settings) override
+        {
+            ++cooks;
+            if (Core::FileSystem::ReadText(source) != "good")
+            {
+                return Core::Error(Core::EngineText::CannotReadFile);
+            }
+            return TextAssetImporter::Cook(record, source, settings);
+        }
+
+        int cooks = 0;
+    };
+}
+
+TEST(AssetDatabaseTests, AFailedImportIsRepeatedOnlyAfterAChange)
+{
+    AssetProject project;
+    ASSERT_TRUE(project.Write("Main.css", "bad"));
+    ASSERT_TRUE(project.Open());
+    AssetDatabase& database = AssetDatabase::Get();
+    auto importer = std::make_shared<AcceptsOnlyGoodFiles>();
+    database.RegisterImporter(AssetType::StyleSheet, importer, DEIMOS_MODULE_NAME);
+    Core::Guid main = project.GuidOf("Main.css");
+    std::filesystem::path file = project.Assets() / "Main.css";
+    std::filesystem::path meta = database.MetaPathFor(file);
+    auto expectOneImport = [&](const std::string& reason)
+    {
+        int before = importer->cooks;
+        Core::Result<std::shared_ptr<Asset>> first = database.LoadAsset(main);
+        Core::Result<std::shared_ptr<Asset>> second = database.LoadAsset(main);
+        EXPECT_EQ(importer->cooks, before + 1) << reason;
+        ASSERT_FALSE(first) << reason;
+        ASSERT_FALSE(second) << reason;
+        EXPECT_EQ(first.GetError().GetText(), second.GetError().GetText()) << reason;
+    };
+    expectOneImport("first use");
+
+    ASSERT_TRUE(project.Write("Main.css", "still bad"));
+    database.Refresh();
+    expectOneImport("changed file");
+
+    ASSERT_TRUE(Core::FileSystem::WriteText(meta, *Core::FileSystem::ReadText(meta) + "\n"));
+    database.Refresh();
+    expectOneImport("changed import settings");
+
+    std::filesystem::path away = project.Assets().parent_path() / "Away";
+    std::filesystem::rename(file, away);
+    database.Refresh();
+    std::filesystem::rename(away, file);
+    database.Refresh();
+    main = project.GuidOf("Main.css");
+    expectOneImport("returned file");
+
+    ASSERT_TRUE(project.Write("Main.css", "good"));
+    database.Refresh();
+    EXPECT_TRUE(Tests::Succeeded(database.LoadAsset(main)));
+    UI::RegisterUIAssets();
+}
+
 TEST(AssetDatabaseTests, AssetsThatAppearAreAnnouncedOnce)
 {
     AssetProject project;

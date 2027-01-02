@@ -108,6 +108,7 @@ namespace DeimosForge::Assets
         {
             it = m_builtins.count(it->first) ? std::next(it) : m_loaded.erase(it);
         }
+        m_failures.clear();
         m_records.clear();
         m_pathIndex.clear();
         m_pathHistory.clear();
@@ -243,6 +244,7 @@ namespace DeimosForge::Assets
                 removed.push_back(it->first);
                 ForgetPath(it->second);
                 m_loaded.erase(it->first);
+                m_failures.erase(it->first);
                 std::error_code error;
                 std::filesystem::remove(CookedPathFor(it->first), error);
                 it = m_records.erase(it);

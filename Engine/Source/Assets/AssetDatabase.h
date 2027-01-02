@@ -143,6 +143,12 @@ namespace DeimosForge::Assets
             std::string module;
         };
 
+        struct LoadFailure
+        {
+            uint64_t contentVersion = 0;
+            Core::Error error;
+        };
+
         struct AssetScan
         {
             std::vector<Core::Guid> changed;
@@ -194,6 +200,7 @@ namespace DeimosForge::Assets
         std::unordered_map<Core::Guid, std::string> m_pathHistory;
         std::set<std::filesystem::path> m_damagedMetas;
         std::unordered_map<Core::Guid, std::shared_ptr<Asset>> m_loaded;
+        std::unordered_map<Core::Guid, LoadFailure> m_failures;
         std::unordered_map<int, ImporterEntry> m_importers;
         std::unordered_map<Core::Guid, std::pair<AssetRecord, BuiltinFactory>> m_builtins;
         uint64_t m_revision = 0;
