@@ -300,6 +300,20 @@ TEST(PhysicsTests, DestroyedAndDisabledObjectsReportExit)
     level.EndPlay();
 }
 
+TEST(PhysicsTests, ObjectsDestroyedInAContactCallbackAreNotReportedAgain)
+{
+    Level::Level level;
+    Core::Guid ground = MakeGround(level)->GetId();
+    LevelObject* box = MakeBox(level, { 0.0f, 0.5f, 0.0f });
+    ASSERT_TRUE(Tests::Succeeded(box->AddComponent<Tests::DestroysOtherOnCollision>()));
+    auto* recorder = *box->AddComponent<Tests::CollisionRecorder>();
+    level.BeginPlay();
+    Simulate(level, 0.2f);
+    EXPECT_EQ(level.FindObject(ground), nullptr);
+    EXPECT_EQ(recorder->collisionEnter, 0);
+    level.EndPlay();
+}
+
 TEST(PhysicsTests, ChildCollidersJoinTheParentBody)
 {
     Level::Level level;

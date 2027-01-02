@@ -75,20 +75,29 @@ namespace DeimosForge::Physics
             }
         }
 
-        void NotifyObject(Level::LevelObject& target, Level::LevelObject& other, const ContactEvent& event, const Math::Vector3& normal, bool trigger)
+        void NotifyObject(Level::Level& level, const Core::Guid& targetId, const Core::Guid& otherId, const ContactEvent& event, const Math::Vector3& normal, bool trigger)
         {
             CollisionInfo info;
-            info.other = &other;
+            Level::LevelObject* target = nullptr;
+            auto findBoth = [&]
+            {
+                target = level.FindObject(targetId);
+                info.other = level.FindObject(otherId);
+                return target && info.other;
+            };
             info.point = event.point;
             info.normal = normal;
             info.relativeVelocity = event.relativeVelocity;
             info.isTrigger = trigger;
-            Notify(target, info, event.added);
-            const auto& components = target.GetComponents();
-            size_t count = components.size();
-            for (size_t i = 0; i < count && i < components.size(); ++i)
+            if (!findBoth())
             {
-                Level::LevelObjectComponent& component = *components[i];
+                return;
+            }
+            Notify(*target, info, event.added);
+            size_t count = findBoth() ? target->GetComponents().size() : 0;
+            for (size_t i = 0; i < count && findBoth() && i < target->GetComponents().size(); ++i)
+            {
+                Level::LevelObjectComponent& component = *target->GetComponents()[i];
                 if (!component.IsEnabled() || component.IsPendingDestroy())
                 {
                     continue;
@@ -101,13 +110,8 @@ namespace DeimosForge::Physics
         {
             for (const Touch& touch : touches)
             {
-                Level::LevelObject* first = level.FindObject(touch.first);
-                Level::LevelObject* second = level.FindObject(touch.second);
-                if (first && second)
-                {
-                    NotifyObject(*first, *second, touch.event, -touch.event.normal, touch.isTrigger);
-                    NotifyObject(*second, *first, touch.event, touch.event.normal, touch.isTrigger);
-                }
+                NotifyObject(level, touch.first, touch.second, touch.event, -touch.event.normal, touch.isTrigger);
+                NotifyObject(level, touch.second, touch.first, touch.event, touch.event.normal, touch.isTrigger);
             }
         }
 
