@@ -18,13 +18,6 @@ namespace DeimosForge::Editor
 {
     class EditorApplication;
 
-    enum class GizmoOperation
-    {
-        Translate,
-        Rotate,
-        Scale
-    };
-
     class LevelViewPanel : public EditorPanel
     {
     public:
@@ -38,12 +31,12 @@ namespace DeimosForge::Editor
         void FocusSelection();
         Math::Vector3 GetSpawnPoint() const;
 
-        GizmoOperation GetGizmoOperation() const { return m_gizmoOperation; }
-        void SetGizmoOperation(GizmoOperation operation) { m_gizmoOperation = operation; }
-        bool IsGizmoLocal() const { return m_gizmoLocal; }
-        void SetGizmoLocal(bool local) { m_gizmoLocal = local; }
-        bool IsSnapping() const { return m_snapping; }
-        void SetSnapping(bool snapping) { m_snapping = snapping; }
+        GizmoOperation GetGizmoOperation() const { return m_gizmo.operation; }
+        void SetGizmoOperation(GizmoOperation operation) { m_gizmo.operation = operation; }
+        bool IsGizmoLocal() const { return m_gizmo.local; }
+        void SetGizmoLocal(bool local) { m_gizmo.local = local; }
+        bool IsSnapping() const { return m_gizmo.snapping; }
+        void SetSnapping(bool snapping) { m_gizmo.snapping = snapping; }
         bool IsGridVisible() const { return m_showGrid; }
         void SetGridVisible(bool visible) { m_showGrid = visible; }
         bool Is2D() const { return m_camera.IsFlat(); }
@@ -68,9 +61,7 @@ namespace DeimosForge::Editor
         std::unique_ptr<RHI::Texture> m_target;
         Rendering::RenderDebugMode m_debugMode = Rendering::RenderDebugMode::Lit;
         bool m_showGrid = true;
-        GizmoOperation m_gizmoOperation = GizmoOperation::Translate;
-        bool m_gizmoLocal = false;
-        bool m_snapping = false;
+        GizmoSettings m_gizmo;
         GizmoEdit m_gizmoEdit;
         bool m_iconHovered = false;
         Math::Vector3 m_lastSpawnPoint;
