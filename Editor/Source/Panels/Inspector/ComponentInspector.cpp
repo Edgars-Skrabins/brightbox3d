@@ -1,6 +1,5 @@
 #include "Panels/Inspector/ComponentInspector.h"
 
-#include "Core/EngineInfo.h"
 #include "Core/Log.h"
 #include "Core/StringUtils.h"
 #include "EditorApplication.h"
@@ -13,6 +12,7 @@
 #include "ObjectIcons.h"
 #include "PropertyDrawer.h"
 #include "Reflection/TypeRegistry.h"
+#include "Runtime/EnginePackages.h"
 #include "Serialization/ObjectSerializer.h"
 #include "Theme.h"
 
@@ -50,7 +50,7 @@ namespace DeimosForge::Editor
             {
                 return type.GetCategory();
             }
-            return type.GetModuleName() == Core::EngineModuleName ? Text(EditorText::EngineCategory) : Text(EditorText::GameCategory);
+            return Runtime::EnginePackages::IsEngineModule(type.GetModuleName()) ? Text(EditorText::EngineCategory) : Text(EditorText::GameCategory);
         }
     }
 
