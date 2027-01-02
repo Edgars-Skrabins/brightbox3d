@@ -329,6 +329,10 @@ namespace DeimosForge::Player
         {
             return false;
         }
+        if (IsAutomated(m_options))
+        {
+            m_level->NumberNewObjects();
+        }
         Framework::GameSession::Start(*m_level);
         Runtime::FrameClock clock(IsAutomated(m_options) ? Runtime::FrameTiming::Fixed : Runtime::FrameTiming::RealTime);
         for (int frame = 1; !m_window->ShouldClose(); ++frame)

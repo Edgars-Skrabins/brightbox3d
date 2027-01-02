@@ -2,7 +2,7 @@
 
 **Type:** feature
 **Status:** in progress
-**Last updated:** 2027-01-01
+**Last updated:** 2027-01-02
 
 # Part 1 — Business logic and usage
 
@@ -28,7 +28,8 @@ This spec makes every automated run end with an exit code that is right, writes 
   - An automated run fails when any error is logged during it, by the engine or by the game. This one rule covers compile errors, a project or Level that does not open, a failed build, a missing asset, an object named by `--select` that does not exist, a screenshot that could not be saved, and exceptions in game code.
   - Clearing the log or filling it past its limit never hides an error from the exit code.
   - Nothing is played, tested or built with game code that is missing, failed to compile or is older than the scripts.
-  - Automated runs advance the game by exactly 1/60 s per frame, whatever the real time, so the same commands give the same game.
+  - Automated runs advance the game by exactly 1/60 s per frame, whatever the real time, so the same commands give the same game. Objects spawned during the game get the same ids in every run, since ids decide the order in which physics handles them.
+  - An automated run never opens a visible window, takes focus or comes to the front, and neither does `DeimosTests`, so people can keep using the computer. Programs started by hand without automation flags behave as before.
   - With `--input`, the real keyboard, mouse and focus changes of the played window are ignored.
   - Each game test starts in a freshly loaded Level. A test passes when it finishes, every check held and no error was logged while it ran. A test that is not finished after its time limit fails.
   - After a memory fault the process can't be trusted, so the remaining tests are reported as not run and the exit code is 3.
@@ -119,6 +120,10 @@ Frame 1 is the first frame of the game. An unknown key name, an event with no ac
 
 **Fixed frames.** `Runtime::FrameClock` takes `FrameTiming { RealTime, Fixed }`. With `Fixed`, `Tick()` returns `AutomatedDeltaTime` (1/60 s). The player and the editor use it for automated runs.
 
+**Repeatable ids.** `Level::NumberNewObjects()` makes `Level::NewObjectId()` hash a counter of the Level instead of calling `Guid::Generate()`. `Level::CreateObject` and `LevelReader` take the ids of new objects from it. The player, `GameTestRunner` and `EditorPlaySession` call it before `GameSession::Start` in automated runs. Each game has its own Level, so numbering starts again with every game, and hot reload keeps both the counter and the ids.
+
+**Background runs.** `Platform::Window::KeepInBackground()` is called in `main` of an automated run, and by `Tests/Common/BackgroundWindows.cpp` for `DeimosTests`. Every window then stays hidden, `Show` and `Focus` do nothing, and on macOS GLFW does not turn the process into a regular app (`GLFW_COCOA_MENUBAR`), so it has no Dock icon and is never activated. Hidden windows keep their swapchain, so frames and screenshots are the same.
+
 **Scripts are current.** `HasSources` and `IsModuleCurrent` move from `Editor/Source/HotReload` to a new `Engine/Source/Runtime/GameSources.h/.cpp` (free functions in the namespace `Runtime::GameSources`), so the player can use them. `PlayerApplication::OpenProject` refuses a project whose scripts have no compiled module or are newer than it. A project without scripts is played without a game module, even when an old one is still there.
 
 **Game tests.** New `Engine/Source/Framework/GameTest.h/.cpp`:
@@ -161,9 +166,9 @@ void HeroLandsTest::OnGameUpdate(float)
 
 New `Player/Source/GameTestRunner.h/.cpp` finds the tests with `TypeRegistry::GetDerived(GameTest::StaticType())`, sorted by name, and for each one loads the Level, creates the test, calls `GameSession::Start`, runs frames until it is finished, out of time or has an error, ends play and adds a `GameTestResult` to the report.
 
-`PlayerApplication::Run` is split into named steps so both loops share one frame: `AdvanceFrame` (poll, input script, `BeginFrame`, `Level::Update`) and `PresentFrame`. Test runs use a hidden window for input and no swapchain (`RenderContext::Create(nullptr, ...)`), and render into a 1280 × 720 texture, so they never take focus or wait for the display.
+`PlayerApplication::Run` is split into named steps so both loops share one frame: `AdvanceFrame` (poll, input script, `BeginFrame`, `Level::Update`) and `PresentFrame`. Test runs use the window only for input. They have no swapchain (`RenderContext::Create(nullptr, ...)`) and render into a 1280 × 720 texture, so they never wait for the display.
 
-**Editor.** `StartupActions` marks every automated run as pending, so the frame count starts only after the first compile. Until then no frame counts towards `--frames`. After it: compile failed → an error says nothing was run and the editor closes; `--build` → build; `--play` → play. A run with `--compile` or `--build` and no `--frames` ends after one frame. `EditorApplication` owns the `RunReport`, and its exit code replaces `m_exitCode` and `ReportFailure()`. Runs with only `--compile` or `--build` keep the editor window hidden.
+**Editor.** `StartupActions` marks every automated run as pending, so the frame count starts only after the first compile. Until then no frame counts towards `--frames`. After it: compile failed → an error says nothing was run and the editor closes; `--build` → build; `--play` → play. A run with `--compile` or `--build` and no `--frames` ends after one frame. `EditorApplication` owns the `RunReport`, and its exit code replaces `m_exitCode` and `ReportFailure()`.
 
 Failures that are not logged today get an error: an unknown `--select` name, a screenshot that can't be written (`FrameCapture::SaveTexture`, `PlayerApplication::SaveScreenshot`), play mode that is not running on the last frame, `--compile`, `--build` or `--play` without a project, closing the window before the run is finished, and a startup Level that is set in the project but missing. That last one is an error only in automated runs; opening the project by hand still falls back to the first Level, now with a warning.
 
@@ -186,6 +191,8 @@ Failures that are not logged today get an error: an unknown `--select` name, a s
 15. **Which options can't be combined?** `--test` with `--frames`, `--screenshot` or `--input`, since a test decides these itself. `--results` needs an automated run and the editor's `--input` needs `--play`. Each is an error, so no option is silently ignored.
 16. **How does a failed game test set the exit code?** Each failure is logged as an error with its file and line, so the one rule of decision 1 still decides. The same message on the same line is recorded once, because checks run every frame.
 17. **What does the editor return when it is closed by hand?** 0, or 1 when it could not start or the command line is invalid.
+18. **How does an automated run stay out of the way?** Its windows are never shown. Rejected: a visible window without focus behind the others, because nothing in a run needs to be seen; screenshots come from the rendered frame.
+19. **Why number the objects spawned in a game?** With random ids, ArenaDemo's crates fell differently in 3 of 9 runs of the same command. Only automated runs do it. In PlayMode started by hand, Keep Changes can save objects spawned in the game, and a saved numbered id would meet the same id in the next game. Rejected: seeding `Guid::Generate()`, because new assets would get the same ids in every run.
 
 **Depends on:** nothing. This is the first of five specs (agent-loop, packages, profiler, core-gaps, core-performance); the others use `RunReport`, fixed frames and game tests. Build it alone, since it changes the startup code of both applications.
 
@@ -214,14 +221,14 @@ Baseline before starting: 571 tests, 569 passed, 2 skipped (`ShaderDumpTests.Dum
 
 ### D. Game tests
 - [x] D1. Add `Framework/GameTest.h/.cpp`. Tests in `Tests/Framework/GameTestTests.cpp`: a failed `Expect` records message, file and line; `Finish` ends it; pressed keys reach the next frame's input.
-- [x] D2. Add `Player/Source/GameTestRunner.h/.cpp` and connect it to `--test` and `--test-name`, with the hidden window and texture target.
+- [x] D2. Add `Player/Source/GameTestRunner.h/.cpp` and connect it to `--test` and `--test-name`, with the texture target.
 - [x] D3. Add `ScriptTemplate::GameTest` with `GameTest.h.in` and `GameTest.cpp.in` in `Editor/Content/ScriptTemplates/`, its `EditorText` entry, and its row in `Scripts/ScriptTemplate.cpp`. Extend the existing script template tests to cover it.
 - [x] D4. Extend `AutomatedRunTests` with a project that has a passing, a failing, a never finishing and a throwing test: four results with the right outcomes, exit code 1. Also check: `--test-name` runs one; an unknown name gives 1; a project without tests gives 1; a memory fault marks the remaining tests `NotRun` and gives 3; the second test sees a freshly loaded Level.
 - [x] D5. Add one game test to each sample: `ArenaWalkTest` (holding W moves the player) and `HeroLandsTest`. Make `PlatformerHero::IsOnGround` public for it. Run them with `--test` in `SampleProjectTests` after the sample is compiled.
 
 ### E. The editor
 - [x] E1. Add `--compile`, `--results` and `--input` to `EditorCommandLine.h`. Give `EditorApplication` a `RunReport` and remove `m_exitCode`, `FailedExitCode` and `ReportFailure()`. An invalid command line still returns 1.
-- [x] E2. Change `StartupActions` as described in 2.2. Use fixed frames in automated runs, and hide the window for `--compile` and `--build`.
+- [x] E2. Change `StartupActions` as described in 2.2. Use fixed frames in automated runs.
 - [x] E3. Apply the input script in `EditorPlaySession::Tick`, counting frames from the start of play, and set the play window's input source.
 - [x] E4. Add the missing errors listed at the end of 2.2, in `EditorText`.
 - [x] E5. Extend `AutomatedRunTests`: `--play --frames` with a broken script gives 1 and never logs "PlayMode started"; a missing project gives 1; an unknown `--select` gives 1; an exception while playing gives 1; `--compile` gives 0 for good scripts, and 1 with file and line for bad ones; `--build` keeps its results. Keep `PortableEngineTests` passing unchanged.
@@ -230,7 +237,11 @@ Baseline before starting: 571 tests, 569 passed, 2 skipped (`ShaderDumpTests.Dum
 - [x] F1. Add "Automated runs" to `README.md`: the four commands from Part 1, the exit codes and a short game test.
 - [x] F2. Update the automation flags, the repository layout where it changed, and the workflow rules in `CLAUDE.md`, and add `RunReport`, `InputScript`, `GameSources` and `GameTest` to its tables.
 
+### G. Repeatable ids and background runs
+- [x] G1. Add `Window::KeepInBackground` and use it in both applications and in `DeimosTests`. Test: a window that is shown and focused in the background stays hidden and unfocused. Check that the frontmost app does not change during runs of the editor, the player and the tests.
+- [x] G2. Add `Level::NumberNewObjects` and `NewObjectId`, and use them in automated runs. Test: two games give their spawned objects the same ids, and no id twice in one game. Check that repeated runs of ArenaDemo give the same screenshot.
+
 ### Z. Wrap-up
-- [ ] Z1. Build and run `./build/bin/DeimosTests`. Everything passes, with only the two known skips.
+- [x] Z1. Build and run `./build/bin/DeimosTests`. Everything passes, with only the two known skips.
 - [x] Z2. Manual check on a copy of each sample: run the four commands from Part 1, break a script and run them again, and read each JSON file. Look at the screenshot from the `--input` run.
 - [x] Z3. Say in the pull request that Windows was not built or run. The new code has no platform branches except what `Window` already has.

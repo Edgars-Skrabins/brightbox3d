@@ -46,9 +46,7 @@ TEST(GameTestTests, FinishEndsTheTest)
 
 TEST(GameTestTests, InputIsSeenOnTheNextFrame)
 {
-    Platform::WindowDesc desc;
-    desc.visible = false;
-    Platform::Window window(desc);
+    Platform::Window window(Platform::WindowDesc{});
     ASSERT_TRUE(window.IsValid());
     Platform::Input::SetWindow(&window);
     OpenGameTest test;

@@ -51,6 +51,7 @@ namespace DeimosForge::Editor
 
         int Execute();
 
+        bool IsAutomatedRun() const { return IsAutomated(m_options); }
         Runtime::RunReport& GetReport() { return m_report; }
         EditorContext& GetContext() { return m_context; }
         RHI::Device& GetDevice() { return m_renderContext->GetDevice(); }

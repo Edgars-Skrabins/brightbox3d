@@ -8,6 +8,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <set>
 
 using namespace DeimosForge;
 using namespace DeimosForge::Tests;
@@ -146,18 +147,21 @@ TEST(FrameworkTests, StartAndEndRunInSpecOrder)
     EXPECT_EQ(Filter(":End"), (std::vector<std::string>{ "GameState:End", "GameMode:End", "LevelBehavior:End" }));
 }
 
-TEST(FrameworkTests, ObjectsSpawnedInEveryGameGetTheSameIds)
+TEST(FrameworkTests, NumberedObjectsGetTheSameIdsInEveryGame)
 {
     std::vector<Core::Guid> ids[2];
     for (std::vector<Core::Guid>& spawned : ids)
     {
         RuntimeLevel level;
+        UseClasses(level, "RecordingGameMode", "RecordingLevelBehavior");
+        level.NumberNewObjects();
         Framework::GameSession::Start(level);
         level.ForEachObject([&](LevelObject& object) { spawned.push_back(object.GetId()); });
         spawned.push_back((*level.CreateObject<LevelObject>())->GetId());
         level.EndPlay();
     }
     EXPECT_GT(ids[0].size(), 1u);
+    EXPECT_EQ(std::set<Core::Guid>(ids[0].begin(), ids[0].end()).size(), ids[0].size());
     EXPECT_EQ(ids[0], ids[1]);
 }
 
