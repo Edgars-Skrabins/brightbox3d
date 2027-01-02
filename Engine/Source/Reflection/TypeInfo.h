@@ -75,6 +75,7 @@ namespace DeimosForge::Reflection
         std::string name;
         std::vector<EnumEntry> entries;
         size_t size = 4;
+        std::string moduleName;
 
         const EnumEntry* FindByName(const std::string& entryName) const;
         const EnumEntry* FindByValue(int64_t entryValue) const;

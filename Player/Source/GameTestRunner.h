@@ -3,6 +3,7 @@
 #include "Core/Result.h"
 #include "Level/Level.h"
 #include "Runtime/GameManifest.h"
+#include "Runtime/RenderContext.h"
 #include "Runtime/RunReport.h"
 
 #include <cstdint>
@@ -24,7 +25,7 @@ namespace DeimosForge::Player
     public:
         using FrameFunction = std::function<void(Level::Level& level, int frame)>;
 
-        GameTestRunner(Runtime::RunReport& report, const Runtime::GameManifest& manifest, FrameFunction runFrame);
+        GameTestRunner(Runtime::RunReport& report, const Runtime::GameManifest& manifest, Runtime::RenderContext& renderContext, FrameFunction runFrame);
 
         void Run(const std::string& testName);
         void ReportCrash();
@@ -40,6 +41,7 @@ namespace DeimosForge::Player
 
         Runtime::RunReport& m_report;
         const Runtime::GameManifest& m_manifest;
+        Runtime::RenderContext& m_renderContext;
         FrameFunction m_runFrame;
         std::deque<const Reflection::TypeInfo*> m_waiting;
         std::optional<Runtime::GameTestResult> m_running;

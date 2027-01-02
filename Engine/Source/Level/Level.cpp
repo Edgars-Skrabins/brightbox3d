@@ -76,7 +76,7 @@ namespace DeimosForge::Level
     void Level::CreateSubsystems()
     {
         m_subsystems.clear();
-        for (auto& [name, factory] : LevelSubsystemRegistry::GetAll())
+        for (const LevelSubsystemRegistry::Factory& factory : LevelSubsystemRegistry::GetActive())
         {
             if (auto subsystem = factory(*this))
             {

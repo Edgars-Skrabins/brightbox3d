@@ -16,7 +16,8 @@ TEST(ShaderDumpTests, DumpMetal)
     {
         GTEST_SKIP();
     }
-    Core::Result<std::string> source = ShaderCompiler::Preprocess(std::string(DEIMOS_ENGINE_CONTENT_DIR "/Shaders/") + file);
+    std::filesystem::path shaders = DEIMOS_ENGINE_CONTENT_DIR "/Shaders";
+    Core::Result<std::string> source = ShaderCompiler::Preprocess(shaders / file, shaders);
     ASSERT_TRUE(source) << source.GetError().GetText();
     ShaderDesc desc;
     desc.source = *source;

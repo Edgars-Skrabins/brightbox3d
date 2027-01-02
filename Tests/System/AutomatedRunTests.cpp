@@ -1,11 +1,15 @@
 #include "Common/TestUtilities.h"
+#include "Core/EngineInfo.h"
 #include "Core/EngineText.h"
 #include "Core/FileSystem.h"
 #include "Core/Process.h"
+#include "Core/StringUtils.h"
+#include "Core/Version.h"
 #include "EditorContext.h"
 #include "EditorText.h"
 #include "Framework/LevelGameplaySettings.h"
 #include "Runtime/BuildLayout.h"
+#include "Runtime/ProjectUpgrade.h"
 #include "Runtime/RunReportSchema.h"
 #include "Serialization/Json.h"
 
@@ -13,6 +17,7 @@
 
 #include <chrono>
 #include <filesystem>
+#include <format>
 #include <map>
 #include <string>
 #include <vector>
@@ -424,4 +429,55 @@ TEST_F(AutomatedRunTests, AMemoryFaultLeavesTheOtherGameTestsNotRun)
     RunResult run = RunGameTests({ "--test" }, { std::string(CrashVariable) + "=1" });
     EXPECT_EQ(run.exitCode, 3) << run.output;
     EXPECT_EQ(Outcomes(run), (std::vector<std::string>{ "FailingTest Failed", "MayCrashTest Failed", "NeverFinishingTest NotRun", "PassingTest NotRun", "ThrowingTest NotRun" })) << run.output;
+}
+
+TEST_F(AutomatedRunTests, PackagesAreListedAddedAndRemoved)
+{
+    std::filesystem::path root = CreateEmptyProject("PackageRuns");
+    auto packageNames = [](const RunResult& run)
+    {
+        std::vector<std::string> names;
+        for (const Serialization::JsonValue& package : run.results[Schema::Packages].GetArray())
+        {
+            names.push_back(package["name"].GetString());
+        }
+        return names;
+    };
+    RunResult listed = RunProgram(Program::Editor, { root.string(), "--list-packages" });
+    EXPECT_EQ(listed.exitCode, 0) << listed.output;
+    EXPECT_TRUE(packageNames(listed).empty());
+
+    std::filesystem::path story = s_root / "Story";
+    Core::Version engine = Core::Version::Engine();
+    ASSERT_TRUE(Core::FileSystem::WriteText(story / "Package.json", std::format(R"({{ "name": "Story", "version": "1.0.0", "engine": "{}.{}", "dependencies": [ {{ "name": "UI" }} ] }})", engine.major, engine.minor)));
+    RunResult added = RunProgram(Program::Editor, { root.string(), "--add-package", "../Story" });
+    EXPECT_EQ(added.exitCode, 0) << added.output;
+    EXPECT_EQ(packageNames(added), (std::vector<std::string>{ "Story", "UI" }));
+
+    RunResult refused = RunProgram(Program::Editor, { root.string(), "--remove-package", "UI" });
+    EXPECT_EQ(refused.exitCode, 1) << refused.output;
+    ASSERT_EQ(refused.results[Schema::Errors].Size(), 1u);
+    EXPECT_NE(std::string(refused.results[Schema::Errors][0][Schema::Message].GetString()).find("'Story'"), std::string::npos) << refused.output;
+    EXPECT_EQ(packageNames(refused).size(), 2u);
+
+    RunResult removed = RunProgram(Program::Editor, { root.string(), "--remove-package", "Story" });
+    EXPECT_EQ(removed.exitCode, 0) << removed.output;
+    EXPECT_EQ(packageNames(removed), std::vector<std::string>{ "UI" });
+    EXPECT_EQ(RunProgram(Program::Editor, { "--list-packages" }).exitCode, 1);
+}
+
+TEST_F(AutomatedRunTests, AnOlderProjectIsUpgraded)
+{
+    std::filesystem::path root = CreateEmptyProject("OlderProject");
+    std::filesystem::path file = root / Runtime::Project::FileName;
+    std::optional<std::string> settings = Core::FileSystem::ReadText(file);
+    ASSERT_TRUE(settings);
+    ASSERT_TRUE(Core::FileSystem::WriteText(file, Core::ReplaceAll(*settings, Core::EngineVersion, "0.1.0")));
+    RunResult refused = RunProgram(Program::Editor, { root.string(), "--list-packages" });
+    EXPECT_EQ(refused.exitCode, 1) << refused.output;
+    RunResult upgraded = RunProgram(Program::Editor, { root.string(), "--upgrade" });
+    EXPECT_EQ(upgraded.exitCode, 0) << upgraded.output;
+    EXPECT_TRUE(Tests::Succeeded(Runtime::ProjectUpgrade::RequireCompatible(root)));
+    RunResult again = RunProgram(Program::Editor, { root.string(), "--upgrade" });
+    EXPECT_EQ(again.exitCode, 1) << again.output;
 }

@@ -2,6 +2,7 @@
 
 #include "Common/TestUtilities.h"
 #include "EditorContext.h"
+#include "Runtime/EnginePackages.h"
 #include "Runtime/Project.h"
 
 #include <gtest/gtest.h>
@@ -17,6 +18,7 @@ namespace DeimosForge::Tests
         {
             m_root = MakeTempDirectory("Editor");
             ASSERT_TRUE(Succeeded(Runtime::Project::Create(m_root, "EditorTest")));
+            ASSERT_TRUE(Succeeded(Runtime::EnginePackages::AllPackages().Save(m_root)));
             ASSERT_TRUE(Succeeded(m_context.GetProjectService().OpenProject(m_root)));
         }
 

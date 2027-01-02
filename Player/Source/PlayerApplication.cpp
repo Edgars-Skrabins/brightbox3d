@@ -6,7 +6,6 @@
 #include "Core/FileSystem.h"
 #include "Core/Log.h"
 #include "Framework/Camera.h"
-#include "Framework/CameraScreen.h"
 #include "Framework/GameSession.h"
 #include "Level/LevelSerializer.h"
 #include "Platform/AutoreleasePool.h"
@@ -16,6 +15,7 @@
 #include "Rendering/DebugDraw.h"
 #include "Rendering/TextureCapture.h"
 #include "Runtime/BuildLayout.h"
+#include "Runtime/EnginePackages.h"
 #include "Runtime/EngineStamp.h"
 #include "Runtime/FrameClock.h"
 #include "Runtime/GameSources.h"
@@ -141,6 +141,10 @@ namespace DeimosForge::Player
         {
             m_manifest.gameModule.clear();
         }
+        if (!LoadPackages())
+        {
+            return false;
+        }
         m_manifest.ApplyProfile();
         m_root = project.GetRoot();
         m_modulePath = project.GetGameModulePath();
@@ -155,6 +159,10 @@ namespace DeimosForge::Player
         if (Core::Result<void> loaded = m_manifest.Load(Runtime::BuildLayout::GetManifestPath(m_root)); !loaded)
         {
             Core::Log::Error(Core::Text(Core::EngineText::PlayerCannotReadManifest, Runtime::GameManifest::FileName, loaded.GetError().GetText()));
+            return false;
+        }
+        if (!LoadPackages())
+        {
             return false;
         }
         m_manifest.ApplyProfile();
@@ -177,6 +185,16 @@ namespace DeimosForge::Player
         }
         m_renderContext = Runtime::RenderContext::Create(RunsTests(m_options) ? nullptr : m_window.get(), Runtime::RenderContext::DefaultShaderDirectory());
         return m_renderContext != nullptr;
+    }
+
+    bool PlayerApplication::LoadPackages() const
+    {
+        if (Core::Result<void> loaded = Runtime::EnginePackages::LoadLibraries(m_manifest.packageLibraries); !loaded)
+        {
+            ShowFailure(loaded.GetError().GetText());
+            return false;
+        }
+        return true;
     }
 
     bool PlayerApplication::LoadInputScript()
@@ -254,7 +272,7 @@ namespace DeimosForge::Player
         if (Framework::Camera* camera = Framework::Camera::FindActive(level))
         {
             m_renderContext->GetRenderer().Render(commands, &level, camera->BuildRenderView(target.GetWidth(), target.GetHeight(), PlayerViewId), &target);
-            Framework::RenderCameraScreen(commands, *camera, level, &target, m_window.get());
+            m_renderContext->DrawOverlays(commands, *camera, level, target, m_window.get());
             return;
         }
         RHI::RenderPassDesc pass;
@@ -367,7 +385,7 @@ namespace DeimosForge::Player
     bool PlayerApplication::RunTests()
     {
         m_testTarget = CreateTarget(DefaultWindowWidth, DefaultWindowHeight, RHI::Format::BGRA8Unorm);
-        m_testRunner = std::make_unique<GameTestRunner>(m_report, m_manifest, [this](Level::Level& level, int frame)
+        m_testRunner = std::make_unique<GameTestRunner>(m_report, m_manifest, *m_renderContext, [this](Level::Level& level, int frame)
         {
             Platform::AutoreleasePool pool;
             Platform::Window::PollEvents();

@@ -1,28 +1,42 @@
 include(${CMAKE_CURRENT_LIST_DIR}/ThirdPartyLicenses.cmake)
 
 set(DEIMOS_PACKAGE_COMPONENT DeimosEngine)
+set(DEIMOS_PACKAGE_LIBRARIES ${DEIMOS_PACKAGE_MODULES})
+list(TRANSFORM DEIMOS_PACKAGE_LIBRARIES PREPEND Deimos)
 
 function(deimos_generate_sdk output)
-    cmake_parse_arguments(SDK "" "SOURCE_DIR;BINARY_DIR;LINKER_FILE;RAPIDJSON;GENERATED;HEADER_LIST" "" ${ARGN})
+    cmake_parse_arguments(SDK "" "SOURCE_DIR;BINARY_DIR;LINKER_DIR;RAPIDJSON;GENERATED;HEADER_LIST" "" ${ARGN})
     set(header_list "")
     if(SDK_HEADER_LIST)
         set(header_list "set(DEIMOS_ENGINE_HEADER_LIST \"${SDK_HEADER_LIST}\")\n")
     endif()
+    foreach(target DeimosForge ${DEIMOS_PACKAGE_LIBRARIES})
+        set(linker_file_${target} "$<TARGET_LINKER_FILE:${target}>")
+        if(SDK_LINKER_DIR)
+            set(linker_file_${target} "${SDK_LINKER_DIR}/$<TARGET_LINKER_FILE_NAME:${target}>")
+        endif()
+    endforeach()
+    set(packages "set(DEIMOS_ENGINE_PACKAGES ${DEIMOS_PACKAGE_MODULES})\n")
+    foreach(module ${DEIMOS_PACKAGE_MODULES})
+        string(APPEND packages "set(DEIMOS_ENGINE_LIBRARY_${module} \"${SDK_BINARY_DIR}/$<TARGET_FILE_NAME:Deimos${module}>\")
+set(DEIMOS_ENGINE_LINKER_FILE_${module} \"${linker_file_Deimos${module}}\")
+set(DEIMOS_ENGINE_INCLUDE_${module} \"${SDK_SOURCE_DIR}/${DEIMOS_PACKAGE_SOURCE_${module}}\")
+")
+    endforeach()
     file(GENERATE OUTPUT ${output} CONTENT "set(DEIMOS_ENGINE_SOURCE_DIR \"${SDK_SOURCE_DIR}\")
 set(DEIMOS_ENGINE_BINARY_DIR \"${SDK_BINARY_DIR}\")
 set(DEIMOS_ENGINE_LIBRARY \"${SDK_BINARY_DIR}/$<TARGET_FILE_NAME:DeimosForge>\")
-set(DEIMOS_ENGINE_LINKER_FILE \"${SDK_LINKER_FILE}\")
+set(DEIMOS_ENGINE_LINKER_FILE \"${linker_file_DeimosForge}\")
 set(DEIMOS_HEADER_TOOL \"${SDK_BINARY_DIR}/$<TARGET_FILE_NAME:DeimosHeaderTool>\")
 set(DEIMOS_RAPIDJSON_INCLUDE \"${SDK_RAPIDJSON}\")
 set(DEIMOS_ENGINE_GENERATED_INCLUDE \"${SDK_GENERATED}\")
 set(DEIMOS_ENGINE_BUILD_TYPE \"$<CONFIG>\")
-${header_list}")
+${packages}${header_list}")
 endfunction()
 
 deimos_generate_sdk(${DEIMOS_BIN_DIR}/${DEIMOS_SDK_FILE_NAME}
     SOURCE_DIR ${CMAKE_SOURCE_DIR}
     BINARY_DIR ${DEIMOS_BIN_DIR}
-    LINKER_FILE $<TARGET_LINKER_FILE:DeimosForge>
     RAPIDJSON ${rapidjson_SOURCE_DIR}/include
     GENERATED ${DEIMOS_GENERATED_DIR}/Engine)
 
@@ -35,7 +49,7 @@ endif()
 deimos_generate_sdk(${CMAKE_BINARY_DIR}/Package/${DEIMOS_SDK_FILE_NAME}
     SOURCE_DIR ${DEIMOS_PACKAGE_ROOT}
     BINARY_DIR ${DEIMOS_PACKAGE_ROOT}
-    LINKER_FILE ${DEIMOS_PACKAGE_LINKER_DIR}/$<TARGET_LINKER_FILE_NAME:DeimosForge>
+    LINKER_DIR ${DEIMOS_PACKAGE_LINKER_DIR}
     RAPIDJSON ${DEIMOS_PACKAGE_ROOT}/Engine/ThirdParty/RapidJson
     GENERATED ${DEIMOS_PACKAGE_ROOT}/Engine/Generated
     HEADER_LIST ${DEIMOS_PACKAGE_ROOT}/cmake/EngineHeaders.txt)
@@ -46,7 +60,7 @@ elseif(UNIX)
     set_target_properties(DeimosEditor DeimosPlayer PROPERTIES INSTALL_RPATH "$ORIGIN")
 endif()
 
-install(TARGETS DeimosForge DeimosEditor DeimosPlayer DeimosHeaderTool
+install(TARGETS DeimosForge ${DEIMOS_PACKAGE_LIBRARIES} DeimosEditor DeimosPlayer DeimosHeaderTool
     RUNTIME DESTINATION . COMPONENT ${DEIMOS_PACKAGE_COMPONENT}
     LIBRARY DESTINATION . COMPONENT ${DEIMOS_PACKAGE_COMPONENT}
     ARCHIVE DESTINATION Engine/Library COMPONENT ${DEIMOS_PACKAGE_COMPONENT})
@@ -54,8 +68,15 @@ install(PROGRAMS $<TARGET_FILE:ninja> DESTINATION . COMPONENT ${DEIMOS_PACKAGE_C
 install(FILES ${CMAKE_BINARY_DIR}/Package/${DEIMOS_SDK_FILE_NAME} ${DEIMOS_FINGERPRINT_FILE} ${CMAKE_SOURCE_DIR}/LICENSE ${DEIMOS_LICENSES_FILE} DESTINATION . COMPONENT ${DEIMOS_PACKAGE_COMPONENT})
 install(FILES cmake/DeimosGame.cmake cmake/DeimosReflection.cmake cmake/EngineFingerprint.cmake ${DEIMOS_HEADER_LIST_FILE} DESTINATION cmake COMPONENT ${DEIMOS_PACKAGE_COMPONENT})
 install(DIRECTORY Engine/Content/ DESTINATION EngineContent COMPONENT ${DEIMOS_PACKAGE_COMPONENT})
+file(GLOB DEIMOS_PACKAGE_CONTENT_FOLDERS CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/Packages/*/Content)
+foreach(folder ${DEIMOS_PACKAGE_CONTENT_FOLDERS})
+    cmake_path(GET folder PARENT_PATH package)
+    cmake_path(GET package FILENAME package)
+    install(DIRECTORY ${folder}/ DESTINATION PackageContent/${package} COMPONENT ${DEIMOS_PACKAGE_COMPONENT})
+endforeach()
 install(DIRECTORY Editor/Content/ DESTINATION EditorContent COMPONENT ${DEIMOS_PACKAGE_COMPONENT})
 install(DIRECTORY Engine/Source/ DESTINATION Engine/Source COMPONENT ${DEIMOS_PACKAGE_COMPONENT} FILES_MATCHING PATTERN "*.h")
+install(DIRECTORY Packages/ DESTINATION Packages COMPONENT ${DEIMOS_PACKAGE_COMPONENT} FILES_MATCHING PATTERN "*.h" PATTERN "Package.json" PATTERN "Content" EXCLUDE)
 install(DIRECTORY ${DEIMOS_GENERATED_DIR}/Engine/ DESTINATION Engine/Generated COMPONENT ${DEIMOS_PACKAGE_COMPONENT})
 install(DIRECTORY ${rapidjson_SOURCE_DIR}/include/ DESTINATION Engine/ThirdParty/RapidJson COMPONENT ${DEIMOS_PACKAGE_COMPONENT})
 

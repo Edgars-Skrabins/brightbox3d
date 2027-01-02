@@ -169,7 +169,13 @@ namespace DeimosForge::Editor
         {
             return false;
         }
-        bool saved = Level::LevelSerializer::SaveLevel(*m_level, Level::SaveScope::All);
+        if (IsChangedOnDisk())
+        {
+            Core::Log::Error(Text(EditorText::LevelChangedOnDisk, m_level->GetName()));
+            Assets::AssetDatabase::Get().Refresh();
+            return false;
+        }
+        bool saved = Level::LevelSerializer::SaveLevel(*m_level);
         if (saved)
         {
             m_context.GetRecoveryService().OnSaved();
@@ -181,6 +187,33 @@ namespace DeimosForge::Editor
             Core::Log::Error(Text(EditorText::SaveLevelFailed, m_level->GetName()));
         }
         return saved;
+    }
+
+    bool LevelService::IsChangedOnDisk() const
+    {
+        return m_level && Level::LevelSerializer::IsChangedOnDisk(*m_level);
+    }
+
+    void LevelService::ReloadLevel()
+    {
+        if (OpenLevel(m_level->GetAsset()))
+        {
+            Core::Log::Info(Text(EditorText::LevelReloaded, m_level->GetName()));
+        }
+    }
+
+    void LevelService::KeepEditedLevel()
+    {
+        Level::LevelFileStamps& stamps = m_level->GetFileStamps();
+        for (const auto& collection : m_level->GetCollections())
+        {
+            if (stamps.IsChanged(collection->GetAsset()))
+            {
+                collection->SetDirty(true);
+                stamps.Remember(collection->GetAsset());
+            }
+        }
+        stamps.Remember(m_level->GetAsset());
     }
 
     bool LevelService::IsDirty() const

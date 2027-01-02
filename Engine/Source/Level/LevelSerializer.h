@@ -31,8 +31,9 @@ namespace DeimosForge::Level
 
         static void WriteLevel(const Level& level, Serialization::JsonValue& out, Serialization::JsonAllocator& allocator);
         static Core::Result<std::unique_ptr<Level>> LoadLevel(const Core::Guid& levelAsset);
-        static bool SaveLevel(Level& level, SaveScope scope = SaveScope::All);
+        static bool SaveLevel(Level& level);
         static bool SaveCollection(LevelCollection& collection);
+        static bool IsChangedOnDisk(const Level& level);
         static bool LoadCollectionInto(Level& level, const Core::Guid& collectionAsset, LevelCollection** loaded = nullptr);
         static Core::Result<Core::Guid> CreateLevelAsset(const std::string& relativePath);
         static Core::Guid DuplicateAsset(const Core::Guid& asset);

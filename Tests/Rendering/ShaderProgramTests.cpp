@@ -1,7 +1,9 @@
 #include "Common/TestUtilities.h"
+#include "Core/FileSystem.h"
 #include "Rendering/ShaderLibrary.h"
 #include "Rendering/ShaderProgram.h"
 #include "RHI/Device.h"
+#include "RHI/ShaderCompiler.h"
 
 #include <gtest/gtest.h>
 
@@ -23,6 +25,24 @@ TEST(ShaderProgramTests, EveryProgramCompilesBothStages)
         EXPECT_NE(shaders.Get(program, RHI::ShaderStage::Vertex), nullptr) << info.name;
         EXPECT_NE(shaders.Get(program, RHI::ShaderStage::Pixel), nullptr) << info.name;
     }
+}
+
+TEST(ShaderProgramTests, IncludesAreFoundNextToTheFileFirst)
+{
+    std::filesystem::path root = Tests::MakeTempDirectory("ShaderIncludes");
+    std::filesystem::path engine = root / "Engine";
+    std::filesystem::path package = root / "Package";
+    ASSERT_TRUE(Core::FileSystem::WriteText(engine / "Shared.hlsl", "engine shared\n#include \"Nested.hlsl\"\n"));
+    ASSERT_TRUE(Core::FileSystem::WriteText(engine / "Nested.hlsl", "engine nested\n"));
+    ASSERT_TRUE(Core::FileSystem::WriteText(engine / "Local.hlsl", "engine local\n"));
+    ASSERT_TRUE(Core::FileSystem::WriteText(package / "Local.hlsl", "package local\n"));
+    ASSERT_TRUE(Core::FileSystem::WriteText(package / "Main.hlsl", "#include \"Shared.hlsl\"\n#include \"Local.hlsl\"\n"));
+    Core::Result<std::string> source = RHI::ShaderCompiler::Preprocess(package / "Main.hlsl", engine);
+    ASSERT_TRUE(Tests::Succeeded(source));
+    EXPECT_NE(source->find("engine shared"), std::string::npos);
+    EXPECT_NE(source->find("engine nested"), std::string::npos);
+    EXPECT_NE(source->find("package local"), std::string::npos);
+    EXPECT_EQ(source->find("engine local"), std::string::npos);
 }
 
 TEST(ShaderProgramTests, PipelineKeysDifferByEveryField)
