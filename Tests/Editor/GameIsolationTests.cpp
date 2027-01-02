@@ -179,6 +179,38 @@ INSTANTIATE_TEST_SUITE_P(EveryStep, PlayModeFaultTests, ::testing::Combine(
     ::testing::Values(FailureKind::NullPointer, FailureKind::Assertion, FailureKind::StackOverflow, FailureKind::Terminate),
     ::testing::Values(GameCallback::Constructor, GameCallback::PropertiesChanged, GameCallback::GameLoad, GameCallback::GameStart, GameCallback::GameUpdate, GameCallback::GameEnd, GameCallback::Destructor)));
 
+TEST_F(IsolationFixture, VariantEditsReachPlacedCopiesAfterAFault)
+{
+    Level::Level* level = m_context.GetLevelService().GetEditLevel();
+    Core::Guid variant = m_context.GetAssetCreationService().CreateVariantAsset(*level->FindObject(m_broken), "");
+    FailurePlan::Get().Arm(FailureKind::NullPointer, GameCallback::GameUpdate);
+    ASSERT_TRUE(m_session.Start());
+    m_session.Tick(0.05f);
+    ASSERT_FALSE(m_session.IsActive());
+    FailurePlan::Get().Reset();
+
+    Level::Level editing;
+    LevelObject* root = *Level::LevelSerializer::OpenAsset(editing, nullptr, variant);
+    root->GetComponent<FailingComponent>()->m_value = 9.0f;
+    ASSERT_TRUE(Level::LevelSerializer::SaveAsset(*root, variant));
+    LevelObject* placed = level->FindObject(m_broken);
+    EXPECT_FLOAT_EQ(placed->GetComponent<FailingComponent>()->m_value, 9.0f);
+    EXPECT_TRUE(Level::LevelSerializer::ComputeOverrides(*placed).empty());
+}
+
+TEST_F(IsolationFixture, AVariantThatFaultsWhenItLoadsLeavesTheEditorUsable)
+{
+    ASSERT_TRUE(m_context.GetAssetCreationService().CreateVariantAsset(*m_context.GetLevelService().GetEditLevel()->FindObject(m_broken), "").IsValid());
+    std::string before = EditedLevel();
+    size_t levels = Level::Level::GetAllLevels().size();
+    FailurePlan::Get().Arm(FailureKind::NullPointer, GameCallback::Constructor);
+    EXPECT_FALSE(m_session.Start());
+    EXPECT_LE(Level::Level::GetAllLevels().size(), levels);
+    FailurePlan::Get().Reset();
+    EXPECT_EQ(EditedLevel(), before);
+    EXPECT_TRUE(m_session.Start());
+}
+
 TEST_F(IsolationFixture, FailingGameModeFallsBackAndPauses)
 {
     Serialization::JsonDocument& settings = m_context.GetLevelService().GetEditLevel()->GetSettings();

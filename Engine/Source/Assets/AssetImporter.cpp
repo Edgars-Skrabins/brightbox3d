@@ -15,6 +15,10 @@ namespace DeimosForge::Assets
         {
             return loaded.GetError();
         }
+        if (Core::Result<void> checked = Serialization::CheckJsonDepth(document); !checked)
+        {
+            return checked.GetError();
+        }
         return Serialization::EncodeBinaryJson(document);
     }
 

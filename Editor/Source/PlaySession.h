@@ -8,6 +8,7 @@
 #include <optional>
 #include <string>
 #include <unordered_set>
+#include <vector>
 
 namespace DeimosForge::Runtime
 {
@@ -44,12 +45,15 @@ namespace DeimosForge::Editor
         virtual void ReleaseView() {}
         void HandleGameErrors();
         void Abandon();
+        static void AbandonLevelsExcept(const std::vector<Level::Level*>& existing);
 
         template <typename Function>
         bool RunGuarded(Function&& step)
         {
+            std::vector<Level::Level*> existing = Level::Level::GetAllLevels();
             if (std::optional<Core::Fault> fault = Core::FaultGuard::Run(step))
             {
+                AbandonLevelsExcept(existing);
                 Reflection::GameCall::ReportStepFault(*fault);
                 return false;
             }

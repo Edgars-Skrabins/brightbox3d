@@ -13,6 +13,16 @@ namespace DeimosForge::Assets
 {
     namespace
     {
+        bool CheckReadable(const std::string& path, const Serialization::JsonValue& content)
+        {
+            Core::Result<void> checked = Serialization::CheckJsonDepth(content);
+            if (!checked)
+            {
+                Core::Log::Error(Core::Text(Core::EngineText::AssetNotWritten, path, checked.GetError().GetText()));
+            }
+            return checked.HasValue();
+        }
+
         bool IsInsideAssets(const std::filesystem::path& relative)
         {
             return !relative.empty() && !relative.has_root_path() && *relative.begin() != "." && *relative.begin() != "..";
@@ -79,6 +89,10 @@ namespace DeimosForge::Assets
 
     Core::Guid AssetDatabase::CreateJsonAsset(const std::string& relativePath, const Serialization::JsonValue& content)
     {
+        if (!CheckReadable(relativePath, content))
+        {
+            return {};
+        }
         std::filesystem::path absolute = GetAssetsDirectory() / relativePath;
         if (!Serialization::SaveJsonFile(absolute, content))
         {
@@ -90,6 +104,11 @@ namespace DeimosForge::Assets
 
     bool AssetDatabase::SaveJsonAsset(const Core::Guid& guid, const Serialization::JsonValue& content)
     {
+        const AssetRecord* record = FindRecord(guid);
+        if (!record || !CheckReadable(record->path, content))
+        {
+            return false;
+        }
         return WriteSourceFile(guid, Serialization::WriteJson(content, Serialization::JsonFormat::Pretty));
     }
 
