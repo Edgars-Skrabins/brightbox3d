@@ -99,6 +99,26 @@ namespace
             return pixels;
         }
 
+        static Core::Guid OpenProjectWithNormalMap(const std::string& name)
+        {
+            std::filesystem::path root = Tests::MakeTempDirectory(name);
+            std::filesystem::create_directories(root / "Assets");
+            const uint8_t slanted[] = { 200, 180, 220, 255 };
+            stbi_write_png((root / "Assets" / "Slanted.png").string().c_str(), 1, 1, 4, slanted, 4);
+            Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
+            EXPECT_TRUE(database.Open(root));
+            return database.FindRecordByPath("Slanted.png")->guid;
+        }
+
+        static Core::Guid CreateMaterial(const std::string& name, const std::function<void(MaterialAsset&)>& change)
+        {
+            MaterialAsset material;
+            change(material);
+            Serialization::JsonDocument document;
+            Serialization::SerializeProperties(material, document, document.GetAllocator());
+            return Assets::AssetDatabase::Get().CreateJsonAsset(name + ".material", document);
+        }
+
         static std::vector<uint8_t> Flipped(const std::vector<uint8_t>& pixels)
         {
             std::vector<uint8_t> flipped(pixels.size());
@@ -170,26 +190,12 @@ TEST_F(SceneImageTests, EditorLinesAreDrawnOnlyInEditorViews)
 
 TEST_F(SceneImageTests, MirroredObjectsLookLikeTheirReflection)
 {
-    std::filesystem::path root = Tests::MakeTempDirectory("Mirrored");
-    std::filesystem::create_directories(root / "Assets");
-    const uint8_t slanted[] = { 200, 180, 220, 255 };
-    stbi_write_png((root / "Assets" / "Slanted.png").string().c_str(), 1, 1, 4, slanted, 4);
-    Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
-    ASSERT_TRUE(database.Open(root));
-    auto createMaterial = [&](const std::string& name, const std::function<void(MaterialAsset&)>& change)
-    {
-        MaterialAsset material;
-        change(material);
-        Serialization::JsonDocument document;
-        Serialization::SerializeProperties(material, document, document.GetAllocator());
-        return database.CreateJsonAsset(name + ".material", document);
-    };
-    Core::Guid normalMap = database.FindRecordByPath("Slanted.png")->guid;
+    Core::Guid normalMap = OpenProjectWithNormalMap("Mirrored");
     const std::pair<const char*, Core::Guid> materials[] = {
-        { "SingleSided", createMaterial("SingleSided", [](MaterialAsset&) {}) },
-        { "DoubleSided", createMaterial("DoubleSided", [](MaterialAsset& material) { material.m_doubleSided = true; }) },
-        { "Transparent", createMaterial("Transparent", [](MaterialAsset& material) { material.m_blendMode = BlendMode::Transparent; }) },
-        { "NormalMapped", createMaterial("NormalMapped", [&](MaterialAsset& material) { material.m_normalMap.guid = normalMap; }) }
+        { "SingleSided", CreateMaterial("SingleSided", [](MaterialAsset&) {}) },
+        { "DoubleSided", CreateMaterial("DoubleSided", [](MaterialAsset& material) { material.m_doubleSided = true; }) },
+        { "Transparent", CreateMaterial("Transparent", [](MaterialAsset& material) { material.m_blendMode = BlendMode::Transparent; }) },
+        { "NormalMapped", CreateMaterial("NormalMapped", [&](MaterialAsset& material) { material.m_normalMap.guid = normalMap; }) }
     };
     LookFrom({ 0, 3, -7 }, { 0, 0.5f, 0 });
     m_view.post.ssao = false;
@@ -209,7 +215,36 @@ TEST_F(SceneImageTests, MirroredObjectsLookLikeTheirReflection)
         std::vector<uint8_t> mirrored = render(-1.0f, std::string("Mirrored") + name);
         EXPECT_LT(CountDifferentPixels(original, Flipped(mirrored)), 150) << name;
     }
-    database.Close();
+    Assets::AssetDatabase::Get().Close();
+}
+
+TEST_F(SceneImageTests, BumpsSeenFromBehindAreLitFromTheSideOfTheLight)
+{
+    Core::Guid normalMap = OpenProjectWithNormalMap("BackFaces");
+    Core::Guid material = CreateMaterial("Bumps", [&](MaterialAsset& asset)
+    {
+        asset.m_doubleSided = true;
+        asset.m_normalMap.guid = normalMap;
+    });
+    m_view.post.ssao = false;
+    m_view.shadows.enabled = false;
+    m_view.environment.ambientDiffuse = 0.0f;
+    m_view.environment.ambientSpecular = 0.0f;
+    auto brightness = [&](const Math::Vector3& camera, const Math::Vector3& sunAngles, const std::string& image)
+    {
+        Level::Level level;
+        AddMesh(level, BuiltinAssets::Plane(), { 0, 0, 0 }, { 2, 1, 2 })->GetComponent<MeshRenderer>()->SetMaterial(0, Assets::AssetReference<MaterialAsset>(material));
+        AddLight(level, LightType::Directional, {}, sunAngles);
+        LookFrom(camera, { 0, 0, 0 });
+        std::vector<uint8_t> pixels = Render(level, image);
+        size_t center = (Height / 2 * Width + Width / 2) * 4;
+        return pixels[center] + pixels[center + 1] + pixels[center + 2];
+    };
+    int front = brightness({ 2, 4, -3 }, { 50, -30, 0 }, "BumpsFromTheFront");
+    int back = brightness({ -2, -4, 3 }, { -50, 150, 0 }, "BumpsFromBehind");
+    EXPECT_GT(front, 100);
+    EXPECT_NEAR(back, front, 3);
+    Assets::AssetDatabase::Get().Close();
 }
 
 TEST(RendererTests, RendersLitSceneWithShadows)
