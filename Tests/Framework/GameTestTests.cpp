@@ -16,6 +16,7 @@ namespace
         using GameTest::MoveMouse;
         using GameTest::Press;
         using GameTest::Release;
+        using GameTest::SetAxis;
     };
 }
 
@@ -53,14 +54,20 @@ TEST(GameTestTests, InputIsSeenOnTheNextFrame)
     test.Press(Platform::Key::W);
     test.Press(Platform::MouseButton::Left);
     test.MoveMouse({ 30.0f, 40.0f });
+    test.Press(Platform::GamepadButton::South);
+    test.SetAxis(Platform::GamepadAxis::LeftX, 0.5f, 1);
     window.GetInput().BeginFrame();
     EXPECT_TRUE(window.GetInput().WasKeyPressed(Platform::Key::W));
     EXPECT_TRUE(window.GetInput().IsMouseButtonDown(Platform::MouseButton::Left));
     EXPECT_FLOAT_EQ(window.GetInput().GetMousePosition().x, 30.0f);
+    EXPECT_TRUE(window.GetInput().WasGamepadButtonPressed(0, Platform::GamepadButton::South));
+    EXPECT_FLOAT_EQ(window.GetInput().GetGamepadAxis(1, Platform::GamepadAxis::LeftX), 0.5f);
     test.Release(Platform::Key::W);
     test.Release(Platform::MouseButton::Left);
+    test.Release(Platform::GamepadButton::South);
     window.GetInput().BeginFrame();
     EXPECT_FALSE(window.GetInput().IsKeyDown(Platform::Key::W));
     EXPECT_FALSE(window.GetInput().IsMouseButtonDown(Platform::MouseButton::Left));
+    EXPECT_FALSE(window.GetInput().IsGamepadButtonDown(0, Platform::GamepadButton::South));
     Platform::Input::SetWindow(nullptr);
 }

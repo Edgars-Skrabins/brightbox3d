@@ -18,8 +18,13 @@ namespace DeimosForge::Runtime
         constexpr const char* MousePositionKey = "mousePosition";
         constexpr const char* ScrollKey = "scroll";
         constexpr const char* TextKey = "text";
+        constexpr const char* GamepadKey = "gamepad";
+        constexpr const char* ButtonKey = "button";
+        constexpr const char* AxisKey = "axis";
+        constexpr const char* ValueKey = "value";
         constexpr size_t ButtonEventMembers = 3;
         constexpr size_t ValueEventMembers = 2;
+        constexpr size_t GamepadEventMembers = 4;
         constexpr int FirstFrame = 1;
 
         bool IsVector(const Serialization::JsonValue* value)
@@ -75,8 +80,45 @@ namespace DeimosForge::Runtime
         return script;
     }
 
+    Core::Result<InputScript::Action> InputScript::ReadGamepadAction(const Serialization::JsonValue& entry)
+    {
+        const Serialization::JsonValue* number = Serialization::FindMember(entry, GamepadKey);
+        if (!number->IsInt() || number->GetInt() < 1 || number->GetInt() > Platform::MaxGamepads)
+        {
+            return Core::Error(Core::EngineText::InputUnknownGamepad, Platform::MaxGamepads);
+        }
+        size_t gamepad = static_cast<size_t>(number->GetInt() - 1);
+        const Serialization::JsonValue* down = Serialization::FindMember(entry, DownKey);
+        if (Serialization::FindMember(entry, ButtonKey) && down && down->IsBool())
+        {
+            std::string name = Serialization::GetString(entry, ButtonKey);
+            std::optional<Platform::GamepadButton> button = Platform::FindGamepadButton(name);
+            if (!button)
+            {
+                return Core::Error(Core::EngineText::InputUnknownGamepadButton, name);
+            }
+            return Action(GamepadButtonChange{ gamepad, *button, down->GetBool() });
+        }
+        const Serialization::JsonValue* value = Serialization::FindMember(entry, ValueKey);
+        if (Serialization::FindMember(entry, AxisKey) && value && value->IsNumber())
+        {
+            std::string name = Serialization::GetString(entry, AxisKey);
+            std::optional<Platform::GamepadAxis> axis = Platform::FindGamepadAxis(name);
+            if (!axis)
+            {
+                return Core::Error(Core::EngineText::InputUnknownGamepadAxis, name);
+            }
+            return Action(GamepadAxisChange{ gamepad, *axis, value->GetFloat() });
+        }
+        return Core::Error(Core::EngineText::InputEntryWithoutAction);
+    }
+
     Core::Result<InputScript::Action> InputScript::ReadAction(const Serialization::JsonValue& entry)
     {
+        if (Serialization::FindMember(entry, GamepadKey) && entry.MemberCount() == GamepadEventMembers)
+        {
+            return ReadGamepadAction(entry);
+        }
         const Serialization::JsonValue* down = Serialization::FindMember(entry, DownKey);
         if (down && down->IsBool() && entry.MemberCount() == ButtonEventMembers)
         {
@@ -154,6 +196,14 @@ namespace DeimosForge::Runtime
             {
                 input.AddText(codepoint);
             }
+        }
+        else if (const auto* gamepadButton = std::get_if<GamepadButtonChange>(&action))
+        {
+            input.SetGamepadButton(gamepadButton->gamepad, gamepadButton->button, gamepadButton->isDown);
+        }
+        else if (const auto* gamepadAxis = std::get_if<GamepadAxisChange>(&action))
+        {
+            input.SetGamepadAxis(gamepadAxis->gamepad, gamepadAxis->axis, gamepadAxis->value);
         }
     }
 }

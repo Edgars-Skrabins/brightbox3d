@@ -37,6 +37,21 @@ namespace DeimosForge::Framework
         Platform::Input::GetWindow()->GetInput().SetMouseButton(button, false);
     }
 
+    void GameTest::Press(Platform::GamepadButton button, size_t gamepad)
+    {
+        Platform::Input::GetWindow()->GetInput().SetGamepadButton(gamepad, button, true);
+    }
+
+    void GameTest::Release(Platform::GamepadButton button, size_t gamepad)
+    {
+        Platform::Input::GetWindow()->GetInput().SetGamepadButton(gamepad, button, false);
+    }
+
+    void GameTest::SetAxis(Platform::GamepadAxis axis, float value, size_t gamepad)
+    {
+        Platform::Input::GetWindow()->GetInput().SetGamepadAxis(gamepad, axis, value);
+    }
+
     void GameTest::MoveMouse(const Math::Vector2& position)
     {
         Platform::Input::GetWindow()->GetInput().SetMousePosition(position);

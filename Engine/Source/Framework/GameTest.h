@@ -37,6 +37,9 @@ namespace DeimosForge::Framework
         void Release(Platform::Key key);
         void Press(Platform::MouseButton button);
         void Release(Platform::MouseButton button);
+        void Press(Platform::GamepadButton button, size_t gamepad = 0);
+        void Release(Platform::GamepadButton button, size_t gamepad = 0);
+        void SetAxis(Platform::GamepadAxis axis, float value, size_t gamepad = 0);
         void MoveMouse(const Math::Vector2& position);
 
     private:

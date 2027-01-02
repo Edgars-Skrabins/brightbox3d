@@ -52,7 +52,21 @@ namespace DeimosForge::Runtime
             std::vector<uint32_t> codepoints;
         };
 
-        using Action = std::variant<KeyChange, MouseButtonChange, MouseMove, Scroll, TextEntry>;
+        struct GamepadButtonChange
+        {
+            size_t gamepad;
+            Platform::GamepadButton button;
+            bool isDown;
+        };
+
+        struct GamepadAxisChange
+        {
+            size_t gamepad;
+            Platform::GamepadAxis axis;
+            float value;
+        };
+
+        using Action = std::variant<KeyChange, MouseButtonChange, MouseMove, Scroll, TextEntry, GamepadButtonChange, GamepadAxisChange>;
 
         struct Event
         {
@@ -62,6 +76,7 @@ namespace DeimosForge::Runtime
 
         static Core::Result<InputScript> Read(const std::filesystem::path& path);
         static Core::Result<Action> ReadAction(const Serialization::JsonValue& entry);
+        static Core::Result<Action> ReadGamepadAction(const Serialization::JsonValue& entry);
         static void Perform(const Action& action, Platform::InputState& input);
 
         std::vector<Event> m_events;
