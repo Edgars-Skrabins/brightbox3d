@@ -1,8 +1,8 @@
 # Packages — Spec
 
 **Type:** feature
-**Status:** approved
-**Last updated:** 2027-01-01
+**Status:** in progress
+**Last updated:** 2027-01-02
 
 # Part 1 — Business logic and usage
 
@@ -195,9 +195,11 @@ Read Part 1 and Part 2 before starting. Work through the tasks in order and tick
 
 Baseline before starting: run `./build/bin/DeimosTests` and write the counts here (571 tests before `agent-loop`, 2 skipped). Also write down the size of a packaged empty project (13.2 MB on 2027-01-01).
 
+Measured on 2027-01-02, on top of the unmerged `agent-loop` branch: 607 tests, 2 skipped (`ShaderDumpTests.DumpMetal` and one `FaultGuardTests` case that macOS cannot raise), 1 failing (`FrameworkTests.ObjectsSpawnedInEveryGameGetTheSameIds`, which `agent-loop` was still working on).
+
 ### A. Extension points, with everything still in one library
-- [ ] A1. Add `Rendering/RenderFeature.h/.cpp`. Move sprite collecting, drawing and `FrameContext::sprites` into `SpriteFeature`. `SpriteRenderingTests` and `TilemapTests` pass unchanged; add a test with a feature of its own that is collected and drawn once per view.
-- [ ] A2. Add `SpriteSource` and move the tilemap code of `SpriteCollector` behind it. The tests for sorting sprites against tiles still pass.
+- [x] A1. Add `Rendering/RenderFeature.h/.cpp`. Move sprite collecting, drawing and `FrameContext::sprites` into `SpriteFeature`. `SpriteRenderingTests` and `TilemapTests` pass unchanged; add a test with a feature of its own that is collected and drawn once per view.
+- [x] A2. Add `SpriteSource` and move the tilemap code of `SpriteCollector` behind it. The tests for sorting sprites against tiles still pass.
 - [ ] A3. Add `Framework/CameraOverlay.h/.cpp` and connect it to `RenderContext`, `PlayerApplication::RenderFrame` and `EditorPlaySession::RenderLevel`.
 - [ ] A4. Add `UI/CameraScreen.h/.cpp` and its overlay, remove `m_activeScreen` from `Camera` and delete `Framework/CameraScreen.*`. `EditorPlaySession` and the system tests use the component.
 - [ ] A5. Add `ProjectProfile::OnApplied` and use it for the motion plane and sorting layers. `Runtime` stores layers as its own small struct instead of `Rendering::SortingLayer`.
