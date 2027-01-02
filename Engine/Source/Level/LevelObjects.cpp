@@ -3,6 +3,7 @@
 #include "Core/EngineText.h"
 #include "Core/Log.h"
 #include "Level/LevelSerializer.h"
+#include "Level/ProfileMarkers.h"
 #include "Reflection/GameCall.h"
 
 #include <algorithm>
@@ -384,6 +385,7 @@ namespace DeimosForge::Level
 
     void Level::FlushDestroyed()
     {
+        Core::ProfileScope scope(ProfileMarkers::Destroy);
         for (std::unique_ptr<Reflection::EngineObject>& doomed : TakeDestroyedEngineObjects())
         {
             if (doomed->m_engineState.hasLoaded)

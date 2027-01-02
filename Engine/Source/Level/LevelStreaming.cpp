@@ -7,6 +7,7 @@
 #include "Level/LevelAssets.h"
 #include "Level/LevelFileSchema.h"
 #include "Level/LevelSerializer.h"
+#include "Level/ProfileMarkers.h"
 #include "Reflection/GameCall.h"
 
 #include <algorithm>
@@ -14,6 +15,11 @@
 
 namespace DeimosForge::Level
 {
+    namespace
+    {
+        constexpr const char* StreamingThreadName = "Streaming";
+    }
+
     LevelStreaming::LevelStreaming(Level& level) : LevelSubsystem(level)
     {
     }
@@ -114,6 +120,7 @@ namespace DeimosForge::Level
         }
         request->asset = std::async(std::launch::async, [collection]
         {
+            Core::Profiler::NameThread(StreamingThreadName);
             return Assets::AssetDatabase::Get().Load<LevelCollectionAsset>(collection);
         });
         m_requests.push_back(std::move(request));
@@ -125,6 +132,7 @@ namespace DeimosForge::Level
         {
             return;
         }
+        Core::ProfileScope scope(ProfileMarkers::StreamCollection);
         LevelCollection* collection = nullptr;
         if (!asset)
         {

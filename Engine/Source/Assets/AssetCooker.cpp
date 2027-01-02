@@ -1,6 +1,7 @@
 #include "Assets/AssetDatabase.h"
 
 #include "Assets/AssetFileSchema.h"
+#include "Assets/ProfileMarkers.h"
 #include "Core/EngineText.h"
 #include "Core/FileSystem.h"
 #include "Core/Hash.h"
@@ -52,6 +53,7 @@ namespace DeimosForge::Assets
 
     Core::Result<std::vector<uint8_t>> AssetDatabase::CookAsset(const AssetRecord& record)
     {
+        Core::ProfileScope scope(ProfileMarkers::CookAsset);
         AssetImporter* importer = GetImporter(record.type);
         if (!importer)
         {

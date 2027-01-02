@@ -1,6 +1,7 @@
 #include "Reflection/GameCall.h"
 
 #include "Core/EngineText.h"
+#include "Core/Profiler.h"
 
 #include <exception>
 #include <optional>
@@ -228,6 +229,7 @@ namespace DeimosForge::Reflection
     {
         return Invoke(object, callback, [&]
         {
+            Core::ProfileScope scope(Core::Profiler::IsRecording() ? Core::ProfileMarker{ object.GetType().GetName().c_str() } : Core::ProfileMarker{});
             switch (callback)
             {
             case GameCallback::GameUpdate:
