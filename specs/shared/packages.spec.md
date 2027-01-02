@@ -219,11 +219,11 @@ Measured on 2027-01-02, on top of the unmerged `agent-loop` branch: 607 tests, 2
 - [x] C4. `Project::Create` writes `Packages.json`: empty for 3D, Sprites for 2D. Update `Project2DTests` and `ProjectTemplateTests`. Give `SampleDescription` a list of packages.
 
 ### D. Scripts and shipped games
-- [ ] D1. Extend `deimos_add_game_module`, `deimos_generate_reflection` and `GameCMakeLists.txt.in` as in 2.2, and generate the values in `ProjectTemplates::GameCMakeLists`.
-- [ ] D2. Extend `GameSources` and the editor's file watching to package folders.
-- [ ] D3. Add `packageLibraries` to `GameManifest`. Copy only the added packages in `GameBuilder`. Load them in the player, in both modes.
-- [ ] D4. Tests in `Tests/System/PackageBuildTests.cpp`: a project without packages builds and runs, and its folder has none of the four libraries and no `PackageContent`; a script that includes `Physics/Rigidbody.h` fails to compile without Physics and compiles with it; a game with only Sprites has just that library; a folder package with one component and one feature compiles into the game, with the feature's class present only when it is on.
-- [ ] D5. Extend `PortableEngineTests` so the installed engine builds a game with Physics.
+- [x] D1. Extend `deimos_add_game_module`, `deimos_generate_reflection` and `GameCMakeLists.txt.in` as in 2.2, and generate the values in `ProjectTemplates::GameCMakeLists`.
+- [x] D2. Extend `GameSources` and the editor's file watching to package folders.
+- [x] D3. Add `packageLibraries` to `GameManifest`. Copy only the added packages in `GameBuilder`. Load them in the player, in both modes.
+- [x] D4. Tests in `Tests/System/PackageBuildTests.cpp`: a project without packages builds and runs, and its folder has none of the four libraries and no `PackageContent`; a script that includes `Physics/Rigidbody.h` fails to compile without Physics and compiles with it; a game with only Sprites has just that library; a folder package with one component and one feature compiles into the game, with the feature's class present only when it is on.
+- [x] D5. Extend `PortableEngineTests` so the installed engine builds a game with Physics.
 
 ### E. Adding and removing
 - [ ] E1. Add `PackageInstaller`: add, change and remove for engine and folder packages, with the packages they need. Nothing is written when the check fails.
