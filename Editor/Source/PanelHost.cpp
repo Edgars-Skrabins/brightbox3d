@@ -5,6 +5,7 @@
 #include "Panels/InspectorPanel.h"
 #include "Panels/LevelContentsPanel.h"
 #include "Panels/LevelViewPanel.h"
+#include "Panels/Profiler/ProfilerPanel.h"
 #include "Panels/TerminalPanel.h"
 #include "Panels/TilePalettePanel.h"
 #include "Serialization/Json.h"
@@ -61,11 +62,12 @@ namespace DeimosForge::Editor
         return CreateInstance(type, NextInstanceIndex(type));
     }
 
-    void PanelHost::AddToDock(EditorWindow type, ImGuiID node)
+    EditorPanel& PanelHost::AddToDock(EditorWindow type, ImGuiID node)
     {
         EditorPanel& panel = Create(type);
         ImGui::DockBuilderDockWindow(panel.GetWindowName().c_str(), node);
         panel.RequestFocus();
+        return panel;
     }
 
     void PanelHost::SetActive(const EditorPanel& panel)
@@ -171,6 +173,8 @@ namespace DeimosForge::Editor
             return std::make_unique<AssetsPanel>(m_application, index);
         case EditorWindow::TilePalette:
             return std::make_unique<TilePalettePanel>(m_application, index);
+        case EditorWindow::Profiler:
+            return std::make_unique<ProfilerPanel>(index);
         default:
             return std::make_unique<TerminalPanel>(m_application, index);
         }

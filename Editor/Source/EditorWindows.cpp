@@ -23,6 +23,7 @@ namespace DeimosForge::Editor
             { "ProjectSettings", EditorText::ProjectSettingsTitle, "Project Settings", Icon::SlidersHorizontal },
             { "Preferences", EditorText::PreferencesTitle, "Preferences", Icon::Settings },
             { "TilePalette", EditorText::TilePaletteTitle, "Tile Palette", Icon::Grid3x3 },
+            { "Profiler", EditorText::ProfilerTitle, "Profiler", Icon::Activity },
         };
 
         static_assert(std::size(WindowInfos) == static_cast<size_t>(EditorWindow::Count));

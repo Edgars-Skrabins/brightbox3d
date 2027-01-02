@@ -9,7 +9,7 @@ namespace DeimosForge::Editor::PanelLayoutFile
         constexpr const char* TypeKey = "type";
         constexpr const char* IndexKey = "index";
         constexpr const char* StateKey = "state";
-        constexpr EditorWindow DockablePanels[] = { EditorWindow::LevelView, EditorWindow::LevelContents, EditorWindow::Inspector, EditorWindow::Assets, EditorWindow::Terminal, EditorWindow::TilePalette };
+        constexpr EditorWindow DockablePanels[] = { EditorWindow::LevelView, EditorWindow::LevelContents, EditorWindow::Inspector, EditorWindow::Assets, EditorWindow::Terminal, EditorWindow::TilePalette, EditorWindow::Profiler };
 
         std::optional<PanelEntry> ReadEntry(const Serialization::JsonValue& value)
         {

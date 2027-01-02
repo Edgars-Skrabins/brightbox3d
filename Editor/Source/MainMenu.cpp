@@ -14,7 +14,7 @@ namespace DeimosForge::Editor::MainMenu
         const ToolbarItem FileMenu[] = { CommandId::NewLevel, CommandId::NewScript, CommandId::Save, CommandId::BuildGame, ToolbarSeparator, CommandId::ProjectSettings, CommandId::OpenOtherProject, ToolbarSeparator, CommandId::Exit };
         const ToolbarItem EditMenu[] = { CommandId::Undo, CommandId::Redo, ToolbarSeparator, CommandId::Duplicate, CommandId::Delete, ToolbarSeparator, CommandId::Preferences };
         const ToolbarItem GameMenu[] = { CommandId::Play, CommandId::Compile };
-        const ToolbarItem WindowMenu[] = { CommandId::NewLevelView, CommandId::NewLevelContents, CommandId::NewInspector, CommandId::NewAssets, CommandId::NewTerminal, CommandId::NewTilePalette, ToolbarSeparator, CommandId::ResetLayout };
+        const ToolbarItem WindowMenu[] = { CommandId::NewLevelView, CommandId::NewLevelContents, CommandId::NewInspector, CommandId::NewAssets, CommandId::NewTerminal, CommandId::NewTilePalette, CommandId::NewProfiler, ToolbarSeparator, CommandId::ResetLayout };
 
         void DrawMenu(EditorText title, std::span<const ToolbarItem> items)
         {

@@ -28,7 +28,7 @@ namespace DeimosForge::Editor
         void Load(const std::filesystem::path& path);
         void Save(const std::filesystem::path& path) const;
         EditorPanel& Create(EditorWindow type);
-        void AddToDock(EditorWindow type, ImGuiID node);
+        EditorPanel& AddToDock(EditorWindow type, ImGuiID node);
         void SetActive(const EditorPanel& panel);
         void Reset();
         void RemoveClosed();

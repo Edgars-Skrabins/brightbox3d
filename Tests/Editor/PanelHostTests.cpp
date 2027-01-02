@@ -2,6 +2,7 @@
 #include "EditorApplication.h"
 #include "PanelHost.h"
 #include "PanelLayoutFile.h"
+#include "Panels/Profiler/ProfilerPanel.h"
 
 #include <gtest/gtest.h>
 
@@ -106,4 +107,33 @@ TEST_F(PanelHostTests, ResetClosesExtraPanelsAndRestoresMissingOnes)
     ASSERT_NE(m_panels.Find(EditorWindow::Inspector), nullptr);
     EXPECT_EQ(m_panels.Find(EditorWindow::Inspector)->GetInstanceIndex(), 1);
     EXPECT_EQ(CountOpen(m_panels), 5u);
+}
+
+TEST_F(PanelHostTests, ProfilersRecordIndependentlyUntilTheyAreClosed)
+{
+    auto& first = static_cast<Editor::ProfilerPanel&>(m_panels.Create(EditorWindow::Profiler));
+    auto& second = static_cast<Editor::ProfilerPanel&>(m_panels.Create(EditorWindow::Profiler));
+    EXPECT_FALSE(Core::Profiler::IsRecording());
+    first.StartRecording();
+    Core::Profiler::EndFrame();
+    second.StartRecording();
+    first.StopRecording();
+    Core::Profiler::EndFrame();
+    EXPECT_EQ(first.GetFrames().size(), 1u);
+    EXPECT_EQ(second.GetFrames().size(), 1u);
+    second.Close();
+    m_panels.RemoveClosed();
+    EXPECT_FALSE(Core::Profiler::IsRecording());
+}
+
+TEST_F(PanelHostTests, AProfilerKeepsOnlyItsLastFrames)
+{
+    auto& profiler = static_cast<Editor::ProfilerPanel&>(m_panels.Create(EditorWindow::Profiler));
+    profiler.StartRecording();
+    for (size_t frame = 0; frame < Editor::ProfilerPanel::MaxFrames + 2; ++frame)
+    {
+        Core::Profiler::EndFrame();
+    }
+    ASSERT_EQ(profiler.GetFrames().size(), Editor::ProfilerPanel::MaxFrames);
+    EXPECT_EQ(profiler.GetFrames().back().number - profiler.GetFrames().front().number, Editor::ProfilerPanel::MaxFrames - 1);
 }

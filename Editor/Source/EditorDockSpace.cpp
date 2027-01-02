@@ -8,6 +8,7 @@
 #include "EditorText.h"
 #include "MainToolbar.h"
 #include "PanelHost.h"
+#include "Panels/Profiler/ProfilerPanel.h"
 #include "StatusBar.h"
 #include "Theme.h"
 
@@ -99,7 +100,11 @@ namespace DeimosForge::Editor
             const ImGuiWindow* window = first ? ImGui::FindWindowByName(first->GetWindowName().c_str()) : nullptr;
             if (window && window->DockId != 0)
             {
-                m_panels.AddToDock(*type, window->DockId);
+                EditorPanel& added = m_panels.AddToDock(*type, window->DockId);
+                if (*type == EditorWindow::Profiler)
+                {
+                    static_cast<ProfilerPanel&>(added).StartRecording();
+                }
                 m_requestedPanel.clear();
                 return;
             }

@@ -15,7 +15,7 @@ namespace DeimosForge::Editor::DockTabButtons
     namespace
     {
         constexpr const char* AddPanelPopupId = "AddPanel";
-        constexpr EditorWindow AddableWindows[] = { EditorWindow::LevelView, EditorWindow::LevelContents, EditorWindow::Inspector, EditorWindow::Assets, EditorWindow::Terminal, EditorWindow::TilePalette };
+        constexpr EditorWindow AddableWindows[] = { EditorWindow::LevelView, EditorWindow::LevelContents, EditorWindow::Inspector, EditorWindow::Assets, EditorWindow::Terminal, EditorWindow::TilePalette, EditorWindow::Profiler };
         constexpr ImGuiWindowFlags OverlayFlags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoMove;
 
         bool HasVisibleTabs(const ImGuiDockNode& node)

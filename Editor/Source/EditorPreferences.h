@@ -26,6 +26,8 @@ namespace DeimosForge::Editor
         RowStripe,
         RowHovered,
         TreeLines,
+        ProfilerCpu,
+        ProfilerGpu,
         Linked,
         Missing,
         Override,
