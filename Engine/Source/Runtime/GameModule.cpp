@@ -148,6 +148,7 @@ namespace DeimosForge::Runtime
             return loaded;
         }
         RestoreReturnedObjects();
+        Level::LevelObjectLibrary::Get().LoadForOpenLevels();
         size_t count = Reflection::TypeRegistry::GetFromModule(m_name).size();
         Core::Log::Info(Core::Text(Core::EngineText::GameModuleLoaded, m_name, count));
         return {};
@@ -207,6 +208,7 @@ namespace DeimosForge::Runtime
         ExtractModuleObjects(batch);
         UnloadLibrary();
         Level::ObjectReplacer::Restore(batch);
+        Level::LevelObjectLibrary::Get().LoadForOpenLevels();
     }
 
     Core::Result<void> GameModule::Reload(const std::filesystem::path& library)
@@ -233,6 +235,7 @@ namespace DeimosForge::Runtime
             RestoreReturnedObjects();
             Core::Log::Info(Core::Text(Core::EngineText::GameModuleReloaded, m_name, m_generation, restored));
         }
+        Level::LevelObjectLibrary::Get().LoadForOpenLevels();
         return loaded;
     }
 }

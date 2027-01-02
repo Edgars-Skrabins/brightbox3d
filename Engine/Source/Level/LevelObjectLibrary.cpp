@@ -3,6 +3,8 @@
 #include "Level/LevelObjectLinking.h"
 #include "Level/LevelReader.h"
 
+#include <unordered_set>
+
 namespace DeimosForge::Level
 {
     namespace
@@ -47,6 +49,25 @@ namespace DeimosForge::Level
         auto& bySource = m_entries[asset].bySource;
         auto it = bySource.find(sourceId);
         return it == bySource.end() ? nullptr : it->second;
+    }
+
+    void LevelObjectLibrary::LoadForOpenLevels()
+    {
+        std::unordered_set<Core::Guid> assets;
+        for (const Level* level : Level::GetAllLevels())
+        {
+            for (const auto& object : level->GetObjects())
+            {
+                if (object->GetLink().isRoot)
+                {
+                    assets.insert(object->GetLink().asset);
+                }
+            }
+        }
+        for (const Core::Guid& asset : assets)
+        {
+            GetPrototype(asset);
+        }
     }
 
     void LevelObjectLibrary::Invalidate(const Core::Guid& asset)
