@@ -226,6 +226,7 @@ namespace DeimosForge::Level
 
         Reflection::EngineObject* CreateEngineObject(const Reflection::TypeInfo& type);
         void DestroyEngineObject(Reflection::EngineObject* object);
+        void MoveEngineObject(Reflection::EngineObject& object, Level& target);
         const std::vector<std::unique_ptr<Reflection::EngineObject>>& GetEngineObjects() const { return m_engineObjects; }
 
         template <typename T>

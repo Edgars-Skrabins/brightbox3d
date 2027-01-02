@@ -467,6 +467,18 @@ namespace DeimosForge::Level
         }
     }
 
+    void Level::MoveEngineObject(Reflection::EngineObject& object, Level& target)
+    {
+        auto it = std::ranges::find(m_engineObjects, &object, &std::unique_ptr<Reflection::EngineObject>::get);
+        if (it == m_engineObjects.end())
+        {
+            return;
+        }
+        object.m_level = &target;
+        target.m_engineObjects.push_back(std::move(*it));
+        m_engineObjects.erase(it);
+    }
+
     Core::Result<LevelObject*> Level::Spawn(const Assets::AssetReference<LevelObjectVariantAsset>& variant, const Math::Vector3& position, const Math::Quaternion& rotation, LevelObject* parent)
     {
         LevelCollection* collection = parent ? parent->GetCollection() : (m_isPlaying ? GetRuntimeCollection() : GetDefaultCollection());

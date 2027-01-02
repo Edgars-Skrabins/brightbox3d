@@ -32,10 +32,13 @@ namespace DeimosForge::Tests
     public:
         void OnGameLoad() override { FrameworkLog().push_back("GameState:Load"); }
         void OnGameStart() override { FrameworkLog().push_back("GameState:Start"); }
+        void OnGameUpdate(float deltaTime) override { ++m_updates; }
         void OnGameEnd() override { FrameworkLog().push_back("GameState:End"); }
 
         DeimosProperty(.edit = Edit::Anywhere)
         int m_value = 0;
+
+        int m_updates = 0;
     };
 
     DeimosClass()
