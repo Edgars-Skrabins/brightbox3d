@@ -7,6 +7,7 @@
 #include "Level/LevelReader.h"
 
 #include <filesystem>
+#include <vector>
 
 namespace DeimosForge::Level
 {
@@ -107,8 +108,13 @@ namespace DeimosForge::Level
     bool LevelSerializer::SaveLevel(Level& level, SaveScope scope)
     {
         bool success = true;
+        std::vector<LevelCollection*> unsaved;
         for (const auto& collection : level.GetCollections())
         {
+            if (collection->IsDirty())
+            {
+                unsaved.push_back(collection.get());
+            }
             if (collection->IsUnreadable() && collection->GetRoots().empty())
             {
                 collection->SetDirty(false);
@@ -121,9 +127,13 @@ namespace DeimosForge::Level
         }
         JsonDocument document;
         WriteLevel(level, document, document.GetAllocator());
-        if (level.GetAsset().IsValid())
+        if (level.GetAsset().IsValid() && !Assets::AssetDatabase::Get().SaveJsonAsset(level.GetAsset(), document))
         {
-            success = Assets::AssetDatabase::Get().SaveJsonAsset(level.GetAsset(), document) && success;
+            success = false;
+            for (LevelCollection* collection : unsaved)
+            {
+                collection->SetDirty(true);
+            }
         }
         return success;
     }

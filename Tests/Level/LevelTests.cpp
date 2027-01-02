@@ -758,6 +758,28 @@ TEST(LevelTests, UnreadableCollectionsAreNeverOverwritten)
     }
 }
 
+TEST(LevelTests, AFailedLevelFileKeepsTheUnsavedChanges)
+{
+    TempProject project;
+    Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
+    Core::Result<Core::Guid> asset = LevelSerializer::CreateLevelAsset("Map.level");
+    ASSERT_TRUE(Tests::Succeeded(asset));
+    Core::Result<std::unique_ptr<RuntimeLevel>> loaded = LevelSerializer::LoadLevel(*asset);
+    ASSERT_TRUE(Tests::Succeeded(loaded));
+    LevelCollection* collection = (*loaded)->GetDefaultCollection();
+    collection->SetDirty(true);
+
+    std::filesystem::path blocked = database.GetAbsolutePath(*database.FindRecord(*asset));
+    blocked += Core::FileSystem::TempExtension;
+    ASSERT_TRUE(std::filesystem::create_directory(blocked));
+    EXPECT_FALSE(LevelSerializer::SaveLevel(**loaded));
+    EXPECT_TRUE(collection->IsDirty());
+
+    std::filesystem::remove(blocked);
+    EXPECT_TRUE(LevelSerializer::SaveLevel(**loaded));
+    EXPECT_FALSE(collection->IsDirty());
+}
+
 TEST(LevelTests, ObjectsMayDestroyThemselvesWhilePlayEnds)
 {
     Tests::LifecycleLog().clear();
