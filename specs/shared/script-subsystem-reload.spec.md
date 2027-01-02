@@ -1,7 +1,7 @@
 # Script subsystem reload — Spec
 
 **Type:** bug fix
-**Status:** in progress
+**Status:** done
 **Last updated:** 2027-01-02
 
 # Part 1 — Business logic and usage
@@ -33,7 +33,7 @@ No new dependencies.
 
 ## 2.2 Structure
 
-- `Engine/Source/Level/LevelSubsystem.h/.cpp`: `LevelSubsystemRegistry::UnregisterModule` removes every registration of a module, and `Create` builds one subsystem by its class name.
+- `Engine/Source/Level/LevelSubsystem.h/.cpp`: `LevelSubsystemRegistry::UnregisterModule` removes every registration of a module, and `Create` builds one subsystem of a class.
 - `Engine/Source/Runtime/GameModule.cpp`: `UnloadLibrary` calls `UnregisterModule` before the library goes away, in place of the loop that did this only for a library that stays loaded. A library that fails to start loses its registrations too.
 - `Engine/Source/Level/ObjectReplacer.h/.cpp`: `ReplacementBatch` gets a list of subsystems. They use the existing `ReplacedEngineObject` record. They are taken out before the objects of a Level and put back after them.
 - `Engine/Source/Level/LevelReplacement.cpp`: releasing and installing a subsystem, and telling one subsystem about all components.
@@ -49,12 +49,12 @@ No new dependencies.
 Read Part 1 and Part 2 before starting. Work through the tasks in order and tick each one when it is done.
 
 ### A. Registry
-- [ ] A1. Failing test in `Tests/Editor/EditorTests.cpp`: a project with a script subsystem compiles twice, and the open Level has the subsystem with its value and components after the second compile.
-- [ ] A2. Add `UnregisterModule` and `Create` to `LevelSubsystemRegistry` and call `UnregisterModule` in `GameModule`.
+- [x] A1. Failing test in `Tests/Editor/EditorTests.cpp`: a project with a script subsystem compiles twice, and the open Level has the subsystem with its value and components after the second compile.
+- [x] A2. Add `UnregisterModule` and `Create` to `LevelSubsystemRegistry` and call `UnregisterModule` in `GameModule`.
 
 ### B. Subsystems of open Levels
-- [ ] B1. Tests in `Tests/Level/LevelTests.cpp`: a replaced subsystem keeps its properties, carried pointers and place, gets each component once, and is removed when its class is gone.
-- [ ] B2. Take subsystems out and put them back in `ObjectReplacer` and `LevelReplacement.cpp`.
+- [x] B1. Tests in `Tests/Level/LevelTests.cpp`: a replaced subsystem keeps its properties, carried pointers and place, gets each component once, and is removed when its class is gone.
+- [x] B2. Take subsystems out and put them back in `ObjectReplacer` and `LevelReplacement.cpp`.
 
 ### Z. Wrap-up
-- [ ] Z1. Full run of `DeimosTests`.
+- [x] Z1. Full run of `DeimosTests`.
