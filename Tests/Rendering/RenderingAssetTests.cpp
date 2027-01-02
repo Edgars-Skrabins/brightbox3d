@@ -18,6 +18,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <limits>
 #include <memory>
 #include <set>
@@ -387,4 +388,29 @@ TEST(RenderingAssetTests, CookedTexturesWhoseSizesDoNotFitAreRefused)
     EXPECT_FALSE(isAccepted(static_cast<TexturePixelFormat>(3), { mip(4, 4, 64) }));
     EXPECT_FALSE(isAccepted(TexturePixelFormat::RGBA8, { mip(4, 4, 64) }, static_cast<TextureFilterMode>(4)));
     EXPECT_FALSE(isAccepted(TexturePixelFormat::RGBA8, { mip(4, 4, 64) }, TextureFilterMode::Point, static_cast<TextureWrapMode>(3)));
+}
+
+TEST(RenderingAssetTests, CookedModelsWithIndicesOutOfRangeAreRefused)
+{
+    auto isAccepted = [](const std::function<void(ModelAsset&)>& change)
+    {
+        ModelAsset model;
+        MeshData& mesh = model.GetMeshes().emplace_back();
+        mesh.vertices.resize(3);
+        mesh.indices = { 0, 1, 2 };
+        mesh.subMeshes = { { 0, 3, 0 } };
+        model.GetNodes().resize(2);
+        model.GetNodes()[1].parent = 0;
+        model.GetNodes()[1].mesh = 0;
+        change(model);
+        std::vector<uint8_t> cooked = model.Serialize();
+        return ModelAsset().Deserialize(cooked.data(), cooked.size());
+    };
+    EXPECT_TRUE(isAccepted([](ModelAsset&) {}));
+    EXPECT_FALSE(isAccepted([](ModelAsset& model) { model.GetMeshes()[0].indices[1] = 3; }));
+    EXPECT_FALSE(isAccepted([](ModelAsset& model) { model.GetMeshes()[0].subMeshes[0].indexCount = 4; }));
+    EXPECT_FALSE(isAccepted([](ModelAsset& model) { model.GetMeshes()[0].subMeshes[0] = { 0xFFFFFFFF, 1, 0 }; }));
+    EXPECT_FALSE(isAccepted([](ModelAsset& model) { model.GetNodes()[1].parent = 1; }));
+    EXPECT_FALSE(isAccepted([](ModelAsset& model) { model.GetNodes()[1].parent = -2; }));
+    EXPECT_FALSE(isAccepted([](ModelAsset& model) { model.GetNodes()[1].mesh = 1; }));
 }
