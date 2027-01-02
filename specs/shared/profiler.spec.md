@@ -145,7 +145,7 @@ New `Tests/System/PackageSizeTests.cpp` runs in every normal test run, so it pac
 8. **Where is the profiler's GPU switch?** There is none; the device asks the profiler. Two switches could disagree.
 9. **Why a percentage over the measured value as budget?** 25% is above what the same benchmark differs between runs and catches real slowdowns. Sizes don't vary, so 5% is enough.
 10. **Why are benchmarks tests and not their own program?** They need the same helpers, and `DeimosTests` is the command everybody runs.
-11. **Why not part of every test run?** They take minutes and are only right on a quiet machine.
+11. **Why not part of every test run?** They are only right on a quiet machine, and take about 35 seconds.
 12. **What does a click in the graph, a new recording and closing do?** A click stops the recording and selects the frame, a new recording starts an empty history, and closing the panel stops its recording. The first recorded frame can be a partial one, because recording starts in the middle of it. (2027-01-02)
 13. **Which options exclude `--profile` and `--level`?** `--test`, because every game test names its own Level. (2027-01-02)
 14. **What if the GPU draws more than one frame per loop, as in the editor?** Their times are added up. If one of them is missing, the frame has no GPU time. (2027-01-02)
@@ -184,9 +184,21 @@ Baseline: 607 tests, 605 passed, 2 skipped (`ShaderDumpTests.DumpMetal`, `EveryK
 
 ### E. Benchmarks and budgets
 - [x] E1. Create `Samples/Benchmarks` with the spawner and five Levels.
-- [ ] E2. Add `Budgets.json` and `BenchmarkTests`. Measure on the reference machine with nothing else running, and set the budgets. Test the comparison itself with made-up numbers: under and over budget, and another machine.
-- [ ] E3. Add `PackageSizeTests` with its two games, measure and set the sizes of both games and of each package. Write down how long the test takes.
-- [ ] E4. Write the first results as a table into this spec. They are the "before" values of `core-performance.spec.md`.
+- [x] E2. Add `Budgets.json` and `BenchmarkTests`. Measure on the reference machine with nothing else running, and set the budgets. Test the comparison itself with made-up numbers: under and over budget, and another machine.
+- [x] E3. Add `PackageSizeTests` with its two games, measure and set the sizes of both games and of each package. Write down how long the test takes.
+- [x] E4. Write the first results as a table into this spec. They are the "before" values of `core-performance.spec.md`.
+
+Results on 2027-01-02 (Apple M3 Pro, 12 cores, RelWithDebInfo, 1280 × 720, nothing else running). Each is the run with the middle CPU median of three, and the higher of two such measurements, which differed by less than 2% on the CPU and 6% on the GPU. CPU and GPU are medians, `Level.Update` and `Renderer.Render` means, in milliseconds; memory is in MB.
+
+| Level | CPU | `Level.Update` | `Renderer.Render` | GPU | Process memory | GPU memory |
+|---|---|---|---|---|---|---|
+| `IdleObjects` | 5.95 | 4.53 | 1.05 | 1.55 | 368 | 171 |
+| `StaticMeshes` | 4.06 | 0.25 | 3.77 | 3.01 | 478 | 171 |
+| `MovingMeshes` | 6.71 | 0.65 | 5.98 | 4.64 | 593 | 171 |
+| `PhysicsBodies` | 5.82 | 2.79 (`Physics.Step` 1.84) | 2.85 | 2.82 | 373 | 171 |
+| `Sprites` | 3.89 | 1.42 | 2.43 | 0.39 | 333 | 171 |
+
+Measured sizes in bytes: empty game 9,806,867, game with all packages 14,689,149, Physics 2,112,248, UI 2,223,120, Sprites 302,063, Tilemaps 244,584. `PackageSizeTests` takes less than 0.1 seconds, because its games have no scripts to compile.
 
 ### F. Documentation
 - [x] F1. Update `README.md`: profiling from the command line and the editor, measuring own code, running the benchmarks, what overlapping GPU passes mean.
@@ -194,6 +206,14 @@ Baseline: 607 tests, 605 passed, 2 skipped (`ShaderDumpTests.DumpMetal`, `EveryK
 
 ### Z. Wrap-up
 - [ ] Z1. Build, run `./build/bin/DeimosTests`, then the benchmarks.
-- [ ] Z2. Measure the profiler itself: `StaticMeshes` with the scopes removed locally, with them but not recording, and recording. Not recording must be within 1% of removed. Write the numbers here.
+- [x] Z2. Measure the profiler itself: `StaticMeshes` with the scopes removed locally, with them but not recording, and recording. Not recording must be within 1% of removed. Write the numbers here.
+  - Measured on 2027-01-02 as the median CPU time of updating and drawing a frame, and then the median of seven runs, with the three kinds taking turns:
+
+    | Level | Scopes removed | Not recording | Recording |
+    |---|---|---|---|
+    | `StaticMeshes` | 3.90 ms | 3.90 ms (+0.1%) | 3.96 ms (+1.5%) |
+    | `IdleObjects` | 5.12 ms | 5.52 ms (+8%) | 5.82 ms (+14%) |
+
+  - The 0.4 ms in `IdleObjects` is the check in each of its 300,000 empty update calls, a little over 1 ns per call. `core-performance.spec.md` stops making those calls.
 - [ ] Z3. Manual check: record ArenaDemo while playing in the editor, click a slow frame, reload a script while recording.
 - [ ] Z4. Say in the pull request that Windows was not built and that DX11 GPU times and memory are untested.

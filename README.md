@@ -216,7 +216,7 @@ The folder contains the editor, the player and everything needed to compile game
 
 The end-to-end tests compile, package and run the sample games, so they need CMake: on your `PATH`, or installed with Visual Studio.
 
-The benchmarks are left out of a normal run. They take a few minutes and need a computer that is doing nothing else:
+The benchmarks are left out of a normal run. They take about a minute and need a computer that is doing nothing else:
 
 ```
 DEIMOS_RUN_BENCHMARKS=1 ./build/bin/DeimosTests --gtest_filter='BenchmarkTests.*'
