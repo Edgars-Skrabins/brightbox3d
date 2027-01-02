@@ -163,6 +163,7 @@ namespace DeimosForge::Editor::SelectionOverlay
 
     void Draw(SelectionService& selection)
     {
+        Rendering::EditorLineScope scope;
         for (Level::LevelObject* object : selection.GetSelectedObjects())
         {
             DrawNode(*object);

@@ -16,6 +16,7 @@
 #include <filesystem>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <type_traits>
 #include <vector>
@@ -759,6 +760,68 @@ TEST(LevelTests, UnreadableCollectionsAreNeverOverwritten)
         ASSERT_TRUE(Tests::Succeeded(reopened));
         EXPECT_NE((*reopened)->FindCollection(broken), nullptr);
     }
+}
+
+TEST(LevelTests, AFailedLevelFileKeepsTheUnsavedChanges)
+{
+    TempProject project;
+    Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
+    Core::Result<Core::Guid> asset = LevelSerializer::CreateLevelAsset("Map.level");
+    ASSERT_TRUE(Tests::Succeeded(asset));
+    Core::Result<std::unique_ptr<RuntimeLevel>> loaded = LevelSerializer::LoadLevel(*asset);
+    ASSERT_TRUE(Tests::Succeeded(loaded));
+    LevelCollection* collection = (*loaded)->GetDefaultCollection();
+    collection->SetDirty(true);
+
+    std::filesystem::path blocked = database.GetAbsolutePath(*database.FindRecord(*asset));
+    blocked += Core::FileSystem::TempExtension;
+    ASSERT_TRUE(std::filesystem::create_directory(blocked));
+    EXPECT_FALSE(LevelSerializer::SaveLevel(**loaded));
+    EXPECT_TRUE(collection->IsDirty());
+
+    std::filesystem::remove(blocked);
+    EXPECT_TRUE(LevelSerializer::SaveLevel(**loaded));
+    EXPECT_FALSE(collection->IsDirty());
+}
+
+TEST(LevelTests, AHierarchyThatCannotBeReadBackIsNotSaved)
+{
+    TempProject project;
+    Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
+    Core::Result<Core::Guid> asset = LevelSerializer::CreateLevelAsset("Map.level");
+    ASSERT_TRUE(Tests::Succeeded(asset));
+    Core::Result<std::unique_ptr<RuntimeLevel>> loaded = LevelSerializer::LoadLevel(*asset);
+    ASSERT_TRUE(Tests::Succeeded(loaded));
+    RuntimeLevel& level = **loaded;
+    LevelCollection* collection = level.GetDefaultCollection();
+    std::filesystem::path file = database.GetAbsolutePath(*database.FindRecord(collection->GetAsset()));
+    LevelObject* deepest = nullptr;
+    auto nest = [&](size_t count)
+    {
+        while (level.GetObjectCount() < count)
+        {
+            deepest = *level.CreateObject(LevelObject::StaticType(), collection, deepest);
+        }
+        collection->SetDirty(true);
+    };
+
+    nest(200);
+    ASSERT_TRUE(LevelSerializer::SaveLevel(level));
+    std::optional<std::string> saved = Core::FileSystem::ReadText(file);
+
+    nest(300);
+    EXPECT_FALSE(LevelSerializer::SaveLevel(level));
+    EXPECT_TRUE(collection->IsDirty());
+    EXPECT_EQ(Core::FileSystem::ReadText(file), saved);
+    Core::Result<std::unique_ptr<RuntimeLevel>> reopened = LevelSerializer::LoadLevel(*asset);
+    ASSERT_TRUE(Tests::Succeeded(reopened));
+    EXPECT_EQ((*reopened)->GetObjectCount(), 200u);
+
+    Serialization::JsonDocument document;
+    LevelSerializer::WriteCollection(*collection, document, document.GetAllocator());
+    ASSERT_TRUE(Serialization::SaveJsonFile(file, document));
+    database.Refresh();
+    EXPECT_FALSE(database.CookAsset(*database.FindRecord(collection->GetAsset()))) << "a file written outside the editor must not be shipped";
 }
 
 TEST(LevelTests, ObjectsMayDestroyThemselvesWhilePlayEnds)

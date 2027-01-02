@@ -68,6 +68,7 @@ namespace DeimosForge::Level
 
         LevelObject* GetPrototype(const Core::Guid& asset);
         LevelObject* FindPrototypeNode(const Core::Guid& asset, const Core::Guid& sourceId);
+        void LoadForOpenLevels();
         void Invalidate(const Core::Guid& asset);
         void Clear();
         void Abandon();

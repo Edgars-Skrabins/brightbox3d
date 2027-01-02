@@ -156,6 +156,24 @@ TEST_F(ProjectFixture, AVariantCanBeMadeFromAPlacedInstance)
     EXPECT_EQ(placed->GetChildren().size(), 1u);
 }
 
+TEST_F(ProjectFixture, AChildOfAPlacedVariantCannotBecomeAVariant)
+{
+    Editor::LevelService& levels = m_context.GetLevelService();
+    Core::Guid levelAsset = levels.GetEditLevel()->GetAsset();
+    LevelObject* crate = m_context.GetObjectEditService().CreateObject(LevelObject::StaticType(), "Crate");
+    m_context.GetObjectEditService().CreateObject(LevelObject::StaticType(), "Lid", crate);
+    Core::Guid id = crate->GetId();
+    ASSERT_TRUE(m_context.GetAssetCreationService().CreateVariantAsset(*crate, "").IsValid());
+    LevelObject* lid = levels.GetEditLevel()->FindObject(id)->GetChildren()[0];
+
+    Core::Guid variant = m_context.GetAssetCreationService().CreateVariantAsset(*lid, "");
+    ASSERT_TRUE(levels.SaveLevel());
+    ASSERT_TRUE(levels.OpenLevel(levelAsset));
+    EXPECT_EQ(levels.GetEditLevel()->FindObject(id)->GetChildren().size(), 1u);
+    EXPECT_FALSE(variant.IsValid());
+    EXPECT_EQ(Assets::AssetDatabase::Get().GetRecords(Assets::AssetType::LevelObjectVariant).size(), 1u);
+}
+
 TEST_F(ProjectFixture, AssetsMadeFromObjectsGetValidFileNames)
 {
     Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
@@ -703,6 +721,28 @@ public:
     reload.Update();
     EXPECT_FALSE(module.IsLoaded());
     reload.OnProjectClosed();
+}
+
+TEST_F(ProjectFixture, VariantEditsReachPlacedCopiesAfterAReload)
+{
+    Level::Level* level = m_context.GetLevelService().GetEditLevel();
+    Editor::ObjectEditService& objects = m_context.GetObjectEditService();
+    LevelObject* lamp = objects.CreateObject(LevelObject::StaticType(), "Lamp");
+    ASSERT_TRUE(objects.AddComponent(*lamp, Rendering::Light::StaticType()));
+    Core::Guid id = lamp->GetId();
+    Core::Guid variant = m_context.GetAssetCreationService().CreateVariantAsset(*lamp, "");
+    std::filesystem::path library = m_root / "NotALibrary.dylib";
+    WriteFile(library, "not a library");
+    Runtime::GameModule module;
+    ASSERT_FALSE(module.Reload(library));
+
+    Level::Level editing;
+    LevelObject* root = *Level::LevelSerializer::OpenAsset(editing, nullptr, variant);
+    root->GetComponent<Rendering::Light>()->SetIntensity(9.0f);
+    ASSERT_TRUE(Level::LevelSerializer::SaveAsset(*root, variant));
+    LevelObject* placed = level->FindObject(id);
+    EXPECT_FLOAT_EQ(placed->GetComponent<Rendering::Light>()->GetIntensity(), 9.0f);
+    EXPECT_TRUE(Level::LevelSerializer::ComputeOverrides(*placed).empty());
 }
 
 TEST_F(ProjectFixture, LegacyProjectGameModeMovesIntoLevels)

@@ -14,6 +14,8 @@ namespace DeimosForge::Serialization
     using JsonValue = rapidjson::Value;
     using JsonAllocator = rapidjson::Document::AllocatorType;
 
+    constexpr int MaximumJsonDepth = 512;
+
     enum class JsonFormat
     {
         Pretty,
@@ -24,6 +26,8 @@ namespace DeimosForge::Serialization
     Core::Result<void> LoadJsonFile(const std::filesystem::path& path, JsonDocument& document);
     std::string WriteJson(const JsonValue& value, JsonFormat format = JsonFormat::Pretty);
     bool SaveJsonFile(const std::filesystem::path& path, const JsonValue& value);
+
+    Core::Result<void> CheckJsonDepth(const JsonValue& value);
 
     JsonValue MakeString(const std::string& text, JsonAllocator& allocator);
     double FloatToJsonNumber(float value);
