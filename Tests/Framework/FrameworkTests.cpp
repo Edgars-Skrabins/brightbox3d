@@ -134,6 +134,19 @@ TEST(FrameworkTests, DestroyedPlayableIsRespawnedByTheGameMode)
     level.EndPlay();
 }
 
+TEST(FrameworkTests, APlayableDestroyedAsPlayEndsIsNotRespawned)
+{
+    RuntimeLevel level;
+    UseClasses(level, "RecordingGameMode", "");
+    auto* gameMode = static_cast<RecordingGameMode*>(Framework::GameSession::Start(level));
+    level.Update(0.016f);
+    Framework::PlayerController* controller = gameMode->GetPlayerController(0);
+    controller->GetPlayable()->Destroy();
+    level.EndPlay();
+    EXPECT_EQ(gameMode->m_spawns, 1);
+    EXPECT_EQ(controller->GetPlayable(), nullptr);
+}
+
 TEST(FrameworkTests, StartAndEndRunInSpecOrder)
 {
     FrameworkLog().clear();

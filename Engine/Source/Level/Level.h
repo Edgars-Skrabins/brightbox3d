@@ -183,6 +183,7 @@ namespace DeimosForge::Level
         void ForEachObject(const std::function<void(LevelObject&)>& visitor) const;
 
         bool IsPlaying() const { return m_isPlaying; }
+        bool IsEnding() const { return m_isEnding; }
         void BeginPlay();
         void Update(float deltaTime);
         void EndPlay();
