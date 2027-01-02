@@ -30,6 +30,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <chrono>
 #include <filesystem>
 #include <fstream>
@@ -1300,6 +1301,88 @@ TEST_F(ProjectFixture, AVariantThatCannotBeSavedStaysOpen)
     EXPECT_NE(Core::FileSystem::ReadText(file)->find("Edited"), std::string::npos);
 }
 #endif
+
+TEST_F(ProjectFixture, ScriptSubsystemsSurviveAReload)
+{
+    if (Editor::Toolchain::FindCMake().empty())
+    {
+        GTEST_SKIP() << "CMake is not available";
+    }
+    std::filesystem::path scripts = m_context.GetProjectService().GetProject().GetScriptsDirectory();
+    WriteFile(scripts / "Tracker.h", R"(#pragma once
+
+#include "Level/Level.h"
+
+DeimosClass()
+class Tracker : public DeimosForge::Level::LevelSubsystem
+{
+    DeimosBody()
+public:
+    using LevelSubsystem::LevelSubsystem;
+
+    void OnComponentAdded(DeimosForge::Level::LevelObjectComponent& component) override;
+    void OnComponentRemoved(DeimosForge::Level::LevelObjectComponent& component) override;
+
+    DeimosProperty(.edit = Edit::Anywhere)
+    int m_components = 0;
+
+    DeimosProperty(.edit = Edit::Anywhere)
+    int m_score = 0;
+};
+)");
+    std::string source = R"(#include "Tracker.h"
+
+void Tracker::OnComponentAdded(DeimosForge::Level::LevelObjectComponent&)
+{
+    m_components += 1;
+}
+
+void Tracker::OnComponentRemoved(DeimosForge::Level::LevelObjectComponent&)
+{
+    m_components -= 1;
+}
+
+static const bool s_isRegistered = (DeimosForge::Level::LevelSubsystemRegistry::Register<Tracker>(), true);
+)";
+    WriteFile(scripts / "Tracker.cpp", source);
+    Editor::HotReload reload(m_context);
+    auto compile = [&]()
+    {
+        reload.RequestCompile();
+        auto start = std::chrono::steady_clock::now();
+        do
+        {
+            reload.Update();
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        } while ((reload.IsCompiling() || reload.GetState() == Editor::CompileState::Idle) && std::chrono::steady_clock::now() - start < std::chrono::minutes(5));
+        return reload.GetState() == Editor::CompileState::Succeeded;
+    };
+    ASSERT_TRUE(compile()) << reload.GetStatusText();
+    ASSERT_TRUE(m_context.GetLevelService().NewLevel("Levels/Tracked.level"));
+    Level::Level* level = m_context.GetLevelService().GetEditLevel();
+    auto findTracker = [&]() -> Level::LevelSubsystem*
+    {
+        auto it = std::ranges::find_if(level->GetSubsystems(), [](const auto& subsystem) { return subsystem->GetType().GetName() == "Tracker"; });
+        return it == level->GetSubsystems().end() ? nullptr : it->get();
+    };
+    auto value = [](Level::LevelSubsystem& tracker, const char* name) -> int& { return tracker.GetType().FindProperty(name)->GetValue<int>(&tracker); };
+    ASSERT_NE(findTracker(), nullptr);
+    LevelObject* lamp = *level->CreateObject(LevelObject::StaticType());
+    ASSERT_TRUE(lamp->AddComponent(Rendering::Light::StaticType()));
+    int components = value(*findTracker(), "m_components");
+    EXPECT_GT(components, 0);
+    value(*findTracker(), "m_score") = 7;
+
+    WriteFile(scripts / "Tracker.cpp", source + "\nstatic const int s_changed = 1;\n");
+    ASSERT_TRUE(compile()) << reload.GetStatusText();
+    ASSERT_NE(findTracker(), nullptr);
+    EXPECT_EQ(findTracker()->GetType().GetModuleName(), reload.GetModule().GetName());
+    EXPECT_EQ(value(*findTracker(), "m_score"), 7);
+    EXPECT_EQ(value(*findTracker(), "m_components"), components);
+
+    reload.OnProjectClosed();
+    EXPECT_EQ(findTracker(), nullptr);
+}
 
 TEST_F(ProjectFixture, ScriptsThatComeBackRestoreTheirObjects)
 {
