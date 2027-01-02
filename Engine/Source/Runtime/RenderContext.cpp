@@ -41,6 +41,7 @@ namespace DeimosForge::Runtime
     {
         for (const std::unique_ptr<Framework::CameraOverlay>& overlay : m_overlays)
         {
+            Core::ProfileScope scope(overlay->GetMarker());
             overlay->Draw(commands, camera, level, target, window);
         }
     }

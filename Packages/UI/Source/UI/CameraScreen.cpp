@@ -6,6 +6,7 @@
 #include "Framework/PlayableLevelObject.h"
 #include "Level/Level.h"
 #include "Level/LevelBehavior.h"
+#include "UI/ProfileMarkers.h"
 #include "UI/ScreenRenderer.h"
 
 namespace DeimosForge::UI
@@ -48,6 +49,8 @@ namespace DeimosForge::UI
             {
                 ScreenRenderer::Get().Shutdown();
             }
+
+            Core::ProfileMarker GetMarker() const override { return ProfileMarkers::Screen; }
 
             void Draw(RHI::CommandList& commands, Framework::Camera& camera, Level::Level& level, RHI::Texture& target, Platform::Window* window) override
             {

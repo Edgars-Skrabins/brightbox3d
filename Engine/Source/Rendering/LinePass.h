@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Rendering/DebugDraw.h"
+#include "Rendering/ProfileMarkers.h"
 #include "Rendering/RenderPass.h"
 
 namespace DeimosForge::Rendering
@@ -13,6 +14,7 @@ namespace DeimosForge::Rendering
     public:
         using RenderPass::RenderPass;
 
+        Core::ProfileMarker GetMarker() const override { return ProfileMarkers::Lines; }
         void Execute(FrameContext& frame) override;
 
     private:

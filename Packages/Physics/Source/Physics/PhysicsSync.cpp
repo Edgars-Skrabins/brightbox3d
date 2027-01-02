@@ -2,6 +2,7 @@
 #include "Physics/BodyShapes.h"
 #include "Physics/JoltConversions.h"
 #include "Physics/PhysicsWorldImplementation.h"
+#include "Physics/ProfileMarkers.h"
 
 #include <algorithm>
 #include <vector>
@@ -55,6 +56,7 @@ namespace DeimosForge::Physics
 
     void PhysicsWorld::Implementation::SyncBodies(Level::Level& level, float fixedDeltaTime)
     {
+        Core::ProfileScope scope(ProfileMarkers::Sync);
         DetectChanges(level);
         RebuildDirtyBodies(level);
         SyncMovedBodies(level, fixedDeltaTime);
@@ -113,6 +115,7 @@ namespace DeimosForge::Physics
 
     void PhysicsWorld::Implementation::ReadBackBodies(Level::Level& level)
     {
+        Core::ProfileScope scope(ProfileMarkers::Sync);
         struct MovedObject
         {
             size_t depth = 0;

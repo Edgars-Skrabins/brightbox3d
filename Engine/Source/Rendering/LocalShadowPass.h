@@ -2,6 +2,7 @@
 
 #include "Math/Matrix4.h"
 #include "Rendering/LocalShadowSelection.h"
+#include "Rendering/ProfileMarkers.h"
 #include "Rendering/RenderPass.h"
 #include "Rendering/ShadowAtlasAllocator.h"
 #include "Rendering/ShadowViewContents.h"
@@ -16,6 +17,7 @@ namespace DeimosForge::Rendering
     public:
         using RenderPass::RenderPass;
 
+        Core::ProfileMarker GetMarker() const override { return ProfileMarkers::LocalShadows; }
         void Execute(FrameContext& frame) override;
 
     private:

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Rendering/RenderPass.h"
+#include "Sprites/ProfileMarkers.h"
 #include "Sprites/SpriteItem.h"
 
 #include <memory>
@@ -13,6 +14,7 @@ namespace DeimosForge::Sprites
     public:
         SpritePass(const Rendering::RenderPassResources& resources, const std::vector<SpriteItem>& items);
 
+        Core::ProfileMarker GetMarker() const override { return ProfileMarkers::Sprites; }
         void Execute(Rendering::FrameContext& frame) override;
 
     private:

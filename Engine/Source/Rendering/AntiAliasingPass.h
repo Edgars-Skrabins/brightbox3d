@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Rendering/ProfileMarkers.h"
 #include "Rendering/RenderPass.h"
 
 #include <memory>
@@ -11,6 +12,7 @@ namespace DeimosForge::Rendering
     public:
         using RenderPass::RenderPass;
 
+        Core::ProfileMarker GetMarker() const override { return ProfileMarkers::AntiAliasing; }
         void Execute(FrameContext& frame) override;
 
     private:
