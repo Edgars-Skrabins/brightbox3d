@@ -116,7 +116,7 @@ New files in `Engine/Source/Runtime/`:
 
 | File | Job |
 |---|---|
-| `PackageSchema.h` | Keys and file names of both files |
+| `PackageSchema.h/.cpp` | Keys and file names of both files, and the checks of names, versions and lists that both share |
 | `PackageManifest.h/.cpp` | Reads `Package.json` |
 | `ProjectPackages.h/.cpp` | Reads, changes and writes `Packages.json`. `enum class PackageSource { Engine, Folder, Git }` |
 | `EnginePackages.h/.cpp` | Finds the engine's packages, their libraries and content; `LoadLibraries(names)` through `Core::SharedLibrary`, never unloaded |
@@ -213,10 +213,10 @@ Measured on 2027-01-02, on top of the unmerged `agent-loop` branch: 607 tests, 2
 - [x] B5. Check that no class has static data that is read from another library without a function, which Windows would not link.
 
 ### C. Package files and active modules
-- [ ] C1. Add `PackageSchema`, `PackageManifest`, `ProjectPackages`, `EnginePackages` and `PackageCheck`, and the four `Package.json` files. Tests in `Tests/Runtime/PackageTests.cpp`: both files are read and written without loss; each rule of `PackageCheck` has a failing case that names the packages; a damaged file is an error, not a crash; a name with `../` is refused in `Package.json` and in `Packages.json`, for a package, a feature and a dependency.
-- [ ] C2. Add `ActiveModules` and use it in `TypeRegistry`, `Level::CreateSubsystems` and `AssetDatabase`. Tests: an inactive module's types can't be found or listed; no physics world is made; its assets aren't cooked and a build with such an asset succeeds with a warning; a Level with a collider loads, saves and loads again with the collider's values kept, and works once Physics is active.
-- [ ] C3. Set the active modules in `ProjectService`. Hide or explain the editor parts listed in 2.2. Check with screenshots of a project without packages.
-- [ ] C4. `Project::Create` writes `Packages.json`: empty for 3D, Sprites for 2D. Update `Project2DTests` and `ProjectTemplateTests`. Give `SampleDescription` a list of packages.
+- [x] C1. Add `PackageSchema`, `PackageManifest`, `ProjectPackages`, `EnginePackages` and `PackageCheck`, and the four `Package.json` files. Tests in `Tests/Runtime/PackageTests.cpp`: both files are read and written without loss; each rule of `PackageCheck` has a failing case that names the packages; a damaged file is an error, not a crash; a name with `../` is refused in `Package.json` and in `Packages.json`, for a package, a feature and a dependency.
+- [x] C2. Add `ActiveModules` and use it in `TypeRegistry`, `Level::CreateSubsystems` and `AssetDatabase`. Tests: an inactive module's types can't be found or listed; no physics world is made; its assets aren't cooked and a build with such an asset succeeds with a warning; a Level with a collider loads, saves and loads again with the collider's values kept, and works once Physics is active.
+- [x] C3. Set the active modules in `ProjectService`. Hide or explain the editor parts listed in 2.2. Check with screenshots of a project without packages.
+- [x] C4. `Project::Create` writes `Packages.json`: empty for 3D, Sprites for 2D. Update `Project2DTests` and `ProjectTemplateTests`. Give `SampleDescription` a list of packages.
 
 ### D. Scripts and shipped games
 - [ ] D1. Extend `deimos_add_game_module`, `deimos_generate_reflection` and `GameCMakeLists.txt.in` as in 2.2, and generate the values in `ProjectTemplates::GameCMakeLists`.
