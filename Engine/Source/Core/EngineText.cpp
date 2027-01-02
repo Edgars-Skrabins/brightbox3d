@@ -68,7 +68,7 @@ namespace DeimosForge::Core
             { "DlopenError", "{}", 1 },
             { "CommandLineUnknownOption", "unknown option '{}'", 1 },
             { "CommandLineMissingValue", "option '{}' needs a value", 1 },
-            { "CommandLineInvalidNumber", "option '{}' expects a number, got '{}'", 2 },
+            { "CommandLineInvalidNumber", "option '{}' expects a whole number from 1 up, got '{}'", 2 },
             { "CommandLineExtraArgument", "unexpected argument '{}'", 1 },
             { "CommandLineUsage", "Usage: {}{}", 2 },
             { "CommandLineNumberValue", "number", 0 },

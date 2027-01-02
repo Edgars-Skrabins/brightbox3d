@@ -4,7 +4,7 @@ add_executable(DeimosTests ${DEIMOS_TEST_SOURCES})
 deimos_use_utf8_code_page(DeimosTests)
 target_link_libraries(DeimosTests PRIVATE DeimosForge DeimosEditorCore GTest::gtest_main DeimosStb)
 target_compile_definitions(DeimosTests PRIVATE DEIMOS_UFBX_DATA_DIR="${ufbx_SOURCE_DIR}/data" DEIMOS_ENGINE_CONTENT_DIR="${CMAKE_SOURCE_DIR}/Engine/Content" DEIMOS_SAMPLES_DIR="${CMAKE_SOURCE_DIR}/Samples" DEIMOS_LUCIDE_INFO="${lucide_SOURCE_DIR}/font/info.json")
-target_include_directories(DeimosTests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_include_directories(DeimosTests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/Player/Source)
 target_compile_definitions(DeimosTests PRIVATE DEIMOS_MODULE_NAME="DeimosTests")
 target_compile_definitions(DeimosTests PRIVATE
     DEIMOS_CXX_COMPILER="${CMAKE_CXX_COMPILER}"
