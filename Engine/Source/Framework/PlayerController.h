@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Framework/Categories.h"
+#include "Framework/InputAction.h"
 #include "Level/Categories.h"
 #include "Level/ObjectReference.h"
 #include "Math/Vector2.h"
@@ -32,6 +33,11 @@ namespace DeimosForge::Framework
         void SetViewTarget(Camera* camera);
         Camera* GetViewTarget() const;
 
+        bool IsDown(const ButtonAction& action) const;
+        bool WasPressed(const ButtonAction& action) const;
+        bool WasReleased(const ButtonAction& action) const;
+        float GetAxis(const AxisAction& action) const;
+        Math::Vector2 GetVector(const AxisAction& x, const AxisAction& y) const;
         bool IsKeyDown(Platform::Key key) const;
         bool WasKeyPressed(Platform::Key key) const;
         Math::Vector2 GetMouseDelta() const;
