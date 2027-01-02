@@ -174,6 +174,48 @@ TEST(VariantTests, TemplatesAndVariantsOfVariantsAreRefused)
     EXPECT_EQ(placedNested.GetError().GetId(), Core::EngineText::LevelObjectAssetUnreadable);
 }
 
+TEST(VariantTests, AssetsThatContainThemselvesAreNotReadForever)
+{
+    VariantProject project;
+    project.Open();
+    Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
+    auto create = [&](const std::string& path)
+    {
+        Serialization::JsonDocument empty(rapidjson::kObjectType);
+        return database.CreateJsonAsset(path, empty);
+    };
+    auto save = [&](const Core::Guid& asset, const std::string& root)
+    {
+        Serialization::JsonDocument document;
+        ASSERT_TRUE(Serialization::ParseJson("{\"root\":" + root + "}", document));
+        ASSERT_TRUE(database.SaveJsonAsset(asset, document));
+    };
+    auto parentOf = [](const Core::Guid& child)
+    {
+        return R"({"id":"00000000000000010000000000000001","name":"Root","children":[{"id":"00000000000000020000000000000002","name":"Inner","levelObject":")" + child.ToString() + R"("}]})";
+    };
+
+    Core::Guid direct = create("Direct.variant");
+    save(direct, parentOf(direct));
+    RuntimeLevel level;
+    Core::Result<LevelObject*> placed = LevelSerializer::Instantiate(level, direct, nullptr, nullptr);
+    ASSERT_TRUE(Tests::Succeeded(placed));
+    ASSERT_EQ((*placed)->GetChildren().size(), 1u);
+    EXPECT_TRUE((*placed)->GetChildren()[0]->GetChildren().empty());
+    EXPECT_FALSE((*placed)->GetChildren()[0]->GetMissingTypeName().empty());
+
+    Core::Guid first = create("First.variant");
+    Core::Guid second = create("Second.variant");
+    save(first, parentOf(second));
+    save(second, parentOf(first));
+    EXPECT_TRUE(Tests::Succeeded(LevelSerializer::Instantiate(level, first, nullptr, nullptr)));
+    EXPECT_TRUE(Tests::Succeeded(LevelSerializer::Instantiate(level, second, nullptr, nullptr)));
+
+    Core::Guid templateAsset = create("Own.template");
+    save(templateAsset, "{\"levelObject\":\"" + templateAsset.ToString() + "\"}");
+    EXPECT_EQ(LevelObjectLibrary::Get().GetPrototype(templateAsset), nullptr);
+}
+
 TEST(VariantTests, AVariantMadeFromAVariantStandsOnItsOwn)
 {
     VariantProject project;

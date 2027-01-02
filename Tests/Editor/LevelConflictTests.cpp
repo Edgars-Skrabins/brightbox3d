@@ -226,3 +226,21 @@ TEST_F(LevelConflictTests, RecoveredChangesDoNotOverwriteNewerFiles)
     EXPECT_FALSE(m_levels.SaveLevel());
     EXPECT_EQ(Core::FileSystem::ReadText(file), changed);
 }
+
+TEST_F(LevelConflictTests, ALevelNestedTooDeeplyToBeSavedIsRecovered)
+{
+    Level::Level& level = *m_levels.GetEditLevel();
+    CreateUnsavedObject("Mine");
+    LevelObject* deepest = level.FindObjectByName("Mine");
+    for (int i = 0; i < Serialization::MaximumJsonDepth; ++i)
+    {
+        deepest = *level.CreateObject(LevelObject::StaticType(), nullptr, deepest);
+    }
+    deepest->SetName("Deepest");
+    EXPECT_FALSE(m_levels.SaveLevel());
+    m_context.GetRecoveryService().KeepForNextSession();
+    m_context.GetProjectService().CloseProject();
+    ASSERT_TRUE(Tests::Succeeded(m_context.GetProjectService().OpenProject(m_root)));
+    ASSERT_TRUE(Tests::Succeeded(m_context.GetRecoveryService().Restore()));
+    EXPECT_TRUE(HasObject("Deepest"));
+}

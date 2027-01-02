@@ -9,6 +9,7 @@
 #include <memory>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 
 namespace DeimosForge::Level
 {
@@ -69,6 +70,8 @@ namespace DeimosForge::Level
         LevelObject* GetPrototype(const Core::Guid& asset);
         LevelObject* FindPrototypeNode(const Core::Guid& asset, const Core::Guid& sourceId);
         void LoadForOpenLevels();
+        bool BeginInstantiation(const Core::Guid& asset) { return m_instantiating.insert(asset).second; }
+        void EndInstantiation(const Core::Guid& asset) { m_instantiating.erase(asset); }
         void Invalidate(const Core::Guid& asset);
         void Clear();
         void Abandon();
@@ -84,5 +87,6 @@ namespace DeimosForge::Level
         };
 
         std::unordered_map<Core::Guid, Entry> m_entries;
+        std::unordered_set<Core::Guid> m_instantiating;
     };
 }
