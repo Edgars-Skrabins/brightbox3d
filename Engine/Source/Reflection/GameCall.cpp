@@ -225,29 +225,35 @@ namespace DeimosForge::Reflection
         });
     }
 
+    void GameCall::CallUpdate(EngineObject& object, GameCallback callback, float deltaTime)
+    {
+        switch (callback)
+        {
+        case GameCallback::GameUpdate:
+            object.OnGameUpdate(deltaTime);
+            break;
+        case GameCallback::GameUpdateFixed:
+            object.OnGameUpdateFixed(deltaTime);
+            break;
+        case GameCallback::GameUpdateLate:
+            object.OnGameUpdateLate(deltaTime);
+            break;
+        default:
+            break;
+        }
+    }
+
     bool GameCall::RunUpdate(EngineObject& object, GameCallback callback, float deltaTime)
     {
         return Invoke(object, callback, [&]
         {
-            std::optional<Core::ProfileScope> scope;
             if (Core::Profiler::IsRecording() && object.GetType().UsesCallback(callback))
             {
-                scope.emplace(Core::ProfileMarker{ object.GetType().GetName().c_str() });
+                Core::ProfileScope scope(Core::ProfileMarker{ object.GetType().GetName().c_str() });
+                CallUpdate(object, callback, deltaTime);
+                return;
             }
-            switch (callback)
-            {
-            case GameCallback::GameUpdate:
-                object.OnGameUpdate(deltaTime);
-                break;
-            case GameCallback::GameUpdateFixed:
-                object.OnGameUpdateFixed(deltaTime);
-                break;
-            case GameCallback::GameUpdateLate:
-                object.OnGameUpdateLate(deltaTime);
-                break;
-            default:
-                break;
-            }
+            CallUpdate(object, callback, deltaTime);
         });
     }
 

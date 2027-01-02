@@ -31,6 +31,7 @@ namespace DeimosForge::Reflection
     private:
         using Step = void (*)(void*);
 
+        static void CallUpdate(EngineObject& object, GameCallback callback, float deltaTime);
         static bool InvokeStep(EngineObject& object, GameCallback callback, Step step, void* context);
         static bool InvokeCatching(EngineObject& object, GameCallback callback, Step step, void* context);
         static void Fail(EngineObject& object, GameCallback callback, const std::string& message);

@@ -217,7 +217,7 @@ namespace DeimosForge::Core
 
     ProfileNode* Profiler::GetOpenScope()
     {
-        return s_thread.open;
+        return IsRecording() ? s_thread.open : nullptr;
     }
 
     void Profiler::SetOpenScope(ProfileNode* scope)
