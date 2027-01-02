@@ -51,6 +51,7 @@ namespace DeimosForge::UI
 
             void Draw(RHI::CommandList& commands, Framework::Camera& camera, Level::Level& level, RHI::Texture& target, Platform::Window* window) override
             {
+                ScreenRenderer::Get().ReleaseDestroyedCameras(level);
                 const CameraScreen* component = camera.GetComponent<CameraScreen>();
                 Core::Guid screen = component && component->IsEnabled() ? component->GetScreen().guid : Core::Guid();
                 ScreenRenderer::Get().RenderScreen(commands, camera.GetId(), screen, BuildBindingRoots(camera, level), &target, window);

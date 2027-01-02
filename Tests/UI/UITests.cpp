@@ -243,6 +243,12 @@ TEST(UITests, CamerasShowTheScreenOfTheirEnabledComponent)
     EXPECT_TRUE(isScreenShown());
     context->OnLevelClosed();
     EXPECT_EQ(ScreenRenderer::Get().GetDocument(camera->GetId()), nullptr);
+    EXPECT_TRUE(isScreenShown());
+    Core::Guid destroyed = camera->GetId();
+    level.DestroyObjectImmediate(camera);
+    camera = *level.CreateObject<Framework::Camera>();
+    EXPECT_FALSE(isScreenShown());
+    EXPECT_EQ(ScreenRenderer::Get().GetDocument(destroyed), nullptr);
     context.reset();
     database.Close();
 }
