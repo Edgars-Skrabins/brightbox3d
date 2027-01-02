@@ -177,6 +177,41 @@ namespace DeimosForge::Level
         m_engineObjects[index] = std::move(replacement);
     }
 
+    std::unique_ptr<LevelSubsystem> Level::ReleaseSubsystemForReplacement(size_t index)
+    {
+        std::unique_ptr<LevelSubsystem> released = std::move(m_subsystems[index]);
+        m_subsystems.erase(m_subsystems.begin() + static_cast<std::ptrdiff_t>(index));
+        return released;
+    }
+
+    void Level::InstallSubsystemReplacement(std::unique_ptr<LevelSubsystem> replacement, size_t index)
+    {
+        index = std::min(index, m_subsystems.size());
+        m_subsystems.insert(m_subsystems.begin() + static_cast<std::ptrdiff_t>(index), std::move(replacement));
+    }
+
+    void Level::NotifyAllComponentsAdded(LevelSubsystem& subsystem)
+    {
+        for (size_t i = 0; i < m_objects.size(); ++i)
+        {
+            for (size_t c = 0; c < m_objects[i]->m_components.size(); ++c)
+            {
+                NotifyComponentAdded(subsystem, *m_objects[i]->m_components[c]);
+            }
+        }
+    }
+
+    void Level::NotifyAllComponentsRemoved(LevelSubsystem& subsystem)
+    {
+        for (size_t i = 0; i < m_objects.size(); ++i)
+        {
+            for (size_t c = 0; c < m_objects[i]->m_components.size(); ++c)
+            {
+                NotifyComponentRemoved(subsystem, *m_objects[i]->m_components[c]);
+            }
+        }
+    }
+
     void Level::RemapReferences(const Reflection::ReferenceRemap& remap, const std::unordered_set<const Reflection::EngineObject*>& skip)
     {
         Reflection::ReferenceList unused;

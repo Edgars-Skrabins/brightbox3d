@@ -53,6 +53,29 @@ namespace DeimosForge::Level
         state.factories.erase(std::remove_if(state.factories.begin(), state.factories.end(), [&](const auto& entry) { return entry.name == name; }), state.factories.end());
     }
 
+    void LevelSubsystemRegistry::UnregisterModule(const std::string& module)
+    {
+        RegistryState& state = State();
+        std::lock_guard<std::mutex> lock(state.mutex);
+        std::erase_if(state.factories, [&](const Registration& entry) { return entry.module == module; });
+    }
+
+    std::unique_ptr<LevelSubsystem> LevelSubsystemRegistry::Create(const Reflection::TypeInfo& type, Level& level)
+    {
+        Factory factory;
+        {
+            RegistryState& state = State();
+            std::lock_guard<std::mutex> lock(state.mutex);
+            auto it = std::ranges::find(state.factories, type.GetName(), &Registration::name);
+            if (it == state.factories.end())
+            {
+                return nullptr;
+            }
+            factory = it->factory;
+        }
+        return factory(level);
+    }
+
     std::vector<LevelSubsystemRegistry::Factory> LevelSubsystemRegistry::GetActive()
     {
         RegistryState& state = State();
