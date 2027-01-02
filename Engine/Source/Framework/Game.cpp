@@ -18,14 +18,14 @@ namespace DeimosForge::Framework
             return host;
         }
 
-        template <typename Change>
-        void ChangeWindow(Change&& change)
+        template <typename Function>
+        void ChangeWindow(WindowChange change, Function&& apply)
         {
             if (GameHost* host = FindHost())
             {
                 WindowSettings settings = host->GetWindowSettings();
-                change(settings);
-                host->ChangeWindowSettings(settings);
+                apply(settings);
+                host->ChangeWindowSettings(settings, change);
             }
         }
     }
@@ -90,12 +90,12 @@ namespace DeimosForge::Framework
 
     void Game::SetWindowMode(WindowMode mode)
     {
-        ChangeWindow([&](WindowSettings& settings) { settings.mode = mode; });
+        ChangeWindow(WindowChange::Mode, [&](WindowSettings& settings) { settings.mode = mode; });
     }
 
     void Game::SetWindowSize(int width, int height)
     {
-        ChangeWindow([&](WindowSettings& settings)
+        ChangeWindow(WindowChange::Size, [&](WindowSettings& settings)
         {
             settings.width = width;
             settings.height = height;
@@ -104,6 +104,6 @@ namespace DeimosForge::Framework
 
     void Game::SetVSync(VSync vSync)
     {
-        ChangeWindow([&](WindowSettings& settings) { settings.vSync = vSync == VSync::On; });
+        ChangeWindow(WindowChange::VSync, [&](WindowSettings& settings) { settings.vSync = vSync == VSync::On; });
     }
 }

@@ -15,6 +15,7 @@ using namespace DeimosForge::Tests;
 using Framework::Game;
 using Framework::GameHost;
 using Framework::GameplaySlot;
+using Framework::WindowChange;
 using Framework::WindowSettings;
 
 namespace
@@ -173,22 +174,16 @@ TEST_F(GameHostTests, ARunningGameTestGoesOnInTheNewLevel)
 TEST_F(GameHostTests, WindowChangesAreLimitedAndAnnounced)
 {
     Start(CreateLevel("First"));
-    std::vector<WindowSettings> changes;
-    m_host.OnWindowSettingsChanged.Subscribe([&](const WindowSettings& before, const WindowSettings& now)
-    {
-        changes.push_back(before);
-        changes.push_back(now);
-    });
+    std::vector<WindowChange> changes;
+    m_host.OnWindowSettingsChanged.Subscribe([&](const WindowSettings&, WindowChange change) { changes.push_back(change); });
     Game::SetWindowSize(10, 100000);
-    ASSERT_EQ(changes.size(), 2u);
-    EXPECT_EQ(changes[0].width, 1280);
-    EXPECT_EQ(changes[1].width, WindowSettings::MinWidth);
-    EXPECT_EQ(changes[1].height, WindowSettings::MaxHeight);
+    EXPECT_EQ(Game::GetWindowSettings().width, WindowSettings::MinWidth);
+    EXPECT_EQ(Game::GetWindowSettings().height, WindowSettings::MaxHeight);
     Game::SetVSync(Framework::VSync::Off);
     Game::SetWindowMode(Framework::WindowMode::Fullscreen);
     EXPECT_FALSE(Game::GetWindowSettings().vSync);
     EXPECT_EQ(Game::GetWindowSettings().mode, Framework::WindowMode::Fullscreen);
-    EXPECT_EQ(Game::GetWindowSettings().width, WindowSettings::MinWidth);
+    EXPECT_EQ(changes, (std::vector{ WindowChange::Size, WindowChange::VSync, WindowChange::Mode }));
 }
 
 TEST_F(GameHostTests, WithoutAGameNothingHappens)

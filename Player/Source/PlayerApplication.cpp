@@ -257,9 +257,9 @@ namespace DeimosForge::Player
         });
         if (RHI::Swapchain* swapchain = m_renderContext->GetSwapchain())
         {
-            host->OnWindowSettingsChanged.Subscribe([this, swapchain](const Framework::WindowSettings& before, const Framework::WindowSettings& now)
+            host->OnWindowSettingsChanged.Subscribe([this, swapchain](const Framework::WindowSettings& settings, Framework::WindowChange change)
             {
-                Runtime::WindowSetup::ApplyChange(*m_window, *swapchain, before, now);
+                Runtime::WindowSetup::ApplyChange(*m_window, *swapchain, settings, change);
             });
         }
         return host;

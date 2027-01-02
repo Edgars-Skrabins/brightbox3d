@@ -19,6 +19,13 @@ namespace DeimosForge::Framework
         On
     };
 
+    enum class WindowChange
+    {
+        Size,
+        Mode,
+        VSync
+    };
+
     struct WindowSettings
     {
         static constexpr int MinWidth = 320;

@@ -119,10 +119,10 @@ namespace DeimosForge::Framework
         s_current = nullptr;
     }
 
-    void GameHost::ChangeWindowSettings(WindowSettings settings)
+    void GameHost::ChangeWindowSettings(WindowSettings settings, WindowChange change)
     {
         settings.LimitSize();
-        WindowSettings before = std::exchange(m_window, settings);
-        OnWindowSettingsChanged.Broadcast(before, m_window);
+        m_window = settings;
+        OnWindowSettingsChanged.Broadcast(m_window, change);
     }
 }

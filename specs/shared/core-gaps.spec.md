@@ -78,11 +78,11 @@ public:
     bool IsQuitRequested() const;
     const SaveStore& GetSaveStore() const;
     const WindowSettings& GetWindowSettings() const;
-    void ChangeWindowSettings(WindowSettings settings);
+    void ChangeWindowSettings(WindowSettings settings, WindowChange change);
 
     Core::Event<Level::Level&> OnLevelClosing;
     Core::Event<Level::Level&> OnLevelOpened;
-    Core::Event<const WindowSettings&, const WindowSettings&> OnWindowSettingsChanged;
+    Core::Event<const WindowSettings&, WindowChange> OnWindowSettingsChanged;
 };
 ```
 
@@ -174,7 +174,7 @@ Automated runs always start windowed. Test and profile runs keep their own 1280 
 19. **What does a test ask to see that the game quit?** (2027-01-02) `Game::IsQuitRequested()`.
 20. **Where do automated runs of a packaged game save?** (2027-01-02) In `Cache/AutomatedSaves` next to the game, as in a project. The folder is emptied whenever an automated run or a game test starts.
 21. **What happens to fullscreen in the background?** (2027-01-02) `WindowSetup` ignores it when windows are kept in the background, so an automated run never covers the screen. `GetWindowSettings()` still says what the game asked for.
-22. **Why does a changed window setting come with the one before?** (2027-01-02) So that only what changed is applied. Turning VSync off must not undo a size that the player dragged.
+22. **Why does a window change say what was asked for?** (2027-01-02) So that only that is applied: turning VSync off must not undo a size that the player dragged, while `SetWindowSize` always applies, also when it asks for the same size as last time.
 
 **Depends on:** `agent-loop.spec.md` (`InputScript`, `InputSource`, `GameTest`, `GameTestRunner`, automated runs) and `packages.spec.md` (`CameraOverlay`, package projects), both merged first. It can be built at the same time as `profiler.spec.md`. Both touch `PlayerApplication`, `EditorPlaySession`, the command line tables, the text files and the docs; whichever is merged second merges `main` and resolves these. `core-performance.spec.md` comes after it.
 
@@ -218,6 +218,6 @@ The package system is built at the same time, so the work has two stages. Stage 
 - [x] F2. Update `README.md` with a short section per topic, and `CLAUDE.md` with the new classes, the rule that only `GameHost` owns a running Level, and how to add a button or axis.
 
 ### Z. Wrap-up
-- [x] Z1. Build and run `./build/bin/DeimosTests`, and `--test` on both samples. Result on 2027-01-02, macOS, with `main` merged: 716 passed, 2 skipped as in the baseline, 0 failed.
+- [x] Z1. Build and run `./build/bin/DeimosTests`, and `--test` on both samples. Result on 2027-01-02, macOS, with `main` merged: 719 passed, 2 skipped as in the baseline, 0 failed.
 - [x] Z2. Manual check with a packaged PlatformerDemo: play with a gamepad if one is there, change Level, save, quit, start again and load; go in and out of fullscreen. Change scripts while a timer waits in the editor. Done without a visible window: the system test plays the packaged game through the Level change, and automated tests cover quitting, saving, loading and scripts that change while a timer waits. Not done, because it needs a window in front: playing with a real gamepad, real fullscreen, and saves in the user's application data folder.
 - [x] Z3. Say in the pull request that Windows was not built, and whether a real gamepad was used. Without one, gamepads are only tested through `InputState`.

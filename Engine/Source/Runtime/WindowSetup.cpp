@@ -40,13 +40,19 @@ namespace DeimosForge::Runtime::WindowSetup
         }
     }
 
-    void ApplyChange(Platform::Window& window, RHI::Swapchain& swapchain, const Framework::WindowSettings& before, const Framework::WindowSettings& now)
+    void ApplyChange(Platform::Window& window, RHI::Swapchain& swapchain, const Framework::WindowSettings& settings, Framework::WindowChange change)
     {
-        if (now.width != before.width || now.height != before.height)
+        switch (change)
         {
-            window.SetSize(Math::Vector2(static_cast<float>(now.width), static_cast<float>(now.height)) * GetDesktopScale(window));
+        case Framework::WindowChange::Size:
+            window.SetSize(Math::Vector2(static_cast<float>(settings.width), static_cast<float>(settings.height)) * GetDesktopScale(window));
+            break;
+        case Framework::WindowChange::Mode:
+            ApplyMode(window, settings.mode);
+            break;
+        case Framework::WindowChange::VSync:
+            swapchain.SetVSync(settings.vSync);
+            break;
         }
-        swapchain.SetVSync(now.vSync);
-        ApplyMode(window, now.mode);
     }
 }

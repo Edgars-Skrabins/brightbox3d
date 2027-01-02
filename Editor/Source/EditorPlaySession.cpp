@@ -68,9 +68,9 @@ namespace DeimosForge::Editor
         }
         Runtime::WindowSetup::ApplyMode(*m_window, settings.mode);
         m_host->OnLevelClosing.Subscribe([this](Level::Level&) { m_application.GetRenderer().ReleaseView(PlayViewId); });
-        m_host->OnWindowSettingsChanged.Subscribe([this](const Framework::WindowSettings& before, const Framework::WindowSettings& now)
+        m_host->OnWindowSettingsChanged.Subscribe([this](const Framework::WindowSettings& settings, Framework::WindowChange change)
         {
-            Runtime::WindowSetup::ApplyChange(*m_window, *m_swapchain, before, now);
+            Runtime::WindowSetup::ApplyChange(*m_window, *m_swapchain, settings, change);
         });
         m_window->OnCloseRequested.Subscribe([this] { m_wantsStop = true; });
         m_window->OnKey.Subscribe([this](const Platform::KeyEvent& event)

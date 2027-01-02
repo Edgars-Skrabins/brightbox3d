@@ -51,11 +51,11 @@ namespace DeimosForge::Framework
         bool IsQuitRequested() const { return m_isQuitRequested; }
         const SaveStore& GetSaveStore() const { return m_saveStore; }
         const WindowSettings& GetWindowSettings() const { return m_window; }
-        void ChangeWindowSettings(WindowSettings settings);
+        void ChangeWindowSettings(WindowSettings settings, WindowChange change);
 
         Core::Event<Level::Level&> OnLevelClosing;
         Core::Event<Level::Level&> OnLevelOpened;
-        Core::Event<const WindowSettings&, const WindowSettings&> OnWindowSettingsChanged;
+        Core::Event<const WindowSettings&, WindowChange> OnWindowSettingsChanged;
 
     private:
         void StartLevel();
