@@ -243,7 +243,22 @@ Measured on 2027-01-02, on top of the unmerged `agent-loop` branch: 607 tests, 2
 - [x] G2. Update `README.md`: repository contents, and a Packages section with the commands and the two files.
 
 ### Z. Wrap-up
-- [ ] Z1. Full build and `./build/bin/DeimosTests`.
-- [ ] Z2. Manual check: upgrade a copy of each 0.2 sample and play it; make an empty project, add Physics in the editor, drop a cube on a plane, remove Physics, save, add it again and see the cube still fall; package it both ways.
-- [ ] Z3. Write the sizes of a packaged empty project, and of one with each package, in this spec and the pull request.
+- [x] Z1. Full build and `./build/bin/DeimosTests`.
+- [x] Z2. Manual check: upgrade a copy of each 0.2 sample and play it; make an empty project, add Physics in the editor, drop a cube on a plane, remove Physics, save, add it again and see the cube still fall; package it both ways.
+- [x] Z3. Write the sizes of a packaged empty project, and of one with each package, in this spec and the pull request.
 - [ ] Z4. Say in the pull request that Windows was not built. List what to check there first: exported symbols of the four libraries, loading them from the game's folder, and the linker files in the SDK.
+
+Results on 2027-01-02, macOS, before merging `main`: 643 tests, 0 failed, the same 2 skipped.
+
+Size of a packaged empty 3D project (RelWithDebInfo):
+
+| Packages | Bytes |
+|---|---|
+| Before this spec | 13,596,564 |
+| None | 9,669,451 |
+| Physics | 11,780,745 |
+| UI | 11,892,531 |
+| Sprites | 9,971,403 |
+| Sprites with Tilemaps | 10,216,029 |
+
+Checked by hand: both 0.2 samples upgraded, compiled and played. A cube fell onto a plane with Physics, stayed in the air without it, and fell again once it was added back. That game was packaged from the repository and from the portable engine. Saving a level while its package is missing was checked by `ActiveModuleTests` and not by hand, because automated runs don't save.
