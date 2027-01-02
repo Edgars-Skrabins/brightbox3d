@@ -48,12 +48,12 @@ No new dependencies.
 Read Part 1 and Part 2 before starting. Work through the tasks in order and tick each one when it is done.
 
 ### A. Keep overrides of unknown classes
-- [ ] A1. Failing tests in `Tests/Level/VariantTests.cpp`: overrides of an unknown component and of an unknown object class are written back unchanged, and reach the object when the class returns.
-- [ ] A2. Apply and find overrides of placeholders in `Engine/Source/Level/LevelOverrides.cpp`.
+- [x] A1. Failing tests in `Tests/Level/VariantTests.cpp`: overrides of an unknown component and of an unknown object class are written back unchanged, and reach the object when the class returns.
+- [x] A2. Apply and find overrides of placeholders in `Engine/Source/Level/LevelOverrides.cpp`.
 
 ### B. Load the game module first
-- [ ] B1. Failing test in `Tests/System/AutomatedRunTests.cpp`: the editor opens a compiled project whose startup Level uses a script component without reporting a missing class.
-- [ ] B2. Add `ProjectService::OnProjectOpened` and connect it in `EditorApplication.cpp`.
+- [x] B1. Failing test in `Tests/System/AutomatedRunTests.cpp`: the editor opens a compiled project whose startup Level uses a script component without reporting a missing class.
+- [x] B2. Add `ProjectService::OnProjectOpened` and connect it in `EditorApplication.cpp`.
 
 ### Z. Wrap-up
 - [ ] Z1. Full run of `DeimosTests`.
