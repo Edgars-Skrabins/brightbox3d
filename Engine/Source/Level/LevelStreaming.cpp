@@ -8,6 +8,7 @@
 #include "Level/LevelFileSchema.h"
 #include "Level/LevelSerializer.h"
 #include "Reflection/GameCall.h"
+#include "Reflection/TypeRegistry.h"
 
 #include <algorithm>
 #include <chrono>
@@ -188,6 +189,17 @@ namespace DeimosForge::Level
         }
     }
 
+    size_t LevelStreaming::DropCallbacks()
+    {
+        size_t count = 0;
+        for (auto& request : m_requests)
+        {
+            count += request->callbacks.size();
+            request->callbacks.clear();
+        }
+        return count;
+    }
+
     void LevelStreaming::OnGameEnd()
     {
         for (auto& request : m_requests)
@@ -232,5 +244,23 @@ namespace DeimosForge::Level
         };
 
         Registration s_registration;
+
+        void DropAllCallbacks()
+        {
+            size_t count = 0;
+            for (Level* level : Level::GetAllLevels())
+            {
+                if (LevelStreaming* streaming = LevelStreaming::Get(level))
+                {
+                    count += streaming->DropCallbacks();
+                }
+            }
+            if (count > 0)
+            {
+                Core::Log::Warning(Core::Text(Core::EngineText::StreamingCallbacksDropped, count));
+            }
+        }
+
+        const Core::EventHandle s_moduleUnloading = Reflection::TypeRegistry::OnModuleUnloading().Subscribe([](const std::string&) { DropAllCallbacks(); });
     }
 }
