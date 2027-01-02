@@ -89,10 +89,6 @@ SurfaceData EvaluateSurface(MeshOutput input, bool frontFace)
     surface.alpha = baseColor.a;
 
     float3 normal = normalize(input.normal);
-    if (!frontFace)
-    {
-        normal = -normal;
-    }
     if (TextureFlags.y > 0.5)
     {
         float3 tangent = normalize(input.tangent.xyz - normal * dot(input.tangent.xyz, normal));
@@ -102,7 +98,7 @@ SurfaceData EvaluateSurface(MeshOutput input, bool frontFace)
         sampled.xy *= SurfaceParams.z;
         normal = normalize(sampled.x * tangent + sampled.y * bitangent + sampled.z * normal);
     }
-    surface.normal = normal;
+    surface.normal = frontFace ? normal : -normal;
 
     surface.metallic = SurfaceParams.x;
     surface.roughness = SurfaceParams.y;
