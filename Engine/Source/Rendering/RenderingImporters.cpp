@@ -13,8 +13,8 @@ namespace DeimosForge::Rendering
     void RegisterRenderingAssets()
     {
         Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
-        database.RegisterImporter(Assets::AssetType::Texture, std::make_shared<TextureImporter>());
-        database.RegisterImporter(Assets::AssetType::Material, std::make_shared<ReflectedAssetImporter<MaterialAsset>>());
+        database.RegisterImporter(Assets::AssetType::Texture, std::make_shared<TextureImporter>(), DEIMOS_MODULE_NAME);
+        database.RegisterImporter(Assets::AssetType::Material, std::make_shared<ReflectedAssetImporter<MaterialAsset>>(), DEIMOS_MODULE_NAME);
         BuiltinAssets::Register();
     }
 

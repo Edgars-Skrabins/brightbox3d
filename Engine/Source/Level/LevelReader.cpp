@@ -10,6 +10,7 @@
 #include "Level/LevelSerializer.h"
 #include "Level/MissingComponent.h"
 #include "Level/ReferenceMapping.h"
+#include "Reflection/ActiveModules.h"
 #include "Reflection/TypeRegistry.h"
 #include "Serialization/ObjectSerializer.h"
 
@@ -30,6 +31,14 @@ namespace DeimosForge::Level
             Linked,
             Embedded
         };
+
+        void ReportMissingPackage(const std::string& typeName)
+        {
+            if (const Reflection::TypeInfo* type = Reflection::TypeRegistry::FindInactive(typeName))
+            {
+                Core::Log::Warning(Core::Text(Core::EngineText::MissingTypePackage, typeName, Reflection::ActiveModules::GetMissingPackage(type->GetModuleName())));
+            }
+        }
 
         std::unique_ptr<LevelObjectComponent> CreateComponent(const std::string& typeName, const JsonValue* properties)
         {
@@ -54,6 +63,7 @@ namespace DeimosForge::Level
             auto missing = std::make_unique<MissingComponent>();
             missing->SetMissing(typeName, properties ? Serialization::WriteJson(*properties, Serialization::JsonFormat::Compact) : EmptyProperties);
             Core::Log::Warning(Core::Text(Core::EngineText::MissingComponentType, typeName));
+            ReportMissingPackage(typeName);
             return missing;
         }
 
@@ -260,6 +270,7 @@ namespace DeimosForge::Level
             {
                 object.SetMissingType(typeName, properties ? Serialization::WriteJson(*properties, Serialization::JsonFormat::Compact) : EmptyProperties);
                 Core::Log::Warning(Core::Text(Core::EngineText::MissingObjectType, LevelObject::StaticType().GetName(), typeName, object.GetName()));
+                ReportMissingPackage(typeName);
             }
             else if (properties)
             {

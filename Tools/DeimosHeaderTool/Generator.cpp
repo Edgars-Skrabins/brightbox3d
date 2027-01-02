@@ -27,7 +27,7 @@ namespace DeimosForge::HeaderTool
             {
                 out << "            { \"" << entry << "\", static_cast<int64_t>(::" << reflected.qualifiedName << "::" << entry << ") },\n";
             }
-            out << "        }, sizeof(::" << reflected.qualifiedName << ") };\n";
+            out << "        }, sizeof(::" << reflected.qualifiedName << "), DEIMOS_MODULE_NAME };\n";
             out << "        return info;\n    }\n}\n\n";
         }
 

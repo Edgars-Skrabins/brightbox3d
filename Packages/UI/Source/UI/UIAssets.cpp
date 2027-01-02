@@ -60,9 +60,9 @@ namespace DeimosForge::UI
     void RegisterUIAssets()
     {
         Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
-        database.RegisterImporter(Assets::AssetType::Screen, std::make_shared<TypedTextImporter<ScreenAsset>>());
-        database.RegisterImporter(Assets::AssetType::Widget, std::make_shared<TypedTextImporter<WidgetAsset>>());
-        database.RegisterImporter(Assets::AssetType::StyleSheet, std::make_shared<TypedTextImporter<StyleSheetAsset>>());
-        database.RegisterImporter(Assets::AssetType::Font, std::make_shared<FontImporter>());
+        database.RegisterImporter(Assets::AssetType::Screen, std::make_shared<TypedTextImporter<ScreenAsset>>(), DEIMOS_MODULE_NAME);
+        database.RegisterImporter(Assets::AssetType::Widget, std::make_shared<TypedTextImporter<WidgetAsset>>(), DEIMOS_MODULE_NAME);
+        database.RegisterImporter(Assets::AssetType::StyleSheet, std::make_shared<TypedTextImporter<StyleSheetAsset>>(), DEIMOS_MODULE_NAME);
+        database.RegisterImporter(Assets::AssetType::Font, std::make_shared<FontImporter>(), DEIMOS_MODULE_NAME);
     }
 }

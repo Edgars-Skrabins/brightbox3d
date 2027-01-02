@@ -30,7 +30,7 @@ namespace DeimosForge::Tilemaps
         {
             Registration()
             {
-                Assets::AssetDatabase::Get().RegisterImporter(Assets::AssetType::TileSet, std::make_shared<Rendering::ReflectedAssetImporter<TileSet>>());
+                Assets::AssetDatabase::Get().RegisterImporter(Assets::AssetType::TileSet, std::make_shared<Rendering::ReflectedAssetImporter<TileSet>>(), DEIMOS_MODULE_NAME);
             }
         };
 
