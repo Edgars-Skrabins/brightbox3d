@@ -39,6 +39,8 @@ namespace DeimosForge::Platform
         void SetMousePosition(const Math::Vector2& position);
         void AddScroll(const Math::Vector2& scroll);
         void AddText(uint32_t codepoint);
+        void SetGamepadButton(size_t gamepad, GamepadButton button, bool down);
+        void SetGamepadAxis(size_t gamepad, GamepadAxis axis, float value);
 
         bool IsKeyDown(Key key) const;
         bool WasKeyPressed(Key key) const;
@@ -50,10 +52,22 @@ namespace DeimosForge::Platform
         Math::Vector2 GetMouseDelta() const { return m_mouseDelta; }
         Math::Vector2 GetScrollDelta() const { return m_scrollDelta; }
         const std::u32string& GetTextInput() const { return m_text; }
+        bool IsGamepadButtonDown(size_t gamepad, GamepadButton button) const;
+        bool WasGamepadButtonPressed(size_t gamepad, GamepadButton button) const;
+        bool WasGamepadButtonReleased(size_t gamepad, GamepadButton button) const;
+        float GetGamepadAxis(size_t gamepad, GamepadAxis axis) const;
 
     private:
+        struct GamepadState
+        {
+            ButtonStates<GamepadButtonCount> buttons;
+            std::array<float, GamepadAxisCount> liveAxes{};
+            std::array<float, GamepadAxisCount> axes{};
+        };
+
         ButtonStates<KeyCount> m_keys;
         ButtonStates<MouseButtonCount> m_buttons;
+        std::array<GamepadState, MaxGamepads> m_gamepads;
         Math::Vector2 m_mousePosition;
         Math::Vector2 m_previousMousePosition;
         Math::Vector2 m_mouseDelta;

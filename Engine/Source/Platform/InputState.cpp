@@ -1,9 +1,15 @@
 #include "Platform/InputState.h"
 
+#include "Math/MathUtils.h"
+
+#include <optional>
+
 namespace DeimosForge::Platform
 {
     namespace
     {
+        constexpr float TriggerPressPoint = 0.5f;
+
         bool ValidKey(Key key)
         {
             int index = static_cast<int>(key);
@@ -14,6 +20,19 @@ namespace DeimosForge::Platform
         {
             int index = static_cast<int>(button);
             return index >= 0 && index < MouseButtonCount;
+        }
+
+        std::optional<GamepadAxis> TriggerAxis(GamepadButton button)
+        {
+            switch (button)
+            {
+            case GamepadButton::LeftTrigger:
+                return GamepadAxis::LeftTrigger;
+            case GamepadButton::RightTrigger:
+                return GamepadAxis::RightTrigger;
+            default:
+                return std::nullopt;
+            }
         }
     }
 
@@ -47,12 +66,18 @@ namespace DeimosForge::Platform
         m_pendingScroll = {};
         m_text.swap(m_pendingText);
         m_pendingText.clear();
+        for (GamepadState& gamepad : m_gamepads)
+        {
+            gamepad.buttons.BeginFrame();
+            gamepad.axes = gamepad.liveAxes;
+        }
     }
 
     void InputState::Reset()
     {
         m_keys = {};
         m_buttons = {};
+        m_gamepads = {};
         m_mouseDelta = {};
         m_scrollDelta = {};
         m_pendingScroll = {};
@@ -124,5 +149,54 @@ namespace DeimosForge::Platform
     bool InputState::WasMouseButtonReleased(MouseButton button) const
     {
         return ValidButton(button) && m_buttons.WasReleased(static_cast<size_t>(button));
+    }
+
+    void InputState::SetGamepadButton(size_t gamepad, GamepadButton button, bool down)
+    {
+        if (std::optional<GamepadAxis> trigger = TriggerAxis(button))
+        {
+            SetGamepadAxis(gamepad, *trigger, down ? 1.0f : 0.0f);
+        }
+        else if (gamepad < m_gamepads.size())
+        {
+            m_gamepads[gamepad].buttons.Set(static_cast<size_t>(button), down);
+        }
+    }
+
+    void InputState::SetGamepadAxis(size_t gamepad, GamepadAxis axis, float value)
+    {
+        if (gamepad >= m_gamepads.size())
+        {
+            return;
+        }
+        GamepadState& state = m_gamepads[gamepad];
+        state.liveAxes[static_cast<size_t>(axis)] = Math::Clamp(value, -1.0f, 1.0f);
+        for (GamepadButton button : { GamepadButton::LeftTrigger, GamepadButton::RightTrigger })
+        {
+            if (TriggerAxis(button) == axis)
+            {
+                state.buttons.Set(static_cast<size_t>(button), value >= TriggerPressPoint);
+            }
+        }
+    }
+
+    bool InputState::IsGamepadButtonDown(size_t gamepad, GamepadButton button) const
+    {
+        return gamepad < m_gamepads.size() && m_gamepads[gamepad].buttons.IsDown(static_cast<size_t>(button));
+    }
+
+    bool InputState::WasGamepadButtonPressed(size_t gamepad, GamepadButton button) const
+    {
+        return gamepad < m_gamepads.size() && m_gamepads[gamepad].buttons.WasPressed(static_cast<size_t>(button));
+    }
+
+    bool InputState::WasGamepadButtonReleased(size_t gamepad, GamepadButton button) const
+    {
+        return gamepad < m_gamepads.size() && m_gamepads[gamepad].buttons.WasReleased(static_cast<size_t>(button));
+    }
+
+    float InputState::GetGamepadAxis(size_t gamepad, GamepadAxis axis) const
+    {
+        return gamepad < m_gamepads.size() ? m_gamepads[gamepad].axes[static_cast<size_t>(axis)] : 0.0f;
     }
 }

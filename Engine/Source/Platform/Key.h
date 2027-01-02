@@ -124,4 +124,40 @@ namespace DeimosForge::Platform
     };
 
     inline constexpr int MouseButtonCount = 8;
+
+    enum class GamepadButton : int
+    {
+        South = 0,
+        East = 1,
+        West = 2,
+        North = 3,
+        LeftBumper = 4,
+        RightBumper = 5,
+        LeftTrigger = 6,
+        RightTrigger = 7,
+        Back = 8,
+        Start = 9,
+        LeftStick = 10,
+        RightStick = 11,
+        DpadUp = 12,
+        DpadDown = 13,
+        DpadLeft = 14,
+        DpadRight = 15
+    };
+
+    inline constexpr int GamepadButtonCount = 16;
+
+    enum class GamepadAxis : int
+    {
+        LeftX = 0,
+        LeftY = 1,
+        RightX = 2,
+        RightY = 3,
+        LeftTrigger = 4,
+        RightTrigger = 5
+    };
+
+    inline constexpr int GamepadAxisCount = 6;
+
+    inline constexpr int MaxGamepads = 4;
 }
