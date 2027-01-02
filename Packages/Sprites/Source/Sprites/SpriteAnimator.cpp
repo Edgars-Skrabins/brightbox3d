@@ -1,11 +1,11 @@
-#include "Rendering/SpriteAnimator.h"
+#include "Sprites/SpriteAnimator.h"
 
 #include "Level/LevelObject.h"
-#include "Rendering/SpriteRenderer.h"
+#include "Sprites/SpriteRenderer.h"
 
 #include <algorithm>
 
-namespace DeimosForge::Rendering
+namespace DeimosForge::Sprites
 {
     void SpriteAnimator::OnGameStart()
     {

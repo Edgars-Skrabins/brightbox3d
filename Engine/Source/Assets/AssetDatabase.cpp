@@ -28,12 +28,7 @@ namespace DeimosForge::Assets
 
     void AssetDatabase::RegisterDefaultImporters()
     {
-        auto json = std::make_shared<JsonAssetImporter>();
-        auto text = std::make_shared<TextAssetImporter>();
-        RegisterImporter(AssetType::Screen, text);
-        RegisterImporter(AssetType::Widget, text);
-        RegisterImporter(AssetType::StyleSheet, text);
-        RegisterImporter(AssetType::Material, json);
+        RegisterImporter(AssetType::Material, std::make_shared<JsonAssetImporter>());
     }
 
     void AssetDatabase::RegisterBuiltin(const Core::Guid& guid, const std::string& path, AssetType type, BuiltinFactory factory)

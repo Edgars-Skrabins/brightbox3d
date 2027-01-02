@@ -1,8 +1,8 @@
-#include "Rendering/TileBoxes.h"
+#include "Tilemaps/TileBoxes.h"
 
 #include <utility>
 
-namespace DeimosForge::Rendering
+namespace DeimosForge::Tilemaps
 {
     namespace
     {

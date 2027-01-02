@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Rendering/SpriteSheet.h"
+#include "Sprites/SpriteSheet.h"
 
 #include <imgui.h>
 
@@ -16,7 +16,7 @@ namespace DeimosForge::Editor
     {
         using FrameColor = std::function<std::optional<ImU32>(int32_t frame)>;
 
-        std::optional<int32_t> Draw(EditorApplication& application, const Rendering::SpriteSheet& sheet, const FrameColor& frameColor);
-        void DrawFrame(EditorApplication& application, const Rendering::SpriteSheet& sheet, int32_t frame);
+        std::optional<int32_t> Draw(EditorApplication& application, const Sprites::SpriteSheet& sheet, const FrameColor& frameColor);
+        void DrawFrame(EditorApplication& application, const Sprites::SpriteSheet& sheet, int32_t frame);
     }
 }

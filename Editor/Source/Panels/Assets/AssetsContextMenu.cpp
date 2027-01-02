@@ -13,9 +13,9 @@
 #include "Level/LevelSerializer.h"
 #include "Panels/Assets/AssetActions.h"
 #include "Rendering/MaterialAsset.h"
-#include "Rendering/SpriteAnimation.h"
-#include "Rendering/TileSet.h"
 #include "Serialization/ObjectSerializer.h"
+#include "Sprites/SpriteAnimation.h"
+#include "Tilemaps/TileSet.h"
 
 #include <imgui.h>
 
@@ -107,9 +107,9 @@ namespace DeimosForge::Editor::AssetsContextMenu
             context.GetSelectionService().SelectAsset(context.GetAssetCreationService().CreateTemplateAsset(nullptr, folder));
         }
         DrawReflectedAssetItem<Rendering::MaterialAsset>(context, folder);
-        DrawReflectedAssetItem<Rendering::SpriteSheet>(context, folder);
-        DrawReflectedAssetItem<Rendering::SpriteAnimation>(context, folder);
-        DrawReflectedAssetItem<Rendering::TileSet>(context, folder);
+        DrawReflectedAssetItem<Sprites::SpriteSheet>(context, folder);
+        DrawReflectedAssetItem<Sprites::SpriteAnimation>(context, folder);
+        DrawReflectedAssetItem<Tilemaps::TileSet>(context, folder);
         ImGui::Separator();
         if (ImGui::MenuItem(Text(EditorText::UITypeLabel, Assets::AssetTypeName(Assets::AssetType::Screen)).c_str()))
         {

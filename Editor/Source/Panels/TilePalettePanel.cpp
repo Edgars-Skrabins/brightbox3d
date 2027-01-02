@@ -67,20 +67,20 @@ namespace DeimosForge::Editor
     void TilePalettePanel::DrawTiles()
     {
         Level::LevelObject* object = m_application.GetContext().GetSelectionService().GetPrimarySelection();
-        const auto* tilemap = object ? object->GetComponent<Rendering::Tilemap>() : nullptr;
+        const auto* tilemap = object ? object->GetComponent<Tilemaps::Tilemap>() : nullptr;
         if (!tilemap)
         {
             ImGui::TextWrapped("%s", Text(EditorText::SelectTilemapHint));
             return;
         }
-        Core::Result<std::shared_ptr<Rendering::TileSet>> tileSet = tilemap->GetTileSet().Load();
+        Core::Result<std::shared_ptr<Tilemaps::TileSet>> tileSet = tilemap->GetTileSet().Load();
         if (!tileSet)
         {
             Assets::ReportLoadFailure(tileSet.GetError());
             ImGui::TextWrapped("%s", Text(EditorText::AssignTileSetHint));
             return;
         }
-        Core::Result<std::shared_ptr<Rendering::SpriteSheet>> sheet = (*tileSet)->m_sheet.Load();
+        Core::Result<std::shared_ptr<Sprites::SpriteSheet>> sheet = (*tileSet)->m_sheet.Load();
         if (!sheet)
         {
             Assets::ReportLoadFailure(sheet.GetError());

@@ -1,11 +1,11 @@
 #pragma once
 
-#include "Rendering/SpriteSheet.h"
+#include "Sprites/SpriteSheet.h"
 
 #include <cstdint>
 #include <vector>
 
-namespace DeimosForge::Rendering
+namespace DeimosForge::Sprites
 {
     DeimosEnum()
     enum class SpritePlayback

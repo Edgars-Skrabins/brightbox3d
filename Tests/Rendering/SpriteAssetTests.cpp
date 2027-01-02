@@ -1,11 +1,11 @@
-#include "Rendering/SortingLayers.h"
-#include "Rendering/SpriteAnimation.h"
-#include "Rendering/SpriteSheet.h"
+#include "Sprites/SortingLayers.h"
+#include "Sprites/SpriteAnimation.h"
+#include "Sprites/SpriteSheet.h"
 
 #include <gtest/gtest.h>
 
 using namespace DeimosForge;
-using namespace DeimosForge::Rendering;
+using namespace DeimosForge::Sprites;
 
 TEST(SpriteSheetTests, SingleUsesTheWholeTexture)
 {

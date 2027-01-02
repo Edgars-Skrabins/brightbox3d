@@ -1,8 +1,10 @@
-#include "Rendering/TileSet.h"
+#include "Tilemaps/TileSet.h"
+
+#include "Rendering/ReflectedAssetImporter.h"
 
 #include <algorithm>
 
-namespace DeimosForge::Rendering
+namespace DeimosForge::Tilemaps
 {
     bool TileSet::IsSolid(int32_t tile) const
     {
@@ -20,5 +22,18 @@ namespace DeimosForge::Rendering
         {
             m_solidTiles.insert(it, tile);
         }
+    }
+
+    namespace
+    {
+        struct Registration
+        {
+            Registration()
+            {
+                Assets::AssetDatabase::Get().RegisterImporter(Assets::AssetType::TileSet, std::make_shared<Rendering::ReflectedAssetImporter<TileSet>>());
+            }
+        };
+
+        Registration s_registration;
     }
 }

@@ -1,10 +1,10 @@
-#include "Rendering/SortingLayers.h"
+#include "Sprites/SortingLayers.h"
 
 #include "Core/EngineText.h"
 
 #include <algorithm>
 
-namespace DeimosForge::Rendering
+namespace DeimosForge::Sprites
 {
     SortingLayers& SortingLayers::Get()
     {

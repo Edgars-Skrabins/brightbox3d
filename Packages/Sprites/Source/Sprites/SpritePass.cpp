@@ -1,4 +1,4 @@
-#include "Rendering/SpritePass.h"
+#include "Sprites/SpritePass.h"
 
 #include "Rendering/FrameContext.h"
 #include "Rendering/GpuResourceCache.h"
@@ -7,11 +7,18 @@
 
 #include <cstddef>
 
-namespace DeimosForge::Rendering
+namespace DeimosForge::Sprites
 {
     namespace
     {
         constexpr uint32_t MaxBatchSprites = 1024;
+        struct SpriteConstants
+        {
+            Math::Matrix4 world;
+            float color[4];
+            float params[4];
+        };
+
         constexpr uint16_t QuadIndices[IndicesPerSprite] = { 0, 1, 2, 0, 2, 3 };
 
         RHI::VertexLayout SpriteLayout()
@@ -27,7 +34,7 @@ namespace DeimosForge::Rendering
         }
     }
 
-    SpritePass::SpritePass(const RenderPassResources& resources, const std::vector<SpriteItem>& items) : RenderPass(resources), m_items(items)
+    SpritePass::SpritePass(const Rendering::RenderPassResources& resources, const std::vector<SpriteItem>& items) : Rendering::RenderPass(resources), m_items(items)
     {
         std::vector<uint16_t> indices;
         indices.reserve(MaxBatchSprites * IndicesPerSprite);
@@ -44,16 +51,16 @@ namespace DeimosForge::Rendering
     RHI::Pipeline* SpritePass::GetSpritePipeline()
     {
         RHI::PipelineDesc desc;
-        desc.vertexShader = m_shaders.Get(ShaderProgram::Sprite, RHI::ShaderStage::Vertex);
-        desc.pixelShader = m_shaders.Get(ShaderProgram::Sprite, RHI::ShaderStage::Pixel);
+        desc.vertexShader = m_shaders.Get(Rendering::ShaderProgram::Sprite, RHI::ShaderStage::Vertex);
+        desc.pixelShader = m_shaders.Get(Rendering::ShaderProgram::Sprite, RHI::ShaderStage::Pixel);
         desc.vertexLayout = SpriteLayout();
         desc.rasterizer.cullMode = RHI::CullMode::None;
         desc.depthStencil.depthTest = true;
         desc.depthStencil.depthWrite = false;
-        desc.colorFormats = { SceneColorFormat };
-        desc.depthFormat = DepthFormat;
+        desc.colorFormats = { Rendering::SceneColorFormat };
+        desc.depthFormat = Rendering::DepthFormat;
         desc.blend[0] = RHI::BlendState::Premultiplied();
-        return m_shaders.GetPipeline(ShaderProgram::Sprite, desc);
+        return m_shaders.GetPipeline(Rendering::ShaderProgram::Sprite, desc);
     }
 
     void SpritePass::BindMaterial(RHI::CommandList& commands, const SpriteItem& item)
@@ -61,8 +68,8 @@ namespace DeimosForge::Rendering
         const SpriteMaterial& material = item.material;
         SpriteConstants constants{};
         constants.world = item.chunk ? item.world : Math::Matrix4();
-        StoreColor(constants.color, item.color, item.color.a);
-        Store(constants.params, material.isLit ? 1.0f : 0.0f, material.normalMap ? 1.0f : 0.0f, 0.0f, 0.0f);
+        Rendering::StoreColor(constants.color, item.color, item.color.a);
+        Rendering::Store(constants.params, material.isLit ? 1.0f : 0.0f, material.normalMap ? 1.0f : 0.0f, 0.0f, 0.0f);
         commands.SetConstants(DEIMOS_SLOT_OBJECT_CONSTANTS, constants);
         commands.SetTexture(DEIMOS_SLOT_BASE_COLOR_MAP, material.texture);
         commands.SetTexture(DEIMOS_SLOT_NORMAL_MAP, material.normalMap ? material.normalMap : m_resources.GetFlatNormalTexture());
@@ -75,7 +82,7 @@ namespace DeimosForge::Rendering
         ++m_statistics.drawCalls;
     }
 
-    void SpritePass::Execute(FrameContext& frame)
+    void SpritePass::Execute(Rendering::FrameContext& frame)
     {
         if (m_items.empty())
         {

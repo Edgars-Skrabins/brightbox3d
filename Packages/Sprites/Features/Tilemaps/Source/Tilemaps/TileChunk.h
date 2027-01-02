@@ -6,7 +6,7 @@
 #include <optional>
 #include <string>
 
-namespace DeimosForge::Rendering
+namespace DeimosForge::Tilemaps
 {
     constexpr int32_t EmptyTile = -1;
     constexpr int32_t TileChunkSize = 32;

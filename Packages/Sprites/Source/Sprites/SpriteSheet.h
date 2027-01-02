@@ -3,14 +3,14 @@
 #include "Assets/AssetDatabase.h"
 #include "Math/Vector2.h"
 #include "Math/Vector4.h"
-#include "Rendering/Categories.h"
 #include "Rendering/TextureAsset.h"
+#include "Sprites/Categories.h"
 
 #include <optional>
 #include <string>
 #include <vector>
 
-namespace DeimosForge::Rendering
+namespace DeimosForge::Sprites
 {
     DeimosEnum()
     enum class SpriteSlicing
@@ -42,10 +42,10 @@ namespace DeimosForge::Rendering
         uint64_t GetLayoutHash() const;
 
         DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Texture)
-        Assets::AssetReference<TextureAsset> m_texture;
+        Assets::AssetReference<Rendering::TextureAsset> m_texture;
 
         DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Texture)
-        Assets::AssetReference<TextureAsset> m_normalMap;
+        Assets::AssetReference<Rendering::TextureAsset> m_normalMap;
 
         DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Sprite)
         float m_pixelsPerUnit = 32.0f;

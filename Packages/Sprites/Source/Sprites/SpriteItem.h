@@ -13,8 +13,12 @@
 namespace DeimosForge::Rendering
 {
     class GpuResourceCache;
-    class SpriteSheet;
     struct RenderView;
+}
+
+namespace DeimosForge::Sprites
+{
+    class SpriteSheet;
 
     struct SpriteVertex
     {
@@ -58,8 +62,8 @@ namespace DeimosForge::Rendering
         Math::Color color = Math::Color::White();
     };
 
-    std::optional<SpriteMaterial> ResolveSpriteMaterial(GpuResourceCache& resources, const SpriteSheet* sheet, bool isLit);
+    std::optional<SpriteMaterial> ResolveSpriteMaterial(Rendering::GpuResourceCache& resources, const SpriteSheet* sheet, bool isLit);
     void WriteSpriteQuad(SpriteVertex* vertices, const Math::Vector3 (&corners)[VerticesPerSprite], const Math::Vector2& uvMinimum, const Math::Vector2& uvMaximum, const Math::Color& color);
     bool IsSpriteVisible(const Math::Frustum& frustum, Math::Bounds bounds);
-    float GetSpriteNearness(const Math::Vector3& position, const RenderView& view);
+    float GetSpriteNearness(const Math::Vector3& position, const Rendering::RenderView& view);
 }

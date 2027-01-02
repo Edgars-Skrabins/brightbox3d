@@ -1,8 +1,8 @@
-#include "Rendering/SpriteUv.h"
+#include "Sprites/SpriteUv.h"
 
-#include "Rendering/SpriteSheet.h"
+#include "Sprites/SpriteSheet.h"
 
-namespace DeimosForge::Rendering
+namespace DeimosForge::Sprites
 {
     namespace
     {
@@ -23,7 +23,7 @@ namespace DeimosForge::Rendering
         {
             return std::nullopt;
         }
-        Core::Result<std::shared_ptr<TextureAsset>> texture = sheet.m_texture.Load();
+        Core::Result<std::shared_ptr<Rendering::TextureAsset>> texture = sheet.m_texture.Load();
         if (!texture)
         {
             Assets::ReportLoadFailure(texture.GetError());

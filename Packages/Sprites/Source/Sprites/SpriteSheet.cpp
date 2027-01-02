@@ -1,11 +1,11 @@
-#include "Rendering/SpriteSheet.h"
+#include "Sprites/SpriteSheet.h"
 
 #include "Core/Hash.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace DeimosForge::Rendering
+namespace DeimosForge::Sprites
 {
     namespace
     {

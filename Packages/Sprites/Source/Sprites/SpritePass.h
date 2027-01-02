@@ -1,19 +1,19 @@
 #pragma once
 
 #include "Rendering/RenderPass.h"
-#include "Rendering/SpriteItem.h"
+#include "Sprites/SpriteItem.h"
 
 #include <memory>
 #include <vector>
 
-namespace DeimosForge::Rendering
+namespace DeimosForge::Sprites
 {
-    class SpritePass final : public RenderPass
+    class SpritePass final : public Rendering::RenderPass
     {
     public:
-        SpritePass(const RenderPassResources& resources, const std::vector<SpriteItem>& items);
+        SpritePass(const Rendering::RenderPassResources& resources, const std::vector<SpriteItem>& items);
 
-        void Execute(FrameContext& frame) override;
+        void Execute(Rendering::FrameContext& frame) override;
 
     private:
         RHI::Pipeline* GetSpritePipeline();

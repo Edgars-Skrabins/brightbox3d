@@ -6,11 +6,11 @@
 #include "ObjectBounds.h"
 #include "Physics/Collider.h"
 #include "Physics/Rigidbody.h"
-#include "Rendering/SpriteRenderer.h"
 #include "Rendering/TextureImportSettings.h"
-#include "Rendering/Tilemap.h"
 #include "Runtime/Project.h"
+#include "Sprites/SpriteRenderer.h"
 #include "TileBrush.h"
+#include "Tilemaps/Tilemap.h"
 
 #include <gtest/gtest.h>
 #include <stb_image_write.h>
@@ -112,12 +112,12 @@ TEST_F(Project2DTests, PaintingCanBeUndone)
     Core::Guid id = object->GetId();
     Serialization::JsonDocument before;
     Editor::ObjectEditService::Snapshot(*object, before);
-    Editor::TileBrush::Apply(*object->GetComponent<Rendering::Tilemap>(), Editor::TileBrush::Rectangle({ 0, 0 }, { 40, 2 }), 1);
+    Editor::TileBrush::Apply(*object->GetComponent<Tilemaps::Tilemap>(), Editor::TileBrush::Rectangle({ 0, 0 }, { 40, 2 }), 1);
     m_context->GetUndoService().RecordObjectChange(id, before, "Paint");
     m_context->GetUndoService().Undo();
-    EXPECT_EQ(GetLevel().FindObject(id)->GetComponent<Rendering::Tilemap>()->GetTile({ 40, 2 }), Rendering::EmptyTile);
+    EXPECT_EQ(GetLevel().FindObject(id)->GetComponent<Tilemaps::Tilemap>()->GetTile({ 40, 2 }), Tilemaps::EmptyTile);
     m_context->GetUndoService().Redo();
-    EXPECT_EQ(GetLevel().FindObject(id)->GetComponent<Rendering::Tilemap>()->GetTile({ 40, 2 }), 1);
+    EXPECT_EQ(GetLevel().FindObject(id)->GetComponent<Tilemaps::Tilemap>()->GetTile({ 40, 2 }), 1);
 }
 
 TEST(EditorCameraTests, FlatViewLooksAlongZAndFocuses)

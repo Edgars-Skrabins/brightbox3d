@@ -3,13 +3,14 @@
 #include "Level/LevelObjectComponent.h"
 #include "Math/Color.h"
 #include "Math/Geometry.h"
-#include "Rendering/SortingLayers.h"
-#include "Rendering/SpriteSheet.h"
+#include "Rendering/Categories.h"
+#include "Sprites/SortingLayers.h"
+#include "Sprites/SpriteSheet.h"
 
 #include <memory>
 #include <optional>
 
-namespace DeimosForge::Rendering
+namespace DeimosForge::Sprites
 {
     struct SpriteQuad
     {

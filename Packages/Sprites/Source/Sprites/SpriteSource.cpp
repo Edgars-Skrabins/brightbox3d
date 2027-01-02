@@ -1,6 +1,6 @@
-#include "Rendering/SpriteSource.h"
+#include "Sprites/SpriteSource.h"
 
-namespace DeimosForge::Rendering
+namespace DeimosForge::Sprites
 {
     SpriteSource::Factories& SpriteSource::GetFactories()
     {

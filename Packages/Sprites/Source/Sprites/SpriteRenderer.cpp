@@ -1,10 +1,10 @@
-#include "Rendering/SpriteRenderer.h"
+#include "Sprites/SpriteRenderer.h"
 
-#include "Rendering/SpriteUv.h"
+#include "Sprites/SpriteUv.h"
 
 #include <algorithm>
 
-namespace DeimosForge::Rendering
+namespace DeimosForge::Sprites
 {
     namespace
     {

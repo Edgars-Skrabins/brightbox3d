@@ -4,7 +4,7 @@
 
 #include <optional>
 
-namespace DeimosForge::Rendering
+namespace DeimosForge::Sprites
 {
     class SpriteSheet;
     struct SpriteFrame;

@@ -1,20 +1,20 @@
-#include "Rendering/SpriteFeature.h"
+#include "Sprites/SpriteFeature.h"
 
 #include "Rendering/FrameContext.h"
 
-namespace DeimosForge::Rendering
+namespace DeimosForge::Sprites
 {
-    SpriteFeature::SpriteFeature(const RenderPassResources& resources) : m_collector(resources), m_pass(resources, m_items)
+    SpriteFeature::SpriteFeature(const Rendering::RenderPassResources& resources) : m_collector(resources), m_pass(resources, m_items)
     {
     }
 
-    void SpriteFeature::Collect(FrameContext& frame, const Level::Level* level, const Math::Frustum& frustum)
+    void SpriteFeature::Collect(Rendering::FrameContext& frame, const Level::Level* level, const Math::Frustum& frustum)
     {
         m_items.clear();
         m_collector.Collect(level, frame.view, frustum, m_items);
     }
 
-    void SpriteFeature::Draw(FrameContext& frame)
+    void SpriteFeature::Draw(Rendering::FrameContext& frame)
     {
         m_pass.Execute(frame);
     }
@@ -25,7 +25,7 @@ namespace DeimosForge::Rendering
         {
             Registration()
             {
-                RenderFeature::GetFactories().Register<SpriteFeature>();
+                Rendering::RenderFeature::GetFactories().Register<SpriteFeature>();
             }
         };
 

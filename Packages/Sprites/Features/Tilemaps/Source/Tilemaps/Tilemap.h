@@ -3,15 +3,16 @@
 #include "Geometry/BoxSource.h"
 #include "Level/LevelObjectComponent.h"
 #include "Math/Color.h"
-#include "Rendering/SortingLayers.h"
-#include "Rendering/TileChunk.h"
-#include "Rendering/TileSet.h"
+#include "Rendering/Categories.h"
+#include "Sprites/SortingLayers.h"
+#include "Tilemaps/TileChunk.h"
+#include "Tilemaps/TileSet.h"
 
 #include <map>
 #include <string>
 #include <vector>
 
-namespace DeimosForge::Rendering
+namespace DeimosForge::Tilemaps
 {
     struct TileChange
     {
@@ -67,7 +68,7 @@ namespace DeimosForge::Rendering
         bool m_lit = false;
 
         DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Sorting, .choices = Choices::SortingLayer)
-        int32_t m_sortingLayer = SortingLayers::DefaultId;
+        int32_t m_sortingLayer = Sprites::SortingLayers::DefaultId;
 
         DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Sorting)
         int32_t m_orderInLayer = 0;

@@ -2,9 +2,9 @@
 
 #include "Core/Event.h"
 #include "Level/LevelObjectComponent.h"
-#include "Rendering/SpriteAnimation.h"
+#include "Sprites/SpriteAnimation.h"
 
-namespace DeimosForge::Rendering
+namespace DeimosForge::Sprites
 {
     DeimosClass(.category = Categories::Sprite, .icon = Icon::Film)
     class SpriteAnimator : public Level::LevelObjectComponent

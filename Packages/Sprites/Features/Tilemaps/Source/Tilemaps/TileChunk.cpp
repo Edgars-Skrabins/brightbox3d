@@ -1,9 +1,9 @@
-#include "Rendering/TileChunk.h"
+#include "Tilemaps/TileChunk.h"
 
 #include <algorithm>
 #include <charconv>
 
-namespace DeimosForge::Rendering
+namespace DeimosForge::Tilemaps
 {
     namespace
     {

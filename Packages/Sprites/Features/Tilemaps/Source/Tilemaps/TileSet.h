@@ -1,11 +1,12 @@
 #pragma once
 
-#include "Rendering/SpriteSheet.h"
+#include "Sprites/SpriteSheet.h"
+#include "Tilemaps/Categories.h"
 
 #include <cstdint>
 #include <vector>
 
-namespace DeimosForge::Rendering
+namespace DeimosForge::Tilemaps
 {
     DeimosClass()
     class TileSet : public Assets::Asset
@@ -18,7 +19,7 @@ namespace DeimosForge::Rendering
         void ToggleSolid(int32_t tile);
 
         DeimosProperty(.edit = Edit::Anywhere, .category = Categories::Tiles)
-        Assets::AssetReference<SpriteSheet> m_sheet;
+        Assets::AssetReference<Sprites::SpriteSheet> m_sheet;
 
         DeimosProperty(.edit = Edit::Hidden, .category = Categories::Tiles)
         std::vector<int32_t> m_solidTiles;

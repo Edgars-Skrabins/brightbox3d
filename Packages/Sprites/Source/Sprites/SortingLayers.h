@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace DeimosForge::Rendering
+namespace DeimosForge::Sprites
 {
     using Runtime::SortingLayer;
 

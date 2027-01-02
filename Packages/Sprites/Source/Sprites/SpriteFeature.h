@@ -1,20 +1,20 @@
 #pragma once
 
 #include "Rendering/RenderFeature.h"
-#include "Rendering/SpriteCollector.h"
-#include "Rendering/SpritePass.h"
+#include "Sprites/SpriteCollector.h"
+#include "Sprites/SpritePass.h"
 
 #include <vector>
 
-namespace DeimosForge::Rendering
+namespace DeimosForge::Sprites
 {
-    class SpriteFeature final : public RenderFeature
+    class SpriteFeature final : public Rendering::RenderFeature
     {
     public:
-        explicit SpriteFeature(const RenderPassResources& resources);
+        explicit SpriteFeature(const Rendering::RenderPassResources& resources);
 
-        void Collect(FrameContext& frame, const Level::Level* level, const Math::Frustum& frustum) override;
-        void Draw(FrameContext& frame) override;
+        void Collect(Rendering::FrameContext& frame, const Level::Level* level, const Math::Frustum& frustum) override;
+        void Draw(Rendering::FrameContext& frame) override;
 
     private:
         std::vector<SpriteItem> m_items;

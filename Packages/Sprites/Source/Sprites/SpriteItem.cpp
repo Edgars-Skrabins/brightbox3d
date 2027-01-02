@@ -1,17 +1,17 @@
-#include "Rendering/SpriteItem.h"
+#include "Sprites/SpriteItem.h"
 
 #include "Rendering/GpuResourceCache.h"
 #include "Rendering/RenderView.h"
-#include "Rendering/SpriteSheet.h"
+#include "Sprites/SpriteSheet.h"
 
-namespace DeimosForge::Rendering
+namespace DeimosForge::Sprites
 {
     namespace
     {
         constexpr float SlabHalfDepth = 0.001f;
     }
 
-    std::optional<SpriteMaterial> ResolveSpriteMaterial(GpuResourceCache& resources, const SpriteSheet* sheet, bool isLit)
+    std::optional<SpriteMaterial> ResolveSpriteMaterial(Rendering::GpuResourceCache& resources, const SpriteSheet* sheet, bool isLit)
     {
         SpriteMaterial material;
         material.isLit = isLit;
@@ -21,14 +21,14 @@ namespace DeimosForge::Rendering
         {
             return material;
         }
-        GpuTexture* texture = resources.GetTexture(sheet->m_texture.guid);
+        Rendering::GpuTexture* texture = resources.GetTexture(sheet->m_texture.guid);
         if (!texture)
         {
             return std::nullopt;
         }
         material.texture = texture->texture.get();
         material.sampler = resources.GetSampler(texture->filter, texture->wrap);
-        if (GpuTexture* normalMap = isLit ? resources.GetTexture(sheet->m_normalMap.guid) : nullptr)
+        if (Rendering::GpuTexture* normalMap = isLit ? resources.GetTexture(sheet->m_normalMap.guid) : nullptr)
         {
             material.normalMap = normalMap->texture.get();
         }
@@ -51,7 +51,7 @@ namespace DeimosForge::Rendering
         return frustum.Intersects(bounds);
     }
 
-    float GetSpriteNearness(const Math::Vector3& position, const RenderView& view)
+    float GetSpriteNearness(const Math::Vector3& position, const Rendering::RenderView& view)
     {
         return -view.view.TransformPoint(position).z;
     }

@@ -5,7 +5,7 @@
 #include "EditorWindows.h"
 #include "Panels/InspectorPanel.h"
 #include "PropertyDrawer.h"
-#include "Rendering/SortingLayers.h"
+#include "Sprites/SortingLayers.h"
 #include "Theme.h"
 
 #include <imgui.h>
@@ -23,7 +23,7 @@ namespace DeimosForge::Editor
     bool ProjectSettingsPanel::DrawSortingLayers()
     {
         Runtime::Project& project = m_application.GetContext().GetProjectService().GetProject();
-        std::vector<Runtime::SortingLayer> layers = Rendering::SortingLayers::Get().GetLayers();
+        std::vector<Runtime::SortingLayer> layers = Sprites::SortingLayers::Get().GetLayers();
         ImGui::TextWrapped("%s", Text(EditorText::SortingLayersHint));
         bool changed = false;
         std::optional<size_t> removed;
@@ -38,7 +38,7 @@ namespace DeimosForge::Editor
             }
             ImGui::EndDisabled();
             ImGui::SameLine();
-            ImGui::BeginDisabled(layers[index].id == Rendering::SortingLayers::DefaultId);
+            ImGui::BeginDisabled(layers[index].id == Sprites::SortingLayers::DefaultId);
             if (IconButton(Icon::Trash2, EditorText::RemoveLayer))
             {
                 removed = index;
@@ -61,7 +61,7 @@ namespace DeimosForge::Editor
         }
         if (ImGui::Button(Text(EditorText::AddLayer)))
         {
-            layers.push_back({ Rendering::SortingLayers::Get().GetUnusedId(), Text(EditorText::NewLayerName) });
+            layers.push_back({ Sprites::SortingLayers::Get().GetUnusedId(), Text(EditorText::NewLayerName) });
             changed = true;
         }
         if (changed)

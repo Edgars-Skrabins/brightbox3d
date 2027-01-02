@@ -1,12 +1,12 @@
 #pragma once
 
-#include "Rendering/TileChunk.h"
+#include "Tilemaps/TileChunk.h"
 
 #include <functional>
 #include <map>
 #include <vector>
 
-namespace DeimosForge::Rendering
+namespace DeimosForge::Tilemaps
 {
     struct TileRectangle
     {

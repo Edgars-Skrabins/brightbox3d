@@ -13,8 +13,8 @@
 #include "Physics/Collider.h"
 #include "Rendering/Light.h"
 #include "Rendering/MeshRenderer.h"
-#include "Rendering/SpriteRenderer.h"
-#include "Rendering/Tilemap.h"
+#include "Sprites/SpriteRenderer.h"
+#include "Tilemaps/Tilemap.h"
 
 #include <algorithm>
 #include <iterator>
@@ -212,7 +212,7 @@ namespace DeimosForge::Editor
         LevelObject* object = CreateEmpty(name, position, parent);
         if (object)
         {
-            object->AddComponent<Rendering::SpriteRenderer>()->SetSheet(Assets::AssetReference<Rendering::SpriteSheet>(sheet));
+            object->AddComponent<Sprites::SpriteRenderer>()->SetSheet(Assets::AssetReference<Sprites::SpriteSheet>(sheet));
             FinishCreation(*object);
         }
         return object;
@@ -223,7 +223,7 @@ namespace DeimosForge::Editor
         LevelObject* object = CreateEmpty(name, position, parent);
         if (object)
         {
-            Core::Result<Rendering::Tilemap*> tilemap = object->AddComponent<Rendering::Tilemap>();
+            Core::Result<Tilemaps::Tilemap*> tilemap = object->AddComponent<Tilemaps::Tilemap>();
             if (!tilemap)
             {
                 Core::Log::Error(tilemap.GetError().GetText());

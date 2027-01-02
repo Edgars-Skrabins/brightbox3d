@@ -1,9 +1,9 @@
-#include "Rendering/SpriteAnimation.h"
+#include "Sprites/SpriteAnimation.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace DeimosForge::Rendering
+namespace DeimosForge::Sprites
 {
     namespace
     {

@@ -1,18 +1,18 @@
-#include "Rendering/SpriteCollector.h"
+#include "Sprites/SpriteCollector.h"
 
 #include "Level/Level.h"
 #include "Rendering/RenderView.h"
-#include "Rendering/SpriteRenderer.h"
+#include "Sprites/SpriteRenderer.h"
 
 #include <algorithm>
 
-namespace DeimosForge::Rendering
+namespace DeimosForge::Sprites
 {
-    SpriteCollector::SpriteCollector(const RenderPassResources& resources) : m_resources(resources.resources), m_statistics(resources.statistics), m_sources(SpriteSource::GetFactories().CreateAll(resources))
+    SpriteCollector::SpriteCollector(const Rendering::RenderPassResources& resources) : m_resources(resources.resources), m_statistics(resources.statistics), m_sources(SpriteSource::GetFactories().CreateAll(resources))
     {
     }
 
-    void SpriteCollector::Collect(const Level::Level* level, const RenderView& view, const Math::Frustum& frustum, std::vector<SpriteItem>& items)
+    void SpriteCollector::Collect(const Level::Level* level, const Rendering::RenderView& view, const Math::Frustum& frustum, std::vector<SpriteItem>& items)
     {
         if (!level)
         {
@@ -29,7 +29,7 @@ namespace DeimosForge::Rendering
         std::ranges::sort(items, {}, &SpriteItem::order);
     }
 
-    void SpriteCollector::CollectSprite(const SpriteRenderer& renderer, const RenderView& view, const Math::Frustum& frustum, std::vector<SpriteItem>& items)
+    void SpriteCollector::CollectSprite(const SpriteRenderer& renderer, const Rendering::RenderView& view, const Math::Frustum& frustum, std::vector<SpriteItem>& items)
     {
         std::optional<SpriteQuad> quad = renderer.GetQuad();
         std::optional<SpriteMaterial> material = quad ? ResolveSpriteMaterial(m_resources, quad->sheet.get(), renderer.IsLit()) : std::nullopt;

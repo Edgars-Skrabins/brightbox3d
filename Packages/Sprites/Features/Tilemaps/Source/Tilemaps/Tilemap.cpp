@@ -1,17 +1,17 @@
-#include "Rendering/Tilemap.h"
+#include "Tilemaps/Tilemap.h"
 
 #include "Core/EngineText.h"
 #include "Core/Hash.h"
 #include "Core/Log.h"
 #include "Level/LevelObject.h"
-#include "Rendering/TileBoxes.h"
+#include "Tilemaps/TileBoxes.h"
 
 #include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <set>
 
-namespace DeimosForge::Rendering
+namespace DeimosForge::Tilemaps
 {
     namespace
     {
