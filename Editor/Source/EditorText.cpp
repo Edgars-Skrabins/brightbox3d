@@ -105,7 +105,6 @@ namespace DeimosForge::Editor
             { "ScriptTemplateGameTest", "Game Test", 0 },
             { "Create", "Create", 0 },
             { "SavedScreenshot", "Saved screenshot '{}'", 1 },
-            { "ScreenshotFailed", "The screenshot '{}' could not be saved", 1 },
             { "UnsavedChangesTitle", "Unsaved Changes", 0 },
             { "UnsavedChangesQuestion", "Save your changes before continuing?", 0 },
             { "UnsavedLevelObjectQuestion", "Save your changes to '{}' before continuing?", 1 },

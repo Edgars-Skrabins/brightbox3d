@@ -100,7 +100,7 @@ Package the game:
 | 1 | Something failed or an error was logged; the results file lists the errors with their file and line |
 | 3 | The player crashed |
 
-Automated runs advance the game by exactly 1/60 s per frame, so the same commands give the same game. The input file is a list of events in frame order, with `key`, `mouseButton`, `mousePosition`, `scroll` or `text`:
+Automated runs advance the game by exactly 1/60 s per frame, so the same commands give the same game. They run in the background without showing a window. The input file is a list of events in frame order, with `key`, `mouseButton`, `mousePosition`, `scroll` or `text`:
 
 ```json
 [

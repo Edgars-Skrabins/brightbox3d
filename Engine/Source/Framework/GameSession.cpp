@@ -48,7 +48,6 @@ namespace DeimosForge::Framework
 
     GameModeBase* GameSession::Start(Level::Level& level)
     {
-        level.NumberNewObjects();
         level.GetRuntimeCollection();
         CreateFromSettings(level, GameplaySlot::LevelBehavior);
         auto* gameMode = Reflection::Cast<GameModeBase>(CreateFromSettings(level, GameplaySlot::GameMode));

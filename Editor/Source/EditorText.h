@@ -108,7 +108,6 @@ namespace DeimosForge::Editor
         ScriptTemplateGameTest,
         Create,
         SavedScreenshot,
-        ScreenshotFailed,
         UnsavedChangesTitle,
         UnsavedChangesQuestion,
         UnsavedLevelObjectQuestion,

@@ -340,6 +340,10 @@ namespace DeimosForge::Player
         {
             return false;
         }
+        if (IsAutomated(m_options))
+        {
+            m_level->NumberNewObjects();
+        }
         Framework::GameSession::Start(*m_level);
         if (m_options.profile.empty())
         {
