@@ -191,9 +191,14 @@ namespace DeimosForge::Tests
     {
         DeimosBody()
     public:
-        void CarryReferences(Reflection::ReferenceCarrier& carrier) override { carrier.Carry(m_target); }
+        void CarryReferences(Reflection::ReferenceCarrier& carrier) override
+        {
+            carrier.Carry(m_target);
+            carrier.Carry(m_player);
+        }
 
         Level::LevelObject* m_target = nullptr;
+        TestPlayer* m_player = nullptr;
 
         DeimosProperty(.edit = Edit::Anywhere)
         int m_score = 0;
