@@ -50,6 +50,12 @@ namespace DeimosForge::Editor
         m_application.GetContext().GetProjectService().CloseProject();
     }
 
+    void ProjectSession::Reopen()
+    {
+        std::filesystem::path root = m_application.GetContext().GetProjectService().GetProject().GetRoot();
+        Open(root);
+    }
+
     void ProjectSession::ProcessFileChanges()
     {
         EditorContext& context = m_application.GetContext();

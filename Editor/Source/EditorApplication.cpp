@@ -341,6 +341,17 @@ namespace DeimosForge::Editor
         m_unsavedChangesDialog.Request([this] { m_project->Close(); });
     }
 
+    void EditorApplication::RequestPackageChange(std::function<bool()> change)
+    {
+        m_unsavedChangesDialog.Request([this, change = std::move(change)]
+        {
+            if (change())
+            {
+                m_project->Reopen();
+            }
+        });
+    }
+
     void EditorApplication::RequestOpenLevelObject(const Core::Guid& asset)
     {
         LevelObjectEditService& editing = m_context.GetLevelObjectEditService();

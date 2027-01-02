@@ -126,6 +126,9 @@ namespace DeimosForge::Editor
         }
         PropertyDrawer::EndRow();
 
+        ImGui::SeparatorText(Text(EditorText::SettingsPackages));
+        m_packages.Draw(m_application);
+
         ImGui::SeparatorText(Text(EditorText::SortingLayers));
         if (!PackageHint::Draw(Reflection::ActiveModules::GetMissingPackage(Sprites::SpriteRenderer::StaticType().GetModuleName())))
         {

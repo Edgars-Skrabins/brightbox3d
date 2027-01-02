@@ -88,6 +88,7 @@ namespace DeimosForge::Editor
         void RequestOpenLevel(const Core::Guid& level);
         void RequestNewLevel(const std::string& relativePath);
         void RequestCloseProject();
+        void RequestPackageChange(std::function<bool()> change);
         void RequestOpenLevelObject(const Core::Guid& asset);
         void RequestCloseLevelObjectEditor();
         void RequestExit();
