@@ -2,7 +2,7 @@
 
 #include "Framework/PlayableLevelObject.h"
 #include "PlatformerCategories.h"
-#include "Rendering/SpriteAnimation.h"
+#include "Sprites/SpriteAnimation.h"
 
 DeimosClass(.category = Platformer)
 class PlatformerHero : public DeimosForge::Framework::PlayableLevelObject
@@ -21,10 +21,10 @@ private:
     float m_jumpSpeed = 9.0f;
 
     DeimosProperty(.edit = Edit::DefaultsOnly, .category = Animation)
-    DeimosForge::Assets::AssetReference<DeimosForge::Rendering::SpriteAnimation> m_idle;
+    DeimosForge::Assets::AssetReference<DeimosForge::Sprites::SpriteAnimation> m_idle;
 
     DeimosProperty(.edit = Edit::DefaultsOnly, .category = Animation)
-    DeimosForge::Assets::AssetReference<DeimosForge::Rendering::SpriteAnimation> m_run;
+    DeimosForge::Assets::AssetReference<DeimosForge::Sprites::SpriteAnimation> m_run;
 
     bool m_wasOnGround = false;
 };

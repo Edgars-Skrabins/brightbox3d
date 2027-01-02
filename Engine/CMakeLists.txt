@@ -14,21 +14,17 @@ elseif(WIN32)
     list(FILTER DEIMOS_ENGINE_SOURCES EXCLUDE REGEX ".*/Metal/.*")
 endif()
 
-include(${CMAKE_SOURCE_DIR}/cmake/ModuleDependencies.cmake)
-
 set(DEIMOS_ENGINE_SOURCE_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/Source)
 
 set(DEIMOS_MODULE_LIBRARIES_Platform glfw)
 set(DEIMOS_MODULE_LIBRARIES_Geometry DeimosUfbx)
 set(DEIMOS_MODULE_LIBRARIES_Rendering DeimosStb DeimosSmaaTextures)
-set(DEIMOS_MODULE_LIBRARIES_Physics Jolt)
-set(DEIMOS_MODULE_LIBRARIES_UI DeimosPugiXml DeimosYoga DeimosMsdf)
 if(APPLE)
     set(DEIMOS_MODULE_LIBRARIES_RHI glslang SPIRV glslang-default-resource-limits spirv-cross-msl spirv-cross-glsl spirv-cross-core)
 endif()
 
 add_custom_target(DeimosModuleCheck
-    COMMAND ${CMAKE_COMMAND} -DDEIMOS_ENGINE_SOURCE=${DEIMOS_ENGINE_SOURCE_ROOT} -P ${CMAKE_SOURCE_DIR}/cmake/CheckModuleDependencies.cmake
+    COMMAND ${CMAKE_COMMAND} -DDEIMOS_ROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_SOURCE_DIR}/cmake/CheckModuleDependencies.cmake
     COMMENT "Checking engine module dependencies"
     VERBATIM)
 
@@ -45,6 +41,7 @@ endif()
 
 file(GLOB_RECURSE DEIMOS_FINGERPRINT_HEADERS CONFIGURE_DEPENDS
     ${DEIMOS_ENGINE_SOURCE_ROOT}/*.h
+    ${CMAKE_SOURCE_DIR}/Packages/*.h
     ${DEIMOS_GENERATED_DIR}/Engine/*.h
     ${rapidjson_SOURCE_DIR}/include/*.h)
 get_filename_component(DEIMOS_FINGERPRINT_DIR ${DEIMOS_FINGERPRINT_FILE} DIRECTORY)
@@ -77,18 +74,10 @@ foreach(module ${DEIMOS_MODULES})
     add_library(${module_target} OBJECT ${module_sources})
     target_include_directories(${module_target} PUBLIC ${DEIMOS_ENGINE_SOURCE_ROOT} ${CMAKE_CURRENT_SOURCE_DIR}/Content ${DEIMOS_GENERATED_DIR}/Engine)
     target_link_libraries(${module_target} PUBLIC DeimosRapidJson ${DEIMOS_MODULE_LIBRARIES_${module}})
-    target_compile_definitions(${module_target} PRIVATE DEIMOS_MODULE_NAME="DeimosForge")
     if(APPLE)
         target_compile_definitions(${module_target} PRIVATE ENABLE_HLSL)
-    elseif(WIN32)
-        target_compile_definitions(${module_target} PUBLIC NOMINMAX WIN32_LEAN_AND_MEAN)
     endif()
-    if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
-        target_compile_options(${module_target} PRIVATE -Wall -Wextra -Wno-unused-parameter -Werror=reorder-init-list)
-    elseif(MSVC)
-        target_compile_options(${module_target} PRIVATE /W4 /wd4100 /utf-8)
-    endif()
-    add_dependencies(${module_target} DeimosModuleCheck)
+    deimos_set_module_options(${module_target} DeimosForge)
     deimos_generate_reflection(${module_target} ${DEIMOS_ENGINE_SOURCE_ROOT}/${module} ${DEIMOS_ENGINE_SOURCE_ROOT})
     target_link_libraries(DeimosForge PRIVATE ${module_target})
 endforeach()

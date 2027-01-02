@@ -4,6 +4,7 @@
 #include "Core/StringUtils.h"
 
 #if defined(_WIN32)
+#include <cstdlib>
 #include <windows.h>
 #else
 #include <cerrno>
@@ -27,6 +28,21 @@ namespace DeimosForge::Core
     {
         std::lock_guard<std::mutex> lock(m_mutex);
         m_native = 0;
+    }
+
+    std::vector<std::string> Process::CurrentEnvironment()
+    {
+#if defined(_WIN32)
+        char** variables = _environ;
+#else
+        char** variables = environ;
+#endif
+        std::vector<std::string> environment;
+        for (; variables && *variables; ++variables)
+        {
+            environment.emplace_back(*variables);
+        }
+        return environment;
     }
 
 #if defined(_WIN32)

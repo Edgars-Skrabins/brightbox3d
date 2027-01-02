@@ -1,6 +1,6 @@
 {
     "name": "PlatformerDemo",
-    "engineVersion": "0.2.0",
+    "engineVersion": "0.3.0",
     "gameModule": "PlatformerDemo",
     "startupLevel": "024fd219cc855ec34844dc35fb64d1a6",
     "fixedTimeStep": 0.016666668,

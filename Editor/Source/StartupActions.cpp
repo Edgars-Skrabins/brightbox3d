@@ -1,13 +1,17 @@
 #include "StartupActions.h"
 
+#include "Core/EngineInfo.h"
 #include "Core/Log.h"
 #include "EditorApplication.h"
 #include "EditorCommandLine.h"
 #include "EditorText.h"
 #include "HotReload.h"
+#include "Packages/PackageInstaller.h"
 #include "ProjectSession.h"
+#include "Runtime/EnginePackages.h"
 #include "Runtime/GameSources.h"
 #include "Runtime/Project.h"
+#include "Runtime/ProjectUpgrade.h"
 
 namespace DeimosForge::Editor
 {
@@ -18,7 +22,7 @@ namespace DeimosForge::Editor
     void StartupActions::Apply()
     {
         CreateRequestedProject();
-        if (!OpenRequestedProject())
+        if (!ChangeRequestedProject() || !OpensProject(m_options) || !OpenRequestedProject())
         {
             if (IsAutomated(m_options))
             {
@@ -70,9 +74,83 @@ namespace DeimosForge::Editor
         }
     }
 
+    const std::filesystem::path& StartupActions::GetProjectPath() const
+    {
+        return m_options.createProject.empty() ? m_options.project : m_options.createProject;
+    }
+
+    bool StartupActions::ChangeRequestedProject() const
+    {
+        if (!HasProjectChanges(m_options))
+        {
+            return true;
+        }
+        const std::filesystem::path& path = GetProjectPath();
+        if (path.empty())
+        {
+            Core::Log::Error(Text(EditorText::NoProjectToRun));
+            return false;
+        }
+        if (m_options.upgrade)
+        {
+            Core::Result<std::filesystem::path> backup = Runtime::ProjectUpgrade::Upgrade(path);
+            if (!backup)
+            {
+                Core::Log::Error(backup.GetError().GetText());
+                return false;
+            }
+            Core::Log::Info(Text(EditorText::ProjectUpgraded, backup->generic_string()));
+        }
+        if (Core::Result<void> compatible = Runtime::ProjectUpgrade::RequireCompatible(path); !compatible)
+        {
+            Core::Log::Error(Text(EditorText::OpenProjectFailed, compatible.GetError().GetText()));
+            return false;
+        }
+        Core::Result<void, EditorError> changed;
+        if (!m_options.addPackage.empty())
+        {
+            changed = PackageInstaller::Add(path, m_options.addPackage);
+        }
+        if (changed && !m_options.removePackage.empty())
+        {
+            changed = PackageInstaller::Remove(path, m_options.removePackage);
+        }
+        if (!changed)
+        {
+            Core::Log::Error(changed.GetError().GetText());
+        }
+        return ListPackages(path) && changed;
+    }
+
+    bool StartupActions::ListPackages(const std::filesystem::path& path) const
+    {
+        Runtime::Project project;
+        if (Core::Result<void> opened = project.Open(path); !opened)
+        {
+            Core::Log::Error(Text(EditorText::OpenProjectFailed, opened.GetError().GetText()));
+            return false;
+        }
+        m_application.GetReport().SetProject(project.GetName(), project.GetRoot());
+        m_application.GetReport().SetPackages(project.GetPackages().GetAll());
+        for (const Runtime::ProjectPackage& package : project.GetPackages().GetAll())
+        {
+            bool isEngine = package.source == Runtime::PackageSource::Engine;
+            Core::Log::Info(Text(EditorText::ListedPackage, package.name, isEngine ? Core::EngineVersion : package.version, Runtime::PackageSourceName(package.source)));
+            for (const std::string& feature : package.features)
+            {
+                Core::Log::Info(Text(EditorText::ListedFeature, package.name, feature));
+            }
+        }
+        for (const auto& [library, package] : Runtime::EnginePackages::GetMissingModules(project.GetPackages()))
+        {
+            Core::Log::Info(Text(EditorText::ListedMissingPackage, package));
+        }
+        return true;
+    }
+
     bool StartupActions::OpenRequestedProject()
     {
-        const std::filesystem::path& path = m_options.createProject.empty() ? m_options.project : m_options.createProject;
+        const std::filesystem::path& path = GetProjectPath();
         if (path.empty())
         {
             bool needsProject = m_options.compile || m_options.build || m_options.play;

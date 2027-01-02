@@ -1,5 +1,7 @@
 #include "Level/LevelSubsystem.h"
 
+#include "Reflection/ActiveModules.h"
+
 #include <algorithm>
 #include <mutex>
 
@@ -7,10 +9,17 @@ namespace DeimosForge::Level
 {
     namespace
     {
+        struct Registration
+        {
+            std::string name;
+            std::string module;
+            LevelSubsystemRegistry::Factory factory;
+        };
+
         struct RegistryState
         {
             std::mutex mutex;
-            std::vector<std::pair<std::string, LevelSubsystemRegistry::Factory>> factories;
+            std::vector<Registration> factories;
         };
 
         RegistryState& State()
@@ -27,13 +36,13 @@ namespace DeimosForge::Level
         std::lock_guard<std::mutex> lock(state.mutex);
         for (auto& entry : state.factories)
         {
-            if (entry.first == name)
+            if (entry.name == name)
             {
-                entry.second = std::move(factory);
+                entry.factory = std::move(factory);
                 return;
             }
         }
-        state.factories.emplace_back(name, std::move(factory));
+        state.factories.push_back({ name, type.GetModuleName(), std::move(factory) });
     }
 
     void LevelSubsystemRegistry::Unregister(const Reflection::TypeInfo& type)
@@ -41,13 +50,21 @@ namespace DeimosForge::Level
         const std::string& name = type.GetName();
         RegistryState& state = State();
         std::lock_guard<std::mutex> lock(state.mutex);
-        state.factories.erase(std::remove_if(state.factories.begin(), state.factories.end(), [&](const auto& entry) { return entry.first == name; }), state.factories.end());
+        state.factories.erase(std::remove_if(state.factories.begin(), state.factories.end(), [&](const auto& entry) { return entry.name == name; }), state.factories.end());
     }
 
-    std::vector<std::pair<std::string, LevelSubsystemRegistry::Factory>> LevelSubsystemRegistry::GetAll()
+    std::vector<LevelSubsystemRegistry::Factory> LevelSubsystemRegistry::GetActive()
     {
         RegistryState& state = State();
         std::lock_guard<std::mutex> lock(state.mutex);
-        return state.factories;
+        std::vector<Factory> factories;
+        for (const Registration& entry : state.factories)
+        {
+            if (Reflection::ActiveModules::IsActive(entry.module))
+            {
+                factories.push_back(entry.factory);
+            }
+        }
+        return factories;
     }
 }

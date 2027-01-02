@@ -49,9 +49,9 @@ namespace DeimosForge::Level
     void RegisterLevelAssetImporters()
     {
         Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
-        database.RegisterImporter(Assets::AssetType::Level, std::make_shared<TypedJsonImporter<LevelAsset>>());
-        database.RegisterImporter(Assets::AssetType::LevelCollection, std::make_shared<TypedJsonImporter<LevelCollectionAsset>>());
-        database.RegisterImporter(Assets::AssetType::LevelObjectVariant, std::make_shared<TypedJsonImporter<LevelObjectVariantAsset>>());
-        database.RegisterImporter(Assets::AssetType::LevelObjectTemplate, std::make_shared<TypedJsonImporter<LevelObjectTemplateAsset>>());
+        database.RegisterImporter(Assets::AssetType::Level, std::make_shared<TypedJsonImporter<LevelAsset>>(), DEIMOS_MODULE_NAME);
+        database.RegisterImporter(Assets::AssetType::LevelCollection, std::make_shared<TypedJsonImporter<LevelCollectionAsset>>(), DEIMOS_MODULE_NAME);
+        database.RegisterImporter(Assets::AssetType::LevelObjectVariant, std::make_shared<TypedJsonImporter<LevelObjectVariantAsset>>(), DEIMOS_MODULE_NAME);
+        database.RegisterImporter(Assets::AssetType::LevelObjectTemplate, std::make_shared<TypedJsonImporter<LevelObjectTemplateAsset>>(), DEIMOS_MODULE_NAME);
     }
 }

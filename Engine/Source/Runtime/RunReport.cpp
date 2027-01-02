@@ -196,6 +196,11 @@ namespace DeimosForge::Runtime
         m_projectRoot = root;
     }
 
+    void RunReport::SetPackages(std::vector<ProjectPackage> packages)
+    {
+        m_packages = std::move(packages);
+    }
+
     void RunReport::AddScreenshot(const std::filesystem::path& path)
     {
         m_screenshots.push_back(path);
@@ -246,6 +251,10 @@ namespace DeimosForge::Runtime
         }
         report.AddTests(m_tests);
         report.AddScreenshots(m_screenshots);
+        if (m_packages)
+        {
+            report.AddList(root, Schema::Packages, *m_packages, [&](const ProjectPackage& package) { return WritePackage(package, root.GetAllocator()); });
+        }
         if (!Serialization::SaveJsonFile(m_path, root))
         {
             Core::Log::Error(Core::Text(Core::EngineText::RunResultsFailed, m_path.string()));

@@ -31,6 +31,7 @@ namespace DeimosForge::Reflection
         static void UnregisterEnum(const EnumInfo& info);
 
         static const TypeInfo* Find(const std::string& name);
+        static const TypeInfo* FindInactive(const std::string& name);
         static const EnumInfo* FindEnum(const std::string& name);
         static std::vector<const TypeInfo*> GetAll();
         static std::vector<const TypeInfo*> GetDerived(const TypeInfo& base, AbstractTypes abstractTypes = AbstractTypes::Exclude);

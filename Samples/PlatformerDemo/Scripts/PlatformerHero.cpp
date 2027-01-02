@@ -5,8 +5,8 @@
 #include "Physics/PhysicsWorld.h"
 #include "Physics/Rigidbody.h"
 #include "Platform/Key.h"
-#include "Rendering/SpriteAnimator.h"
-#include "Rendering/SpriteRenderer.h"
+#include "Sprites/SpriteAnimator.h"
+#include "Sprites/SpriteRenderer.h"
 
 using namespace DeimosForge;
 using DeimosForge::Platform::Key;
@@ -60,11 +60,11 @@ void PlatformerHero::OnGameUpdate(float)
         velocity.y = m_jumpSpeed;
     }
     body->SetLinearVelocity(velocity);
-    if (auto* sprite = GetComponent<Rendering::SpriteRenderer>(); sprite && direction != 0.0f)
+    if (auto* sprite = GetComponent<Sprites::SpriteRenderer>(); sprite && direction != 0.0f)
     {
         sprite->SetFlipX(direction < 0.0f);
     }
-    if (auto* animator = GetComponent<Rendering::SpriteAnimator>())
+    if (auto* animator = GetComponent<Sprites::SpriteAnimator>())
     {
         animator->Play(direction != 0.0f ? m_run : m_idle);
     }

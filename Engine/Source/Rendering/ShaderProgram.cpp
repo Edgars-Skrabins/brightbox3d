@@ -31,9 +31,9 @@ namespace DeimosForge::Rendering
             { "SMAABlend", "AntiAliasingSMAA.hlsl", "SMAABlendVS", "SMAABlendPS" },
             { "SMAANeighborhood", "AntiAliasingSMAA.hlsl", "SMAANeighborhoodVS", "SMAANeighborhoodPS" },
             { "Lines", "Lines.hlsl", "LineVS", "LinePS" },
-            { "UI", "UI.hlsl", "UIVS", "UIPS" },
+            { "UI", "UI.hlsl", "UIVS", "UIPS", "UI" },
             { "ImGui", "ImGui.hlsl", "ImGuiVS", "ImGuiPS" },
-            { "Sprite", "Sprite.hlsl", "SpriteVS", "SpritePS" },
+            { "Sprite", "Sprite.hlsl", "SpriteVS", "SpritePS", "Sprites" },
         };
 
         static_assert(std::size(Programs) == static_cast<size_t>(ShaderProgram::Count));

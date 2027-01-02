@@ -1,10 +1,13 @@
 #pragma once
 
+#include "Level/Level.h"
 #include "Level/LevelObject.h"
 #include "UI/WidgetController.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <string>
+#include <vector>
 
 namespace DeimosForge::Tests
 {
@@ -50,9 +53,15 @@ namespace DeimosForge::Tests
         DeimosBody()
     public:
         void OnCreated() override { ++s_created; }
-        void OnDestroyed() override { ++s_destroyed; }
+        void OnDestroyed() override
+        {
+            ++s_destroyed;
+            std::vector<Level::Level*> levels = Level::Level::GetAllLevels();
+            s_hadLevel = std::ranges::find(levels, GetLevel()) != levels.end();
+        }
 
         static inline int s_created = 0;
         static inline int s_destroyed = 0;
+        static inline bool s_hadLevel = false;
     };
 }
