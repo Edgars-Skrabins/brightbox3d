@@ -15,6 +15,7 @@ namespace DeimosForge::UI
 {
     namespace
     {
+        constexpr const char* PackageName = "UI";
         constexpr const char* DefaultFontCachePrefix = "DefaultFont_";
         constexpr const char* FontCacheExtension = ".bin";
     }
@@ -103,7 +104,7 @@ namespace DeimosForge::UI
         {
             return m_default.get();
         }
-        std::filesystem::path source = Core::FileSystem::EngineContentDirectory() / Core::EngineLayout::FontsFolder / Core::EngineLayout::DefaultFontFileName;
+        std::filesystem::path source = Core::FileSystem::PackageContentDirectory(PackageName) / Core::EngineLayout::FontsFolder / Core::EngineLayout::DefaultFontFileName;
         auto bytes = Core::FileSystem::ReadBinary(source);
         if (!bytes)
         {

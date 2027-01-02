@@ -369,7 +369,7 @@ TEST(UITests, FontsFollowTheirAssets)
     FontLibrary& fonts = FontLibrary::Get();
     EXPECT_EQ(fonts.Get("Title.ttf"), fonts.GetDefault());
 
-    std::filesystem::copy_file(Core::FileSystem::EngineContentDirectory() / Core::EngineLayout::FontsFolder / Core::EngineLayout::DefaultFontFileName, file);
+    std::filesystem::copy_file(Core::FileSystem::PackageContentDirectory("UI") / Core::EngineLayout::FontsFolder / Core::EngineLayout::DefaultFontFileName, file);
     database.Refresh();
     Font* added = fonts.Get("Title.ttf");
     EXPECT_NE(added, fonts.GetDefault());
