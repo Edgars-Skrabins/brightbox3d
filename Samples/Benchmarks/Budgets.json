@@ -2,11 +2,11 @@
     "machine": { "device": "Metal (Apple M3 Pro)", "cores": 12 },
     "buildType": "RelWithDebInfo",
     "benchmarks": [
-        { "level": "IdleObjects", "cpu": 1000, "gpu": 1000, "processMemory": 10000000000, "gpuMemory": 10000000000 },
-        { "level": "StaticMeshes", "cpu": 1000, "gpu": 1000, "processMemory": 10000000000, "gpuMemory": 10000000000 },
-        { "level": "MovingMeshes", "cpu": 1000, "gpu": 1000, "processMemory": 10000000000, "gpuMemory": 10000000000 },
-        { "level": "PhysicsBodies", "cpu": 1000, "gpu": 1000, "processMemory": 10000000000, "gpuMemory": 10000000000 },
-        { "level": "Sprites", "cpu": 1000, "gpu": 1000, "processMemory": 10000000000, "gpuMemory": 10000000000 }
+        { "level": "IdleObjects", "cpu": 7.44, "gpu": 1.94, "processMemory": 460000000, "gpuMemory": 214000000 },
+        { "level": "StaticMeshes", "cpu": 5.07, "gpu": 3.77, "processMemory": 597000000, "gpuMemory": 214000000 },
+        { "level": "MovingMeshes", "cpu": 8.39, "gpu": 5.81, "processMemory": 741000000, "gpuMemory": 214000000 },
+        { "level": "PhysicsBodies", "cpu": 7.28, "gpu": 3.52, "processMemory": 467000000, "gpuMemory": 214000000 },
+        { "level": "Sprites", "cpu": 4.86, "gpu": 0.49, "processMemory": 416000000, "gpuMemory": 214000000 }
     ],
     "packageSizes": [
         {
