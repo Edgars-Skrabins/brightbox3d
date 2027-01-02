@@ -3,7 +3,7 @@
 #include "Level/Level.h"
 #include "Level/LevelFileSchema.h"
 #include "Level/LevelSerializer.h"
-#include "Level/MissingComponent.h"
+#include "Level/MissingData.h"
 #include "Level/ReferenceMapping.h"
 #include "Reflection/GameCall.h"
 #include "Serialization/ObjectSerializer.h"
@@ -102,48 +102,10 @@ namespace DeimosForge::Level
             visitor(liveComponent, prototypeComponent, info.key, info.equals(live, liveComponent, prototype, prototypeComponent));
         }
 
-        const std::string* FindMissingData(const LevelObject& object, const LevelObjectComponent* component)
+        void VisitMissingProperties(const LevelObject& liveObject, const LevelObjectComponent* liveComponent, const LevelObject& prototypeObject, const LevelObjectComponent* prototypeComponent, const LevelOverrides::OverrideVisitor& visitor)
         {
-            if (component)
-            {
-                const auto* missing = Reflection::Cast<MissingComponent>(component);
-                return missing ? &missing->GetData() : nullptr;
-            }
-            bool isMissing = !object.GetMissingTypeName().empty() && object.GetMissingTypeName() != LevelFileSchema::MissingLevelObjectType;
-            return isMissing ? &object.GetMissingTypeData() : nullptr;
-        }
-
-        JsonDocument ParseMissingData(const std::string& data)
-        {
-            JsonDocument document;
-            if (!Serialization::ParseJson(data, document) || !document.IsObject())
-            {
-                document.SetObject();
-            }
-            return document;
-        }
-
-        void SetMissingProperty(LevelObject& object, LevelObjectComponent* component, const std::string& data, const std::string& property, const JsonValue& value)
-        {
-            JsonDocument document = ParseMissingData(data);
-            JsonValue copy;
-            copy.CopyFrom(value, document.GetAllocator());
-            Serialization::SetMember(document, property.c_str(), std::move(copy), document.GetAllocator());
-            std::string changed = Serialization::WriteJson(document, Serialization::JsonFormat::Compact);
-            if (auto* missing = Reflection::Cast<MissingComponent>(component))
-            {
-                missing->SetMissing(missing->GetMissingTypeName(), changed);
-            }
-            else
-            {
-                object.SetMissingType(object.GetMissingTypeName(), changed);
-            }
-        }
-
-        void VisitMissingProperties(const LevelObjectComponent* liveComponent, const std::string& liveData, const LevelObjectComponent* prototypeComponent, const std::string& prototypeData, const LevelOverrides::OverrideVisitor& visitor)
-        {
-            JsonDocument live = ParseMissingData(liveData);
-            JsonDocument prototype = ParseMissingData(prototypeData);
+            JsonDocument live = ReferenceMapping::ReadSourceMissingData(liveObject, liveComponent);
+            JsonDocument prototype = ReferenceMapping::ReadSourceMissingData(prototypeObject, prototypeComponent);
             for (auto it = live.MemberBegin(); it != live.MemberEnd(); ++it)
             {
                 const JsonValue* other = Serialization::FindMember(prototype, it->name.GetString());
@@ -153,11 +115,9 @@ namespace DeimosForge::Level
 
         void VisitSerializedProperties(const LevelObject& liveObject, const LevelObjectComponent* liveComponent, const LevelObject& prototypeObject, const LevelObjectComponent* prototypeComponent, const LevelOverrides::OverrideVisitor& visitor)
         {
-            const std::string* liveData = FindMissingData(liveObject, liveComponent);
-            const std::string* prototypeData = FindMissingData(prototypeObject, prototypeComponent);
-            if (liveData && prototypeData)
+            if (MissingData::IsMissing(liveObject, liveComponent) && MissingData::IsMissing(prototypeObject, prototypeComponent))
             {
-                VisitMissingProperties(liveComponent, *liveData, prototypeComponent, *prototypeData, visitor);
+                VisitMissingProperties(liveObject, liveComponent, prototypeObject, prototypeComponent, visitor);
                 return;
             }
             const Reflection::EngineObject& live = liveComponent ? static_cast<const Reflection::EngineObject&>(*liveComponent) : static_cast<const Reflection::EngineObject&>(liveObject);
@@ -186,9 +146,9 @@ namespace DeimosForge::Level
             {
                 LevelOverrides::WritePseudoProperty(object, component, property, value, allocator);
             }
-            else if (const std::string* data = FindMissingData(object, component))
+            else if (MissingData::IsMissing(object, component))
             {
-                value.CopyFrom(ParseMissingData(*data)[property.c_str()], allocator);
+                value.CopyFrom(MissingData::Read(object, component)[property.c_str()], allocator);
             }
             else
             {
@@ -213,9 +173,13 @@ namespace DeimosForge::Level
                 LevelOverrides::ReadPseudoProperty(object, component, property, value);
                 return;
             }
-            if (const std::string* data = FindMissingData(object, component))
+            if (MissingData::IsMissing(object, component))
             {
-                SetMissingProperty(object, component, *data, property, value);
+                JsonDocument properties = MissingData::Read(object, component);
+                JsonValue copy;
+                copy.CopyFrom(value, properties.GetAllocator());
+                Serialization::SetMember(properties, property.c_str(), std::move(copy), properties.GetAllocator());
+                MissingData::Write(object, component, properties);
                 return;
             }
             Reflection::EngineObject& target = component ? static_cast<Reflection::EngineObject&>(*component) : static_cast<Reflection::EngineObject&>(object);

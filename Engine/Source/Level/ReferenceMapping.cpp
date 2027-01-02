@@ -1,8 +1,11 @@
 #include "Level/ReferenceMapping.h"
 
 #include "Level/Level.h"
+#include "Level/MissingData.h"
 #include "Reflection/GameCall.h"
 #include "Serialization/ObjectSerializer.h"
+
+#include <functional>
 
 namespace DeimosForge::Level
 {
@@ -48,21 +51,25 @@ namespace DeimosForge::Level
             }
         }
 
+        Core::Guid ToSourceReference(const Core::Guid& reference, const LevelObject& owner, const LevelObject* linkRoot)
+        {
+            const LevelObject* referenced = linkRoot && owner.GetLevel() ? owner.GetLevel()->FindObject(reference) : nullptr;
+            return referenced && LevelObjectLinking::IsInSameLink(*referenced, *linkRoot) ? referenced->GetLink().sourceId : reference;
+        }
+
+        Core::Guid ResolveReference(const Core::Guid& reference, const LevelObjectLinking::SourceIndex& targets)
+        {
+            auto target = targets.find(reference);
+            return target == targets.end() ? reference : target->second->GetId();
+        }
+
         std::vector<Core::Guid> ReadSourceReferences(const PropertyInfo& property, const EngineObject& object, const LevelObject& owner)
         {
             std::vector<Core::Guid> references = ReadReferences(property, object);
             const LevelObject* linkRoot = owner.GetLinkRoot();
-            if (!linkRoot || !owner.GetLevel())
-            {
-                return references;
-            }
             for (Core::Guid& reference : references)
             {
-                const LevelObject* referenced = owner.GetLevel()->FindObject(reference);
-                if (referenced && LevelObjectLinking::IsInSameLink(*referenced, *linkRoot))
-                {
-                    reference = referenced->GetLink().sourceId;
-                }
+                reference = ToSourceReference(reference, owner, linkRoot);
             }
             return references;
         }
@@ -71,11 +78,43 @@ namespace DeimosForge::Level
         {
             for (Core::Guid& reference : references)
             {
-                auto target = targets.find(reference);
-                if (target != targets.end())
+                reference = ResolveReference(reference, targets);
+            }
+        }
+
+        void MapReferences(Serialization::JsonValue& value, Serialization::JsonAllocator& allocator, const std::function<Core::Guid(const Core::Guid&)>& map)
+        {
+            if (value.IsString())
+            {
+                Core::Guid reference = Core::Guid::Parse(value.GetString());
+                if (Core::Guid mapped = map(reference); mapped != reference)
                 {
-                    reference = target->second->GetId();
+                    value = Serialization::MakeString(mapped.ToString(), allocator);
                 }
+            }
+            else if (value.IsArray())
+            {
+                for (Serialization::JsonValue& element : value.GetArray())
+                {
+                    MapReferences(element, allocator, map);
+                }
+            }
+            else if (value.IsObject())
+            {
+                for (auto it = value.MemberBegin(); it != value.MemberEnd(); ++it)
+                {
+                    MapReferences(it->value, allocator, map);
+                }
+            }
+        }
+
+        void RemapMissingData(LevelObject& object, LevelObjectComponent* component, const LevelObjectLinking::SourceIndex& targets)
+        {
+            if (MissingData::IsMissing(object, component))
+            {
+                Serialization::JsonDocument properties = MissingData::Read(object, component);
+                MapReferences(properties, properties.GetAllocator(), [&](const Core::Guid& reference) { return ResolveReference(reference, targets); });
+                MissingData::Write(object, component, properties);
             }
         }
 
@@ -96,9 +135,11 @@ namespace DeimosForge::Level
     void ReferenceMapping::Remap(LevelObject& root, const LevelObjectLinking::SourceIndex& targets)
     {
         RemapProperties(root, targets);
+        RemapMissingData(root, nullptr, targets);
         for (const auto& component : root.GetComponents())
         {
             RemapProperties(*component, targets);
+            RemapMissingData(root, component.get(), targets);
         }
         for (LevelObject* child : root.GetChildren())
         {
@@ -113,6 +154,14 @@ namespace DeimosForge::Level
             return Serialization::PropertyValuesEqual(property, a, b);
         }
         return ReadSourceReferences(property, a, ownerA) == ReadSourceReferences(property, b, ownerB);
+    }
+
+    Serialization::JsonDocument ReferenceMapping::ReadSourceMissingData(const LevelObject& owner, const LevelObjectComponent* component)
+    {
+        Serialization::JsonDocument properties = MissingData::Read(owner, component);
+        const LevelObject* linkRoot = owner.GetLinkRoot();
+        MapReferences(properties, properties.GetAllocator(), [&](const Core::Guid& reference) { return ToSourceReference(reference, owner, linkRoot); });
+        return properties;
     }
 
     void ReferenceMapping::CopyValue(const PropertyInfo& property, const EngineObject& from, const LevelObject& fromOwner, EngineObject& to, const LevelObjectLinking::SourceIndex& targets)

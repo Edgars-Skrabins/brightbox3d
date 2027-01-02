@@ -3,6 +3,7 @@
 #include "Level/Level.h"
 #include "Level/LevelSerializer.h"
 #include "Level/LevelTestTypes.h"
+#include "Level/UnloadedTypes.h"
 #include "Serialization/Json.h"
 
 #include <gtest/gtest.h>
@@ -94,6 +95,32 @@ TEST_F(ObjectReferenceTests, InstancesReferToTheirOwnChildren)
     ExpectReferencesInside(*second);
     EXPECT_TRUE(LevelSerializer::ComputeOverrides(*first).empty());
     EXPECT_FALSE(LevelSerializer::IsPropertyOverridden(*first, &References(*first), "m_target"));
+}
+
+TEST_F(ObjectReferenceTests, ReferencesOfUnknownClassesAreResolved)
+{
+    Core::Guid variant = CreateTurretVariant();
+    Serialization::JsonDocument saved;
+    {
+        RuntimeLevel level;
+        LevelObject* turret = *LevelSerializer::Instantiate(level, variant, nullptr, nullptr);
+        References(*turret).m_target = turret->GetChildren()[1];
+        LevelSerializer::WriteObject(*turret, saved, saved.GetAllocator());
+        ASSERT_EQ(saved["overrides"].Size(), 1u);
+    }
+
+    RuntimeLevel level;
+    UnloadedTypes unloaded({ &ReferencingComponent::StaticType() });
+    LevelObject* turret = LevelSerializer::ReadObject(level, nullptr, nullptr, saved);
+    Serialization::JsonDocument kept;
+    LevelSerializer::WriteObject(*turret, kept, kept.GetAllocator());
+    EXPECT_EQ(Serialization::WriteJson(kept), Serialization::WriteJson(saved));
+    LevelObject* copy = LevelSerializer::InstantiateNode(level, saved, nullptr, nullptr, Level::Initialization::Immediate);
+
+    unloaded.ReturnTo(level);
+    ExpectReferencesInside(*turret, 1);
+    ExpectReferencesInside(*copy, 1);
+    EXPECT_EQ(LevelSerializer::ComputeOverrides(*turret).size(), 1u);
 }
 
 TEST_F(ObjectReferenceTests, DuplicatesReferToTheirOwnObjectsAndKeepOutsideReferences)

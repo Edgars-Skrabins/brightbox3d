@@ -5,8 +5,7 @@
 #include "Level/LevelAssets.h"
 #include "Level/LevelSerializer.h"
 #include "Level/LevelTestTypes.h"
-#include "Level/ObjectReplacer.h"
-#include "Reflection/TypeRegistry.h"
+#include "Level/UnloadedTypes.h"
 #include "Runtime/LevelObjectAssetMigration.h"
 #include "Runtime/Project.h"
 #include "Serialization/Json.h"
@@ -86,28 +85,6 @@ namespace
         change(*root);
         ASSERT_TRUE(LevelSerializer::SaveAsset(*root, asset));
     }
-
-    class UnloadedTypes
-    {
-    public:
-        explicit UnloadedTypes(std::initializer_list<const Reflection::TypeInfo*> types)
-        {
-            for (const Reflection::TypeInfo* type : types)
-            {
-                Reflection::TypeRegistry::Unregister(*type);
-            }
-            LevelObjectLibrary::Get().Clear();
-        }
-
-        ~UnloadedTypes()
-        {
-            Reflection::TypeRegistry::SetRegistered(m_registered);
-            LevelObjectLibrary::Get().Clear();
-        }
-
-    private:
-        Reflection::RegisteredTypes m_registered = Reflection::TypeRegistry::GetRegistered();
-    };
 }
 
 TEST(VariantTests, TemplateEditsReachVariantsExceptOverrides)
@@ -267,21 +244,15 @@ TEST(VariantTests, OverridesOfUnknownClassesAreKept)
     }
 
     RuntimeLevel level;
-    Core::Guid id;
-    {
-        UnloadedTypes unloaded({ &TestPlayer::StaticType(), &RecordingComponent::StaticType() });
-        LevelObject* placeholder = LevelSerializer::ReadObject(level, nullptr, nullptr, saved);
-        ASSERT_EQ(placeholder->GetMissingTypeName(), "TestPlayer");
-        id = placeholder->GetId();
-        Serialization::JsonDocument written;
-        LevelSerializer::WriteObject(*placeholder, written, written.GetAllocator());
-        EXPECT_EQ(Serialization::WriteJson(written), Serialization::WriteJson(saved));
-    }
+    UnloadedTypes unloaded({ &TestPlayer::StaticType(), &RecordingComponent::StaticType() });
+    LevelObject* placeholder = LevelSerializer::ReadObject(level, nullptr, nullptr, saved);
+    ASSERT_EQ(placeholder->GetMissingTypeName(), "TestPlayer");
+    Core::Guid id = placeholder->GetId();
+    Serialization::JsonDocument kept;
+    LevelSerializer::WriteObject(*placeholder, kept, kept.GetAllocator());
+    EXPECT_EQ(Serialization::WriteJson(kept), Serialization::WriteJson(saved));
 
-    Level::ReplacementBatch batch;
-    Level::ObjectReplacer::ExtractReturned(level, batch);
-    Level::ObjectReplacer::DestroyExtracted(batch);
-    Level::ObjectReplacer::Restore(batch);
+    unloaded.ReturnTo(level);
     auto* returned = static_cast<TestPlayer*>(level.FindObject(id));
     ASSERT_EQ(&returned->GetType(), &TestPlayer::StaticType());
     EXPECT_EQ(returned->m_lives, 7);
