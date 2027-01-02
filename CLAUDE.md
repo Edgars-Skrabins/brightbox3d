@@ -15,6 +15,7 @@ C++20 3D and 2D game engine: an Unreal-style gameplay framework, a Unity-style e
 | `Tools/DeimosHeaderTool` | Reflection code generator. It writes a `.gen.cpp` per reflected header |
 | `Tests/<Area>` | GoogleTest suite `DeimosTests`. `System/` builds and runs a full packaged game |
 | `Samples/ArenaDemo`, `Samples/PlatformerDemo` | Sample 3D and 2D game projects, used by the system tests |
+| `Samples/Benchmarks` | Project with one Level per benchmark, filled by its `BenchmarkSpawner`, and `Budgets.json` with the limits for time, memory and package sizes |
 | `cmake/` | `Dependencies.cmake` (FetchContent), `DeimosReflection.cmake`, `DeimosModule.cmake` (compile options shared by core and package modules), `DeimosPackages.cmake` (`deimos_add_engine_package`), `DeimosGame.cmake` (game module builds), `EnginePackage.cmake` (the SDK file and the portable engine folder), `EngineFingerprint.cmake` (the hash of everything scripts compile against, used by the engine build and before every script compile), `ThirdPartyLicenses.cmake` (the license list shipped with the engine and with games), `ModuleDependencies.cmake` (allowed module includes) and `CheckModuleDependencies.cmake` (the build-time check) |
 | `specs/` | `shared/`: feature and bug fix specs, committed. `personal/`: private notes and reference images, gitignored |
 
@@ -38,10 +39,22 @@ cmake --build build -j
 
 To regenerate the sample's authored assets (Level, Player Variant) after changing the system test: `DEIMOS_EXPORT_SAMPLE=1 ./build/bin/DeimosTests --gtest_filter='*SystemTests.*'`.
 
-Editor automation flags, useful for visual checks: `--select <name>`, `--play`, `--build`, `--frames N`, `--screenshot <png>`, `--play-screenshot <png>`, `--create-project` (add `--2d` for a 2D project), `--add-panel <EditorWindow id>` (for example `--add-panel Terminal`), `--compile`, `--upgrade`, `--list-packages`, `--add-package <address>`, `--remove-package <name>`, `--input <json>` (scripted input for the played game), `--results <json>`. The player takes `--project`, `--frames`, `--screenshot`, `--input`, `--results`, `--test` and `--test-name <class>`. To check UI work, take a screenshot and look at it:
+Editor automation flags, useful for visual checks: `--select <name>`, `--play`, `--build`, `--frames N`, `--screenshot <png>`, `--play-screenshot <png>`, `--create-project` (add `--2d` for a 2D project), `--add-panel <EditorWindow id>` (for example `--add-panel Terminal`), `--compile`, `--upgrade`, `--list-packages`, `--add-package <address>`, `--remove-package <name>`, `--input <json>` (scripted input for the played game), `--results <json>`. The player takes `--project`, `--frames`, `--screenshot`, `--input`, `--results`, `--profile <json>`, `--level <path>`, `--test` and `--test-name <class>`. To check UI work, take a screenshot and look at it:
 
 ```bash
 ./build/bin/DeimosEditor Samples/ArenaDemo --select Crate --frames 60 --screenshot /tmp/shot.png
+```
+
+To find out what is slow, profile the player and read the JSON. `scopes` and `gpuPasses` are sorted by time:
+
+```bash
+./build/bin/DeimosPlayer --project Samples/ArenaDemo --frames 600 --profile /tmp/profile.json
+```
+
+The benchmarks run only when asked for, and only give right numbers on a quiet machine:
+
+```bash
+DEIMOS_RUN_BENCHMARKS=1 ./build/bin/DeimosTests --gtest_filter='BenchmarkTests.*'
 ```
 
 To check gameplay, compile the project, then run its game tests and read the JSON:
@@ -74,6 +87,8 @@ To check gameplay, compile the project, then run its game tests and read the JSO
 - **Game tests:** classes derived from `Framework::GameTest` in a project's `Scripts/`. Each runs in a freshly loaded Level, uses `Press` / `Release` for input, `Expect` for checks and `Finish` to end.
 - **Destroying objects:** no game code may run while destroyed objects are taken out of the hierarchy (`Level::FinalizeDestroy`). Callbacks and subsystem hooks run before that, destructors after.
 - **Main loops:** every iteration of the editor and player loops opens a `Platform::AutoreleasePool`.
+- **Profiling:** a new system or render pass measures its work with a `Core::ProfileScope`. Its `Core::ProfileMarker` goes in the module's `ProfileMarkers.h`; a `RenderPass`, `RenderFeature` or `CameraOverlay` returns it from `GetMarker()`. Updates of objects and components are measured by type already. Measure a group of calls, never each of thousands of cheap ones.
+- **Budgets:** change `Samples/Benchmarks/Budgets.json` only on purpose, with the reason in the commit message.
 - **Pipelines:** `PipelineKey` decides which pipelines are shared. New state in `RHI::PipelineDesc` must also be added to `PipelineKey` and `PipelineKeyHash`.
 - **2D games:** `Runtime::ProjectKind` is stored in the project and applied by `ProjectProfile::Apply` (texture import defaults, `MotionPlane`, sorting layers). 2D uses the X/Y plane with the camera looking along +Z. In the `Sprites` package, `SpriteCollector` sorts the sprites together with what each `SpriteSource` adds (tilemap chunks), and `SpritePass` draws them. Code that reads the projection must handle `RenderView::IsOrthographic()`.
 - **Hot reload:** engine-owned state lives in `EngineObjectState`, `LevelObjectState` and `ComponentState`, moved whole by `ObjectReplacer`. Raw pointers between objects survive a reload only through `CarryReferences`.
@@ -162,6 +177,7 @@ To check gameplay, compile the project, then run its game tests and read the JSO
 | `ReflectedAssetImporter`, `ReflectedAssetInspector` | `Engine/Source/Rendering/ReflectedAssetImporter.h`, `Editor/Source/Panels/Inspector/ReflectedAssetInspector.h` | Importing and editing assets that are one reflected object (materials, sprite sheets, animations, tile sets) |
 | `SpriteSheetView`, `TileBrush`, `ObjectBounds` | `Editor/Source/Widgets/SpriteSheetView.h`, `Editor/Source/TileBrush.h`, `Editor/Source/ObjectBounds.h` | Drawing a sheet's frames, tile lines, rectangles and fills, and the bounds of any object |
 | `RunReport` | `Engine/Source/Runtime/RunReport.h` | The results and exit code of an automated run |
+| `ProfileReport` | `Engine/Source/Runtime/ProfileReport.h` | The JSON of a profiled run |
 | `InputScript` | `Engine/Source/Runtime/InputScript.h` | Scripted input by frame, read from JSON |
 | `GameSources` | `Engine/Source/Runtime/GameSources.h` | Whether a project has scripts, and whether its compiled module is newer than them |
 | `GameTest` | `Engine/Source/Framework/GameTest.h` | Base class of a project's gameplay tests |

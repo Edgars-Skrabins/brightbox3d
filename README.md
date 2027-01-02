@@ -12,6 +12,7 @@ This repository contains:
 - `Tests/`: unit, rendering, editor and end-to-end tests.
 - `Samples/ArenaDemo/`: a sample 3D game project.
 - `Samples/PlatformerDemo/`: a sample 2D game project.
+- `Samples/Benchmarks/`: Levels that measure how fast the engine is, with their budgets.
 
 ## Tech stack
 
@@ -172,6 +173,33 @@ void HeroLandsTest::OnGameUpdate(float)
 }
 ```
 
+## Profiling
+
+See where the time of a frame goes, on the CPU and on the GPU. In the editor, open Window > New Profiler, press Record and play the game. Click a frame in the graph to see what it did.
+
+From the command line, the player measures a game without showing a window and as fast as it runs. The first 60 frames are left out, because assets load in them:
+
+```
+./build/bin/DeimosPlayer --project <project> --frames 600 --profile profile.json
+```
+
+Add `--level Levels/Boss.level` to measure another Level than the startup one. The file lists the times in milliseconds per frame, longest first, and the memory the game uses.
+
+Every kind of object and component that has an update is listed by name. Measure a part of your own code with a scope:
+
+```cpp
+#include "Core/Profiler.h"
+
+constexpr DeimosForge::Core::ProfileMarker FindPath{ "FindPath" };
+
+void Enemy::Think()
+{
+    DeimosForge::Core::ProfileScope scope(FindPath);
+}
+```
+
+Some GPUs, such as Apple's, work on several passes at the same time. The times of the passes can then add up to more than the GPU time of the frame.
+
 ## Making a portable engine
 
 ```
@@ -187,3 +215,11 @@ The folder contains the editor, the player and everything needed to compile game
 ```
 
 The end-to-end tests compile, package and run the sample games, so they need CMake: on your `PATH`, or installed with Visual Studio.
+
+The benchmarks are left out of a normal run. They take a few minutes and need a computer that is doing nothing else:
+
+```
+DEIMOS_RUN_BENCHMARKS=1 ./build/bin/DeimosTests --gtest_filter='BenchmarkTests.*'
+```
+
+They compare times and memory with `Samples/Benchmarks/Budgets.json` on the computer the budgets were set on, and only print them on any other.
