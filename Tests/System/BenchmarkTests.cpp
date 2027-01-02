@@ -89,6 +89,10 @@ namespace
             for (int run = 0; run < Runs; ++run)
             {
                 profiles.push_back(ProfileLevel(level));
+                if (HasFatalFailure())
+                {
+                    return {};
+                }
             }
             std::ranges::sort(profiles, {}, [](const JsonDocument& profile) { return profile[Schema::Cpu][Schema::Median].GetDouble(); });
             return std::move(profiles[Runs / 2]);
@@ -122,7 +126,7 @@ TEST_F(BenchmarkTests, EveryLevelStaysWithinItsBudget)
     {
         std::string name = benchmark[Schema::Level].GetString();
         JsonDocument profile = ProfileMiddleRun(Tests::BenchmarkLevelPath(benchmark));
-        ASSERT_FALSE(HasFailure());
+        ASSERT_FALSE(HasFatalFailure());
         Serialization::SaveJsonFile(Tests::TestOutputPath("Benchmark_" + name + ".json"), profile);
         BudgetCheck check = Tests::CheckProfile(budgets, profile);
         std::cout << name << ": " << check.details << "\n";

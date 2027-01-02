@@ -58,7 +58,7 @@ New `Engine/Source/Core/Profiler.h/.cpp`:
 
 Each thread adds its scopes straight to a tree of its own, without a lock. A scope with the same name and parent as an earlier one is added to that node, so the tree grows with the number of different scopes and not with the number of calls. Names are copied when a node is made, so a game module can be unloaded. When the outermost scope of a thread ends, its tree is merged into the shared one under a mutex, and `EndFrame` on the main thread takes that. `FaultGuard` remembers the open scope before it runs a step and restores it after a memory fault. The scopes the fault skipped are missing from the frame and break nothing.
 
-Scopes go into: `Level::Update` and its parts (starts, fixed steps, updates, late updates, destroying), `Physics.Step` and `Physics.Sync`, `Renderer.Render` with `Renderer.Collect` and each render pass in it, render features and camera overlays (each returns its marker from `GetMarker()`), `AssetDatabase` load and cook, `LevelStreaming`, and the waits for the GPU and the display (`Wait for GPU`: the frame semaphore and the next drawable on Metal, `Present` on DX11), which are not counted as CPU time. `GameCall::RunUpdate` adds a scope with the object's type name, which gives a time per kind of object and component. It does so only for types that override the update: generated code tells `TypeInfo::UsesCallback(GameCallback)` which ones those are. `EditorPlaySession::Tick` has its own scope, so the played game is one branch of the editor's tree.
+Scopes go into: `Level::Update` and its parts (starts, timers, fixed steps, updates, late updates, destroying), `Physics.Step` and `Physics.Sync`, `Renderer.Render` with `Renderer.Collect` and each render pass in it, render features and camera overlays (each returns its marker from `GetMarker()`), `AssetDatabase` load and cook, `LevelStreaming`, and the waits for the GPU and the display (`Wait for GPU`: the frame semaphore and the next drawable on Metal, `Present` on DX11), which are not counted as CPU time. `GameCall::RunUpdate` adds a scope with the object's type name, which gives a time per kind of object and component. It does so only for types that override the update: generated code tells `TypeInfo::UsesCallback(GameCallback)` which ones those are. `EditorPlaySession::Tick` has its own scope, so the played game is one branch of the editor's tree.
 
 ### GPU
 
@@ -188,7 +188,7 @@ Baseline: 607 tests, 605 passed, 2 skipped (`ShaderDumpTests.DumpMetal`, `EveryK
 - [x] E3. Add `PackageSizeTests` with its two games, measure and set the sizes of both games and of each package. Write down how long the test takes.
 - [x] E4. Write the first results as a table into this spec. They are the "before" values of `core-performance.spec.md`.
 
-Results on 2027-01-02 (Apple M3 Pro, 12 cores, RelWithDebInfo, 1280 × 720, nothing else running). Each is the run with the middle CPU median of three, and the higher of two such measurements, which differed by less than 2% on the CPU and 6% on the GPU. CPU and GPU are medians, `Level.Update` and `Renderer.Render` means, in milliseconds; memory is in MB.
+Results on 2027-01-02 (Apple M3 Pro, 12 cores, RelWithDebInfo, 1280 × 720, nothing else running). Each is the run with the middle CPU median of three, and the higher of two such measurements, which differed by less than 2% on the CPU and 6% on the GPU. Five more runs after merging `core-gaps` and later fixes gave the same numbers within 5%. With another build running at the same time, `IdleObjects` took 9.5 ms, so a quiet machine matters. CPU and GPU are medians, `Level.Update` and `Renderer.Render` means, in milliseconds; memory is in MB.
 
 | Level | CPU | `Level.Update` | `Renderer.Render` | GPU | Process memory | GPU memory |
 |---|---|---|---|---|---|---|
@@ -205,7 +205,7 @@ Measured sizes in bytes: empty game 9,806,867, game with all packages 14,689,149
 - [x] F2. Update `CLAUDE.md`: new files and sample, the scope rule for new systems, the benchmark command, and when to change a budget (only on purpose, with the reason in the commit).
 
 ### Z. Wrap-up
-- [ ] Z1. Build, run `./build/bin/DeimosTests`, then the benchmarks.
+- [x] Z1. Build, run `./build/bin/DeimosTests`, then the benchmarks.
 - [x] Z2. Measure the profiler itself: `StaticMeshes` with the scopes removed locally, with them but not recording, and recording. Not recording must be within 1% of removed. Write the numbers here.
   - Measured on 2027-01-02 as the median CPU time of updating and drawing a frame, and then the median of seven runs, with the three kinds taking turns:
 
@@ -215,5 +215,6 @@ Measured sizes in bytes: empty game 9,806,867, game with all packages 14,689,149
     | `IdleObjects` | 5.12 ms | 5.52 ms (+8%) | 5.82 ms (+14%) |
 
   - The 0.4 ms in `IdleObjects` is the check in each of its 300,000 empty update calls, a little over 1 ns per call. `core-performance.spec.md` stops making those calls.
-- [ ] Z3. Manual check: record ArenaDemo while playing in the editor, click a slow frame, reload a script while recording.
-- [ ] Z4. Say in the pull request that Windows was not built and that DX11 GPU times and memory are untested.
+- [x] Z3. Manual check: record ArenaDemo while playing in the editor, click a slow frame, reload a script while recording.
+  - Done in a hidden editor and checked with a screenshot, including the reload. Clicking a frame was not checked, because it needs a visible window.
+- [x] Z4. Say in the pull request that Windows was not built and that DX11 GPU times and memory are untested.
