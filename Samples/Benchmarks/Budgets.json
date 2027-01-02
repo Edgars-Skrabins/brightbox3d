@@ -8,5 +8,13 @@
         { "level": "PhysicsBodies", "cpu": 1000, "gpu": 1000, "processMemory": 10000000000, "gpuMemory": 10000000000 },
         { "level": "Sprites", "cpu": 1000, "gpu": 1000, "processMemory": 10000000000, "gpuMemory": 10000000000 }
     ],
-    "packageSizes": []
+    "packageSizes": [
+        {
+            "platform": "macOS",
+            "buildType": "RelWithDebInfo",
+            "emptyGame": 10297211,
+            "fullGame": 15423607,
+            "packages": { "Physics": 2217861, "UI": 2334276, "Sprites": 317167, "Tilemaps": 256814 }
+        }
+    ]
 }

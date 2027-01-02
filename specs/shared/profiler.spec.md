@@ -26,7 +26,7 @@ Nobody can see today where a frame's time goes. The editor's status bar counts d
   - **Benchmarks:** `DEIMOS_RUN_BENCHMARKS=1 ./build/bin/DeimosTests --gtest_filter='BenchmarkTests.*'` runs every benchmark and compares it with its budget.
 - **Rules:**
   - The profiler does nothing until it is asked to record. A scope then costs one check.
-  - Every kind of object and component shows up under its own name, so a slow script is found without adding anything to it.
+  - Every kind of object and component with an update shows up under its own name, so a slow script is found without adding anything to it. Kinds without an update don't, and are counted in the group that calls them.
   - No time is dropped silently. What could not be measured is missing from the result or marked as such, never shown as 0.
   - `--profile` leaves out the first 60 frames, in which assets load and shaders compile. It needs `--frames` with more than 60.
   - Time budgets are only checked on the machine they were set on. On any other machine the benchmarks run and print their numbers, and the test says it did not compare them.
@@ -52,13 +52,13 @@ New `Engine/Source/Core/Profiler.h/.cpp`:
 |---|---|
 | `ProfileMarker` | `{ const char* name; }`, a `constexpr` value. Each module keeps its own in `<Module>/ProfileMarkers.h` |
 | `ProfileScope` | Measures from construction to destruction |
-| `Profiler` | `IsRecording()` (one relaxed atomic read), `EndFrame()`, `Flush()`, `NameThread(name)`, `KeepNames()`, `BeginGpuFrame()`, `AddGpuFrame(...)` |
+| `Profiler` | `IsRecording()` (one relaxed atomic read), `EndFrame()`, `Flush()`, `NameThread(name)`, `GetOpenScope()` and `SetOpenScope(...)` for `FaultGuard`, `BeginGpuFrame()`, `AddGpuFrame(...)` |
 | `ProfileRecorder` | Recording is on while at least one exists. It gets each finished `ProfileFrame` through a callback on the main thread |
 | `ProfileFrame` | Frame number, CPU and GPU milliseconds, wait for the GPU, a tree of `ProfileNode` (name, thread, total, own, calls, children) and a list of GPU passes |
 
-A scope writes its marker, start, end and place in the order of starts to a list of its own thread, guarded by that thread's own mutex, so threads don't wait for each other. `EndFrame` on the main thread takes all lists, copies the names and builds the tree. Nesting comes from the order in which scopes of a thread started and finished. A scope that a memory fault skipped is therefore just missing and breaks nothing. Names are copied every frame, and by `KeepNames()` right before a game module is unloaded. Repeated children with the same name are merged into one node with a call count.
+Each thread adds its scopes straight to a tree of its own, without a lock. A scope with the same name and parent as an earlier one is added to that node, so the tree grows with the number of different scopes and not with the number of calls. Names are copied when a node is made, so a game module can be unloaded. When the outermost scope of a thread ends, its tree is merged into the shared one under a mutex, and `EndFrame` on the main thread takes that. `FaultGuard` remembers the open scope before it runs a step and restores it after a memory fault. The scopes the fault skipped are missing from the frame and break nothing.
 
-Scopes go into: `Level::Update` and its parts (starts, fixed steps, updates, late updates, destroying), `PhysicsLevel` step and sync, `Renderer` collection and each render pass (`RenderPass::GetMarker()`), render features and camera overlays, `AssetDatabase` load and cook, `LevelStreaming`, and the waits for the GPU and the display (`Wait for GPU`: the frame semaphore and the next drawable on Metal, `Present` on DX11), which are not counted as CPU time. `GameCall::RunUpdate` adds a scope with the object's type name, which gives a time per kind of object and component. `EditorPlaySession::Tick` has its own scope, so the played game is one branch of the editor's tree.
+Scopes go into: `Level::Update` and its parts (starts, fixed steps, updates, late updates, destroying), `Physics.Step` and `Physics.Sync`, `Renderer.Render` with `Renderer.Collect` and each render pass in it, render features and camera overlays (each returns its marker from `GetMarker()`), `AssetDatabase` load and cook, `LevelStreaming`, and the waits for the GPU and the display (`Wait for GPU`: the frame semaphore and the next drawable on Metal, `Present` on DX11), which are not counted as CPU time. `GameCall::RunUpdate` adds a scope with the object's type name, which gives a time per kind of object and component. It does so only for types that override the update: generated code tells `TypeInfo::UsesCallback(GameCallback)` which ones those are. `EditorPlaySession::Tick` has its own scope, so the played game is one branch of the editor's tree.
 
 ### GPU
 
@@ -131,15 +131,15 @@ The costs are CPU medians from a test program on 2027-01-01 (Apple M3 Pro, 12 co
 
 New `Tests/System/BenchmarkTests.cpp` compiles the project, runs each Level three times through the player with 360 frames and compares the run with the middle CPU median. Budgets are set to the measured value plus 25%. The numbers above only show the form.
 
-New `Tests/System/PackageSizeTests.cpp` runs in every normal test run, so it packages only two games: an empty one and one with all packages. The size of each package is its library plus its content folder, read from the full game. All sizes are compared with their budget, which is the measured size plus 5%. A platform or build type without an entry is skipped with a message.
+New `Tests/System/PackageSizeTests.cpp` runs in every normal test run, so it packages only two games: an empty one and one with all packages. Tilemaps is a feature of Sprites with a library of its own, so it has its own size. The size of each package is its library plus its content folder, read from the full game. All sizes are compared with their budget, which is the measured size plus 5%. A platform or build type without an entry is skipped with a message.
 
 ## 2.3 Decisions
 
 1. **Own profiler or a library such as Tracy?** Own. The command line and agents need small summaries as JSON, and Tracy brings its own viewer and protocol.
 2. **Compile the scopes out of shipped games?** No. An unused scope costs one check, and one build of the engine serves the editor and the games.
-3. **How are threads' measurements collected?** A list and a mutex per thread. A lock-free ring buffer would be faster by nanoseconds but has a fixed size and drops entries.
-4. **A scope per object or per type?** One per call, merged by type name. That makes recording a Level with 10,000 objects a little slower, and only while recording.
-5. **How is nesting found?** From the order of starts and finishes per thread. Tracking depth would go wrong when a memory fault jumps out of a scope, and the times alone are too coarse: the clock of an Apple chip ticks every 41 ns, so short neighbours with the same time would look nested. (2027-01-02)
+3. **How are threads' measurements collected?** In one tree per thread, merged when its outermost scope ends. A list of every single scope, as built first, held 300,000 entries per frame in `IdleObjects`. (Changed on 2027-01-02)
+4. **A scope per object or per type?** One per call, merged by type name, and none for an update the type doesn't override. Reading the clock twice takes about 30 ns, more than an empty call itself: for the 300,000 empty calls of `IdleObjects` that would add 10 ms to an update of 5.5 ms. The cost of calling them is the own time of `Updates`, `Fixed Steps` and `Late Updates`. (Changed on 2027-01-02)
+5. **How is nesting found?** Each thread knows its open scope, and a new one becomes its child. A memory fault jumps out of scopes without ending them, so `FaultGuard` restores the open scope. (Changed on 2027-01-02)
 6. **Can the editor write a profile file?** No. The editor's own work would be in it. The player measures the real game.
 7. **Separate file or part of `--results`?** Separate. One says whether the run worked, the other is a measurement, often of many runs.
 8. **Where is the profiler's GPU switch?** There is none; the device asks the profiler. Two switches could disagree.
@@ -162,9 +162,7 @@ Baseline: 607 tests, 605 passed, 2 skipped (`ShaderDumpTests.DumpMetal`, `EveryK
 
 ### A. CPU recording
 - [x] A1. Add `Core/Profiler.h/.cpp`. Tests in `Tests/Core/ProfilerTests.cpp`: nothing is recorded without a recorder; nested scopes give the right tree and own times; repeated children are merged and counted; scopes of a second thread appear under its name; a marker name whose memory is changed after `EndFrame` is unchanged in the frame; two recorders both get the frame, and recording stops with the last one.
-- [ ] A2. Add the scopes listed in 2.2 and a `ProfileMarkers.h` per module. Call `EndFrame` once per loop in the player and the editor. Test: updating a Level with two kinds of components gives one node per type with the right number of calls.
-  - Done: `Core`, `Assets`, `Level`, `Reflection`, `RHI`, the main loops and the test.
-  - Left until the packages are merged: `PhysicsLevel`, `Renderer` collection, `RenderPass::GetMarker()`, render features and camera overlays.
+- [x] A2. Add the scopes listed in 2.2 and a `ProfileMarkers.h` per module. Call `EndFrame` once per loop in the player and the editor. Test: updating a Level with two kinds of objects that have an update gives one node per type with the right number of calls, and none for a component without an update.
 - [x] A3. Test that a memory fault inside a scope leaves the next frame's tree correct (next to `GameIsolationTests`).
 
 ### B. GPU times
@@ -185,14 +183,14 @@ Baseline: 607 tests, 605 passed, 2 skipped (`ShaderDumpTests.DumpMetal`, `EveryK
 - [x] D4. Extend the panel tests: two panels record independently, and closing the last one stops recording. Check with `--add-panel Profiler --play --frames 120 --screenshot`. The panel opens recording when added by `--add-panel`, so the screenshot has content.
 
 ### E. Benchmarks and budgets
-- [ ] E1. Create `Samples/Benchmarks` with the spawner and five Levels.
+- [x] E1. Create `Samples/Benchmarks` with the spawner and five Levels.
 - [ ] E2. Add `Budgets.json` and `BenchmarkTests`. Measure on the reference machine with nothing else running, and set the budgets. Test the comparison itself with made-up numbers: under and over budget, and another machine.
 - [ ] E3. Add `PackageSizeTests` with its two games, measure and set the sizes of both games and of each package. Write down how long the test takes.
 - [ ] E4. Write the first results as a table into this spec. They are the "before" values of `core-performance.spec.md`.
 
 ### F. Documentation
-- [ ] F1. Update `README.md`: profiling from the command line and the editor, measuring own code, running the benchmarks, what overlapping GPU passes mean.
-- [ ] F2. Update `CLAUDE.md`: new files and sample, the scope rule for new systems, the benchmark command, and when to change a budget (only on purpose, with the reason in the commit).
+- [x] F1. Update `README.md`: profiling from the command line and the editor, measuring own code, running the benchmarks, what overlapping GPU passes mean.
+- [x] F2. Update `CLAUDE.md`: new files and sample, the scope rule for new systems, the benchmark command, and when to change a budget (only on purpose, with the reason in the commit).
 
 ### Z. Wrap-up
 - [ ] Z1. Build, run `./build/bin/DeimosTests`, then the benchmarks.
