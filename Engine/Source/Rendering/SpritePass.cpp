@@ -27,7 +27,7 @@ namespace DeimosForge::Rendering
         }
     }
 
-    SpritePass::SpritePass(const RenderPassResources& resources) : RenderPass(resources)
+    SpritePass::SpritePass(const RenderPassResources& resources, const std::vector<SpriteItem>& items) : RenderPass(resources), m_items(items)
     {
         std::vector<uint16_t> indices;
         indices.reserve(MaxBatchSprites * IndicesPerSprite);
@@ -77,7 +77,7 @@ namespace DeimosForge::Rendering
 
     void SpritePass::Execute(FrameContext& frame)
     {
-        if (frame.sprites.empty())
+        if (m_items.empty())
         {
             return;
         }
@@ -93,9 +93,9 @@ namespace DeimosForge::Rendering
         {
             commands.SetPipeline(pipeline);
             commands.SetIndexBuffer(m_indices.get(), RHI::IndexFormat::UInt16);
-            for (size_t index = 0; index < frame.sprites.size();)
+            for (size_t index = 0; index < m_items.size();)
             {
-                const SpriteItem& first = frame.sprites[index];
+                const SpriteItem& first = m_items[index];
                 BindMaterial(commands, first);
                 if (first.chunk)
                 {
@@ -105,9 +105,9 @@ namespace DeimosForge::Rendering
                     continue;
                 }
                 m_batch.clear();
-                while (index < frame.sprites.size() && !frame.sprites[index].chunk && frame.sprites[index].material == first.material && m_batch.size() < MaxBatchSprites * VerticesPerSprite)
+                while (index < m_items.size() && !m_items[index].chunk && m_items[index].material == first.material && m_batch.size() < MaxBatchSprites * VerticesPerSprite)
                 {
-                    m_batch.insert(m_batch.end(), std::begin(frame.sprites[index].vertices), std::end(frame.sprites[index].vertices));
+                    m_batch.insert(m_batch.end(), std::begin(m_items[index].vertices), std::end(m_items[index].vertices));
                     ++index;
                 }
                 commands.SetVertexData(0, m_batch.data(), m_batch.size() * sizeof(SpriteVertex));
