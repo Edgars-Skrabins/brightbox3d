@@ -1,14 +1,13 @@
 #include "Panels/Assets/EngineClassesView.h"
 
 #include "Assets/AssetType.h"
-#include "Core/EngineInfo.h"
-#include "Core/FileSystem.h"
 #include "EditorApplication.h"
 #include "EditorPreferences.h"
 #include "EditorText.h"
 #include "ObjectIcons.h"
 #include "Panels/Assets/AssetTypeStyle.h"
 #include "Reflection/TypeRegistry.h"
+#include "Runtime/EnginePackages.h"
 #include "Theme.h"
 
 #include <imgui.h>
@@ -42,7 +41,7 @@ namespace DeimosForge::Editor::EngineClassesView
             ModuleClasses modules;
             for (const Reflection::TypeInfo* type : Reflection::TypeRegistry::GetAll())
             {
-                if (type->GetModuleName() == Core::EngineModuleName && !type->GetHeaderPath().empty())
+                if (Runtime::EnginePackages::IsEngineModule(type->GetModuleName()) && !type->GetHeaderPath().empty())
                 {
                     modules[ModuleOf(*type)].push_back(type);
                 }
@@ -62,12 +61,7 @@ namespace DeimosForge::Editor::EngineClassesView
 
         std::optional<std::filesystem::path> HeaderFile(const Reflection::TypeInfo& type)
         {
-            std::optional<std::filesystem::path> source = Core::FileSystem::EngineSourceDirectory();
-            if (!source)
-            {
-                return std::nullopt;
-            }
-            std::filesystem::path header = *source / type.GetHeaderPath();
+            std::filesystem::path header = Runtime::EnginePackages::GetSourceDirectory(type.GetModuleName()) / type.GetHeaderPath();
             std::error_code error;
             return std::filesystem::exists(header, error) ? std::optional<std::filesystem::path>(header) : std::nullopt;
         }

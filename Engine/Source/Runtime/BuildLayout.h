@@ -20,6 +20,7 @@ namespace DeimosForge::Runtime::BuildLayout
     std::vector<std::filesystem::path> FindSystemLibraries(const std::filesystem::path& directory);
     std::filesystem::path GetCookedDirectory(const std::filesystem::path& buildRoot);
     std::filesystem::path GetEngineContentDirectory(const std::filesystem::path& buildRoot);
+    std::filesystem::path GetPackageContentDirectory(const std::filesystem::path& buildRoot, const std::string& package);
     std::filesystem::path GetGameModulePath(const std::filesystem::path& buildRoot, const std::string& gameModule);
     std::filesystem::path GetManifestPath(const std::filesystem::path& buildRoot);
 }

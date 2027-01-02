@@ -106,7 +106,7 @@ int main(int argc, char** argv)
 
     auto tokens = DeimosForge::HeaderTool::Tokenize(source);
     auto parsed = DeimosForge::HeaderTool::Parse(tokens);
-    auto generated = DeimosForge::HeaderTool::Generate(parsed, include, MakeIdentifier(include));
+    auto generated = DeimosForge::HeaderTool::Generate(parsed, header.generic_string(), include, MakeIdentifier(include));
 
     std::vector<DeimosForge::HeaderTool::Diagnostic> errors = parsed.errors;
     errors.insert(errors.end(), generated.errors.begin(), generated.errors.end());

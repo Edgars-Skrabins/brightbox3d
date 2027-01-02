@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Rendering/Tilemap.h"
+#include "Tilemaps/Tilemap.h"
 
 #include <vector>
 
@@ -19,9 +19,9 @@ namespace DeimosForge::Editor
 
     namespace TileBrush
     {
-        std::vector<Rendering::TilePosition> Line(const Rendering::TilePosition& from, const Rendering::TilePosition& to);
-        std::vector<Rendering::TilePosition> Rectangle(const Rendering::TilePosition& from, const Rendering::TilePosition& to);
-        std::vector<Rendering::TilePosition> Fill(const Rendering::Tilemap& tilemap, const Rendering::TilePosition& start);
-        void Apply(Rendering::Tilemap& tilemap, const std::vector<Rendering::TilePosition>& positions, int32_t tile);
+        std::vector<Tilemaps::TilePosition> Line(const Tilemaps::TilePosition& from, const Tilemaps::TilePosition& to);
+        std::vector<Tilemaps::TilePosition> Rectangle(const Tilemaps::TilePosition& from, const Tilemaps::TilePosition& to);
+        std::vector<Tilemaps::TilePosition> Fill(const Tilemaps::Tilemap& tilemap, const Tilemaps::TilePosition& start);
+        void Apply(Tilemaps::Tilemap& tilemap, const std::vector<Tilemaps::TilePosition>& positions, int32_t tile);
     }
 }

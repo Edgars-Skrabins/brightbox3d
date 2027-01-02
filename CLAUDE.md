@@ -6,15 +6,16 @@ C++20 3D and 2D game engine: an Unreal-style gameplay framework, a Unity-style e
 
 | Path | Contents |
 |---|---|
-| `Engine/Source/<Module>` | Engine shared library `libDeimosForge`. Modules: `Core`, `Math`, `Platform`, `RHI` (Metal + DX11), `Reflection`, `Serialization`, `Assets`, `Geometry`, `Level`, `Rendering`, `Physics` (Jolt), `UI`, `Framework`, `Runtime`. Each module is its own CMake object library |
-| `Engine/Content` | Runtime content shipped with games: HLSL shaders, fonts. `Shaders/ShaderBindings.h` holds every shader slot number for both HLSL and C++. `Shaders/ThirdParty` is fetched at configure time and gitignored |
+| `Engine/Source/<Module>` | Engine shared library `libDeimosForge`. Modules: `Core`, `Math`, `Platform`, `RHI` (Metal + DX11), `Reflection`, `Serialization`, `Assets`, `Geometry`, `Level`, `Rendering`, `Framework`, `Runtime`. Each module is its own CMake object library |
+| `Packages/<Package>` | Engine packages `Physics` (Jolt), `UI` and `Sprites` (with the feature `Tilemaps`): `Package.json`, `Source/<Module>`, `Content/` and `Features/<Feature>/Source/<Module>`. Each module is its own shared library (`DeimosPhysics`, `DeimosUI`, `DeimosSprites`, `DeimosTilemaps`) |
+| `Engine/Content` | Runtime content shipped with every game: HLSL shaders. `Shaders/ShaderBindings.h` holds every shader slot number for both HLSL and C++. `Shaders/ThirdParty` is fetched at configure time and gitignored |
 | `Editor/Source` | Editor. Built as the static lib `DeimosEditorCore` plus the `DeimosEditor` exe. `Panels/` holds dockable windows, `Services/` the editor services owned by `EditorContext`, `Commands/` the command system, `ImGui/` the backends |
 | `Editor/Content` | Editor-only content: `AssetTemplates/` and `ScriptTemplates/` (starter files), and `Fonts/ThirdParty/Lucide` (icon font, fetched at configure time and gitignored) |
 | `Player/Source` | `DeimosPlayer`, the standalone runtime used by packaged games. `GameTestRunner` runs a project's game tests |
 | `Tools/DeimosHeaderTool` | Reflection code generator. It writes a `.gen.cpp` per reflected header |
 | `Tests/<Area>` | GoogleTest suite `DeimosTests`. `System/` builds and runs a full packaged game |
 | `Samples/ArenaDemo`, `Samples/PlatformerDemo` | Sample 3D and 2D game projects, used by the system tests |
-| `cmake/` | `Dependencies.cmake` (FetchContent), `DeimosReflection.cmake`, `DeimosGame.cmake` (game module builds), `EnginePackage.cmake` (the SDK file and the portable engine folder), `EngineFingerprint.cmake` (the hash of everything scripts compile against, used by the engine build and before every script compile), `ThirdPartyLicenses.cmake` (the license list shipped with the engine and with games), `ModuleDependencies.cmake` (allowed module includes) and `CheckModuleDependencies.cmake` (the build-time check) |
+| `cmake/` | `Dependencies.cmake` (FetchContent), `DeimosReflection.cmake`, `DeimosModule.cmake` (compile options shared by core and package modules), `DeimosPackages.cmake` (`deimos_add_engine_package`), `DeimosGame.cmake` (game module builds), `EnginePackage.cmake` (the SDK file and the portable engine folder), `EngineFingerprint.cmake` (the hash of everything scripts compile against, used by the engine build and before every script compile), `ThirdPartyLicenses.cmake` (the license list shipped with the engine and with games), `ModuleDependencies.cmake` (allowed module includes) and `CheckModuleDependencies.cmake` (the build-time check) |
 | `specs/` | `shared/`: feature and bug fix specs, committed. `personal/`: private notes and reference images, gitignored |
 
 ## Tech stack
@@ -37,7 +38,7 @@ cmake --build build -j
 
 To regenerate the sample's authored assets (Level, Player Variant) after changing the system test: `DEIMOS_EXPORT_SAMPLE=1 ./build/bin/DeimosTests --gtest_filter='*SystemTests.*'`.
 
-Editor automation flags, useful for visual checks: `--select <name>`, `--play`, `--build`, `--frames N`, `--screenshot <png>`, `--play-screenshot <png>`, `--create-project` (add `--2d` for a 2D project), `--add-panel <EditorWindow id>` (for example `--add-panel Terminal`), `--compile`, `--input <json>` (scripted input for the played game), `--results <json>`. The player takes `--project`, `--frames`, `--screenshot`, `--input`, `--results`, `--test` and `--test-name <class>`. To check UI work, take a screenshot and look at it:
+Editor automation flags, useful for visual checks: `--select <name>`, `--play`, `--build`, `--frames N`, `--screenshot <png>`, `--play-screenshot <png>`, `--create-project` (add `--2d` for a 2D project), `--add-panel <EditorWindow id>` (for example `--add-panel Terminal`), `--compile`, `--upgrade`, `--list-packages`, `--add-package <address>`, `--remove-package <name>`, `--input <json>` (scripted input for the played game), `--results <json>`. The player takes `--project`, `--frames`, `--screenshot`, `--input`, `--results`, `--test` and `--test-name <class>`. To check UI work, take a screenshot and look at it:
 
 ```bash
 ./build/bin/DeimosEditor Samples/ArenaDemo --select Crate --frames 60 --screenshot /tmp/shot.png
@@ -53,6 +54,14 @@ To check gameplay, compile the project, then run its game tests and read the JSO
 ## Architecture
 
 - **Object model:** `Reflection::EngineObject` is the root of every reflected class and declares the lifecycle callbacks once. `Level::LevelObject` lives in the world and owns `Level::LevelObjectComponent`s. `Framework::PlayableLevelObject` is possessed by a `Framework::PlayerController`. `GameModeBase`, `GameStateBase`, `PlayerController`, `Level::LevelBehavior` and level subsystems are Level-owned EngineObjects, not world objects.
+- **Packages:** a project lists its packages in `Packages.json` (`Runtime::ProjectPackages`); a package describes itself in `Package.json` (`Runtime::PackageManifest`).
+  - Engine packages are prebuilt libraries. Packages from a folder or Git are source compiled into the game module; Git downloads go to `Cache/Packages/`.
+  - `Runtime::PackageCheck` says what doesn't fit together. Change a project's packages only through `Editor::PackageInstaller`.
+  - The editor and `DeimosTests` link every engine package. `DeimosPlayer` links only `libDeimosForge` and loads the packages of its game, so engine core and player code never include a package.
+  - `Reflection::ActiveModules` hides the types of packages a project hasn't added from `TypeRegistry::Find` and every list; `TypeRegistry::FindInactive` finds them for messages. Editor UI that needs a missing package draws a `PackageHint`.
+  - The core reaches packages through `Rendering::RenderFeature`, `Framework::CameraOverlay`, `AssetDatabase::RegisterImporter` and `Level::LevelSubsystemRegistry`. The `Sprites` package has `Sprites::SpriteSource` for its own feature.
+  - **New engine package:** add `Packages/<Name>/Package.json` and its source, list the module, its source folder and its allowed includes in `cmake/ModuleDependencies.cmake`, and call `deimos_add_engine_package` in `Packages/CMakeLists.txt`.
+- **Camera screens:** a `UI::CameraScreen` component on a `Camera` holds the screen drawn over its view.
 - **Gameplay settings** live per Level (`gameMode` and `levelBehavior` in the Level's settings), read through `Framework::LevelGameplaySettings`.
 - **Assets:** `LevelObjectTemplate` (`.template`) can't be placed; `LevelObjectVariant` (`.variant`) is placed or spawned (`Level::Spawn`) and may be based on a Template.
 - **AssetDatabase threading:** worker threads may only call `LoadAsset` / `Load<T>`, `FindLoaded` and `GetImporter`. Everything else (`Refresh`, file operations, `Open`/`Close`, and the `AssetRecord` pointers `FindRecord` returns) is main-thread only. Importers are registered at startup, before any worker runs. The database uses a plain mutex: public members lock, private helpers never do, so a locked member must call the private helper (`FindRecordUnlocked`, `ImporterFor`), never another public member.
@@ -65,12 +74,12 @@ To check gameplay, compile the project, then run its game tests and read the JSO
 - **Destroying objects:** no game code may run while destroyed objects are taken out of the hierarchy (`Level::FinalizeDestroy`). Callbacks and subsystem hooks run before that, destructors after.
 - **Main loops:** every iteration of the editor and player loops opens a `Platform::AutoreleasePool`.
 - **Pipelines:** `PipelineKey` decides which pipelines are shared. New state in `RHI::PipelineDesc` must also be added to `PipelineKey` and `PipelineKeyHash`.
-- **2D games:** `Runtime::ProjectKind` is stored in the project and applied by `ProjectProfile::Apply` (texture import defaults, `MotionPlane`, sorting layers). 2D uses the X/Y plane with the camera looking along +Z. `SpriteCollector` sorts sprites and tilemap chunks, `SpritePass` draws them. Code that reads the projection must handle `RenderView::IsOrthographic()`.
+- **2D games:** `Runtime::ProjectKind` is stored in the project and applied by `ProjectProfile::Apply` (texture import defaults, `MotionPlane`, sorting layers). 2D uses the X/Y plane with the camera looking along +Z. In the `Sprites` package, `SpriteCollector` sorts the sprites together with what each `SpriteSource` adds (tilemap chunks), and `SpritePass` draws them. Code that reads the projection must handle `RenderView::IsOrthographic()`.
 - **Hot reload:** engine-owned state lives in `EngineObjectState`, `LevelObjectState` and `ComponentState`, moved whole by `ObjectReplacer`. Raw pointers between objects survive a reload only through `CarryReferences`.
 - **Members after a reload:** a member that is neither reflected nor carried by `CarryReferences` is reset to its default.
 - **Engine changes:** after engine headers change, rebuild the engine and restart the editor; until then scripts don't compile and games don't build.
-- **Engine versions:** a project opens only in an engine with the same major and minor version; an older project is upgraded first. When project data is renamed or moved, add a migration to `ProjectMigrations`.
-- **Module boundaries:** `cmake/ModuleDependencies.cmake` is the single source of truth; the build fails on a forbidden `#include`. Add a module there before using it.
+- **Engine versions:** a project opens only in an engine with the same major and minor version; an older project is upgraded first. When project data is renamed or moved, add a migration to `ProjectMigrations`. When a class that scripts use moves, `PackageMigration` shows how to update them.
+- **Module boundaries:** `cmake/ModuleDependencies.cmake` is the single source of truth; the build fails on a forbidden `#include`. Add a module there before using it. Core modules never include a package.
 - **New libraries:** add the license of every new library to `cmake/ThirdPartyLicenses.cmake`.
 - **Renamed classes:** add a `Reflection::TypeRedirectRegistration<NewType> s_redirect("OldName");` so saved files with the old name still load.
 - **Level subsystems** register by type: `Level::LevelSubsystemRegistry::Register<MySubsystem>()`.
@@ -138,7 +147,7 @@ To check gameplay, compile the project, then run its game tests and read the JSO
 | `MipGenerator` | `Engine/Source/Rendering/MipGenerator.h` | Box-filter mip chains for 8-bit and float pixels |
 | `AssetDatabase::IsIgnoredPath`, `ResolveReference` | `Engine/Source/Assets/AssetDatabase.h` | Which files are assets, and resolving asset references |
 | Reflected import settings | `TextureImportSettings`, `ModelImportSettings` | Importer options, drawn by the Inspector like any object |
-| `JoltConversions`, `MetalConversions`, `DX11Conversions` | `Physics/`, `RHI/Metal/`, `RHI/DX11/` | Engine types to backend types |
+| `JoltConversions`, `MetalConversions`, `DX11Conversions` | `Packages/Physics/Source/Physics/`, `Engine/Source/RHI/Metal/`, `Engine/Source/RHI/DX11/` | Engine types to backend types |
 | `DragDrop` | `Editor/Source/DragDrop.h` | Typed drag and drop payloads (`DragDropPayload`) |
 | `InlineRename` | `Editor/Source/Widgets/InlineRename.h` | Rename in place in lists and trees |
 | `CreateMenuRegistry` | `Editor/Source/CreateMenuRegistry.h` | Create menu entries. Built-ins go in `EditorCreateMenu.cpp`; reflected classes appear automatically |

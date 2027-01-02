@@ -19,6 +19,7 @@ namespace DeimosForge::Runtime::RunReportSchema
     inline constexpr const char* OmittedEntries = "omittedEntries";
     inline constexpr const char* Tests = "tests";
     inline constexpr const char* Screenshots = "screenshots";
+    inline constexpr const char* Packages = "packages";
 
     inline constexpr const char* Message = "message";
     inline constexpr const char* Level = "level";

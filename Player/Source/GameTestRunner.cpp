@@ -11,7 +11,6 @@
 #include "Reflection/GameCall.h"
 #include "Reflection/TypeRegistry.h"
 #include "Runtime/FrameClock.h"
-#include "UI/ScreenRenderer.h"
 
 #include <algorithm>
 #include <utility>
@@ -25,7 +24,7 @@ namespace DeimosForge::Player
     using Reflection::GameCallback;
     using Reflection::GameErrors;
 
-    GameTestRunner::GameTestRunner(Runtime::RunReport& report, const Runtime::GameManifest& manifest, FrameFunction runFrame) : m_report(report), m_manifest(manifest), m_runFrame(std::move(runFrame))
+    GameTestRunner::GameTestRunner(Runtime::RunReport& report, const Runtime::GameManifest& manifest, Runtime::RenderContext& renderContext, FrameFunction runFrame) : m_report(report), m_manifest(manifest), m_renderContext(renderContext), m_runFrame(std::move(runFrame))
     {
     }
 
@@ -140,7 +139,7 @@ namespace DeimosForge::Player
 
     void GameTestRunner::CloseLevel()
     {
-        UI::ScreenRenderer::Get().ClearDocuments();
+        m_renderContext.OnLevelClosed();
         if (m_level)
         {
             m_level->EndPlay();

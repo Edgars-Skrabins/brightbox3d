@@ -6,14 +6,14 @@
 #include "Rendering/Light.h"
 #include "Rendering/MeshRenderer.h"
 #include "Rendering/Renderer.h"
-#include "Rendering/SpriteAnimator.h"
-#include "Rendering/SpriteRenderer.h"
 #include "Rendering/TextureCapture.h"
-#include "Rendering/Tilemap.h"
 #include "Runtime/ProjectProfile.h"
 #include "Runtime/RenderContext.h"
 #include "Serialization/ObjectSerializer.h"
 #include "SpritePicking.h"
+#include "Sprites/SpriteAnimator.h"
+#include "Sprites/SpriteRenderer.h"
+#include "Tilemaps/Tilemap.h"
 
 #include <gtest/gtest.h>
 #include <stb_image_write.h>
@@ -22,6 +22,8 @@
 
 using namespace DeimosForge;
 using namespace DeimosForge::Rendering;
+using namespace DeimosForge::Sprites;
+using namespace DeimosForge::Tilemaps;
 using DeimosForge::Level::LevelObject;
 
 namespace

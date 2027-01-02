@@ -3,8 +3,8 @@
 #include "Geometry/ModelAsset.h"
 #include "Level/LevelObject.h"
 #include "Rendering/MeshRenderer.h"
-#include "Rendering/SpriteRenderer.h"
-#include "Rendering/Tilemap.h"
+#include "Sprites/SpriteRenderer.h"
+#include "Tilemaps/Tilemap.h"
 
 namespace DeimosForge::Editor::ObjectBounds
 {
@@ -19,14 +19,14 @@ namespace DeimosForge::Editor::ObjectBounds
                 bounds.Encapsulate(mesh->bounds);
             }
         }
-        if (const auto* sprite = object.GetComponent<Rendering::SpriteRenderer>())
+        if (const auto* sprite = object.GetComponent<Sprites::SpriteRenderer>())
         {
-            if (std::optional<Rendering::SpriteQuad> quad = sprite->GetQuad())
+            if (std::optional<Sprites::SpriteQuad> quad = sprite->GetQuad())
             {
                 bounds.Encapsulate(quad->GetBounds());
             }
         }
-        const auto* tilemap = object.GetComponent<Rendering::Tilemap>();
+        const auto* tilemap = object.GetComponent<Tilemaps::Tilemap>();
         if (tilemap && !tilemap->GetChunks().empty())
         {
             bounds.Encapsulate(tilemap->GetLocalBounds());

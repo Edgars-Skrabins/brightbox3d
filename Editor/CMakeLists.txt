@@ -3,7 +3,7 @@ list(FILTER DEIMOS_EDITOR_SOURCES EXCLUDE REGEX ".*/Source/Main\\.cpp$")
 
 add_library(DeimosEditorCore STATIC ${DEIMOS_EDITOR_SOURCES})
 target_include_directories(DeimosEditorCore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/Source ${DEIMOS_GENERATED_DIR}/Editor)
-target_link_libraries(DeimosEditorCore PUBLIC DeimosForge DeimosImGui DeimosStb)
+target_link_libraries(DeimosEditorCore PUBLIC DeimosForge DeimosPhysics DeimosUI DeimosSprites DeimosTilemaps DeimosImGui DeimosStb)
 add_dependencies(DeimosEditorCore ninja)
 target_compile_definitions(DeimosEditorCore PRIVATE DEIMOS_MODULE_NAME="DeimosEditor")
 deimos_generate_reflection(DeimosEditorCore ${CMAKE_CURRENT_SOURCE_DIR}/Source)

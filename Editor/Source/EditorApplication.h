@@ -56,6 +56,7 @@ namespace DeimosForge::Editor
         EditorContext& GetContext() { return m_context; }
         RHI::Device& GetDevice() { return m_renderContext->GetDevice(); }
         RHI::Swapchain& GetSwapchain() { return *m_renderContext->GetSwapchain(); }
+        Runtime::RenderContext& GetRenderContext() { return *m_renderContext; }
         Rendering::Renderer& GetRenderer() { return m_renderContext->GetRenderer(); }
         Rendering::GpuResourceCache& GetResources() { return m_renderContext->GetResources(); }
         Rendering::ShaderLibrary& GetShaders() { return m_renderContext->GetShaders(); }
@@ -87,6 +88,7 @@ namespace DeimosForge::Editor
         void RequestOpenLevel(const Core::Guid& level);
         void RequestNewLevel(const std::string& relativePath);
         void RequestCloseProject();
+        void RequestPackageChange(std::function<bool()> change);
         void RequestOpenLevelObject(const Core::Guid& asset);
         void RequestCloseLevelObjectEditor();
         void RequestExit();

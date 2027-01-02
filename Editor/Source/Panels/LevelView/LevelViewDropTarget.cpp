@@ -67,6 +67,10 @@ namespace DeimosForge::Editor::LevelViewDropTarget
 
         void DropAsset(EditorApplication& application, const Assets::AssetRecord& record, const Math::Ray& ray)
         {
+            if (!Assets::AssetDatabase::Get().GetMissingPackage(record.type).empty())
+            {
+                return;
+            }
             EditorContext& context = application.GetContext();
             Math::Vector3 point = PlacementPoint(context, ray);
             switch (record.type)

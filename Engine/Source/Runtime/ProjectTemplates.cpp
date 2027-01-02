@@ -2,7 +2,8 @@
 
 #include "Core/FileSystem.h"
 #include "Core/TemplateFile.h"
-#include "Runtime/ProjectLayout.h"
+#include "Runtime/EnginePackages.h"
+#include "Runtime/Project.h"
 
 namespace DeimosForge::Runtime::ProjectTemplates
 {
@@ -18,12 +19,23 @@ namespace DeimosForge::Runtime::ProjectTemplates
         }
     }
 
-    std::optional<std::string> GameCMakeLists(const std::string& moduleName, const std::filesystem::path& sdk)
+    std::optional<std::string> GameCMakeLists(const Project& project, const std::filesystem::path& sdk)
     {
+        std::string packages;
+        for (const EnginePackages::Module& module : EnginePackages::GetAddedModules(project.GetPackages()))
+        {
+            packages += " " + module.library;
+        }
+        std::string sources;
+        for (const std::filesystem::path& source : project.GetSourceDirectories())
+        {
+            sources += " \"" + Core::FileSystem::ToGenericString(source) + "\"";
+        }
         const Core::TemplateValue values[] = {
-            { "NAME", moduleName },
+            { "NAME", project.GetGameModuleName() },
             { "SDK", Core::FileSystem::ToGenericString(sdk) },
-            { "SCRIPTS", ProjectLayout::ScriptsFolder },
+            { "PACKAGES", packages },
+            { "SOURCES", sources },
             { "STAGING", (std::filesystem::path(ProjectLayout::BinariesFolder) / ProjectLayout::StagingFolder).generic_string() },
         };
         return Core::RenderTemplate(TemplatePath(GameCMakeListsTemplate), values);

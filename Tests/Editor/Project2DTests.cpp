@@ -6,11 +6,12 @@
 #include "ObjectBounds.h"
 #include "Physics/Collider.h"
 #include "Physics/Rigidbody.h"
-#include "Rendering/SpriteRenderer.h"
 #include "Rendering/TextureImportSettings.h"
-#include "Rendering/Tilemap.h"
+#include "Runtime/EnginePackages.h"
 #include "Runtime/Project.h"
+#include "Sprites/SpriteRenderer.h"
 #include "TileBrush.h"
+#include "Tilemaps/Tilemap.h"
 
 #include <gtest/gtest.h>
 #include <stb_image_write.h>
@@ -33,6 +34,10 @@ namespace
         {
             m_root = Tests::MakeTempDirectory("Project2D");
             ASSERT_TRUE(Tests::Succeeded(Runtime::Project::Create(m_root, "Flat", Runtime::ProjectKind::Game2D)));
+            Core::Result<Runtime::ProjectPackages> packages = Runtime::ProjectPackages::Load(m_root);
+            ASSERT_TRUE(Tests::Succeeded(packages));
+            EXPECT_EQ(packages->GetAll(), (std::vector<Runtime::ProjectPackage>{ { .name = "Sprites" } }));
+            ASSERT_TRUE(Tests::Succeeded(Runtime::EnginePackages::AllPackages().Save(m_root)));
             std::vector<uint8_t> pixels(TextureWidth * TextureHeight * 4, 255);
             stbi_write_png((m_root / "Assets" / "Box.png").string().c_str(), TextureWidth, TextureHeight, 4, pixels.data(), TextureWidth * 4);
             m_context = std::make_unique<Editor::EditorContext>();
@@ -112,12 +117,12 @@ TEST_F(Project2DTests, PaintingCanBeUndone)
     Core::Guid id = object->GetId();
     Serialization::JsonDocument before;
     Editor::ObjectEditService::Snapshot(*object, before);
-    Editor::TileBrush::Apply(*object->GetComponent<Rendering::Tilemap>(), Editor::TileBrush::Rectangle({ 0, 0 }, { 40, 2 }), 1);
+    Editor::TileBrush::Apply(*object->GetComponent<Tilemaps::Tilemap>(), Editor::TileBrush::Rectangle({ 0, 0 }, { 40, 2 }), 1);
     m_context->GetUndoService().RecordObjectChange(id, before, "Paint");
     m_context->GetUndoService().Undo();
-    EXPECT_EQ(GetLevel().FindObject(id)->GetComponent<Rendering::Tilemap>()->GetTile({ 40, 2 }), Rendering::EmptyTile);
+    EXPECT_EQ(GetLevel().FindObject(id)->GetComponent<Tilemaps::Tilemap>()->GetTile({ 40, 2 }), Tilemaps::EmptyTile);
     m_context->GetUndoService().Redo();
-    EXPECT_EQ(GetLevel().FindObject(id)->GetComponent<Rendering::Tilemap>()->GetTile({ 40, 2 }), 1);
+    EXPECT_EQ(GetLevel().FindObject(id)->GetComponent<Tilemaps::Tilemap>()->GetTile({ 40, 2 }), 1);
 }
 
 TEST(EditorCameraTests, FlatViewLooksAlongZAndFocuses)

@@ -6,6 +6,7 @@
 #include "Core/SharedLibrary.h"
 #include "Core/StringUtils.h"
 #include "Runtime/GameManifest.h"
+#include "Runtime/PackageSchema.h"
 #include "Runtime/ProjectTemplates.h"
 #include "Serialization/ObjectSerializer.h"
 
@@ -15,6 +16,7 @@ namespace DeimosForge::Runtime
 {
     namespace
     {
+        constexpr const char* SpritesPackage = "Sprites";
         constexpr const char* LegacySettingsKey = "settings";
         constexpr const char* LegacyGameModeKey = "gameMode";
 
@@ -46,6 +48,25 @@ namespace DeimosForge::Runtime
     std::filesystem::path Project::GetStagingModulePath() const
     {
         return GetBinariesDirectory() / ProjectLayout::StagingFolder / Core::SharedLibrary::PlatformFileName(m_settings.gameModule);
+    }
+
+    std::vector<std::filesystem::path> Project::GetSourceDirectories() const
+    {
+        std::vector<std::filesystem::path> directories = { GetScriptsDirectory() };
+        for (const ProjectPackage& package : m_packages.GetAll())
+        {
+            if (package.source == PackageSource::Engine)
+            {
+                continue;
+            }
+            std::filesystem::path folder = package.GetFolder(m_root);
+            directories.push_back(folder / PackageSchema::SourceFolder);
+            for (const std::string& feature : package.features)
+            {
+                directories.push_back(folder / PackageSchema::FeaturesFolder / feature / PackageSchema::SourceFolder);
+            }
+        }
+        return directories;
     }
 
     Project* Project::GetCurrent()
@@ -90,6 +111,15 @@ namespace DeimosForge::Runtime
         {
             return Core::Error(Core::EngineText::ProjectWriteFailed);
         }
+        ProjectPackages packages;
+        if (kind == ProjectKind::Game2D)
+        {
+            packages.Set({ .name = SpritesPackage });
+        }
+        if (Core::Result<void> saved = packages.Save(directory); !saved)
+        {
+            return saved;
+        }
         if (std::optional<std::string> gitIgnore = ProjectTemplates::GitIgnore())
         {
             Core::FileSystem::WriteText(directory / ProjectLayout::GitIgnoreFileName, *gitIgnore);
@@ -108,6 +138,12 @@ namespace DeimosForge::Runtime
         {
             return Core::Error(Core::EngineText::ProjectInvalid);
         }
+        Core::Result<ProjectPackages> packages = ProjectPackages::Load(directory);
+        if (!packages)
+        {
+            return packages.GetError();
+        }
+        m_packages = std::move(*packages);
         std::error_code ec;
         m_root = std::filesystem::weakly_canonical(directory, ec);
         if (ec)
@@ -136,9 +172,9 @@ namespace DeimosForge::Runtime
         return {};
     }
 
-    std::vector<Rendering::SortingLayer> Project::GetSortingLayers() const
+    std::vector<SortingLayer> Project::GetSortingLayers() const
     {
-        std::vector<Rendering::SortingLayer> layers;
+        std::vector<SortingLayer> layers;
         for (size_t index = 0; index < std::min(m_settings.sortingLayerNames.size(), m_settings.sortingLayerIds.size()); ++index)
         {
             layers.push_back({ m_settings.sortingLayerIds[index], m_settings.sortingLayerNames[index] });
@@ -146,11 +182,11 @@ namespace DeimosForge::Runtime
         return layers;
     }
 
-    void Project::SetSortingLayers(const std::vector<Rendering::SortingLayer>& layers)
+    void Project::SetSortingLayers(const std::vector<SortingLayer>& layers)
     {
         m_settings.sortingLayerNames.clear();
         m_settings.sortingLayerIds.clear();
-        for (const Rendering::SortingLayer& layer : layers)
+        for (const SortingLayer& layer : layers)
         {
             m_settings.sortingLayerNames.push_back(layer.name);
             m_settings.sortingLayerIds.push_back(layer.id);

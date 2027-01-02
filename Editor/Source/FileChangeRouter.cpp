@@ -32,18 +32,42 @@ namespace DeimosForge::Editor
         };
     }
 
-    void FileChangeRouter::Watch(const std::filesystem::path& root)
+    void FileChangeRouter::Watch(const Runtime::Project& project)
     {
-        m_watcher.Watch(root);
+        m_watcher.Watch(project.GetRoot());
+        m_packageWatchers.clear();
+        for (const Runtime::ProjectPackage& package : project.GetPackages().GetAll())
+        {
+            if (package.source == Runtime::PackageSource::Folder)
+            {
+                m_packageWatchers.push_back(std::make_unique<Core::FileWatcher>());
+                m_packageWatchers.back()->Watch(package.GetFolder(project.GetRoot()));
+            }
+        }
     }
 
     void FileChangeRouter::Stop()
     {
         m_watcher.Stop();
+        m_packageWatchers.clear();
     }
 
     void FileChangeRouter::Process(const ProjectService& projects, HotReload& hotReload, ScriptLibrary& scripts)
     {
+        for (const std::unique_ptr<Core::FileWatcher>& watcher : m_packageWatchers)
+        {
+            for (const Core::FileChange& change : watcher->Poll())
+            {
+                if (change.type == Core::FileChangeType::Rescan)
+                {
+                    hotReload.NotifySourcesChanged();
+                }
+                else
+                {
+                    hotReload.NotifySourceChanged(change.path);
+                }
+            }
+        }
         std::vector<Core::FileChange> changes = m_watcher.Poll();
         if (changes.empty() || !projects.HasProject())
         {

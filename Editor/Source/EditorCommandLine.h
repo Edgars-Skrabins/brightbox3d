@@ -22,6 +22,10 @@ namespace DeimosForge::Editor
         std::string addPanel;
         std::filesystem::path input;
         std::filesystem::path results;
+        bool listPackages = false;
+        std::string addPackage;
+        std::string removePackage;
+        bool upgrade = false;
     };
 
     inline const Core::CommandLineOption<EditorOptions> EditorCommandLine[] = {
@@ -38,11 +42,25 @@ namespace DeimosForge::Editor
         { "--add-panel", &EditorOptions::addPanel },
         { "--input", &EditorOptions::input },
         { "--results", &EditorOptions::results },
+        { "--list-packages", &EditorOptions::listPackages },
+        { "--add-package", &EditorOptions::addPackage },
+        { "--remove-package", &EditorOptions::removePackage },
+        { "--upgrade", &EditorOptions::upgrade },
     };
+
+    inline bool HasProjectChanges(const EditorOptions& options)
+    {
+        return options.listPackages || !options.addPackage.empty() || !options.removePackage.empty() || options.upgrade;
+    }
+
+    inline bool OpensProject(const EditorOptions& options)
+    {
+        return options.frames >= 0 || options.compile || options.build || options.play || !HasProjectChanges(options);
+    }
 
     inline bool IsAutomated(const EditorOptions& options)
     {
-        return options.frames >= 0 || options.compile || options.build;
+        return options.frames >= 0 || options.compile || options.build || HasProjectChanges(options);
     }
 
     inline Core::Result<void> CheckOptions(const EditorOptions& options)
@@ -53,7 +71,7 @@ namespace DeimosForge::Editor
         }
         if (!options.results.empty() && !IsAutomated(options))
         {
-            return Core::Error(Core::EngineText::CommandLineNeedsOption, "--results", "--frames, --compile, --build");
+            return Core::Error(Core::EngineText::CommandLineNeedsOption, "--results", "--frames, --compile, --build, --list-packages, --add-package, --remove-package, --upgrade");
         }
         return {};
     }

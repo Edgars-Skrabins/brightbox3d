@@ -1,0 +1,7 @@
+{
+    "name": "Sprites",
+    "description": "Sprite sheets, sprite renderers, animation and sorting layers",
+    "features": [
+        { "name": "Tilemaps", "description": "Tile sets and tilemaps" }
+    ]
+}

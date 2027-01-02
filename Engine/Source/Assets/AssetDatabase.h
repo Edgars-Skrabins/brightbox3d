@@ -126,8 +126,9 @@ namespace DeimosForge::Assets
         void RegisterBuiltin(const Core::Guid& guid, const std::string& path, AssetType type, BuiltinFactory factory);
         bool IsBuiltin(const Core::Guid& guid) const;
 
-        void RegisterImporter(AssetType type, std::shared_ptr<AssetImporter> importer);
+        void RegisterImporter(AssetType type, std::shared_ptr<AssetImporter> importer, const std::string& module);
         AssetImporter* GetImporter(AssetType type) const;
+        std::string GetMissingPackage(AssetType type) const;
 
         Core::Event<const Core::Guid&> OnAssetChanged;
         Core::Event<const Core::Guid&> OnAssetRemoved;
@@ -135,6 +136,12 @@ namespace DeimosForge::Assets
         uint64_t GetRevision() const { return m_revision; }
 
     private:
+        struct ImporterEntry
+        {
+            std::shared_ptr<AssetImporter> importer;
+            std::string module;
+        };
+
         struct AssetScan
         {
             std::vector<Core::Guid> changed;
@@ -187,7 +194,7 @@ namespace DeimosForge::Assets
         std::unordered_map<Core::Guid, std::string> m_pathHistory;
         std::set<std::filesystem::path> m_damagedMetas;
         std::unordered_map<Core::Guid, std::shared_ptr<Asset>> m_loaded;
-        std::unordered_map<int, std::shared_ptr<AssetImporter>> m_importers;
+        std::unordered_map<int, ImporterEntry> m_importers;
         std::unordered_map<Core::Guid, std::pair<AssetRecord, BuiltinFactory>> m_builtins;
         uint64_t m_revision = 0;
     };
