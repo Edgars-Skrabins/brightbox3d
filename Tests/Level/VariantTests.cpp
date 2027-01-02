@@ -5,6 +5,8 @@
 #include "Level/LevelAssets.h"
 #include "Level/LevelSerializer.h"
 #include "Level/LevelTestTypes.h"
+#include "Level/ObjectReplacer.h"
+#include "Reflection/TypeRegistry.h"
 #include "Runtime/LevelObjectAssetMigration.h"
 #include "Runtime/Project.h"
 #include "Serialization/Json.h"
@@ -84,6 +86,28 @@ namespace
         change(*root);
         ASSERT_TRUE(LevelSerializer::SaveAsset(*root, asset));
     }
+
+    class UnloadedTypes
+    {
+    public:
+        explicit UnloadedTypes(std::initializer_list<const Reflection::TypeInfo*> types)
+        {
+            for (const Reflection::TypeInfo* type : types)
+            {
+                Reflection::TypeRegistry::Unregister(*type);
+            }
+            LevelObjectLibrary::Get().Clear();
+        }
+
+        ~UnloadedTypes()
+        {
+            Reflection::TypeRegistry::SetRegistered(m_registered);
+            LevelObjectLibrary::Get().Clear();
+        }
+
+    private:
+        Reflection::RegisteredTypes m_registered = Reflection::TypeRegistry::GetRegistered();
+    };
 }
 
 TEST(VariantTests, TemplateEditsReachVariantsExceptOverrides)
@@ -218,6 +242,54 @@ TEST(VariantTests, EditsToAnInstanceOfAMissingVariantAreWritten)
     ASSERT_NE(restored, nullptr);
     EXPECT_FLOAT_EQ(restored->GetTransform().GetLocalPosition().x, 987.0f);
     EXPECT_EQ(restored->GetChildren().size(), 2u);
+}
+
+TEST(VariantTests, OverridesOfUnknownClassesAreKept)
+{
+    VariantProject project;
+    project.Open();
+    RuntimeLevel authoring;
+    auto* source = static_cast<TestPlayer*>(*authoring.CreateObject(TestPlayer::StaticType()));
+    ASSERT_TRUE(source->AddComponent<RecordingComponent>());
+    Serialization::JsonDocument asset;
+    LevelSerializer::MakeLevelObjectDocument(*source, asset, Assets::AssetType::LevelObjectVariant);
+    Core::Guid variant = Assets::AssetDatabase::Get().CreateJsonAsset("Hero.variant", asset);
+
+    Serialization::JsonDocument saved;
+    {
+        RuntimeLevel level;
+        auto* placed = static_cast<TestPlayer*>(*LevelSerializer::Instantiate(level, variant, nullptr, nullptr));
+        placed->m_lives = 7;
+        placed->GetComponent<RecordingComponent>()->m_label = "changed";
+        placed->GetComponent<RecordingComponent>()->SetEnabled(false);
+        LevelSerializer::WriteObject(*placed, saved, saved.GetAllocator());
+        ASSERT_EQ(saved["overrides"].Size(), 3u);
+    }
+
+    RuntimeLevel level;
+    Core::Guid id;
+    {
+        UnloadedTypes unloaded({ &TestPlayer::StaticType(), &RecordingComponent::StaticType() });
+        LevelObject* placeholder = LevelSerializer::ReadObject(level, nullptr, nullptr, saved);
+        ASSERT_EQ(placeholder->GetMissingTypeName(), "TestPlayer");
+        id = placeholder->GetId();
+        Serialization::JsonDocument written;
+        LevelSerializer::WriteObject(*placeholder, written, written.GetAllocator());
+        EXPECT_EQ(Serialization::WriteJson(written), Serialization::WriteJson(saved));
+    }
+
+    Level::ReplacementBatch batch;
+    Level::ObjectReplacer::ExtractReturned(level, batch);
+    Level::ObjectReplacer::DestroyExtracted(batch);
+    Level::ObjectReplacer::Restore(batch);
+    auto* returned = static_cast<TestPlayer*>(level.FindObject(id));
+    ASSERT_EQ(&returned->GetType(), &TestPlayer::StaticType());
+    EXPECT_EQ(returned->m_lives, 7);
+    EXPECT_EQ(returned->GetComponent<RecordingComponent>()->m_label, "changed");
+    EXPECT_FALSE(returned->GetComponent<RecordingComponent>()->IsEnabled());
+    Serialization::JsonDocument written;
+    LevelSerializer::WriteObject(*returned, written, written.GetAllocator());
+    EXPECT_EQ(Serialization::WriteJson(written), Serialization::WriteJson(saved));
 }
 
 TEST(VariantTests, OldLevelObjectFilesBecomeVariants)
