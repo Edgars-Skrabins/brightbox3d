@@ -5,6 +5,7 @@
 #include "EditorContext.h"
 #include "EditorText.h"
 #include "Framework/LevelGameplaySettings.h"
+#include "Level/MissingComponent.h"
 #include "Runtime/BuildLayout.h"
 #include "Runtime/RunReportSchema.h"
 #include "Serialization/Json.h"
@@ -25,6 +26,7 @@ namespace
     constexpr const char* ProjectName = "RunGame";
     constexpr const char* CrashVariable = "DEIMOS_TEST_CRASH";
     constexpr const char* MainLevel = "Main";
+    constexpr const char* ScriptComponent = "Patrol";
 
     constexpr const char* GameModeHeader = R"(#pragma once
 #include "Framework/GameModeBase.h"
@@ -36,6 +38,16 @@ class @ : public DeimosForge::Framework::GameModeBase
 public:
     void OnGameUpdate(float deltaTime) override;
     void OnGameEnd() override;
+};
+)";
+
+    constexpr const char* ComponentHeader = R"(#pragma once
+#include "Level/LevelObject.h"
+
+DeimosClass()
+class @ : public DeimosForge::Level::LevelObjectComponent
+{
+    DeimosBody()
 };
 )";
 
@@ -159,6 +171,7 @@ void ThrowingTest::OnGameUpdate(float)
             WriteScript(s_game, "ThrowingMode", GameModeHeader, ThrowingMode);
             WriteScript(s_game, "CrashingMode", GameModeHeader, CrashingMode);
             WriteScript(s_game, "WalkingMode", GameModeHeader, WalkingMode);
+            WriteScript(s_game, ScriptComponent, ComponentHeader, "#include \"Patrol.h\"\n");
             WriteScript(s_game, "FailingTest", GameTestHeader, FailingTest);
             WriteScript(s_game, "MayCrashTest", GameTestHeader, MayCrashTest);
             WriteScript(s_game, "NeverFinishingTest", GameTestHeader, NeverFinishingTest);
@@ -195,7 +208,11 @@ void ThrowingTest::OnGameUpdate(float)
             {
                 ASSERT_TRUE(context.GetLevelService().NewLevel(std::string("Levels/") + name + ".level"));
                 Level::Level& level = *context.GetLevelService().GetEditLevel();
-                (*level.CreateObject(Level::LevelObject::StaticType()))->SetName("Marker");
+                Level::LevelObject* marker = *level.CreateObject(Level::LevelObject::StaticType());
+                marker->SetName("Marker");
+                auto component = std::make_unique<Level::MissingComponent>();
+                component->SetMissing(ScriptComponent, "{}");
+                Level::Level::AttachComponent(*marker, std::move(component));
                 if (std::string(name) != "Marker")
                 {
                     Serialization::JsonDocument& settings = level.GetSettings();
@@ -371,6 +388,15 @@ TEST_F(AutomatedRunTests, BrokenScriptsAreNeverPlayed)
     RunResult played = RunProgram(Program::Editor, { project.string(), "--play", "--frames", "2" });
     EXPECT_EQ(played.exitCode, 1) << played.output;
     EXPECT_EQ(played.output.find(Editor::Text(Editor::EditorText::PlayModeStarted)), std::string::npos) << played.output;
+}
+
+TEST_F(AutomatedRunTests, TheEditorKnowsTheScriptsBeforeItOpensTheLevel)
+{
+    UseStartupLevel(s_game, s_levels["Marker"]);
+    RunResult run = RunProgram(Program::Editor, { s_game.string(), "--frames", "1" });
+    EXPECT_EQ(run.exitCode, 0) << run.output;
+    EXPECT_NE(run.output.find(Editor::Text(Editor::EditorText::OpenedLevel, std::string("Marker"))), std::string::npos) << run.output;
+    EXPECT_EQ(run.output.find(Core::Text(Core::EngineText::MissingComponentType, std::string(ScriptComponent))), std::string::npos) << run.output;
 }
 
 TEST_F(AutomatedRunTests, AMissingStartupLevelFailsTheRun)

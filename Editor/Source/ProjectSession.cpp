@@ -34,7 +34,6 @@ namespace DeimosForge::Editor
         AddRecentProject(project.GetRoot());
         m_panels.ApplyProjectKind(project.GetKind());
         m_fileChanges.Watch(project.GetRoot());
-        m_application.GetHotReload()->OnProjectOpened();
         m_launcher.ClearError();
         Core::Log::Info(Text(EditorText::OpenedProject, project.GetName()));
         return true;

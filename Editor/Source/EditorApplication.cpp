@@ -145,6 +145,7 @@ namespace DeimosForge::Editor
 
     void EditorApplication::SubscribeHotReloadEvents()
     {
+        m_context.GetProjectService().OnProjectOpened = [this] { m_hotReload->OnProjectOpened(); };
         m_hotReload->OnCompileFailed = [this]
         {
             m_pendingScriptComponent.Clear();

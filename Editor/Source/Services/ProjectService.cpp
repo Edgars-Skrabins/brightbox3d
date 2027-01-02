@@ -25,6 +25,10 @@ namespace DeimosForge::Editor
         m_context.GetScriptLibrary().SetRoot(m_project.GetScriptsDirectory());
         m_context.GetRecoveryService().OnProjectOpened();
         Reflection::GameErrors::SetSourceRoot(m_project.GetScriptsDirectory());
+        if (OnProjectOpened)
+        {
+            OnProjectOpened();
+        }
         m_context.GetLevelService().OpenStartupLevel();
         return {};
     }
