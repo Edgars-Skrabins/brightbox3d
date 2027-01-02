@@ -293,6 +293,7 @@ namespace DeimosForge::Level
 
     void Level::FinalizeDestroy(const DestroyOrder& order)
     {
+        m_timers.RemoveDestroyed();
         NotifyDestroyed(order);
         std::vector<LevelObject*> late = ReleaseLateChildren(order);
         for (LevelObject* object : order.objects)
@@ -356,6 +357,7 @@ namespace DeimosForge::Level
                 ++it;
             }
         }
+        m_timers.RemoveDestroyed();
         return doomed;
     }
 
@@ -404,6 +406,7 @@ namespace DeimosForge::Level
         {
             std::vector<LevelObjectComponent*> components;
             components.swap(m_pendingComponentDestroy);
+            m_timers.RemoveDestroyed();
             for (LevelObjectComponent* component : components)
             {
                 LevelObject* owner = component->m_owner;

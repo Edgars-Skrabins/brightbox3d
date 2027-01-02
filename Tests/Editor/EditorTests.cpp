@@ -458,6 +458,7 @@ class Scorer : public DeimosForge::Level::LevelObject
 {
     DeimosBody()
 public:
+    void OnGameStart() override;
     void OnGameUpdate(float deltaTime) override;
 
     DeimosProperty(.edit = Edit::Anywhere)
@@ -465,6 +466,13 @@ public:
 };
 )");
     WriteFile(source / "Scorer.cpp", R"(#include "Scorer.h"
+
+#include "Level/Level.h"
+
+void Scorer::OnGameStart()
+{
+    GetLevel()->GetTimers().Every(*this, 0.01f, [this] { m_score += 1000; });
+}
 
 void Scorer::OnGameUpdate(float deltaTime)
 {
@@ -497,6 +505,10 @@ void Scorer::OnGameUpdate(float deltaTime)
     Core::Guid childId = child->GetId();
     scorer->SetParent(parent);
     scorer->GetTransform().SetLocalPosition({ 4, 5, 6 });
+    level->BeginPlay();
+    level->Update(0.016f);
+    level->Update(0.016f);
+    EXPECT_EQ(type->FindProperty("m_score")->GetValue<int>(scorer), 1002);
     type->FindProperty("m_score")->GetValue<int>(scorer) = 41;
 
     WriteFile(source / "Scorer.h", R"(#pragma once
@@ -544,7 +556,6 @@ void Scorer::OnGameUpdate(float deltaTime)
     EXPECT_EQ(restored->GetChildren()[0]->GetId(), childId);
     EXPECT_EQ(restored->GetChildren()[0]->GetParent(), restored);
 
-    level->BeginPlay();
     level->Update(0.016f);
     level->Update(0.016f);
     EXPECT_EQ(reloaded->FindProperty("m_score")->GetValue<int>(restored), 61);

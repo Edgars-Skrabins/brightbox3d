@@ -42,6 +42,8 @@ namespace DeimosForge::Core
         SaveDeleteFailed,
         SaveDamaged,
         SaveTypeMissing,
+        TimerWithoutGame,
+        TimersDropped,
         CssUnknownPseudoClass,
         CssUnsupportedSelector,
         CssMissingBrace,

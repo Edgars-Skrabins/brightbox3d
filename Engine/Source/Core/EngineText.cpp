@@ -39,6 +39,8 @@ namespace DeimosForge::Core
             { "SaveDeleteFailed", "The save '{}' could not be deleted: {}", 2 },
             { "SaveDamaged", "the file is damaged or was written by a newer engine", 0 },
             { "SaveTypeMissing", "The save has data of the class '{}', which does not exist any more. It was skipped", 1 },
+            { "TimerWithoutGame", "A timer was ignored, because timers only run while a game runs", 0 },
+            { "TimersDropped", "Timers dropped because the scripts changed: {}", 1 },
             { "CssUnknownPseudoClass", "unknown CSS pseudo-class ':{}'", 1 },
             { "CssUnsupportedSelector", "unsupported CSS selector '{}'", 1 },
             { "CssMissingBrace", "missing '}'", 0 },
