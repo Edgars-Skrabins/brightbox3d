@@ -90,6 +90,7 @@ namespace DeimosForge::Player
         }
         m_level = std::move(*level);
         m_level->SetFixedDeltaTime(m_manifest.fixedTimeStep);
+        m_level->NumberNewObjects();
         if (auto* test = Reflection::Cast<GameTest>(m_level->CreateEngineObject(type)))
         {
             Framework::GameSession::Start(*m_level);

@@ -89,6 +89,10 @@ namespace DeimosForge::Editor
 
     void EditorPlaySession::BeginGame()
     {
+        if (m_application.IsAutomatedRun())
+        {
+            m_level->NumberNewObjects();
+        }
         Framework::GameSession::Start(*m_level);
     }
 

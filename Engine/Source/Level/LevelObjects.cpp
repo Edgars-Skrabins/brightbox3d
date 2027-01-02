@@ -1,6 +1,7 @@
 #include "Level/Level.h"
 
 #include "Core/EngineText.h"
+#include "Core/Hash.h"
 #include "Core/Log.h"
 #include "Level/LevelSerializer.h"
 #include "Reflection/GameCall.h"
@@ -33,7 +34,13 @@ namespace DeimosForge::Level
 
     Core::Guid Level::NewObjectId()
     {
-        return m_numbersNewObjects ? LevelSerializer::DeriveId({}, { 0, ++m_numberedObjectCount }) : Core::Guid::Generate();
+        if (!m_numbersNewObjects)
+        {
+            return Core::Guid::Generate();
+        }
+        ++m_numberedObjectCount;
+        uint64_t high = Core::HashBytes(&m_numberedObjectCount, sizeof(m_numberedObjectCount));
+        return { high, Core::HashBytes(&high, sizeof(high)) };
     }
 
     LevelObject* Level::AdoptObject(std::unique_ptr<LevelObject> object, LevelCollection* collection, LevelObject* parent, Initialization initialization)
