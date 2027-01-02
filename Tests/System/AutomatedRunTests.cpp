@@ -6,6 +6,7 @@
 #include "EditorText.h"
 #include "Framework/LevelGameplaySettings.h"
 #include "Runtime/BuildLayout.h"
+#include "Runtime/ProfileReportSchema.h"
 #include "Runtime/RunReportSchema.h"
 #include "Serialization/Json.h"
 
@@ -18,6 +19,7 @@
 #include <vector>
 
 using namespace DeimosForge;
+namespace ProfileSchema = Runtime::ProfileReportSchema;
 namespace Schema = Runtime::RunReportSchema;
 
 namespace
@@ -90,6 +92,36 @@ void WalkingMode::OnGameEnd()
 }
 )";
 
+    constexpr const char* RunnerHeader = R"(#pragma once
+#include "Level/LevelObject.h"
+
+DeimosClass()
+class @ : public DeimosForge::Level::LevelObjectComponent
+{
+    DeimosBody()
+public:
+    void OnGameUpdate(float deltaTime) override;
+};
+)";
+
+    constexpr const char* Runner = R"(#include "Runner.h"
+void Runner::OnGameUpdate(float) {}
+)";
+
+    constexpr const char* RunningMode = R"(#include "RunningMode.h"
+#include "Level/Level.h"
+#include "Runner.h"
+void RunningMode::OnGameEnd() {}
+void RunningMode::OnGameUpdate(float)
+{
+    DeimosForge::Level::LevelObject* marker = GetLevel()->FindObjectByName("Marker");
+    if (!marker->GetComponent<Runner>())
+    {
+        (void)marker->AddComponent<Runner>();
+    }
+}
+)";
+
     constexpr const char* FailingTest = R"(#include "FailingTest.h"
 #include "Level/Level.h"
 void FailingTest::OnGameUpdate(float)
@@ -159,6 +191,8 @@ void ThrowingTest::OnGameUpdate(float)
             WriteScript(s_game, "ThrowingMode", GameModeHeader, ThrowingMode);
             WriteScript(s_game, "CrashingMode", GameModeHeader, CrashingMode);
             WriteScript(s_game, "WalkingMode", GameModeHeader, WalkingMode);
+            WriteScript(s_game, "Runner", RunnerHeader, Runner);
+            WriteScript(s_game, "RunningMode", GameModeHeader, RunningMode);
             WriteScript(s_game, "FailingTest", GameTestHeader, FailingTest);
             WriteScript(s_game, "MayCrashTest", GameTestHeader, MayCrashTest);
             WriteScript(s_game, "NeverFinishingTest", GameTestHeader, NeverFinishingTest);
@@ -191,7 +225,7 @@ void ThrowingTest::OnGameUpdate(float)
             Editor::EditorContext context;
             ASSERT_TRUE(Tests::Succeeded(context.GetProjectService().OpenProject(s_game)));
             s_levels[MainLevel] = context.GetProjectService().GetProject().GetStartupLevel();
-            for (const char* name : { "ThrowingMode", "CrashingMode", "WalkingMode", "Marker" })
+            for (const char* name : { "ThrowingMode", "CrashingMode", "WalkingMode", "RunningMode", "Marker" })
             {
                 ASSERT_TRUE(context.GetLevelService().NewLevel(std::string("Levels/") + name + ".level"));
                 Level::Level& level = *context.GetLevelService().GetEditLevel();
@@ -424,4 +458,40 @@ TEST_F(AutomatedRunTests, AMemoryFaultLeavesTheOtherGameTestsNotRun)
     RunResult run = RunGameTests({ "--test" }, { std::string(CrashVariable) + "=1" });
     EXPECT_EQ(run.exitCode, 3) << run.output;
     EXPECT_EQ(Outcomes(run), (std::vector<std::string>{ "FailingTest Failed", "MayCrashTest Failed", "NeverFinishingTest NotRun", "PassingTest NotRun", "ThrowingTest NotRun" })) << run.output;
+}
+
+TEST_F(AutomatedRunTests, AProfileNamesTheProjectsOwnComponent)
+{
+    std::filesystem::path profile = s_root / "profile.json";
+    RunResult run = PlayLevel(MainLevel, { "--level", "Levels/RunningMode.level", "--frames", "90", "--profile", profile.string() });
+    EXPECT_EQ(run.exitCode, 0) << run.output;
+    Serialization::JsonDocument document;
+    ASSERT_TRUE(Tests::Succeeded(Serialization::LoadJsonFile(profile, document)));
+    EXPECT_STREQ(document[ProfileSchema::Level].GetString(), "Levels/RunningMode.level");
+    EXPECT_EQ(document[ProfileSchema::Frames].GetInt(), 30);
+    EXPECT_GT(document[ProfileSchema::Cpu][ProfileSchema::Median].GetDouble(), 0.0);
+    std::map<std::string, double> calls;
+    for (const Serialization::JsonValue& scope : document[ProfileSchema::Scopes].GetArray())
+    {
+        calls[scope[ProfileSchema::Path].GetString()] = scope[ProfileSchema::Calls].GetDouble();
+    }
+    EXPECT_EQ(calls["Level.Update/Updates/Runner"], 1.0);
+}
+
+TEST_F(AutomatedRunTests, AFailedProfileRunIsReported)
+{
+    std::string profile = (s_root / "failed.json").string();
+    ExpectThrownException(PlayLevel("ThrowingMode", { "--frames", "61", "--profile", profile }));
+    ExpectError(PlayLevel(MainLevel, { "--frames", "1", "--level", "Levels/Nowhere.level" }), Core::Text(Core::EngineText::LevelNotFound, std::string("Levels/Nowhere.level")));
+}
+
+TEST_F(AutomatedRunTests, AProfileNeedsEnoughFramesAndALevelNeedsAProject)
+{
+    std::string player = (Core::FileSystem::ExecutableDirectory() / Runtime::BuildLayout::PlayerExecutableFileName()).string();
+    for (const std::vector<std::string>& arguments : std::vector<std::vector<std::string>>{ { player, "--profile", "p.json" }, { player, "--profile", "p.json", "--frames", "60" }, { player, "--level", "a.level", "--frames", "1" } })
+    {
+        Core::ProcessResult run = Core::Process::Run(arguments, s_root, nullptr, Core::ProcessConsole::Default, Tests::CleanEnvironment(s_root / "Home"));
+        EXPECT_EQ(run.exitCode, 1) << run.output;
+        EXPECT_NE(run.output.find(arguments[1]), std::string::npos) << run.output;
+    }
 }

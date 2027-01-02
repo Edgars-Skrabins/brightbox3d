@@ -1,11 +1,10 @@
 #include "GameTestRunner.h"
 
-#include "Assets/AssetDatabase.h"
 #include "Core/EngineText.h"
 #include "Core/Log.h"
 #include "Framework/GameSession.h"
 #include "Framework/GameTest.h"
-#include "Level/LevelSerializer.h"
+#include "GameLevel.h"
 #include "Platform/Input.h"
 #include "Platform/Window.h"
 #include "Reflection/GameCall.h"
@@ -89,7 +88,6 @@ namespace DeimosForge::Player
             return;
         }
         m_level = std::move(*level);
-        m_level->SetFixedDeltaTime(m_manifest.fixedTimeStep);
         if (auto* test = Reflection::Cast<GameTest>(m_level->CreateEngineObject(type)))
         {
             Framework::GameSession::Start(*m_level);
@@ -106,16 +104,7 @@ namespace DeimosForge::Player
             GameCall::Invoke(*test, GameCallback::GameTestSetup, [&] { path = static_cast<GameTest&>(*test).GetLevelPath(); });
         }
         GameCall::Delete(std::move(test));
-        if (path.empty())
-        {
-            return Level::LevelSerializer::LoadLevel(m_manifest.startupLevel);
-        }
-        const Assets::AssetRecord* record = Assets::AssetDatabase::Get().FindRecordByPath(path);
-        if (!record)
-        {
-            return Core::Error(EngineText::GameTestLevelMissing, path);
-        }
-        return Level::LevelSerializer::LoadLevel(record->guid);
+        return GameLevel::Load(m_manifest, path);
     }
 
     void GameTestRunner::RunFrames(GameTest& test)
