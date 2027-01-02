@@ -340,6 +340,7 @@ namespace DeimosForge::Player
         {
             Platform::AutoreleasePool pool;
             Platform::Window::PollEvents();
+            m_window->UpdateGamepads();
             AdvanceFrame(*m_level, frame, clock.Tick());
             if (m_window->IsMinimized() && !IsAutomated(m_options))
             {

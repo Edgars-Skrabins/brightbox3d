@@ -3,6 +3,7 @@
 #include "Core/EngineInfo.h"
 #include "Core/Event.h"
 #include "Math/Vector2.h"
+#include "Platform/GamepadDevices.h"
 #include "Platform/InputState.h"
 
 #include <filesystem>
@@ -104,6 +105,7 @@ namespace DeimosForge::Platform
         InputState& GetInput() { return m_input; }
         const InputState& GetInput() const { return m_input; }
         void SetInputSource(InputSource source) { m_inputSource = source; }
+        void UpdateGamepads();
 
         void ReceiveKey(const KeyEvent& event);
         void ReceiveMouseButton(const MouseButtonEvent& event);
@@ -135,6 +137,7 @@ namespace DeimosForge::Platform
         GLFWwindow* m_window = nullptr;
         InputState m_input;
         InputSource m_inputSource = InputSource::Devices;
+        GamepadDevices m_gamepads{ &GamepadDevices::ReadDevice };
         CursorMode m_cursorMode = CursorMode::Normal;
         void* m_cursors[9] = {};
     };

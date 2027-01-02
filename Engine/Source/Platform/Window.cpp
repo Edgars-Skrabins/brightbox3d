@@ -255,6 +255,14 @@ namespace DeimosForge::Platform
         OnFocus.Broadcast(focused);
     }
 
+    void Window::UpdateGamepads()
+    {
+        if (m_inputSource == InputSource::Devices && IsFocused())
+        {
+            m_gamepads.Update(m_input);
+        }
+    }
+
     bool Window::ShouldClose() const
     {
         return !m_window || glfwWindowShouldClose(m_window);

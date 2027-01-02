@@ -154,6 +154,7 @@ namespace DeimosForge::Editor
             {
                 m_inputScript->Apply(m_frame, m_window->GetInput());
             }
+            m_window->UpdateGamepads();
             m_window->GetInput().BeginFrame();
         }
         PlaySession::Tick(deltaTime);
