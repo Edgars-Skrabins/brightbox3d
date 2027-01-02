@@ -158,29 +158,31 @@ New `Tests/System/PackageSizeTests.cpp` runs in every normal test run, so it pac
 
 Read Part 1 and Part 2 before starting. Work through the tasks in order and tick each one when it is done.
 
-Baseline before starting: run `./build/bin/DeimosTests` and write the counts here.
+Baseline: 607 tests, 605 passed, 2 skipped (`ShaderDumpTests.DumpMetal`, `EveryKind/FaultGuardTests.ContainsTheFaultEveryTime/5`), on macOS with Metal. It is the finished `agent-loop` branch, counted from the full run after blocks A to D (631 tests, 629 passed, the same 2 skipped) without the tests added here.
 
 ### A. CPU recording
-- [ ] A1. Add `Core/Profiler.h/.cpp`. Tests in `Tests/Core/ProfilerTests.cpp`: nothing is recorded without a recorder; nested scopes give the right tree and own times; repeated children are merged and counted; scopes of a second thread appear under its name; a marker name whose memory is changed after `EndFrame` is unchanged in the frame; two recorders both get the frame, and recording stops with the last one.
+- [x] A1. Add `Core/Profiler.h/.cpp`. Tests in `Tests/Core/ProfilerTests.cpp`: nothing is recorded without a recorder; nested scopes give the right tree and own times; repeated children are merged and counted; scopes of a second thread appear under its name; a marker name whose memory is changed after `EndFrame` is unchanged in the frame; two recorders both get the frame, and recording stops with the last one.
 - [ ] A2. Add the scopes listed in 2.2 and a `ProfileMarkers.h` per module. Call `EndFrame` once per loop in the player and the editor. Test: updating a Level with two kinds of components gives one node per type with the right number of calls.
-- [ ] A3. Test that a memory fault inside a scope leaves the next frame's tree correct (next to `GameIsolationTests`).
+  - Done: `Core`, `Assets`, `Level`, `Reflection`, `RHI`, the main loops and the test.
+  - Left until the packages are merged: `PhysicsLevel`, `Renderer` collection, `RenderPass::GetMarker()`, render features and camera overlays.
+- [x] A3. Test that a memory fault inside a scope leaves the next frame's tree correct (next to `GameIsolationTests`).
 
 ### B. GPU times
-- [ ] B1. Add GPU frames to `Profiler`, delivered late and matched by number. Test with made-up results: in time, late, and never.
-- [ ] B2. Implement Metal. Tests in `Tests/RHI/GpuTimingTests.cpp`: a frame with two passes that draw gives both names with times above 0; ~~a pass without draws has no time~~ (it has one, see 2.1); more than 256 passes don't crash; nothing is sampled while not recording.
-- [ ] B3. Implement DX11 to match.
+- [x] B1. Add GPU frames to `Profiler`, delivered late and matched by number. Test with made-up results: in time, late, and never.
+- [x] B2. Implement Metal. Tests in `Tests/RHI/GpuTimingTests.cpp`: a frame with two passes that draw gives both names with times above 0; ~~a pass without draws has no time~~ (it has one, see 2.1); more than 256 passes don't crash; nothing is sampled while not recording.
+- [x] B3. Implement DX11 to match.
 
 ### C. Command line
-- [ ] C1. Add `ProcessMemory` and `GetMemoryUsage` for both platforms. Test: process memory grows after touching 64 MB, GPU memory after creating a large texture.
-- [ ] C2. Add `Runtime/ProfileReport.h/.cpp` and its schema. Tests in `Tests/Runtime/ProfileReportTests.cpp` with made-up frames: mean, median, p95 and max are right; the first 60 frames are left out; scopes are sorted; a missing GPU time leaves the key out.
-- [ ] C3. Add `--profile` and `--level` to the player. `--profile` without `--frames`, or with 60 or less, and `--level` without `--project` are errors.
-- [ ] C4. Extend `Tests/System/AutomatedRunTests.cpp`: a profile run exits with 0 and its file holds the project's own component by name; a Level that doesn't exist gives 1; an error in game code still gives 1.
+- [x] C1. Add `ProcessMemory` and `GetMemoryUsage` for both platforms. Test: process memory grows after touching 64 MB, GPU memory after creating a large texture.
+- [x] C2. Add `Runtime/ProfileReport.h/.cpp` and its schema. Tests in `Tests/Runtime/ProfileReportTests.cpp` with made-up frames: mean, median, p95 and max are right; the first 60 frames are left out; scopes are sorted; a missing GPU time leaves the key out.
+- [x] C3. Add `--profile` and `--level` to the player. `--profile` without `--frames`, or with 60 or less, and `--level` without `--project` are errors.
+- [x] C4. Extend `Tests/System/AutomatedRunTests.cpp`: a profile run exits with 0 and its file holds the project's own component by name; a Level that doesn't exist gives 1; an error in game code still gives 1.
 
 ### D. Editor panel
-- [ ] D1. Add the window, command, menu entry and texts for the Profiler panel. Update the lists in `PanelHost`, `PanelLayoutFile`, `DockTabButtons` and `MainMenu`.
-- [ ] D2. Add the frame graph with recording, pausing and selecting. Colors are `EditorColor` entries, sizes `EditorMetric` entries.
-- [ ] D3. Add the CPU tree and the GPU pass table.
-- [ ] D4. Extend the panel tests: two panels record independently, and closing the last one stops recording. Check with `--add-panel Profiler --play --frames 120 --screenshot`. The panel opens recording when added by `--add-panel`, so the screenshot has content.
+- [x] D1. Add the window, command, menu entry and texts for the Profiler panel. Update the lists in `PanelHost`, `PanelLayoutFile`, `DockTabButtons` and `MainMenu`.
+- [x] D2. Add the frame graph with recording, pausing and selecting. Colors are `EditorColor` entries, sizes `EditorMetric` entries.
+- [x] D3. Add the CPU tree and the GPU pass table.
+- [x] D4. Extend the panel tests: two panels record independently, and closing the last one stops recording. Check with `--add-panel Profiler --play --frames 120 --screenshot`. The panel opens recording when added by `--add-panel`, so the screenshot has content.
 
 ### E. Benchmarks and budgets
 - [ ] E1. Create `Samples/Benchmarks` with the spawner and five Levels.
