@@ -61,11 +61,11 @@ namespace DeimosForge::Editor
                 { engineBinaries / Runtime::BuildLayout::EngineLibraryFileName(), output / Runtime::BuildLayout::EngineLibraryFileName() },
                 { Core::FileSystem::EngineContentDirectory(), Runtime::BuildLayout::GetEngineContentDirectory(output) }
             };
-            for (const Runtime::EnginePackages::Module& module : Runtime::EnginePackages::GetModules())
+            for (const Runtime::EnginePackages::Module& module : Runtime::EnginePackages::GetAddedModules(project.GetPackages()))
             {
                 std::string library = Core::SharedLibrary::PlatformFileName(module.library);
                 copies.emplace_back(engineBinaries / library, output / library);
-                if (std::filesystem::path content = Core::FileSystem::PackageContentDirectory(module.package); std::filesystem::exists(content))
+                if (std::filesystem::path content = Core::FileSystem::PackageContentDirectory(module.package); module.feature.empty() && std::filesystem::exists(content))
                 {
                     copies.emplace_back(content, Runtime::BuildLayout::GetPackageContentDirectory(output, module.package));
                 }
