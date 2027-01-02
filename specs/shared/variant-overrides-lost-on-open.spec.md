@@ -56,4 +56,4 @@ Read Part 1 and Part 2 before starting. Work through the tasks in order and tick
 - [x] B2. Add `ProjectService::OnProjectOpened` and connect it in `EditorApplication.cpp`.
 
 ### Z. Wrap-up
-- [ ] Z1. Full run of `DeimosTests`.
+- [x] Z1. Full run of `DeimosTests`.
