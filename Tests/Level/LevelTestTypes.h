@@ -177,6 +177,16 @@ namespace DeimosForge::Tests
     };
 
     DeimosClass()
+    class TransformHolder : public Reflection::EngineObject
+    {
+        DeimosBody()
+    public:
+        void CarryReferences(Reflection::ReferenceCarrier& carrier) override { carrier.CarryAll(m_transforms); }
+
+        std::vector<Level::Transform*> m_transforms;
+    };
+
+    DeimosClass()
     class CreatesObjectsAtGameEnd : public Reflection::EngineObject
     {
         DeimosBody()

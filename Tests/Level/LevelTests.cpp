@@ -514,6 +514,24 @@ TEST(ReplacementTests, MissingTypesReturnWithTheirData)
     EXPECT_EQ(restored->GetChildren()[0]->GetMissingTypeName(), "StillGone");
 }
 
+TEST(ReplacementTests, CarriedTransformsLeadToTheReplacedObjects)
+{
+    RuntimeLevel level;
+    auto* holder = level.CreateEngineObject<TransformHolder>();
+    std::vector<Core::Guid> ids;
+    for (int i = 0; i < 3; ++i)
+    {
+        LevelObject* player = *level.CreateObject(TestPlayer::StaticType());
+        ids.push_back(player->GetId());
+        holder->m_transforms.push_back(&player->GetTransform());
+    }
+    ReplaceTypes(level, { &TestPlayer::StaticType() });
+    for (size_t i = 0; i < ids.size(); ++i)
+    {
+        EXPECT_EQ(holder->m_transforms[i], &level.FindObject(ids[i])->GetTransform());
+    }
+}
+
 TEST(ReplacementTests, DestroyedComponentReplacedBeforeUpdateIsRemovedSafely)
 {
     RuntimeLevel level;
