@@ -404,6 +404,14 @@ TEST_F(AutomatedRunTests, TheEditorKnowsTheScriptsBeforeItOpensTheLevel)
     EXPECT_EQ(run.output.find(Core::Text(Core::EngineText::MissingComponentType, std::string(ScriptComponent))), std::string::npos) << run.output;
 }
 
+TEST_F(AutomatedRunTests, ClosingAProjectDoesNotReportItsScriptsAsMissing)
+{
+    UseStartupLevel(s_game, s_levels["Marker"]);
+    RunResult run = RunProgram(Program::Editor, { s_game.string(), "--frames", "1" });
+    EXPECT_EQ(run.exitCode, 0) << run.output;
+    EXPECT_EQ(run.output.find(Core::Text(Core::EngineText::ReloadComponentMissing, std::string(ScriptComponent))), std::string::npos) << run.output;
+}
+
 TEST_F(AutomatedRunTests, AMissingStartupLevelFailsTheRun)
 {
     std::filesystem::path project = CreateEmptyProject("NoLevelGame");
