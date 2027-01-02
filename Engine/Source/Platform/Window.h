@@ -94,6 +94,9 @@ namespace DeimosForge::Platform
         Math::Vector2 GetPosition() const;
         void SetPosition(const Math::Vector2& position);
         void SetSize(const Math::Vector2& size);
+        bool IsFullscreen() const;
+        void EnterFullscreen();
+        void LeaveFullscreen();
 
         void SetCursorMode(CursorMode mode);
         CursorMode GetCursorMode() const { return m_cursorMode; }
@@ -138,6 +141,8 @@ namespace DeimosForge::Platform
         InputState m_input;
         InputSource m_inputSource = InputSource::Devices;
         GamepadDevices m_gamepads{ &GamepadDevices::ReadDevice };
+        Math::Vector2 m_windowedPosition;
+        Math::Vector2 m_windowedSize;
         CursorMode m_cursorMode = CursorMode::Normal;
         void* m_cursors[9] = {};
     };

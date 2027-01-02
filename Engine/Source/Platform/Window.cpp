@@ -364,6 +364,32 @@ namespace DeimosForge::Platform
         glfwSetWindowSize(m_window, static_cast<int>(size.x), static_cast<int>(size.y));
     }
 
+    bool Window::IsFullscreen() const
+    {
+        return glfwGetWindowMonitor(m_window) != nullptr;
+    }
+
+    void Window::EnterFullscreen()
+    {
+        GLFWmonitor* monitor = glfwGetPrimaryMonitor();
+        if (!monitor || IsFullscreen())
+        {
+            return;
+        }
+        m_windowedPosition = GetPosition();
+        m_windowedSize = GetSize();
+        const GLFWvidmode* desktop = glfwGetVideoMode(monitor);
+        glfwSetWindowMonitor(m_window, monitor, 0, 0, desktop->width, desktop->height, desktop->refreshRate);
+    }
+
+    void Window::LeaveFullscreen()
+    {
+        if (IsFullscreen())
+        {
+            glfwSetWindowMonitor(m_window, nullptr, static_cast<int>(m_windowedPosition.x), static_cast<int>(m_windowedPosition.y), static_cast<int>(m_windowedSize.x), static_cast<int>(m_windowedSize.y), GLFW_DONT_CARE);
+        }
+    }
+
     void Window::SetCursorMode(CursorMode mode)
     {
         m_cursorMode = mode;
