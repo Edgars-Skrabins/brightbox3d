@@ -2,10 +2,12 @@
 
 #include "Core/Stopwatch.h"
 #include "Framework/GameTest.h"
+#include "Runtime/ProjectPackages.h"
 
 #include <cstdint>
 #include <filesystem>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -37,6 +39,7 @@ namespace DeimosForge::Runtime
         RunReport& operator=(const RunReport&) = delete;
 
         void SetProject(const std::string& name, const std::filesystem::path& root);
+        void SetPackages(std::vector<ProjectPackage> packages);
         void CountFrame() { ++m_frames; }
         void AddScreenshot(const std::filesystem::path& path);
         void AddTest(GameTestResult result);
@@ -59,6 +62,7 @@ namespace DeimosForge::Runtime
         Core::Stopwatch m_stopwatch;
         std::string m_projectName;
         std::filesystem::path m_projectRoot;
+        std::optional<std::vector<ProjectPackage>> m_packages;
         int m_frames = 0;
         std::vector<std::filesystem::path> m_screenshots;
         std::vector<GameTestResult> m_tests;

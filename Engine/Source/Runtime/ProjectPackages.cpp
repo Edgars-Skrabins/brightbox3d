@@ -142,39 +142,39 @@ namespace DeimosForge::Runtime
             }
             return packages;
         }
-
-        JsonValue WritePackage(const ProjectPackage& package, Serialization::JsonAllocator& allocator)
-        {
-            JsonValue entry(rapidjson::kObjectType);
-            auto addText = [&](const char* key, const std::string& text)
-            {
-                if (!text.empty())
-                {
-                    Serialization::SetMember(entry, key, Serialization::MakeString(text, allocator), allocator);
-                }
-            };
-            addText(PackageSchema::Name, package.name);
-            addText(PackageSchema::Source, PackageSourceName(package.source));
-            addText(PackageSchema::Path, package.path);
-            addText(PackageSchema::Url, package.url);
-            addText(PackageSchema::Commit, package.commit);
-            addText(PackageSchema::Version, package.version);
-            if (!package.features.empty())
-            {
-                JsonValue features(rapidjson::kArrayType);
-                for (const std::string& feature : package.features)
-                {
-                    features.PushBack(Serialization::MakeString(feature, allocator), allocator);
-                }
-                Serialization::SetMember(entry, PackageSchema::Features, std::move(features), allocator);
-            }
-            return entry;
-        }
     }
 
     const char* PackageSourceName(PackageSource source)
     {
         return SourceNames[static_cast<size_t>(source)];
+    }
+
+    JsonValue WritePackage(const ProjectPackage& package, Serialization::JsonAllocator& allocator)
+    {
+        JsonValue entry(rapidjson::kObjectType);
+        auto addText = [&](const char* key, const std::string& text)
+        {
+            if (!text.empty())
+            {
+                Serialization::SetMember(entry, key, Serialization::MakeString(text, allocator), allocator);
+            }
+        };
+        addText(PackageSchema::Name, package.name);
+        addText(PackageSchema::Source, PackageSourceName(package.source));
+        addText(PackageSchema::Path, package.path);
+        addText(PackageSchema::Url, package.url);
+        addText(PackageSchema::Commit, package.commit);
+        addText(PackageSchema::Version, package.version);
+        if (!package.features.empty())
+        {
+            JsonValue features(rapidjson::kArrayType);
+            for (const std::string& feature : package.features)
+            {
+                features.PushBack(Serialization::MakeString(feature, allocator), allocator);
+            }
+            Serialization::SetMember(entry, PackageSchema::Features, std::move(features), allocator);
+        }
+        return entry;
     }
 
     bool ProjectPackage::HasFeature(const std::string& feature) const

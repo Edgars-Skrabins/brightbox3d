@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Result.h"
+#include "Serialization/Json.h"
 
 #include <cstdint>
 #include <filesystem>
@@ -52,4 +53,5 @@ namespace DeimosForge::Runtime
     };
 
     const char* PackageSourceName(PackageSource source);
+    Serialization::JsonValue WritePackage(const ProjectPackage& package, Serialization::JsonAllocator& allocator);
 }
