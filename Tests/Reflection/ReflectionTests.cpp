@@ -1,3 +1,5 @@
+#include "Common/TestUtilities.h"
+#include "Core/FileSystem.h"
 #include "Level/LevelObject.h"
 #include "Physics/Collider.h"
 #include "Reflection/TestTypes.h"
@@ -150,6 +152,17 @@ TEST(SerializationTests, TheDepthCheckAcceptsExactlyWhatCanBeReadBack)
         EXPECT_EQ(isReadable, depth == MaximumJsonDepth);
         EXPECT_EQ(CheckJsonDepth(document).HasValue(), isReadable);
     }
+}
+
+TEST(SerializationTests, ExtremelyNestedFilesAreRefused)
+{
+    constexpr size_t Depth = 1'000'000;
+    std::filesystem::path file = MakeTempDirectory("NestedJson") / "Nested.json";
+    ASSERT_TRUE(Core::FileSystem::WriteText(file, std::string(Depth, '[') + std::string(Depth, ']')));
+    JsonDocument document;
+    Core::Result<void> loaded = LoadJsonFile(file, document);
+    ASSERT_FALSE(loaded);
+    EXPECT_EQ(loaded.GetError().GetId(), Core::EngineText::JsonTooDeep);
 }
 
 TEST(SerializationTests, ComparesAndCopiesProperties)

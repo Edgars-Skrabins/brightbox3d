@@ -1,6 +1,7 @@
 #include "Services/RecoveryService.h"
 
 #include "Assets/AssetDatabase.h"
+#include "Core/FileSystem.h"
 #include "Core/Log.h"
 #include "EditorContext.h"
 #include "Level/LevelSerializer.h"
@@ -213,10 +214,15 @@ namespace DeimosForge::Editor
 
     Core::Result<void, EditorError> RecoveryService::Restore()
     {
-        JsonDocument document;
-        if (Core::Result<void> loaded = Serialization::LoadJsonFile(GetPath(), document); !loaded)
+        std::optional<std::string> text = Core::FileSystem::ReadText(GetPath());
+        if (!text)
         {
-            return EditorError(EditorText::RecoveryUnreadable, loaded.GetError().GetText());
+            return EditorError(EditorText::RecoveryUnreadable, Core::Text(Core::EngineText::CannotReadFile));
+        }
+        JsonDocument document;
+        if (Core::Result<void> parsed = Serialization::ParseJson(*text, document); !parsed)
+        {
+            return EditorError(EditorText::RecoveryUnreadable, parsed.GetError().GetText());
         }
         const JsonValue* collections = FindMember(document, CollectionsKey);
         if (!collections || !collections->IsArray())

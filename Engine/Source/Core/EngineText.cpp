@@ -192,6 +192,7 @@ namespace DeimosForge::Core
             { "TemplateNotPlaceable", "{} assets cannot be placed or spawned; create a Variant from this Template first", 1 },
             { "NotLevelObjectAsset", "'{}' is not a {} or {}", 3 },
             { "LevelObjectAssetUnreadable", "{} asset {} could not be read", 2 },
+            { "LevelObjectContainsItself", "'{}' contains itself", 1 },
             { "CollectionLoadFailed", "{} {} could not be loaded: {}", 3 },
             { "CollectionNotObject", "the file does not contain a JSON object", 0 },
             { "LevelWriteFailed", "could not write level asset", 0 },

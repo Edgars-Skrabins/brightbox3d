@@ -30,6 +30,9 @@ namespace DeimosForge::Reflection
 
     class EngineObject;
 
+    template <typename T>
+    T* Cast(EngineObject* object);
+
     using ReferenceRemap = std::unordered_map<const EngineObject*, EngineObject*>;
 
     struct ReferenceList
@@ -59,10 +62,10 @@ namespace DeimosForge::Reflection
                 m_list.references.push_back(reference);
                 break;
             case Mode::Restore:
-                reference = m_cursor < m_list.references.size() ? static_cast<T*>(Resolve(m_list.references[m_cursor++])) : nullptr;
+                reference = m_cursor < m_list.references.size() ? Resolve<T>(m_list.references[m_cursor++]) : nullptr;
                 break;
             case Mode::Remap:
-                reference = static_cast<T*>(Resolve(reference));
+                reference = Resolve<T>(reference);
                 break;
             }
         }
@@ -85,10 +88,11 @@ namespace DeimosForge::Reflection
         }
 
     private:
-        EngineObject* Resolve(EngineObject* reference) const
+        template <typename T>
+        T* Resolve(EngineObject* reference) const
         {
             auto it = m_remap.find(reference);
-            return it == m_remap.end() ? reference : it->second;
+            return it == m_remap.end() ? static_cast<T*>(reference) : Cast<T>(it->second);
         }
 
         Mode m_mode;

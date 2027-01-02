@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Level/Level.h"
 #include "Level/LevelObject.h"
 #include "Physics/CollisionInfo.h"
 #include "Physics/Rigidbody.h"
@@ -24,6 +25,14 @@ namespace DeimosForge::Tests
         int triggerExit = 0;
         Level::LevelObject* lastOther = nullptr;
         Level::LevelObject* lastExited = nullptr;
+    };
+
+    DeimosClass()
+    class DestroysOtherOnCollision : public Level::LevelObjectComponent
+    {
+        DeimosBody()
+    public:
+        void OnCollisionEnter(const Physics::CollisionInfo& collision) override { GetLevel()->DestroyObjectImmediate(collision.other); }
     };
 
     DeimosClass()

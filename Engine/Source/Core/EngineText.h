@@ -195,6 +195,7 @@ namespace DeimosForge::Core
         TemplateNotPlaceable,
         NotLevelObjectAsset,
         LevelObjectAssetUnreadable,
+        LevelObjectContainsItself,
         CollectionLoadFailed,
         CollectionNotObject,
         LevelWriteFailed,

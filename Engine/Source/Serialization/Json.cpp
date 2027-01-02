@@ -32,7 +32,7 @@ namespace DeimosForge::Serialization
 
     Core::Result<void> ParseJson(const std::string& text, JsonDocument& document)
     {
-        document.Parse<rapidjson::kParseCommentsFlag | rapidjson::kParseTrailingCommasFlag | rapidjson::kParseNanAndInfFlag>(text.c_str(), text.size());
+        document.Parse<rapidjson::kParseIterativeFlag | rapidjson::kParseCommentsFlag | rapidjson::kParseTrailingCommasFlag | rapidjson::kParseNanAndInfFlag>(text.c_str(), text.size());
         if (!document.HasParseError())
         {
             return {};
@@ -56,7 +56,11 @@ namespace DeimosForge::Serialization
         {
             return Core::Error(Core::EngineText::CannotReadFile);
         }
-        return ParseJson(*text, document);
+        if (Core::Result<void> parsed = ParseJson(*text, document); !parsed)
+        {
+            return parsed;
+        }
+        return CheckJsonDepth(document);
     }
 
     std::string WriteJson(const JsonValue& value, JsonFormat format)
