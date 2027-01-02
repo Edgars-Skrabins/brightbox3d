@@ -1007,6 +1007,37 @@ TEST_F(ProjectFixture, ScriptsChangedAfterCompilingStopTheBuild)
     EXPECT_FALSE(Runtime::GameSources::IsModuleCurrent(project)) << "a deleted script counts as a change";
 }
 
+TEST_F(ProjectFixture, ChangesInPackagesCountAsChangedScripts)
+{
+    std::filesystem::path package = m_root / "Shared" / "Dialogue";
+    std::filesystem::path source = package / "Source" / "Dialogue.cpp";
+    std::filesystem::path feature = package / "Features" / "Voices" / "Source" / "Voices.cpp";
+    WriteFile(source, "");
+    WriteFile(feature, "");
+    Runtime::ProjectPackage dialogue{ .name = "Dialogue", .source = Runtime::PackageSource::Folder, .path = "Shared/Dialogue", .version = "1.0.0" };
+    ASSERT_TRUE(Tests::Succeeded(Runtime::ProjectPackages({ dialogue }).Save(m_root)));
+    Runtime::Project project;
+    ASSERT_TRUE(Tests::Succeeded(project.Open(m_root)));
+    EXPECT_TRUE(Runtime::GameSources::HasSources(project)) << "a package has code although the project has no scripts";
+
+    WriteFile(project.GetGameModulePath(), "compiled");
+    auto later = std::filesystem::file_time_type::clock::now() + std::chrono::seconds(1);
+    std::filesystem::last_write_time(feature, later);
+    EXPECT_TRUE(Runtime::GameSources::IsModuleCurrent(project)) << "the feature is off";
+    for (const std::filesystem::path& changed : { source, m_root / "Packages.json" })
+    {
+        auto original = std::filesystem::last_write_time(changed);
+        std::filesystem::last_write_time(changed, later);
+        EXPECT_FALSE(Runtime::GameSources::IsModuleCurrent(project)) << changed;
+        std::filesystem::last_write_time(changed, original);
+    }
+    dialogue.features = { "Voices" };
+    ASSERT_TRUE(Tests::Succeeded(Runtime::ProjectPackages({ dialogue }).Save(m_root)));
+    ASSERT_TRUE(Tests::Succeeded(project.Open(m_root)));
+    std::filesystem::last_write_time(project.GetGameModulePath(), std::filesystem::file_time_type::clock::now());
+    EXPECT_FALSE(Runtime::GameSources::IsModuleCurrent(project)) << "the feature is on";
+}
+
 TEST_F(ProjectFixture, ChildrenFromATemplateCannotBeDeletedInItsVariant)
 {
     LevelObject* source = m_context.GetObjectEditService().CreateObject(LevelObject::StaticType(), "Base");

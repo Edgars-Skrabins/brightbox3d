@@ -5,7 +5,11 @@
 #include "EditorWindows.h"
 #include "Panels/InspectorPanel.h"
 #include "PropertyDrawer.h"
+#include "Reflection/ActiveModules.h"
+#include "Sprites/SortingLayers.h"
+#include "Sprites/SpriteRenderer.h"
 #include "Theme.h"
+#include "Widgets/PackageHint.h"
 
 #include <imgui.h>
 #include <misc/cpp/imgui_stdlib.h>
@@ -22,7 +26,7 @@ namespace DeimosForge::Editor
     bool ProjectSettingsPanel::DrawSortingLayers()
     {
         Runtime::Project& project = m_application.GetContext().GetProjectService().GetProject();
-        std::vector<Rendering::SortingLayer> layers = Rendering::SortingLayers::Get().GetLayers();
+        std::vector<Runtime::SortingLayer> layers = Sprites::SortingLayers::Get().GetLayers();
         ImGui::TextWrapped("%s", Text(EditorText::SortingLayersHint));
         bool changed = false;
         std::optional<size_t> removed;
@@ -37,7 +41,7 @@ namespace DeimosForge::Editor
             }
             ImGui::EndDisabled();
             ImGui::SameLine();
-            ImGui::BeginDisabled(layers[index].id == Rendering::SortingLayers::DefaultId);
+            ImGui::BeginDisabled(layers[index].id == Sprites::SortingLayers::DefaultId);
             if (IconButton(Icon::Trash2, EditorText::RemoveLayer))
             {
                 removed = index;
@@ -60,7 +64,7 @@ namespace DeimosForge::Editor
         }
         if (ImGui::Button(Text(EditorText::AddLayer)))
         {
-            layers.push_back({ Rendering::SortingLayers::Get().GetUnusedId(), Text(EditorText::NewLayerName) });
+            layers.push_back({ Sprites::SortingLayers::Get().GetUnusedId(), Text(EditorText::NewLayerName) });
             changed = true;
         }
         if (changed)
@@ -122,8 +126,14 @@ namespace DeimosForge::Editor
         }
         PropertyDrawer::EndRow();
 
+        ImGui::SeparatorText(Text(EditorText::SettingsPackages));
+        m_packages.Draw(m_application);
+
         ImGui::SeparatorText(Text(EditorText::SortingLayers));
-        changed |= DrawSortingLayers();
+        if (!PackageHint::Draw(Reflection::ActiveModules::GetMissingPackage(Sprites::SpriteRenderer::StaticType().GetModuleName())))
+        {
+            changed |= DrawSortingLayers();
+        }
 
         if (changed)
         {

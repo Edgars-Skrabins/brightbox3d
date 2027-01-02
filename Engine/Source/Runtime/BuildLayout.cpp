@@ -67,6 +67,11 @@ namespace DeimosForge::Runtime::BuildLayout
         return buildRoot / Core::EngineLayout::ContentFolder;
     }
 
+    std::filesystem::path GetPackageContentDirectory(const std::filesystem::path& buildRoot, const std::string& package)
+    {
+        return buildRoot / Core::EngineLayout::PackageContentFolder / package;
+    }
+
     std::filesystem::path GetGameModulePath(const std::filesystem::path& buildRoot, const std::string& gameModule)
     {
         return buildRoot / Core::SharedLibrary::PlatformFileName(gameModule);

@@ -8,7 +8,7 @@
 #include "Math/Vector2.h"
 #include "Math/Vector4.h"
 #include "PropertyDrawer.h"
-#include "Rendering/SortingLayers.h"
+#include "Sprites/SortingLayers.h"
 
 #include <imgui.h>
 #include <misc/cpp/imgui_stdlib.h>
@@ -105,14 +105,14 @@ namespace DeimosForge::Editor::ValueDrawers
 
         bool DrawSortingLayer(const char* label, int32_t& value)
         {
-            const Rendering::SortingLayers& layers = Rendering::SortingLayers::Get();
-            const Rendering::SortingLayer* current = layers.Find(value);
+            const Sprites::SortingLayers& layers = Sprites::SortingLayers::Get();
+            const Sprites::SortingLayer* current = layers.Find(value);
             if (!ImGui::BeginCombo(label, current ? current->name.c_str() : Text(EditorText::MissingSortingLayer, value).c_str()))
             {
                 return false;
             }
             bool changed = false;
-            for (const Rendering::SortingLayer& layer : layers.GetLayers())
+            for (const Sprites::SortingLayer& layer : layers.GetLayers())
             {
                 ImGui::PushID(layer.id);
                 if (ImGui::Selectable(layer.name.c_str(), layer.id == value))

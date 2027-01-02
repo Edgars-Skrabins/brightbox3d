@@ -6,10 +6,10 @@
 
 namespace DeimosForge::Editor::TileBrush
 {
-    using Rendering::TileChunk;
-    using Rendering::TileChunkSize;
-    using Rendering::Tilemap;
-    using Rendering::TilePosition;
+    using Tilemaps::TileChunk;
+    using Tilemaps::TileChunkSize;
+    using Tilemaps::Tilemap;
+    using Tilemaps::TilePosition;
 
     namespace
     {
@@ -109,7 +109,7 @@ namespace DeimosForge::Editor::TileBrush
 
     void Apply(Tilemap& tilemap, const std::vector<TilePosition>& positions, int32_t tile)
     {
-        std::vector<Rendering::TileChange> changes;
+        std::vector<Tilemaps::TileChange> changes;
         changes.reserve(positions.size());
         for (const TilePosition& position : positions)
         {

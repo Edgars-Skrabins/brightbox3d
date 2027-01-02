@@ -3,6 +3,7 @@
 #include "Rendering/ShaderProgram.h"
 #include "RHI/Device.h"
 
+#include <array>
 #include <filesystem>
 #include <memory>
 #include <string>
@@ -44,6 +45,7 @@ namespace DeimosForge::Rendering
 
         RHI::Device& m_device;
         std::filesystem::path m_directory;
+        std::array<std::string, static_cast<size_t>(ShaderProgram::Count)> m_files;
         std::unordered_map<ShaderKey, std::unique_ptr<RHI::Shader>, ShaderKeyHash> m_shaders;
         std::unordered_map<PipelineKey, std::unique_ptr<RHI::Pipeline>, PipelineKeyHash> m_pipelines;
         std::unordered_map<std::string, std::string> m_sources;

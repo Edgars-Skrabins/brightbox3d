@@ -1,7 +1,7 @@
 #pragma once
 
+#include "Core/Event.h"
 #include "Reflection/Macros.h"
-#include "Rendering/SortingLayers.h"
 
 #include <cstdint>
 #include <string>
@@ -16,8 +16,15 @@ namespace DeimosForge::Runtime
         Game2D
     };
 
+    struct SortingLayer
+    {
+        int32_t id = 0;
+        std::string name;
+    };
+
     namespace ProjectProfile
     {
+        Core::Event<ProjectKind, const std::vector<SortingLayer>&>& OnApplied();
         void Apply(ProjectKind kind, const std::vector<std::string>& layerNames, const std::vector<int32_t>& layerIds);
     }
 }

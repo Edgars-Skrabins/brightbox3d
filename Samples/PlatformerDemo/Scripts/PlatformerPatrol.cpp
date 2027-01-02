@@ -1,7 +1,7 @@
 #include "PlatformerPatrol.h"
 
 #include "Level/LevelObject.h"
-#include "Rendering/SpriteRenderer.h"
+#include "Sprites/SpriteRenderer.h"
 
 void PlatformerPatrol::OnGameStart()
 {
@@ -17,7 +17,7 @@ void PlatformerPatrol::OnGameUpdate(float deltaTime)
         m_direction = position.x < m_start ? 1.0f : -1.0f;
     }
     GetTransform().SetPosition(position);
-    if (auto* sprite = GetOwner()->GetComponent<DeimosForge::Rendering::SpriteRenderer>())
+    if (auto* sprite = GetOwner()->GetComponent<DeimosForge::Sprites::SpriteRenderer>())
     {
         sprite->SetFlipX(m_direction < 0.0f);
     }

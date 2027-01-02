@@ -1,0 +1,13 @@
+{
+    "version": 1,
+    "packages": [
+        {
+            "name": "Physics",
+            "source": "Engine"
+        },
+        {
+            "name": "UI",
+            "source": "Engine"
+        }
+    ]
+}

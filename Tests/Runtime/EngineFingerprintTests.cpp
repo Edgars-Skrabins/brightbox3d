@@ -42,6 +42,7 @@ namespace
             std::filesystem::path engine = Tests::MakeTempDirectory("Fingerprint") / name;
             Write(engine / "Engine/Source/Core/Object.h", "struct Object {};");
             Write(engine / "Engine/Source/Core/Object.cpp", "#include \"Object.h\"");
+            Write(engine / "Packages/Physics/Source/Physics/Collider.h", "class Collider {};");
             Write(engine / "Generated/Icon.h", "enum class Icon {};");
             Write(engine / "RapidJson/rapidjson/document.h", "class Document;");
             Write(engine / "cmake/DeimosGame.cmake", "set(GAME 1)");
@@ -105,7 +106,7 @@ TEST_F(EngineFingerprintTests, ChangesWithEverythingScriptsCompileAgainst)
         previous = current;
     };
 
-    for (const char* file : { "Engine/Source/Core/Object.h", "Generated/Icon.h", "RapidJson/rapidjson/document.h", "cmake/DeimosGame.cmake", "cmake/DeimosReflection.cmake" })
+    for (const char* file : { "Engine/Source/Core/Object.h", "Packages/Physics/Source/Physics/Collider.h", "Generated/Icon.h", "RapidJson/rapidjson/document.h", "cmake/DeimosGame.cmake", "cmake/DeimosReflection.cmake" })
     {
         Write(m_engine / file, "changed");
         expectChange(file);

@@ -14,8 +14,8 @@
 
 namespace DeimosForge::Editor
 {
-    using Rendering::Tilemap;
-    using Rendering::TilePosition;
+    using Tilemaps::Tilemap;
+    using Tilemaps::TilePosition;
 
     namespace
     {
@@ -107,7 +107,7 @@ namespace DeimosForge::Editor
     {
         if (palette.GetTool() == TileTool::Pick)
         {
-            if (int32_t picked = tilemap.GetTile(tile); picked != Rendering::EmptyTile)
+            if (int32_t picked = tilemap.GetTile(tile); picked != Tilemaps::EmptyTile)
             {
                 palette.SetTile(picked);
                 palette.SetTool(TileTool::Paint);
@@ -129,7 +129,7 @@ namespace DeimosForge::Editor
     {
         if (palette.GetTool() == TileTool::Paint || palette.GetTool() == TileTool::Erase)
         {
-            TileBrush::Apply(tilemap, TileBrush::Line(m_last, tile), palette.GetTool() == TileTool::Paint ? palette.GetTile() : Rendering::EmptyTile);
+            TileBrush::Apply(tilemap, TileBrush::Line(m_last, tile), palette.GetTool() == TileTool::Paint ? palette.GetTile() : Tilemaps::EmptyTile);
         }
         m_last = tile;
     }

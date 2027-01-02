@@ -3,10 +3,12 @@
 #include "Assets/AssetDatabase.h"
 #include "Core/FileSystem.h"
 #include "Core/Log.h"
+#include "Core/SharedLibrary.h"
 #include "Core/StringUtils.h"
 #include "EditorContext.h"
 #include "EditorText.h"
 #include "Runtime/BuildLayout.h"
+#include "Runtime/EnginePackages.h"
 #include "Runtime/EngineStamp.h"
 #include "Runtime/GameManifest.h"
 #include "Runtime/GameSources.h"
@@ -59,6 +61,15 @@ namespace DeimosForge::Editor
                 { engineBinaries / Runtime::BuildLayout::EngineLibraryFileName(), output / Runtime::BuildLayout::EngineLibraryFileName() },
                 { Core::FileSystem::EngineContentDirectory(), Runtime::BuildLayout::GetEngineContentDirectory(output) }
             };
+            for (const Runtime::EnginePackages::Module& module : Runtime::EnginePackages::GetAddedModules(project.GetPackages()))
+            {
+                std::string library = Core::SharedLibrary::PlatformFileName(module.library);
+                copies.emplace_back(engineBinaries / library, output / library);
+                if (std::filesystem::path content = Core::FileSystem::PackageContentDirectory(module.package); module.feature.empty() && std::filesystem::exists(content))
+                {
+                    copies.emplace_back(content, Runtime::BuildLayout::GetPackageContentDirectory(output, module.package));
+                }
+            }
             for (const std::filesystem::path& cooked : Assets::AssetDatabase::Get().GetCookedFiles())
             {
                 copies.emplace_back(cooked, Runtime::BuildLayout::GetCookedDirectory(output) / cooked.filename());

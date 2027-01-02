@@ -1,8 +1,8 @@
 # Packages — Spec
 
 **Type:** feature
-**Status:** approved
-**Last updated:** 2027-01-01
+**Status:** done
+**Last updated:** 2027-01-02
 
 # Part 1 — Business logic and usage
 
@@ -22,6 +22,7 @@ This spec splits the engine into a small core and packages that a project adds. 
     - `DeimosEditor <project> --remove-package Physics`
     - `DeimosEditor <project> --upgrade` upgrades an older project, which until now needed the editor window.
   - These are automated runs: they exit with 0 or 1 and fill a `packages` list in `--results`.
+  - A folder is given relative to the project, as it is stored in `Packages.json`. A Git address always ends in `#` and a tag, branch or commit. The editor takes the same text in one field.
   - **New projects** start with what they need to run: a 3D project with no packages, a 2D project with Sprites.
   - **Existing projects** are upgraded from 0.2 to 0.3 and get all engine packages, so they work as before. The upgrade makes a backup, as always.
 - **Engine packages:**
@@ -71,7 +72,7 @@ Packages/
 - `Engine/Source/Physics` and `Engine/Source/UI` move there unchanged, so their include paths and namespaces stay.
 - From `Engine/Source/Rendering`, `Sprite*` and `SortingLayers.*` become the module `Sprites` (`DeimosForge::Sprites`), and `Tile*` becomes the module `Tilemaps` (`DeimosForge::Tilemaps`).
 - Each module becomes its own shared library: `DeimosPhysics`, `DeimosUI`, `DeimosSprites`, `DeimosTilemaps`, compiled with `DEIMOS_MODULE_NAME` set to that name, so `TypeInfo::GetModuleName()` tells which package a class is from.
-- New `cmake/DeimosPackages.cmake` declares them with one function, `deimos_add_engine_package(<module> SOURCE <dir> DEPENDS <modules> LIBRARIES <third-party>)`, which does what the module loop in `Engine/CMakeLists.txt` does plus the install rules. `cmake/ModuleDependencies.cmake` lists the package modules and what they may include; the check covers their folders. Core modules may not include a package.
+- New `cmake/DeimosPackages.cmake` has one function, `deimos_add_engine_package(<module> LIBRARIES <third-party>)`, called for each package in `Packages/CMakeLists.txt`. It takes the source folder and the packages it needs from `ModuleDependencies.cmake`. The compile options it shares with the module loop in `Engine/CMakeLists.txt` are in `cmake/DeimosModule.cmake`, and `EnginePackage.cmake` installs the packages with the engine. `cmake/ModuleDependencies.cmake` lists the package modules and what they may include; the check covers their folders. Core modules may not include a package.
 - The editor and `DeimosTests` link all four. `DeimosPlayer` links only `DeimosForge`.
 
 ### Package files
@@ -116,7 +117,7 @@ New files in `Engine/Source/Runtime/`:
 
 | File | Job |
 |---|---|
-| `PackageSchema.h` | Keys and file names of both files |
+| `PackageSchema.h/.cpp` | Keys and file names of both files, and the checks of names, versions and lists that both share |
 | `PackageManifest.h/.cpp` | Reads `Package.json` |
 | `ProjectPackages.h/.cpp` | Reads, changes and writes `Packages.json`. `enum class PackageSource { Engine, Folder, Git }` |
 | `EnginePackages.h/.cpp` | Finds the engine's packages, their libraries and content; `LoadLibraries(names)` through `Core::SharedLibrary`, never unloaded |
@@ -142,8 +143,8 @@ With this, a project behaves the same in the editor and in its game.
 |---|---|
 | `Renderer` owns `SpriteCollector` and `SpritePass`, and `FrameContext` has `sprites` | New `Rendering/RenderFeature.h`: a class with `Collect(FrameContext&, const Level::Level*, const Math::Frustum&)` and `Draw(FrameContext&)`, and a registry of factories. Each `Renderer` makes its own. Features draw after `TransparentPass`. `Sprites::SpriteFeature` owns the collector, the pass and the items |
 | `SpriteCollector` knows `Tilemap` | `Sprites::SpriteSource`, a registered interface that adds `SpriteItem`s. Tilemaps implements it and owns its chunk buffers. Sprites and tiles are still sorted together |
-| `Camera` has `m_activeScreen`; `Framework/CameraScreen.*` draws it | A `UI::CameraScreen` component on the camera holds the screen. New `Framework/CameraOverlay.h`: an interface with `Draw(commands, camera, level, target, window)` and a registry of factories. UI implements it with the code from `Framework/CameraScreen.cpp` |
-| `RenderContext` starts and stops `UI::ScreenRenderer` | `RenderContext` creates the registered camera overlays after the renderer, destroys them before it, and has `DrawOverlays(...)`, which the player and `EditorPlaySession` call |
+| `Camera` has `m_activeScreen`; `Framework/CameraScreen.*` draws it | A `UI::CameraScreen` component on the camera holds the screen. New `Framework/CameraOverlay.h`: an interface with `Draw(commands, camera, level, target, window)` and `OnLevelClosed()` (the player calls it between game tests), and a registry of factories. UI implements it with the code from `Framework/CameraScreen.cpp` |
+| `RenderContext` starts and stops `UI::ScreenRenderer` | `RenderContext` creates the registered camera overlays after the renderer, destroys them before it, and has `DrawOverlays(...)` and `OnLevelClosed()`, which the player calls between game tests and `PlaySession` calls on Stop, before the played Level is destroyed |
 | `ProjectProfile::Apply` sets the motion plane and the sorting layers | `ProjectProfile::OnApplied`, an event with the project kind and layers. Physics and Sprites subscribe when their library loads |
 | `ShaderLibrary` reads one folder | `ShaderProgramInfo` names its package, and the library looks in that package's content folder. `ShaderCompiler` resolves an include next to the file first and then in the engine's shader folder |
 
@@ -159,14 +160,14 @@ With this, a project behaves the same in the editor and in its game.
 
 ### Shipping
 
-`GameManifest` (`Game.json`) gets `packageLibraries`, the library names to load. `GameBuilder` copies only those libraries and the content folders of their packages, to `PackageContent/<Package>/`. The player loads them right after the manifest and before the asset database, because importers must be registered before any worker runs. In `--project` mode it uses `Packages.json`. The installed engine has the same layout, plus the package headers.
+`GameManifest` (`Game.json`) gets `packageLibraries`, the library names to load. `GameBuilder` copies only those libraries and the content folders of their packages, to `PackageContent/<Package>/`. The player loads them right after the manifest and before the asset database, because importers must be registered before any worker runs. In `--project` mode it uses `Packages.json`. The installed engine has the same layout, plus the package headers, which keep their path in the repository (`Packages/<Package>/Source/`).
 
 ### Upgrade to 0.3
 
 The engine version becomes `0.3.0`, and `ProjectMigrations` gets two entries:
 
-1. **AddEnginePackages** writes `Packages.json` with all four, and updates scripts for the 2D classes that moved: include lines (`Rendering/SpriteRenderer.h` → `Sprites/SpriteRenderer.h`), names written with their namespace (`Rendering::SpriteRenderer` → `Sprites::SpriteRenderer`), and after a `using namespace DeimosForge::Rendering;` the same line for `Sprites` and `Tilemaps`. It uses a fixed table of the moved headers and public names and changes whole words only.
-2. **MoveCameraScreens** goes through Level Collections, Variants and Templates. A `Camera` with `m_activeScreen` loses it and gets a `CameraScreen` component whose id is derived from the camera's id. An override of `m_activeScreen` becomes an override of `m_screen` on that derived id. A script that calls `GetActiveScreen` or `SetActiveScreen` gets a warning with file and line, because the right change depends on the script.
+1. **AddEnginePackages** writes `Packages.json` with all four, and updates scripts for the 2D classes that moved: include lines (`Rendering/SpriteRenderer.h` → `Sprites/SpriteRenderer.h`), names written with their namespace (`Rendering::SpriteRenderer` → `Sprites::SpriteRenderer`), and after a `using namespace DeimosForge::Rendering;` the same line for `Sprites` or `Tilemaps` if the file uses a name from it (a namespace the file never includes would not compile). It uses a fixed table of the moved headers and public names and changes whole words only.
+2. **MoveCameraScreens** goes through Level Collections, Variants and Templates. A `Camera` with `m_activeScreen` loses it and gets a `CameraScreen` component with one fixed id. An override of `m_activeScreen` becomes an override of `m_screen` on that id. A camera without a screen gets no component, unless the project overrides a camera's screen somewhere. A script that calls `GetActiveScreen` or `SetActiveScreen` gets a warning with file and line, because the right change depends on the script.
 
 ## 2.3 Decisions
 
@@ -186,6 +187,8 @@ The engine version becomes `0.3.0`, and `ProjectMigrations` gets two entries:
 14. **Do upgraded projects get all packages or only those they use?** All. Scripts can use a package in ways a scan would miss, and removing one afterwards is one click.
 15. **What does a new 3D project start with?** Nothing extra, since the point is to add only what is needed.
 16. **Does the license file shrink with the packages?** No. One text with a few extra entries is harmless; a missing one is not.
+17. **When is a change refused?** When it causes a problem the project didn't have before. A project with a broken package can still be repaired one package at a time. (2027-01-02)
+18. **Why does every moved camera screen get the same component id?** A component id only has to be unique on its object. An override names the camera by an id that changes when assets are nested, so an id derived from the camera's could not be found from the override. (2027-01-02)
 
 **Depends on:** `agent-loop.spec.md` (merged first) for `RunReport`, automated runs, `GameSources` and the game tests in the samples. Build this spec alone: it moves files that the later specs edit. `profiler.spec.md`, `core-gaps.spec.md` and `core-performance.spec.md` come after it.
 
@@ -195,50 +198,67 @@ Read Part 1 and Part 2 before starting. Work through the tasks in order and tick
 
 Baseline before starting: run `./build/bin/DeimosTests` and write the counts here (571 tests before `agent-loop`, 2 skipped). Also write down the size of a packaged empty project (13.2 MB on 2027-01-01).
 
+Measured on 2027-01-02, on top of the unmerged `agent-loop` branch: 607 tests, 2 skipped (`ShaderDumpTests.DumpMetal` and one `FaultGuardTests` case that macOS cannot raise), 1 failing (`FrameworkTests.ObjectsSpawnedInEveryGameGetTheSameIds`, which `agent-loop` was still working on).
+
 ### A. Extension points, with everything still in one library
-- [ ] A1. Add `Rendering/RenderFeature.h/.cpp`. Move sprite collecting, drawing and `FrameContext::sprites` into `SpriteFeature`. `SpriteRenderingTests` and `TilemapTests` pass unchanged; add a test with a feature of its own that is collected and drawn once per view.
-- [ ] A2. Add `SpriteSource` and move the tilemap code of `SpriteCollector` behind it. The tests for sorting sprites against tiles still pass.
-- [ ] A3. Add `Framework/CameraOverlay.h/.cpp` and connect it to `RenderContext`, `PlayerApplication::RenderFrame` and `EditorPlaySession::RenderLevel`.
-- [ ] A4. Add `UI/CameraScreen.h/.cpp` and its overlay, remove `m_activeScreen` from `Camera` and delete `Framework/CameraScreen.*`. `EditorPlaySession` and the system tests use the component.
-- [ ] A5. Add `ProjectProfile::OnApplied` and use it for the motion plane and sorting layers. `Runtime` stores layers as its own small struct instead of `Rendering::SortingLayer`.
-- [ ] A6. Remove Physics and UI from the allowed includes of Framework and Runtime in `cmake/ModuleDependencies.cmake`. The build proves it.
+- [x] A1. Add `Rendering/RenderFeature.h/.cpp`. Move sprite collecting, drawing and `FrameContext::sprites` into `SpriteFeature`. `SpriteRenderingTests` and `TilemapTests` pass unchanged; add a test with a feature of its own that is collected and drawn once per view.
+- [x] A2. Add `SpriteSource` and move the tilemap code of `SpriteCollector` behind it. The tests for sorting sprites against tiles still pass.
+- [x] A3. Add `Framework/CameraOverlay.h/.cpp` and connect it to `RenderContext`, `PlayerApplication::RenderFrame` and `EditorPlaySession::RenderLevel`.
+- [x] A4. Add `UI/CameraScreen.h/.cpp` and its overlay, remove `m_activeScreen` from `Camera` and delete `Framework/CameraScreen.*`. `EditorPlaySession` and the system tests use the component.
+- [x] A5. Add `ProjectProfile::OnApplied` and use it for the motion plane and sorting layers. `Runtime` stores layers as its own small struct instead of `Rendering::SortingLayer`.
+- [x] A6. Remove Physics and UI from the allowed includes of Framework and Runtime in `cmake/ModuleDependencies.cmake`. The build proves it.
 
 ### B. Move the code and split the libraries
-- [ ] B1. Move Physics and UI to `Packages/` with `git mv`. Move the 2D files and rename their namespaces. Update the editor, the tests and both samples. Remove the text importers from `AssetDatabase`.
-- [ ] B2. Add `cmake/DeimosPackages.cmake` and the four libraries. Extend `ModuleDependencies.cmake` and `CheckModuleDependencies.cmake`, with a check that a core module including a package header fails the build.
-- [ ] B3. Move `UI.hlsl`, `Sprite.hlsl` and the font. Add `package` to `ShaderProgramInfo`, package content lookup (`FileSystem::FindContentDirectory` covers both the source and the installed layout) and the second include folder in `ShaderCompiler`. Update `ShaderProgramTests` and `UITests`.
-- [ ] B4. Extend the SDK file, the fingerprint and the install rules. `EngineFingerprintTests` covers a changed package header. `EngineClassesView` and `ComponentInspector` recognize package classes as engine classes and find their headers.
-- [ ] B5. Check that no class has static data that is read from another library without a function, which Windows would not link.
+- [x] B1. Move Physics and UI to `Packages/` with `git mv`. Move the 2D files and rename their namespaces. Update the editor, the tests and both samples. Remove the text importers from `AssetDatabase`.
+- [x] B2. Add `cmake/DeimosPackages.cmake` and the four libraries. Extend `ModuleDependencies.cmake` and `CheckModuleDependencies.cmake`, with a check that a core module including a package header fails the build.
+- [x] B3. Move `UI.hlsl`, `Sprite.hlsl` and the font. Add `package` to `ShaderProgramInfo`, package content lookup (`FileSystem::FindContentDirectory` covers both the source and the installed layout) and the second include folder in `ShaderCompiler`. Update `ShaderProgramTests` and `UITests`.
+- [x] B4. Extend the SDK file, the fingerprint and the install rules. `EngineFingerprintTests` covers a changed package header. `EngineClassesView` and `ComponentInspector` recognize package classes as engine classes and find their headers.
+- [x] B5. Check that no class has static data that is read from another library without a function, which Windows would not link.
 
 ### C. Package files and active modules
-- [ ] C1. Add `PackageSchema`, `PackageManifest`, `ProjectPackages`, `EnginePackages` and `PackageCheck`, and the four `Package.json` files. Tests in `Tests/Runtime/PackageTests.cpp`: both files are read and written without loss; each rule of `PackageCheck` has a failing case that names the packages; a damaged file is an error, not a crash; a name with `../` is refused in `Package.json` and in `Packages.json`, for a package, a feature and a dependency.
-- [ ] C2. Add `ActiveModules` and use it in `TypeRegistry`, `Level::CreateSubsystems` and `AssetDatabase`. Tests: an inactive module's types can't be found or listed; no physics world is made; its assets aren't cooked and a build with such an asset succeeds with a warning; a Level with a collider loads, saves and loads again with the collider's values kept, and works once Physics is active.
-- [ ] C3. Set the active modules in `ProjectService`. Hide or explain the editor parts listed in 2.2. Check with screenshots of a project without packages.
-- [ ] C4. `Project::Create` writes `Packages.json`: empty for 3D, Sprites for 2D. Update `Project2DTests` and `ProjectTemplateTests`. Give `SampleDescription` a list of packages.
+- [x] C1. Add `PackageSchema`, `PackageManifest`, `ProjectPackages`, `EnginePackages` and `PackageCheck`, and the four `Package.json` files. Tests in `Tests/Runtime/PackageTests.cpp`: both files are read and written without loss; each rule of `PackageCheck` has a failing case that names the packages; a damaged file is an error, not a crash; a name with `../` is refused in `Package.json` and in `Packages.json`, for a package, a feature and a dependency.
+- [x] C2. Add `ActiveModules` and use it in `TypeRegistry`, `Level::CreateSubsystems` and `AssetDatabase`. Tests: an inactive module's types can't be found or listed; no physics world is made; its assets aren't cooked and a build with such an asset succeeds with a warning; a Level with a collider loads, saves and loads again with the collider's values kept, and works once Physics is active.
+- [x] C3. Set the active modules in `ProjectService`. Hide or explain the editor parts listed in 2.2. Check with screenshots of a project without packages.
+- [x] C4. `Project::Create` writes `Packages.json`: empty for 3D, Sprites for 2D. Update `Project2DTests` and `ProjectTemplateTests`. Give `SampleDescription` a list of packages.
 
 ### D. Scripts and shipped games
-- [ ] D1. Extend `deimos_add_game_module`, `deimos_generate_reflection` and `GameCMakeLists.txt.in` as in 2.2, and generate the values in `ProjectTemplates::GameCMakeLists`.
-- [ ] D2. Extend `GameSources` and the editor's file watching to package folders.
-- [ ] D3. Add `packageLibraries` to `GameManifest`. Copy only the added packages in `GameBuilder`. Load them in the player, in both modes.
-- [ ] D4. Tests in `Tests/System/PackageBuildTests.cpp`: a project without packages builds and runs, and its folder has none of the four libraries and no `PackageContent`; a script that includes `Physics/Rigidbody.h` fails to compile without Physics and compiles with it; a game with only Sprites has just that library; a folder package with one component and one feature compiles into the game, with the feature's class present only when it is on.
-- [ ] D5. Extend `PortableEngineTests` so the installed engine builds a game with Physics.
+- [x] D1. Extend `deimos_add_game_module`, `deimos_generate_reflection` and `GameCMakeLists.txt.in` as in 2.2, and generate the values in `ProjectTemplates::GameCMakeLists`.
+- [x] D2. Extend `GameSources` and the editor's file watching to package folders.
+- [x] D3. Add `packageLibraries` to `GameManifest`. Copy only the added packages in `GameBuilder`. Load them in the player, in both modes.
+- [x] D4. Tests in `Tests/System/PackageBuildTests.cpp`: a project without packages builds and runs, and its folder has none of the four libraries and no `PackageContent`; a script that includes `Physics/Rigidbody.h` fails to compile without Physics and compiles with it; a game with only Sprites has just that library; a folder package with one component and one feature compiles into the game, with the feature's class present only when it is on.
+- [x] D5. Extend `PortableEngineTests` so the installed engine builds a game with Physics.
 
 ### E. Adding and removing
-- [ ] E1. Add `PackageInstaller`: add, change and remove for engine and folder packages, with the packages they need. Nothing is written when the check fails.
-- [ ] E2. Add `GitPackages`: turn a revision into a commit, download, and use the recorded commit when a project opens. Tests use a local repository made by the test: a tag is recorded as its commit; moving the tag changes nothing until the package is added again; deleting the cache and opening the project downloads the same commit; an unknown address or revision, and one that starts with `-`, gives an error and leaves `Packages.json` as it was; replacing a download that is a link to a folder elsewhere leaves that folder untouched.
-- [ ] E3. Add `--list-packages`, `--add-package`, `--remove-package` and `--upgrade` as automated runs, and the `packages` list in `RunReport`. Test each with exit code and JSON, including removing a package another one needs.
-- [ ] E4. Add `Panels/ProjectSettings/PackagesSection.h/.cpp` and draw it in `ProjectSettingsPanel`. A change goes through `ProjectSession`, so unsaved changes are asked about. Check with a screenshot.
+- [x] E1. Add `PackageInstaller`: add, change and remove for engine and folder packages, with the packages they need. Nothing is written when the check fails.
+- [x] E2. Add `GitPackages`: turn a revision into a commit, download, and use the recorded commit when a project opens. Tests use a local repository made by the test: a tag is recorded as its commit; moving the tag changes nothing until the package is added again; deleting the cache and opening the project downloads the same commit; an unknown address or revision, and one that starts with `-`, gives an error and leaves `Packages.json` as it was; replacing a download that is a link to a folder elsewhere leaves that folder untouched.
+- [x] E3. Add `--list-packages`, `--add-package`, `--remove-package` and `--upgrade` as automated runs, and the `packages` list in `RunReport`. Test each with exit code and JSON, including removing a package another one needs.
+- [x] E4. Add `Panels/ProjectSettings/PackagesSection.h/.cpp` and draw it in `ProjectSettingsPanel`. A change goes through `ProjectSession`, so unsaved changes are asked about. Check with a screenshot.
 
 ### F. Existing projects
-- [ ] F1. Set the engine version to `0.3.0` and add the two migrations in new files `Runtime/PackageMigration.*` and `Runtime/CameraScreenMigration.*`. Tests in `ProjectUpgradeTests`: a 0.2 project gets all packages; its 2D scripts compile after the upgrade, in each of the three ways of naming a class; a camera's screen and an override of it arrive on the component; names that only contain a moved name are left alone.
-- [ ] F2. Update the samples: ArenaDemo gets Physics and UI, PlatformerDemo gets Physics and Sprites with Tilemaps. Regenerate authored assets with `DEIMOS_EXPORT_SAMPLE=1`. Their system and game tests pass.
+- [x] F1. Set the engine version to `0.3.0` and add the two migrations in new files `Runtime/PackageMigration.*` and `Runtime/CameraScreenMigration.*`. Tests in `ProjectUpgradeTests`: a 0.2 project gets all packages; its 2D scripts compile after the upgrade, in each of the three ways of naming a class; a camera's screen and an override of it arrive on the component; names that only contain a moved name are left alone.
+- [x] F2. Update the samples: ArenaDemo gets Physics and UI, PlatformerDemo gets Physics and Sprites with Tilemaps. Edit the authored assets by hand, because `DEIMOS_EXPORT_SAMPLE=1` gives every object a new id. Their system and game tests pass.
 
 ### G. Documentation
-- [ ] G1. Update `CLAUDE.md`: repository layout, package and extension point rules, module boundaries, the names that moved, and how to add an engine package.
-- [ ] G2. Update `README.md`: repository contents, and a Packages section with the commands and the two files.
+- [x] G1. Update `CLAUDE.md`: repository layout, package and extension point rules, module boundaries, the names that moved, and how to add an engine package.
+- [x] G2. Update `README.md`: repository contents, and a Packages section with the commands and the two files.
 
 ### Z. Wrap-up
-- [ ] Z1. Full build and `./build/bin/DeimosTests`.
-- [ ] Z2. Manual check: upgrade a copy of each 0.2 sample and play it; make an empty project, add Physics in the editor, drop a cube on a plane, remove Physics, save, add it again and see the cube still fall; package it both ways.
-- [ ] Z3. Write the sizes of a packaged empty project, and of one with each package, in this spec and the pull request.
-- [ ] Z4. Say in the pull request that Windows was not built. List what to check there first: exported symbols of the four libraries, loading them from the game's folder, and the linker files in the SDK.
+- [x] Z1. Full build and `./build/bin/DeimosTests`.
+- [x] Z2. Manual check: upgrade a copy of each 0.2 sample and play it; make an empty project, add Physics in the editor, drop a cube on a plane, remove Physics, save, add it again and see the cube still fall; package it both ways.
+- [x] Z3. Write the sizes of a packaged empty project, and of one with each package, in this spec and the pull request.
+- [x] Z4. Say in the pull request that Windows was not built. List what to check there first: exported symbols of the four libraries, loading them from the game's folder, and the linker files in the SDK.
+
+Results on 2027-01-02, macOS, with `main` merged: 645 tests, 0 failed, the same 2 skipped.
+
+Size of a packaged empty 3D project (RelWithDebInfo):
+
+| Packages | Bytes |
+|---|---|
+| Before this spec | 13,596,564 |
+| None | 9,669,451 |
+| Physics | 11,780,745 |
+| UI | 11,892,531 |
+| Sprites | 9,971,403 |
+| Sprites with Tilemaps | 10,216,029 |
+
+Checked by hand: both 0.2 samples upgraded, compiled and played. A cube fell onto a plane with Physics, stayed in the air without it, and fell again once it was added back. That game was packaged from the repository and from the portable engine. Saving a level while its package is missing was checked by `ActiveModuleTests` and not by hand, because automated runs don't save.

@@ -286,7 +286,7 @@ namespace DeimosForge::Geometry
 
     void RegisterGeometryAssets()
     {
-        Assets::AssetDatabase::Get().RegisterImporter(Assets::AssetType::Model, std::make_shared<ModelImporter>());
+        Assets::AssetDatabase::Get().RegisterImporter(Assets::AssetType::Model, std::make_shared<ModelImporter>(), DEIMOS_MODULE_NAME);
     }
 
     namespace

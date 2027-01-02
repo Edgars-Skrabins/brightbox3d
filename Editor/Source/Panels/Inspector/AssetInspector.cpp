@@ -11,6 +11,7 @@
 #include "Rendering/MaterialAsset.h"
 #include "Rendering/TextureAsset.h"
 #include "Thumbnails.h"
+#include "Widgets/PackageHint.h"
 
 #include <imgui.h>
 
@@ -115,7 +116,7 @@ namespace DeimosForge::Editor
         {
             Assets::ReportLoadFailure(texture.GetError());
         }
-        if (ImGui::Button(Text(EditorText::CreateSpriteSheetFromTexture)))
+        if (Assets::AssetDatabase::Get().GetImporter(Assets::AssetType::SpriteSheet) && ImGui::Button(Text(EditorText::CreateSpriteSheetFromTexture)))
         {
             m_application.GetContext().GetSelectionService().SelectAsset(m_application.GetContext().GetAssetCreationService().CreateSpriteSheet(guid));
         }
@@ -173,6 +174,10 @@ namespace DeimosForge::Editor
         }
         Assets::AssetRecord record = *found;
         DrawHeader(record);
+        if (PackageHint::Draw(Assets::AssetDatabase::Get().GetMissingPackage(record.type)))
+        {
+            return;
+        }
         switch (record.type)
         {
         case Assets::AssetType::Level:

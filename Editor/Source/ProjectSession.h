@@ -19,6 +19,7 @@ namespace DeimosForge::Editor
 
         bool Open(const std::filesystem::path& path);
         void Close();
+        void Reopen();
         void ProcessFileChanges();
         void DrawLauncher();
 

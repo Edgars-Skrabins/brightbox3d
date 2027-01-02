@@ -36,6 +36,7 @@ namespace DeimosForge::Editor
         EditorText label = EditorText::Count;
         const char* (*labelSubject)() = nullptr;
         Icon icon = Icon::None;
+        const Reflection::TypeInfo* component = nullptr;
         std::function<void(const CreateMenuContext&)> create;
     };
 
