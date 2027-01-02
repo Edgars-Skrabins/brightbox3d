@@ -4,6 +4,7 @@
 #include "Core/Log.h"
 #include "EditorContext.h"
 #include "EditorText.h"
+#include "Labels.h"
 #include "Level/LevelFileSchema.h"
 #include "Level/LevelSerializer.h"
 #include "Serialization/ObjectSerializer.h"
@@ -22,6 +23,11 @@ namespace DeimosForge::Editor
     {
         if (m_context.GetLevelService().IsPlaying())
         {
+            return {};
+        }
+        if (m_context.GetObjectEditService().IsInstanceChild(object))
+        {
+            Core::Log::Warning(Text(EditorText::InstanceChildCannotBecomeAsset, TypeName<LevelObject>(), Assets::AssetTypeName(Assets::AssetType::LevelObjectVariant)));
             return {};
         }
         JsonDocument before;
