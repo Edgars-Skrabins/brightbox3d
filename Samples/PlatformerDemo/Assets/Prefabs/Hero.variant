@@ -83,7 +83,6 @@
                     "m_nearPlane": 0.1,
                     "m_farPlane": 1000.0,
                     "m_priority": 0,
-                    "m_activeScreen": null,
                     "m_tonemapping": false,
                     "m_exposure": 1.0,
                     "m_autoExposure": false,

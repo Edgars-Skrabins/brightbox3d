@@ -4,9 +4,9 @@
 #include "Physics/Collider.h"
 #include "Physics/PhysicsWorld.h"
 #include "Physics/Rigidbody.h"
-#include "Rendering/Tilemap.h"
 #include "Serialization/ObjectSerializer.h"
 #include "TileBrush.h"
+#include "Tilemaps/Tilemap.h"
 
 #include <gtest/gtest.h>
 
@@ -41,13 +41,13 @@ namespace
             m_root = Tests::MakeTempDirectory("TilePhysics");
             std::filesystem::create_directories(m_root / "Assets");
             Assets::AssetDatabase::Get().Open(m_root);
-            Rendering::TileSet tileSet;
+            Tilemaps::TileSet tileSet;
             tileSet.ToggleSolid(1);
             Serialization::JsonDocument document;
             Serialization::SerializeProperties(tileSet, document, document.GetAllocator());
             LevelObject* object = *m_level.CreateObject(LevelObject::StaticType());
-            m_tilemap = *object->AddComponent<Rendering::Tilemap>();
-            Assets::AssetReference<Rendering::TileSet> reference;
+            m_tilemap = *object->AddComponent<Tilemaps::Tilemap>();
+            Assets::AssetReference<Tilemaps::TileSet> reference;
             reference.guid = Assets::AssetDatabase::Get().CreateJsonAsset("Tiles.tileset", document);
             m_tilemap->SetTileSet(reference);
             object->AddComponent<Collider>()->SetShape(ColliderShape::Tilemap);
@@ -62,7 +62,7 @@ namespace
 
         std::filesystem::path m_root;
         Level::Level m_level;
-        Rendering::Tilemap* m_tilemap = nullptr;
+        Tilemaps::Tilemap* m_tilemap = nullptr;
     };
 }
 

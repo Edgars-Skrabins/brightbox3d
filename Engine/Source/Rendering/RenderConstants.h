@@ -102,13 +102,6 @@ namespace DeimosForge::Rendering
         float params[4];
     };
 
-    struct SpriteConstants
-    {
-        Math::Matrix4 world;
-        float color[4];
-        float params[4];
-    };
-
     struct PostConstants
     {
         float params[4];

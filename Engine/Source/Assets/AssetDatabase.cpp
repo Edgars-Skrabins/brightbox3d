@@ -4,6 +4,7 @@
 #include "Core/FileSystem.h"
 #include "Core/Log.h"
 #include "Core/StringUtils.h"
+#include "Reflection/ActiveModules.h"
 
 #include <algorithm>
 
@@ -28,12 +29,7 @@ namespace DeimosForge::Assets
 
     void AssetDatabase::RegisterDefaultImporters()
     {
-        auto json = std::make_shared<JsonAssetImporter>();
-        auto text = std::make_shared<TextAssetImporter>();
-        RegisterImporter(AssetType::Screen, text);
-        RegisterImporter(AssetType::Widget, text);
-        RegisterImporter(AssetType::StyleSheet, text);
-        RegisterImporter(AssetType::Material, json);
+        RegisterImporter(AssetType::Material, std::make_shared<JsonAssetImporter>(), DEIMOS_MODULE_NAME);
     }
 
     void AssetDatabase::RegisterBuiltin(const Core::Guid& guid, const std::string& path, AssetType type, BuiltinFactory factory)
@@ -53,10 +49,10 @@ namespace DeimosForge::Assets
         return m_builtins.count(guid) > 0;
     }
 
-    void AssetDatabase::RegisterImporter(AssetType type, std::shared_ptr<AssetImporter> importer)
+    void AssetDatabase::RegisterImporter(AssetType type, std::shared_ptr<AssetImporter> importer, const std::string& module)
     {
         std::lock_guard<std::mutex> lock(m_mutex);
-        m_importers[static_cast<int>(type)] = std::move(importer);
+        m_importers[static_cast<int>(type)] = { std::move(importer), module };
     }
 
     AssetImporter* AssetDatabase::GetImporter(AssetType type) const
@@ -68,7 +64,14 @@ namespace DeimosForge::Assets
     AssetImporter* AssetDatabase::ImporterFor(AssetType type) const
     {
         auto it = m_importers.find(static_cast<int>(type));
-        return it == m_importers.end() ? nullptr : it->second.get();
+        return it == m_importers.end() || !Reflection::ActiveModules::IsActive(it->second.module) ? nullptr : it->second.importer.get();
+    }
+
+    std::string AssetDatabase::GetMissingPackage(AssetType type) const
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        auto it = m_importers.find(static_cast<int>(type));
+        return it == m_importers.end() ? std::string() : Reflection::ActiveModules::GetMissingPackage(it->second.module);
     }
 
     bool AssetDatabase::Open(const std::filesystem::path& projectRoot, AssetDatabaseMode mode)

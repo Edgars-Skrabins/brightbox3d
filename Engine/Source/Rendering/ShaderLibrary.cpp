@@ -1,6 +1,8 @@
 #include "Rendering/ShaderLibrary.h"
 
+#include "Core/EngineLayout.h"
 #include "Core/EngineText.h"
+#include "Core/FileSystem.h"
 #include "Core/Log.h"
 #include "RHI/ShaderCompiler.h"
 
@@ -8,6 +10,12 @@ namespace DeimosForge::Rendering
 {
     ShaderLibrary::ShaderLibrary(RHI::Device& device, std::filesystem::path directory) : m_device(device), m_directory(std::move(directory))
     {
+        for (size_t index = 0; index < m_files.size(); ++index)
+        {
+            const ShaderProgramInfo& info = GetShaderProgramInfo(static_cast<ShaderProgram>(index));
+            std::filesystem::path folder = info.package ? Core::FileSystem::PackageContentDirectory(info.package) / Core::EngineLayout::ShadersFolder : m_directory;
+            m_files[index] = (folder / info.file).generic_string();
+        }
     }
 
     size_t ShaderLibrary::ShaderKeyHash::operator()(const ShaderKey& key) const
@@ -27,7 +35,7 @@ namespace DeimosForge::Rendering
     RHI::Shader* ShaderLibrary::Get(ShaderProgram program, RHI::ShaderStage stage)
     {
         const ShaderProgramInfo& info = GetShaderProgramInfo(program);
-        return Get(info.file, stage == RHI::ShaderStage::Vertex ? info.vertexEntry : info.pixelEntry, stage);
+        return Get(m_files[static_cast<size_t>(program)], stage == RHI::ShaderStage::Vertex ? info.vertexEntry : info.pixelEntry, stage);
     }
 
     RHI::Shader* ShaderLibrary::Get(const std::string& file, const std::string& entryPoint, RHI::ShaderStage stage, const ShaderDefines& defines)
@@ -42,7 +50,7 @@ namespace DeimosForge::Rendering
         auto source = m_sources.find(file);
         if (source == m_sources.end())
         {
-            Core::Result<std::string> text = RHI::ShaderCompiler::Preprocess(m_directory / file);
+            Core::Result<std::string> text = RHI::ShaderCompiler::Preprocess(file, m_directory);
             if (!text)
             {
                 Core::Log::Error(Core::Text(Core::EngineText::ShaderLoadFailed, file, text.GetError().GetText()));
@@ -57,11 +65,11 @@ namespace DeimosForge::Rendering
         desc.entryPoint = entryPoint;
         desc.stage = stage;
         desc.defines = defines;
-        desc.debugName = file + ":" + entryPoint;
+        desc.debugName = std::filesystem::path(file).filename().string() + ":" + entryPoint;
         Core::Result<std::unique_ptr<RHI::Shader>> shader = m_device.CreateShader(desc);
         if (!shader)
         {
-            Core::Log::Write(Core::LogLevel::Error, Core::Text(Core::EngineText::ShaderCompileFailed, desc.debugName, shader.GetError().GetText()), Core::LogSource::Engine, Core::LogCategory::Shader, (m_directory / file).generic_string(), 0);
+            Core::Log::Write(Core::LogLevel::Error, Core::Text(Core::EngineText::ShaderCompileFailed, desc.debugName, shader.GetError().GetText()), Core::LogSource::Engine, Core::LogCategory::Shader, file, 0);
             m_shaders[key] = nullptr;
             return nullptr;
         }

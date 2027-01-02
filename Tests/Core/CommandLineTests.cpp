@@ -1,8 +1,11 @@
 #include "Core/CommandLine.h"
+#include "EditorCommandLine.h"
+#include "PlayerCommandLine.h"
 
 #include <gtest/gtest.h>
 
 #include <filesystem>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -27,7 +30,8 @@ namespace
         { "--verbose", &TestOptions::verbose },
     };
 
-    Core::Result<TestOptions> Parse(std::vector<std::string> arguments)
+    template <typename Options = TestOptions>
+    Core::Result<Options> Parse(std::vector<std::string> arguments, std::span<const Core::CommandLineOption<Options>> table = TestCommandLine)
     {
         arguments.insert(arguments.begin(), "Tool");
         std::vector<char*> argv;
@@ -35,7 +39,7 @@ namespace
         {
             argv.push_back(argument.data());
         }
-        return Core::ParseCommandLine<TestOptions>(static_cast<int>(argv.size()), argv.data(), TestCommandLine);
+        return Core::ParseCommandLine<Options>(static_cast<int>(argv.size()), argv.data(), table);
     }
 }
 
@@ -73,6 +77,21 @@ TEST(CommandLineTests, InvalidNumberIsAnError)
     ASSERT_FALSE(options);
     EXPECT_EQ(options.GetError().GetId(), Core::EngineText::CommandLineInvalidNumber);
     EXPECT_NE(options.GetError().GetText().find("12abc"), std::string::npos);
+}
+
+TEST(CommandLineTests, ARunOfLessThanOneFrameIsAnError)
+{
+    for (const char* frames : { "0", "-1" })
+    {
+        Core::Result<Editor::EditorOptions> editor = Parse<Editor::EditorOptions>({ "--frames", frames }, Editor::EditorCommandLine);
+        Core::Result<Player::PlayerOptions> player = Parse<Player::PlayerOptions>({ "--frames", frames }, Player::PlayerCommandLine);
+        ASSERT_FALSE(editor) << frames;
+        ASSERT_FALSE(player) << frames;
+        EXPECT_EQ(editor.GetError().GetId(), Core::EngineText::CommandLineInvalidNumber);
+        EXPECT_EQ(player.GetError().GetId(), Core::EngineText::CommandLineInvalidNumber);
+    }
+    EXPECT_TRUE(Parse<Editor::EditorOptions>({ "--frames", "1" }, Editor::EditorCommandLine));
+    EXPECT_TRUE(Parse<Player::PlayerOptions>({ "--frames", "1" }, Player::PlayerCommandLine));
 }
 
 TEST(CommandLineTests, UnknownFlagIsAnError)

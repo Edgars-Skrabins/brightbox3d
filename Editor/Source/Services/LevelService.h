@@ -26,6 +26,9 @@ namespace DeimosForge::Editor
         bool IsStartupLevelMissing() const { return m_isStartupLevelMissing; }
         bool NewLevel(const std::string& relativePath);
         bool SaveLevel();
+        bool IsChangedOnDisk() const;
+        void ReloadLevel();
+        void KeepEditedLevel();
         bool IsDirty() const;
         bool HasUnsavedChanges() const;
         bool SaveUnsavedChanges();

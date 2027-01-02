@@ -3,9 +3,9 @@
 #include "EditorApplication.h"
 #include "EditorPreferences.h"
 #include "EditorText.h"
-#include "Rendering/SpriteAnimation.h"
-#include "Rendering/SpriteUv.h"
-#include "Rendering/TileSet.h"
+#include "Sprites/SpriteAnimation.h"
+#include "Sprites/SpriteUv.h"
+#include "Tilemaps/TileSet.h"
 #include "Widgets/SpriteSheetView.h"
 
 #include <imgui.h>
@@ -17,9 +17,9 @@ namespace DeimosForge::Editor::SpriteInspectors
 {
     namespace
     {
-        std::shared_ptr<Rendering::SpriteSheet> LoadSheet(const Assets::AssetReference<Rendering::SpriteSheet>& reference)
+        std::shared_ptr<Sprites::SpriteSheet> LoadSheet(const Assets::AssetReference<Sprites::SpriteSheet>& reference)
         {
-            Core::Result<std::shared_ptr<Rendering::SpriteSheet>> sheet = reference.Load();
+            Core::Result<std::shared_ptr<Sprites::SpriteSheet>> sheet = reference.Load();
             if (!sheet)
             {
                 Assets::ReportLoadFailure(sheet.GetError());
@@ -31,13 +31,13 @@ namespace DeimosForge::Editor::SpriteInspectors
 
     void DrawSheet(EditorApplication& application, ReflectedAssetInspector& inspector, const Core::Guid& guid)
     {
-        std::shared_ptr<Rendering::SpriteSheet> sheet = inspector.Draw<Rendering::SpriteSheet>(guid);
+        std::shared_ptr<Sprites::SpriteSheet> sheet = inspector.Draw<Sprites::SpriteSheet>(guid);
         if (!sheet)
         {
             return;
         }
         ImGui::SeparatorText(Text(EditorText::Preview));
-        if (std::optional<Math::Vector2> size = Rendering::LoadTextureSize(*sheet))
+        if (std::optional<Math::Vector2> size = Sprites::LoadTextureSize(*sheet))
         {
             ImGui::TextDisabled("%s", Text(EditorText::SpriteFrameCount, sheet->GetFrameCount(*size)).c_str());
         }
@@ -47,13 +47,13 @@ namespace DeimosForge::Editor::SpriteInspectors
 
     void DrawAnimation(EditorApplication& application, ReflectedAssetInspector& inspector, const Core::Guid& guid)
     {
-        std::shared_ptr<Rendering::SpriteAnimation> animation = inspector.Draw<Rendering::SpriteAnimation>(guid);
+        std::shared_ptr<Sprites::SpriteAnimation> animation = inspector.Draw<Sprites::SpriteAnimation>(guid);
         if (!animation)
         {
             return;
         }
         ImGui::SeparatorText(Text(EditorText::Preview));
-        if (std::shared_ptr<Rendering::SpriteSheet> sheet = LoadSheet(animation->m_sheet))
+        if (std::shared_ptr<Sprites::SpriteSheet> sheet = LoadSheet(animation->m_sheet))
         {
             if (!animation->m_frames.empty())
             {
@@ -76,13 +76,13 @@ namespace DeimosForge::Editor::SpriteInspectors
 
     void DrawTileSet(EditorApplication& application, ReflectedAssetInspector& inspector, const Core::Guid& guid)
     {
-        std::shared_ptr<Rendering::TileSet> tileSet = inspector.Draw<Rendering::TileSet>(guid);
+        std::shared_ptr<Tilemaps::TileSet> tileSet = inspector.Draw<Tilemaps::TileSet>(guid);
         if (!tileSet)
         {
             return;
         }
         ImGui::SeparatorText(Text(EditorText::SolidTiles));
-        if (std::shared_ptr<Rendering::SpriteSheet> sheet = LoadSheet(tileSet->m_sheet))
+        if (std::shared_ptr<Sprites::SpriteSheet> sheet = LoadSheet(tileSet->m_sheet))
         {
             ImGui::TextWrapped("%s", Text(EditorText::SolidTilesHint));
             auto highlight = [&](int32_t tile) { return tileSet->IsSolid(tile) ? std::optional(EditorColorU32(EditorColor::Collider)) : std::nullopt; };

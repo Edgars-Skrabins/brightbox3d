@@ -47,6 +47,11 @@ namespace
         {
             ASSERT_TRUE(Tests::Succeeded(Runtime::Project::Create(m_project, ProjectName)));
             ASSERT_TRUE(Tests::Succeeded(Editor::ScriptFiles::CreateScript(m_project / "Scripts", "", "Spinner", Editor::ScriptTemplate::Component)));
+            ASSERT_TRUE(Tests::Succeeded(Runtime::ProjectPackages({ { .name = "Physics" } }).Save(m_project)));
+            std::filesystem::path script = m_project / "Scripts" / "Spinner.cpp";
+            std::optional<std::string> source = Core::FileSystem::ReadText(script);
+            ASSERT_TRUE(source);
+            ASSERT_TRUE(Core::FileSystem::WriteText(script, *source + "\n#include \"Physics/Rigidbody.h\"\nconst DeimosForge::Reflection::TypeInfo& SpinnerBody = DeimosForge::Physics::Rigidbody::StaticType();\n"));
         }
 
         void MoveEngine(const std::filesystem::path& name)
@@ -97,6 +102,8 @@ TEST_F(PortableEngineTests, MovedEngineCompilesScriptsAndBuildsAGame)
 
     std::string module = Core::SharedLibrary::PlatformFileName(ProjectName);
     ASSERT_TRUE(std::filesystem::exists(GetOutput() / module)) << built.output;
+    EXPECT_TRUE(std::filesystem::exists(GetOutput() / Core::SharedLibrary::PlatformFileName("DeimosPhysics")));
+    EXPECT_FALSE(std::filesystem::exists(GetOutput() / Core::SharedLibrary::PlatformFileName("DeimosUI")));
     EXPECT_TRUE(Runtime::EngineStamp::IsCurrent(m_project / "Binaries"));
     EXPECT_EQ(Runtime::BuildLayout::FindSystemLibraries(GetOutput()).size(), Runtime::BuildLayout::FindSystemLibraries(m_engine).size());
     std::optional<std::string> licenses = Core::FileSystem::ReadText(GetOutput() / Runtime::BuildLayout::LicensesFileName);

@@ -2,10 +2,12 @@
 #include "Common/TestUtilities.h"
 #include "Core/EngineLayout.h"
 #include "Core/FileSystem.h"
+#include "Framework/Camera.h"
 #include "Level/Level.h"
 #include "Reflection/TypeRegistry.h"
 #include "Rendering/TextureCapture.h"
 #include "Runtime/RenderContext.h"
+#include "UI/CameraScreen.h"
 #include "UI/CssValues.h"
 #include "UI/Document.h"
 #include "UI/Font.h"
@@ -208,6 +210,43 @@ TEST(UITests, ReloadingGameCodeKeepsTypedTextAndFocus)
     std::filesystem::remove_all(root, ignored);
 }
 
+TEST(UITests, CamerasShowTheScreenOfTheirEnabledComponent)
+{
+    std::filesystem::path root = Tests::MakeTempDirectory("CameraScreen");
+    std::filesystem::create_directories(root / "Assets");
+    ASSERT_TRUE(Core::FileSystem::WriteText(root / "Assets" / "Hud.screen.xml", "<Screen><Panel /></Screen>"));
+    Assets::AssetDatabase& database = Assets::AssetDatabase::Get();
+    ASSERT_TRUE(database.Open(root));
+    std::unique_ptr<Runtime::RenderContext> context = Tests::CreateTestRenderContext();
+    ASSERT_NE(context, nullptr);
+    RHI::TextureDesc desc;
+    desc.width = 64;
+    desc.height = 64;
+    desc.format = RHI::Format::BGRA8Unorm;
+    desc.usage = RHI::TextureUsageRenderTarget;
+    std::unique_ptr<RHI::Texture> target = context->GetDevice().CreateTexture(desc);
+    Level::Level level;
+    Framework::Camera* camera = *level.CreateObject<Framework::Camera>();
+    auto isScreenShown = [&]
+    {
+        context->DrawOverlays(context->GetDevice().BeginFrame(), *camera, level, *target, nullptr);
+        context->GetDevice().EndFrame({});
+        return ScreenRenderer::Get().GetDocument(camera->GetId()) != nullptr;
+    };
+    EXPECT_FALSE(isScreenShown());
+    CameraScreen* component = *camera->AddComponent<CameraScreen>();
+    component->SetScreen(Assets::AssetReference<ScreenAsset>(database.FindRecordByPath("Hud.screen.xml")->guid));
+    EXPECT_TRUE(isScreenShown());
+    component->SetEnabled(false);
+    EXPECT_FALSE(isScreenShown());
+    component->SetEnabled(true);
+    EXPECT_TRUE(isScreenShown());
+    context->OnLevelClosed();
+    EXPECT_EQ(ScreenRenderer::Get().GetDocument(camera->GetId()), nullptr);
+    context.reset();
+    database.Close();
+}
+
 TEST(UITests, FontTexturesAreFreedWithTheirDevice)
 {
     Font* font = FontLibrary::Get().GetDefault();
@@ -330,7 +369,7 @@ TEST(UITests, FontsFollowTheirAssets)
     FontLibrary& fonts = FontLibrary::Get();
     EXPECT_EQ(fonts.Get("Title.ttf"), fonts.GetDefault());
 
-    std::filesystem::copy_file(Core::FileSystem::EngineContentDirectory() / Core::EngineLayout::FontsFolder / Core::EngineLayout::DefaultFontFileName, file);
+    std::filesystem::copy_file(Core::FileSystem::PackageContentDirectory("UI") / Core::EngineLayout::FontsFolder / Core::EngineLayout::DefaultFontFileName, file);
     database.Refresh();
     Font* added = fonts.Get("Title.ttf");
     EXPECT_NE(added, fonts.GetDefault());
