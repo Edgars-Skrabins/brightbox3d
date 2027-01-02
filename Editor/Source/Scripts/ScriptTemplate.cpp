@@ -3,6 +3,7 @@
 #include "Core/TemplateFile.h"
 #include "EditorContent.h"
 #include "EditorLayout.h"
+#include "Framework/GameData.h"
 #include "Framework/GameModeBase.h"
 #include "Framework/GameStateBase.h"
 #include "Framework/GameTest.h"
@@ -39,7 +40,8 @@ namespace DeimosForge::Editor
             { "GameState", EditorText::ScriptTemplateGameState, &BaseType<Framework::GameStateBase> },
             { "PlayerController", EditorText::ScriptTemplatePlayerController, &BaseType<Framework::PlayerController> },
             { "LevelBehavior", EditorText::ScriptTemplateLevelBehavior, &BaseType<Level::LevelBehavior> },
-            { "GameTest", EditorText::ScriptTemplateGameTest, &BaseType<Framework::GameTest> }
+            { "GameTest", EditorText::ScriptTemplateGameTest, &BaseType<Framework::GameTest> },
+            { "GameData", EditorText::ScriptTemplateGameData, &BaseType<Framework::GameData> }
         };
 
         static_assert(std::size(ScriptTemplates) == static_cast<size_t>(ScriptTemplate::Count));
