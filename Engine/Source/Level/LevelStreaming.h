@@ -32,6 +32,7 @@ namespace DeimosForge::Level
         bool IsLoaded(const Core::Guid& collection) const;
         bool IsLoading(const Core::Guid& collection) const;
         void FlushPending();
+        size_t DropCallbacks();
 
         static LevelStreaming* Get(const Level* level);
         static void LoadAsync(Level& level, const Core::Guid& collection, Callback callback = {});

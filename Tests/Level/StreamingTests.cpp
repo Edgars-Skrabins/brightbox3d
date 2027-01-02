@@ -5,6 +5,7 @@
 #include "Level/LevelStreaming.h"
 #include "Level/LevelTestTypes.h"
 #include "Reflection/GameErrors.h"
+#include "Reflection/TypeRegistry.h"
 
 #include <gtest/gtest.h>
 
@@ -206,6 +207,27 @@ TEST(StreamingTests, UnloadingCancelsAPendingLoad)
     Assets::AssetDatabase::Get().Close();
     std::error_code error;
     std::filesystem::remove_all(root, error);
+}
+
+TEST(StreamingTests, UnloadingAModuleDropsCallbacksButKeepsLoading)
+{
+    std::filesystem::path root = Tests::MakeTempDirectory("StreamingModule");
+    Assets::AssetDatabase::Get().Open(root);
+    Level::Level authoring;
+    Serialization::JsonDocument document;
+    Level::LevelSerializer::WriteCollection(*authoring.AddCollection("Vault"), document, document.GetAllocator());
+    Core::Guid vault = Assets::AssetDatabase::Get().CreateJsonAsset("Vault.collection", document);
+
+    Level::Level level;
+    level.BeginPlay();
+    int calls = 0;
+    Level::LevelStreaming::LoadAsync(level, vault, [&](Level::LevelCollection*) { ++calls; });
+    Reflection::TypeRegistry::OnModuleUnloading().Broadcast("Game");
+    Level::LevelStreaming::Get(&level)->FlushPending();
+    EXPECT_EQ(calls, 0);
+    EXPECT_TRUE(Level::LevelStreaming::Get(&level)->IsLoaded(vault));
+    level.EndPlay();
+    Assets::AssetDatabase::Get().Close();
 }
 
 TEST(StreamingTests, ObjectsThatKeepRespawningDoNotOutliveTheirUnloadedCollection)
