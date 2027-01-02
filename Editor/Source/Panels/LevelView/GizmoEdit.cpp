@@ -37,6 +37,13 @@ namespace DeimosForge::Editor
 
     void GizmoEdit::Draw(EditorContext& context, Level::LevelObject* object, const GizmoView& view, const GizmoSettings& settings)
     {
+        ImGuizmo::PushID(this);
+        Manipulate(context, object, view, settings);
+        ImGuizmo::PopID();
+    }
+
+    void GizmoEdit::Manipulate(EditorContext& context, Level::LevelObject* object, const GizmoView& view, const GizmoSettings& settings)
+    {
         ImGuizmo::SetOrthographic(view.mode == EditorCameraMode::Flat);
         ImGuizmo::SetDrawlist();
         ImGuizmo::SetRect(view.viewport.origin.x, view.viewport.origin.y, view.viewport.size.x, view.viewport.size.y);

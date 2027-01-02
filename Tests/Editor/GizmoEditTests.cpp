@@ -1,4 +1,5 @@
 #include "Editor/ProjectFixture.h"
+#include "EditorText.h"
 #include "Level/LevelObject.h"
 #include "Panels/LevelView/GizmoEdit.h"
 
@@ -16,7 +17,14 @@ namespace
     protected:
         static constexpr float ViewSize = 400.0f;
         static constexpr ImVec2 Handle{ 230.0f, 200.0f };
+        static constexpr ImVec2 Halfway{ 245.0f, 200.0f };
         static constexpr ImVec2 Dragged{ 260.0f, 200.0f };
+
+        enum class ViewCount
+        {
+            One,
+            Two
+        };
 
         void SetUp() override
         {
@@ -57,6 +65,10 @@ namespace
         void DrawViews()
         {
             DrawView(m_edit, "View", 0.0f);
+            if (m_viewCount == ViewCount::Two)
+            {
+                DrawView(m_secondEdit, "Second View", ViewSize);
+            }
         }
 
         void DrawFrame()
@@ -74,8 +86,11 @@ namespace
             DrawFrame();
             ImGui::GetIO().AddMouseButtonEvent(ImGuiMouseButton_Left, true);
             DrawFrame();
-            ImGui::GetIO().AddMousePosEvent(Dragged.x, Dragged.y);
-            DrawFrame();
+            for (const ImVec2& position : { Halfway, Dragged })
+            {
+                ImGui::GetIO().AddMousePosEvent(position.x, position.y);
+                DrawFrame();
+            }
         }
 
         void Release()
@@ -91,6 +106,8 @@ namespace
         LevelObject* m_target = nullptr;
         Editor::GizmoSettings m_settings;
         Editor::GizmoEdit m_edit;
+        Editor::GizmoEdit m_secondEdit;
+        ViewCount m_viewCount = ViewCount::One;
     };
 }
 
@@ -121,4 +138,23 @@ TEST_F(GizmoEditTests, LosingTheDraggedObjectEndsTheDrag)
     DrawFrame();
     Release();
     EXPECT_EQ(m_other->GetTransform().GetLocalPosition(), Math::Vector3());
+}
+
+TEST_F(GizmoEditTests, OnlyTheViewWithTheDragMovesTheObject)
+{
+    Drag();
+    float dragged = m_object->GetTransform().GetLocalPosition().x;
+    ASSERT_GT(dragged, 0.1f);
+    Release();
+    m_context.GetUndoService().Undo();
+
+    m_viewCount = ViewCount::Two;
+    Drag();
+    EXPECT_TRUE(m_edit.IsActive());
+    EXPECT_FALSE(m_secondEdit.IsActive());
+    EXPECT_NEAR(m_object->GetTransform().GetLocalPosition().x, dragged, 0.001f);
+    Release();
+    m_context.GetUndoService().Undo();
+    EXPECT_EQ(m_object->GetTransform().GetLocalPosition(), Math::Vector3());
+    EXPECT_NE(m_context.GetUndoService().GetUndo().GetUndoName(), Editor::Text(Editor::EditorText::UndoTransform));
 }

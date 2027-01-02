@@ -46,6 +46,8 @@ namespace DeimosForge::Editor
         void Finish(EditorContext& context);
 
     private:
+        void Manipulate(EditorContext& context, Level::LevelObject* object, const GizmoView& view, const GizmoSettings& settings);
+
         bool m_isActive = false;
         GizmoOperation m_operation = GizmoOperation::Translate;
         Core::Guid m_object;
